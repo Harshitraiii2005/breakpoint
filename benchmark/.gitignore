@@ -2,3 +2,4 @@ raw/*
 !raw/SHA256SUMS
 labels_private.csv
 work/
+labels_competitors_private.csv

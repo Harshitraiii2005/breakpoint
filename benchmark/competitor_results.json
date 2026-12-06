@@ -1,0 +1,777 @@
+{
+ "versions": {
+  "semgrep": "1.188.0",
+  "semgrep_config": "p/default",
+  "bandit": "1.9.4",
+  "eslint": "9.39.5",
+  "eslint-plugin-security": "4.2.1",
+  "typescript-eslint": "8.74.0"
+ },
+ "repos": {
+  "mealie-recipes/mealie": {
+   "kloc": {
+    "all": 160.4,
+    "py": 93.0,
+    "js": 27.7,
+    "other": 39.6
+   },
+   "seconds": {
+    "semgrep": 17.6,
+    "bandit": 5.0,
+    "eslint": 1.6
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 778,
+    "semgrep": 59,
+    "bandit": 5384,
+    "eslint": 71
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+      31
+     ],
+     [
+      "python.flask.security.xss.audit.direct-use-of-jinja2.direct-use-of-jinja2",
+      7
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      4
+     ],
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      3
+     ],
+     [
+      "yaml.github-actions.security.run-shell-injection.run-shell-injection",
+      2
+     ],
+     [
+      "javascript.vue.security.audit.xss.templates.avoid-v-html.avoid-v-html",
+      2
+     ],
+     [
+      "python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure",
+      2
+     ],
+     [
+      "python.flask.security.xss.audit.explicit-unescape-with-markup.explicit-unescape-with-markup",
+      1
+     ],
+     [
+      "python.lang.security.audit.non-literal-import.non-literal-import",
+      1
+     ],
+     [
+      "python.lang.security.audit.hardcoded-password-default-argument.hardcoded-password-default-argument",
+      1
+     ],
+     [
+      "dockerfile.security.missing-user-entrypoint.missing-user-entrypoint",
+      1
+     ],
+     [
+      "generic.unicode.security.bidi.contains-bidirectional-characters",
+      1
+     ],
+     [
+      "generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash",
+      1
+     ],
+     [
+      "package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown",
+      1
+     ],
+     [
+      "package_managers.renovate.renovate-missing-minimum-release-age.renovate-missing-minimum-release-age",
+      1
+     ]
+    ],
+    "bandit": [
+     [
+      "B101",
+      5141
+     ],
+     [
+      "B311",
+      98
+     ],
+     [
+      "B105",
+      63
+     ],
+     [
+      "B608",
+      33
+     ],
+     [
+      "B113",
+      8
+     ],
+     [
+      "B106",
+      8
+     ],
+     [
+      "B104",
+      6
+     ],
+     [
+      "B110",
+      6
+     ],
+     [
+      "B607",
+      5
+     ],
+     [
+      "B603",
+      5
+     ],
+     [
+      "B404",
+      3
+     ],
+     [
+      "B112",
+      3
+     ],
+     [
+      "B107",
+      3
+     ],
+     [
+      "B701",
+      1
+     ],
+     [
+      "B704",
+      1
+     ]
+    ],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      66
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      4
+     ],
+     [
+      "security/detect-unsafe-regex",
+      1
+     ]
+    ]
+   }
+  },
+  "usememos/memos": {
+   "kloc": {
+    "all": 267.2,
+    "other": 164.4,
+    "js": 102.8
+   },
+   "seconds": {
+    "semgrep": 57.9,
+    "bandit": 0.6,
+    "eslint": 8.3
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 416,
+    "semgrep": 85,
+    "bandit": 0,
+    "eslint": 218
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      55
+     ],
+     [
+      "go.lang.security.audit.database.string-formatted-query.string-formatted-query",
+      10
+     ],
+     [
+      "generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash",
+      4
+     ],
+     [
+      "go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter",
+      3
+     ],
+     [
+      "go.lang.security.audit.xss.no-io-writestring-to-responsewriter.no-io-writestring-to-responsewriter",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      2
+     ],
+     [
+      "go.lang.security.audit.crypto.missing-ssl-minversion.missing-ssl-minversion",
+      1
+     ],
+     [
+      "problem-based-packs.insecure-transport.go-stdlib.bypass-tls-verification.bypass-tls-verification",
+      1
+     ],
+     [
+      "dockerfile.security.last-user-is-root.last-user-is-root",
+      1
+     ],
+     [
+      "trailofbits.go.iterate-over-empty-map.iterate-over-empty-map",
+      1
+     ],
+     [
+      "trailofbits.go.missing-unlock-before-return.missing-unlock-before-return",
+      1
+     ],
+     [
+      "trailofbits.go.string-to-int-signedness-cast.string-to-int-signedness-cast",
+      1
+     ],
+     [
+      "go.lang.security.audit.crypto.math_random.math-random-used",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      164
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      30
+     ],
+     [
+      "security/detect-unsafe-regex",
+      21
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      2
+     ],
+     [
+      "security/detect-possible-timing-attacks",
+      1
+     ]
+    ]
+   }
+  },
+  "casdoor/casdoor": {
+   "kloc": {
+    "all": 291.6,
+    "other": 154.2,
+    "js": 137.4
+   },
+   "seconds": {
+    "semgrep": 66.7,
+    "bandit": 0.2,
+    "eslint": 21.2
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 4247,
+    "semgrep": 167,
+    "bandit": 0,
+    "eslint": 6725
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      34
+     ],
+     [
+      "typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml",
+      21
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      21
+     ],
+     [
+      "go.lang.security.audit.unsafe-reflect-by-name.unsafe-reflect-by-name",
+      10
+     ],
+     [
+      "javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration",
+      8
+     ],
+     [
+      "go.lang.security.audit.crypto.missing-ssl-minversion.missing-ssl-minversion",
+      7
+     ],
+     [
+      "go.lang.security.audit.crypto.use_of_weak_crypto.use-of-md5",
+      6
+     ],
+     [
+      "go.lang.security.audit.database.string-formatted-query.string-formatted-query",
+      5
+     ],
+     [
+      "problem-based-packs.insecure-transport.go-stdlib.bypass-tls-verification.bypass-tls-verification",
+      5
+     ],
+     [
+      "html.security.audit.missing-integrity.missing-integrity",
+      5
+     ],
+     [
+      "go.lang.security.deserialization.unsafe-deserialization-interface.go-unsafe-deserialization-interface",
+      4
+     ],
+     [
+      "javascript.browser.security.open-redirect.js-open-redirect",
+      4
+     ],
+     [
+      "go.lang.security.reverseproxy-director.reverseproxy-director",
+      3
+     ],
+     [
+      "go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure",
+      3
+     ],
+     [
+      "go.lang.security.injection.open-redirect.open-redirect",
+      3
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      6541
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      112
+     ],
+     [
+      "security/detect-unsafe-regex",
+      63
+     ],
+     [
+      "security/detect-possible-timing-attacks",
+      3
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      3
+     ],
+     [
+      "security/detect-eval-with-expression",
+      2
+     ],
+     [
+      "security/detect-non-literal-require",
+      1
+     ]
+    ]
+   }
+  },
+  "Mintplex-Labs/anything-llm": {
+   "kloc": {
+    "all": 307.9,
+    "js": 307.9
+   },
+   "seconds": {
+    "semgrep": 118.6,
+    "bandit": 0.6,
+    "eslint": 12.6
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 920,
+    "semgrep": 330,
+    "bandit": 0,
+    "eslint": 1457
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      145
+     ],
+     [
+      "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal",
+      113
+     ],
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      33
+     ],
+     [
+      "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop",
+      7
+     ],
+     [
+      "javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage",
+      5
+     ],
+     [
+      "problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server",
+      5
+     ],
+     [
+      "typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml",
+      4
+     ],
+     [
+      "javascript.lang.security.detect-child-process.detect-child-process",
+      3
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      3
+     ],
+     [
+      "javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration",
+      2
+     ],
+     [
+      "javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.sqli.node-mysql-sqli.node-mysql-sqli",
+      2
+     ],
+     [
+      "yaml.kubernetes.security.allow-privilege-escalation-true.allow-privilege-escalation-true",
+      1
+     ],
+     [
+      "typescript.react.security.react-insecure-request.react-insecure-request",
+      1
+     ],
+     [
+      "javascript.express.security.audit.xss.direct-response-write.direct-response-write",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      868
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      540
+     ],
+     [
+      "security/detect-unsafe-regex",
+      31
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      13
+     ],
+     [
+      "security/detect-non-literal-require",
+      3
+     ],
+     [
+      "security/detect-bidi-characters",
+      2
+     ]
+    ]
+   }
+  },
+  "hoppscotch/hoppscotch": {
+   "kloc": {
+    "all": 340.1,
+    "js": 250.1,
+    "other": 90.0
+   },
+   "seconds": {
+    "semgrep": 141.2,
+    "bandit": 0.3,
+    "eslint": 7.0
+   },
+   "eslint_parse_errors": 1,
+   "findings": {
+    "breakpoint_static": 1252,
+    "semgrep": 176,
+    "bandit": 0,
+    "eslint": 580
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      84
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      19
+     ],
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      15
+     ],
+     [
+      "generic.secrets.security.detected-jwt-token.detected-jwt-token",
+      8
+     ],
+     [
+      "javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket",
+      8
+     ],
+     [
+      "yaml.github-actions.security.run-shell-injection.run-shell-injection",
+      6
+     ],
+     [
+      "dockerfile.security.missing-user.missing-user",
+      6
+     ],
+     [
+      "javascript.vue.security.audit.xss.templates.avoid-v-html.avoid-v-html",
+      5
+     ],
+     [
+      "javascript.lang.security.detect-child-process.detect-child-process",
+      4
+     ],
+     [
+      "generic.secrets.security.detected-google-oauth-access-token.detected-google-oauth-access-token",
+      4
+     ],
+     [
+      "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop",
+      4
+     ],
+     [
+      "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal",
+      3
+     ],
+     [
+      "go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter",
+      2
+     ],
+     [
+      "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown",
+      1
+     ],
+     [
+      "package_managers.npm.npm-missing-minimum-release-age.npm-missing-minimum-release-age",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      482
+     ],
+     [
+      "security/detect-unsafe-regex",
+      45
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      27
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      24
+     ],
+     [
+      "security/detect-child-process",
+      1
+     ],
+     [
+      "security/detect-possible-timing-attacks",
+      1
+     ]
+    ]
+   }
+  },
+  "ChatGPTNextWeb/NextChat": {
+   "kloc": {
+    "all": 43.2,
+    "js": 43.2
+   },
+   "seconds": {
+    "semgrep": 10.8,
+    "bandit": 0.2,
+    "eslint": 1.7
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 545,
+    "semgrep": 48,
+    "bandit": 0,
+    "eslint": 159
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      27
+     ],
+     [
+      "yaml.github-actions.security.gha-workflow-env-secret.gha-workflow-env-secret",
+      8
+     ],
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      3
+     ],
+     [
+      "typescript.react.security.react-insecure-request.react-insecure-request",
+      3
+     ],
+     [
+      "yaml.docker-compose.security.no-new-privileges.no-new-privileges",
+      2
+     ],
+     [
+      "yaml.docker-compose.security.writable-filesystem-service.writable-filesystem-service",
+      2
+     ],
+     [
+      "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown",
+      1
+     ],
+     [
+      "yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout",
+      1
+     ],
+     [
+      "dockerfile.security.missing-user.missing-user",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      154
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      4
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      1
+     ]
+    ]
+   }
+  },
+  "umami-software/umami": {
+   "kloc": {
+    "all": 190.5,
+    "js": 190.5
+   },
+   "seconds": {
+    "semgrep": 39.7,
+    "bandit": 0.3,
+    "eslint": 4.8
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 685,
+    "semgrep": 36,
+    "bandit": 0,
+    "eslint": 579
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      14
+     ],
+     [
+      "generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash",
+      6
+     ],
+     [
+      "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      3
+     ],
+     [
+      "yaml.docker-compose.security.no-new-privileges.no-new-privileges",
+      2
+     ],
+     [
+      "yaml.docker-compose.security.writable-filesystem-service.writable-filesystem-service",
+      2
+     ],
+     [
+      "javascript.node-crypto.security.gcm-no-tag-length.gcm-no-tag-length",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      2
+     ],
+     [
+      "yaml.github-actions.security.run-shell-injection.run-shell-injection",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-block-exotic-sub-dependencies.pnpm-block-exotic-sub-dependencies",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-trust-policy.pnpm-trust-policy",
+      1
+     ],
+     [
+      "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      511
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      53
+     ],
+     [
+      "security/detect-unsafe-regex",
+      8
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      3
+     ],
+     [
+      "security/detect-possible-timing-attacks",
+      3
+     ],
+     [
+      "security/detect-non-literal-require",
+      1
+     ]
+    ]
+   }
+  }
+ }
+}

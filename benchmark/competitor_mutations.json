@@ -1,0 +1,3595 @@
+{
+ "versions": {
+  "semgrep": "1.188.0",
+  "semgrep_config": "p/default",
+  "bandit": "1.9.4",
+  "eslint": "9.39.5",
+  "eslint-plugin-security": "4.2.1",
+  "typescript-eslint": "8.74.0"
+ },
+ "seconds": {
+  "semgrep": 46.6,
+  "bandit": 1.2,
+  "eslint": 1.8
+ },
+ "eslint_parse_errors": 0,
+ "summary": {
+  "semgrep": {
+   "detected": 2,
+   "n": 178,
+   "by_mutator": {
+    "remove-await": [
+     0,
+     20
+    ],
+    "frontend-method": [
+     0,
+     20
+    ],
+    "rename-route": [
+     0,
+     20
+    ],
+    "delete-auth": [
+     0,
+     20
+    ],
+    "param-to-fstring": [
+     0,
+     20
+    ],
+    "drop-timeout": [
+     0,
+     20
+    ],
+    "bare-except": [
+     0,
+     20
+    ],
+    "debug-true": [
+     0,
+     1
+    ],
+    "unpin-dependency": [
+     0,
+     20
+    ],
+    "delete-user": [
+     1,
+     10
+    ],
+    "expose-db-port": [
+     0,
+     2
+    ],
+    "cors-wildcard": [
+     1,
+     5
+    ]
+   },
+   "detected_valid_only": 2,
+   "n_valid_only": 176
+  },
+  "bandit": {
+   "detected": 3,
+   "n": 178,
+   "by_mutator": {
+    "remove-await": [
+     0,
+     20
+    ],
+    "frontend-method": [
+     0,
+     20
+    ],
+    "rename-route": [
+     0,
+     20
+    ],
+    "delete-auth": [
+     0,
+     20
+    ],
+    "param-to-fstring": [
+     0,
+     20
+    ],
+    "drop-timeout": [
+     0,
+     20
+    ],
+    "bare-except": [
+     3,
+     20
+    ],
+    "debug-true": [
+     0,
+     1
+    ],
+    "unpin-dependency": [
+     0,
+     20
+    ],
+    "delete-user": [
+     0,
+     10
+    ],
+    "expose-db-port": [
+     0,
+     2
+    ],
+    "cors-wildcard": [
+     0,
+     5
+    ]
+   },
+   "detected_valid_only": 3,
+   "n_valid_only": 176
+  },
+  "eslint": {
+   "detected": 0,
+   "n": 178,
+   "by_mutator": {
+    "remove-await": [
+     0,
+     20
+    ],
+    "frontend-method": [
+     0,
+     20
+    ],
+    "rename-route": [
+     0,
+     20
+    ],
+    "delete-auth": [
+     0,
+     20
+    ],
+    "param-to-fstring": [
+     0,
+     20
+    ],
+    "drop-timeout": [
+     0,
+     20
+    ],
+    "bare-except": [
+     0,
+     20
+    ],
+    "debug-true": [
+     0,
+     1
+    ],
+    "unpin-dependency": [
+     0,
+     20
+    ],
+    "delete-user": [
+     0,
+     10
+    ],
+    "expose-db-port": [
+     0,
+     2
+    ],
+    "cors-wildcard": [
+     0,
+     5
+    ]
+   },
+   "detected_valid_only": 0,
+   "n_valid_only": 176
+  }
+ },
+ "results": [
+  {
+   "id": "m000-remove-await",
+   "mutator": "remove-await",
+   "repo": "umami-software/umami",
+   "file": "src/queries/sql/attribution/getAttribution.ts",
+   "line": 378,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m001-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/components/WorkspaceChat/ChatContainer/index.jsx",
+   "line": 113,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m002-remove-await",
+   "mutator": "remove-await",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/pages/admin/manage/users/[id].vue",
+   "line": 214,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m003-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/agents/aibitat/plugins/gmail/lib.js",
+   "line": 302,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m004-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/AiProviders/sambanova/index.js",
+   "line": 198,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m005-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/AiProviders/embeddedLemonade/agentProvider.js",
+   "line": 183,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m006-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/pages/Invite/NewUserModal/index.jsx",
+   "line": 34,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m007-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/components/LLMSelection/PPIOLLMOptions/index.jsx",
+   "line": 38,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m008-remove-await",
+   "mutator": "remove-await",
+   "repo": "umami-software/umami",
+   "file": "packages/mcp/src/tools/metrics.ts",
+   "line": 135,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m009-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/processSingleFile/convert/asPDF/PDFLoader/index.js",
+   "line": 11,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m010-remove-await",
+   "mutator": "remove-await",
+   "repo": "umami-software/umami",
+   "file": "src/app/api/websites/[websiteId]/event-data-pivot/array-series/route.ts",
+   "line": 23,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m011-remove-await",
+   "mutator": "remove-await",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user-environment/user-environments.service.ts",
+   "line": 32,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m012-remove-await",
+   "mutator": "remove-await",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/pages/group/data/tags.vue",
+   "line": 218,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m013-remove-await",
+   "mutator": "remove-await",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/pages/group/data/foods.vue",
+   "line": 592,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m014-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/utils/extensions/RepoLoader/GithubRepo/index.js",
+   "line": 17,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m015-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/AiProviders/anthropic/index.js",
+   "line": 422,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m016-remove-await",
+   "mutator": "remove-await",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/AiProviders/groq/index.js",
+   "line": 184,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m017-remove-await",
+   "mutator": "remove-await",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-js-sandbox/src/cage-modules/crypto.ts",
+   "line": 121,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m018-remove-await",
+   "mutator": "remove-await",
+   "repo": "umami-software/umami",
+   "file": "src/app/api/websites/[websiteId]/goals/route.ts",
+   "line": 28,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m019-remove-await",
+   "mutator": "remove-await",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/pages/admin/setup.vue",
+   "line": 588,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m020-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "ChatGPTNextWeb/NextChat",
+   "file": "app/client/platforms/ai302.ts",
+   "line": 260,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m021-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/utils/extensions/RepoLoader/GiteaRepo/RepoLoader/index.js",
+   "line": 378,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m022-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/src/auth/AuthBackend.js",
+   "line": 30,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m023-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "umami-software/umami",
+   "file": "src/lib/mcp/dispatch.ts",
+   "line": 62,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m024-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/models/mcpServers.js",
+   "line": 28,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m025-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/models/embed.js",
+   "line": 19,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m026-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/models/dataConnector.js",
+   "line": 87,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m027-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/components/LLMSelection/EmbeddedLemonadeOptions/utils.js",
+   "line": 97,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m028-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "umami-software/umami",
+   "file": "src/lib/mcp/dispatch.ts",
+   "line": 52,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m029-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web/src/pages/auth/LoginPage.tsx",
+   "line": 1013,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m030-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "ChatGPTNextWeb/NextChat",
+   "file": "app/components/artifacts.tsx",
+   "line": 131,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m031-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "gethomepage/homepage",
+   "file": "src/widgets/jellyfin/widget.js",
+   "line": 36,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m032-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-common/src/components/http/TabHead.vue",
+   "line": 154,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m033-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web/src/ee/lib/plugin-signin.ts",
+   "line": 45,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m034-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-common/src/helpers/tab/type-converter.ts",
+   "line": 138,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m035-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/models/system.js",
+   "line": 899,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m036-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/src/auth/AuthBackend.js",
+   "line": 98,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m037-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/src/auth/AuthBackend.js",
+   "line": 88,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m038-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "casdoor/casdoor",
+   "file": "web/src/lib/provider-test.ts",
+   "line": 24,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m039-frontend-method",
+   "mutator": "frontend-method",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "frontend/src/models/dataConnector.js",
+   "line": 30,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m040-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 54,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m041-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/explore/controller_public_recipes.py",
+   "line": 108,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m042-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 420,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m043-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 348,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m044-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 298,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m045-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 115,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m046-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/users/forgot_password.py",
+   "line": 31,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m047-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/recipe/recipe_crud_routes.py",
+   "line": 979,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m048-rename-route",
+   "mutator": "rename-route",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/endpoints/experimental/imported-agent-plugins.js",
+   "line": 50,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m049-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_group_self_service.py",
+   "line": 54,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m050-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_group_reports.py",
+   "line": 43,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m051-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/unit_and_foods/foods.py",
+   "line": 55,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m052-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 286,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m053-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 320,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m054-rename-route",
+   "mutator": "rename-route",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/endpoints/workspaces.js",
+   "line": 1099,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m055-rename-route",
+   "mutator": "rename-route",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_group_ai_providers.py",
+   "line": 89,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m056-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 245,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m057-rename-route",
+   "mutator": "rename-route",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/endpoints/embedManagement.js",
+   "line": 74,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m058-rename-route",
+   "mutator": "rename-route",
+   "repo": "casdoor/casdoor",
+   "file": "routers/router.go",
+   "line": 290,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m059-rename-route",
+   "mutator": "rename-route",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/endpoints/system.js",
+   "line": 102,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m060-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/organizers/controller_tags.py",
+   "line": 46,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m061-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/_base/routers.py",
+   "line": 25,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m062-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/admin/infra.resolver.ts",
+   "line": 346,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m063-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/admin/admin.resolver.ts",
+   "line": 316,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m064-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/admin/admin.resolver.ts",
+   "line": 109,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m065-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/unit_and_foods/units.py",
+   "line": 55,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m066-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/households/controller_webhooks.py",
+   "line": 65,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m067-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user-history/user-history.resolver.ts",
+   "line": 126,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m068-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/households/controller_mealplan_ical.py",
+   "line": 40,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m069-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user-settings/user-settings.resolver.ts",
+   "line": 80,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m070-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/team-request/team-request.resolver.ts",
+   "line": 89,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m071-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_group_ai_providers.py",
+   "line": 35,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m072-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_group_ai_providers.py",
+   "line": 31,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m073-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/households/controller_webhooks.py",
+   "line": 39,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m074-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/admin/admin.resolver.ts",
+   "line": 53,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m075-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/admin/admin.resolver.ts",
+   "line": 205,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m076-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user-collection/user-collection.resolver.ts",
+   "line": 466,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m077-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user/user.resolver.ts",
+   "line": 104,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m078-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/auth/auth.py",
+   "line": 453,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m079-delete-auth",
+   "mutator": "delete-auth",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-backend/src/user-request/resolvers/user-request.resolver.ts",
+   "line": 69,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m080-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/postgres/space_delete.go",
+   "line": 32,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m081-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/mysql/memo_attachment.go",
+   "line": 102,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m082-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "ee/provisioning.go",
+   "line": 219,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m083-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "ee/mcptools/change.go",
+   "line": 271,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m084-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "ee/delegated_admin.go",
+   "line": 300,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m085-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/sqlite/memo_delete_policy.go",
+   "line": 27,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m086-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/postgres/space.go",
+   "line": 451,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m087-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/syncer.go",
+   "line": 205,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m088-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/postgres/attachment_delete.go",
+   "line": 42,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m089-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/user_merge.go",
+   "line": 191,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m090-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/mfa_step_up.go",
+   "line": 352,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m091-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/mysql/memo_attachment.go",
+   "line": 172,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m092-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/mysql/memo_attachment.go",
+   "line": 133,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m093-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/postgres/instance_setting.go",
+   "line": 69,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m094-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "ee/cert_login.go",
+   "line": 669,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m095-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "ee/mcp_approval.go",
+   "line": 119,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m096-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/record_cleanup.go",
+   "line": 104,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m097-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/web_bot_auth.go",
+   "line": 131,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m098-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "usememos/memos",
+   "file": "store/db/mysql/memo_attachment.go",
+   "line": 115,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m099-param-to-fstring",
+   "mutator": "param-to-fstring",
+   "repo": "casdoor/casdoor",
+   "file": "object/token.go",
+   "line": 383,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m100-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "umami-software/umami",
+   "file": "src/queries/prisma/website.ts",
+   "line": 330,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m101-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "usememos/memos",
+   "file": "provider/idp/oauth2/oauth2.go",
+   "line": 84,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m102-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/components/Domain/Group/GroupAIProviderDialog.vue",
+   "line": 302,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m103-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "object/syncer_dingtalk.go",
+   "line": 347,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m104-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "object/ssf.go",
+   "line": 300,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m105-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "object/flow_action.go",
+   "line": 583,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m106-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "usememos/memos",
+   "file": "web/src/lib/offline/reachability.ts",
+   "line": 190,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m107-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "usememos/memos",
+   "file": "markdown/parser/tagdata/main.go",
+   "line": 41,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m108-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-common/src/helpers/functional/domain-settings.ts",
+   "line": 229,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m109-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/pkgs/safehttp/transport.py",
+   "line": 234,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m110-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/utils/puppeteer/index.js",
+   "line": 27,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m111-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "mealie-recipes/mealie",
+   "file": "frontend/app/components/Domain/Group/GroupAIProviderDialog.vue",
+   "line": 317,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m112-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "gethomepage/homepage",
+   "file": "src/components/widgets/openmeteo/openmeteo.jsx",
+   "line": 81,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m113-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "umami-software/umami",
+   "file": "playwright.api.config.ts",
+   "line": 30,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m114-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "idp/oidc.go",
+   "line": 123,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m115-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "object/integration_meta.go",
+   "line": 249,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m116-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/MCP/index.js",
+   "line": 156,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m117-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-kernel/src/relay/impl/web/v/1.ts",
+   "line": 132,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m118-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "casdoor/casdoor",
+   "file": "ee/provisioning_scim.go",
+   "line": 41,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m119-drop-timeout",
+   "mutator": "drop-timeout",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/utils/extensions/PaperlessNgx/PaperlessNgxLoader/index.js",
+   "line": 175,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m120-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/repos/repository_cookbooks.py",
+   "line": 25,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m121-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/alembic/versions/2026-02-21-17.59.01_a39c7f1826e3_add_unit_standardization_fields.py",
+   "line": 96,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m122-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/recipe/recipe_crud_routes.py",
+   "line": 667,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m123-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/groups/controller_labels.py",
+   "line": 60,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m124-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/auth/auth.py",
+   "line": 390,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m125-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/repos/repository_generic.py",
+   "line": 524,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m126-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/pkgs/safehttp/transport.py",
+   "line": 89,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m127-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/recipe/recipe_bulk_service.py",
+   "line": 99,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m128-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/main.py",
+   "line": 46,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": true,
+    "near": [
+     [
+      "B112",
+      46
+     ]
+    ]
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m129-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/scraper/scraper_strategies.py",
+   "line": 202,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m130-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/migrations/myrecipebox.py",
+   "line": 63,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": true,
+    "near": [
+     [
+      "B112",
+      63
+     ]
+    ]
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m131-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/alembic/versions/2026-10-15-20.11.05_a91720b8a7e7_add_ai_prompt_overrides.py",
+   "line": 74,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": true,
+    "near": [
+     [
+      "B112",
+      74
+     ]
+    ]
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m132-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/alembic/versions/2026-09-24-13.16.56_27621d27c7e1_add_structured_recipe_times.py",
+   "line": 141,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m133-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/pkgs/img/minify.py",
+   "line": 229,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m134-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/auth/auth.py",
+   "line": 264,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m135-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/routes/auth/auth_cache.py",
+   "line": 50,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m136-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/parser_services/parser_utils/unit_utils.py",
+   "line": 84,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m137-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/scraper/scraper_strategies.py",
+   "line": 354,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m138-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/alembic/versions/2026-05-18-16.27.05_2187537c52b8_add_table_for_ai_providers.py",
+   "line": 268,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m139-bare-except",
+   "mutator": "bare-except",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/services/recipe/recipe_service.py",
+   "line": 465,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m140-debug-true",
+   "mutator": "debug-true",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/utils/agents/aibitat/plugins/create-files/text/create-text-file.js",
+   "line": 44,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m141-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/package.json",
+   "line": 97,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m142-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "mealie-recipes/mealie",
+   "file": "pyproject.toml",
+   "line": 16,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m143-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-agent/package.json",
+   "line": 39,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m144-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/package.json",
+   "line": 100,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m145-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/package.json",
+   "line": 56,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m146-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "casdoor/casdoor",
+   "file": "web/package.json",
+   "line": 62,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m147-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/package.json",
+   "line": 48,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m148-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "ChatGPTNextWeb/NextChat",
+   "file": "package.json",
+   "line": 74,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m149-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/package.json",
+   "line": 17,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m150-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "umami-software/umami",
+   "file": "package.json",
+   "line": 157,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m151-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-desktop/package.json",
+   "line": 43,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m152-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "mealie-recipes/mealie",
+   "file": "pyproject.toml",
+   "line": 30,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m153-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "mealie-recipes/mealie",
+   "file": "pyproject.toml",
+   "line": 26,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m154-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "casdoor/casdoor",
+   "file": "web-old/package.json",
+   "line": 30,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m155-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/package.json",
+   "line": 46,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m156-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/package.json",
+   "line": 75,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m157-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "packages/hoppscotch-sh-admin/package.json",
+   "line": 37,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m158-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "umami-software/umami",
+   "file": "packages/mcp/package.json",
+   "line": 37,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m159-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "mealie-recipes/mealie",
+   "file": "pyproject.toml",
+   "line": 19,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m160-unpin-dependency",
+   "mutator": "unpin-dependency",
+   "repo": "umami-software/umami",
+   "file": "package.json",
+   "line": 95,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m161-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "cloud-deployments/huggingface-spaces/Dockerfile",
+   "line": 26,
+   "semgrep": {
+    "detected": true,
+    "near": [
+     [
+      "dockerfile.security.last-user-is-root.last-user-is-root",
+      23
+     ]
+    ]
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m162-delete-user",
+   "mutator": "delete-user",
+   "repo": "casdoor/casdoor",
+   "file": "Dockerfile",
+   "line": 44,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m163-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "cloud-deployments/openshift/Dockerfile",
+   "line": 194,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m164-delete-user",
+   "mutator": "delete-user",
+   "repo": "umami-software/umami",
+   "file": "Dockerfile",
+   "line": 101,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m165-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "docker/Dockerfile",
+   "line": 59,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m166-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "cloud-deployments/openshift/Dockerfile",
+   "line": 221,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m167-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "docker/Dockerfile",
+   "line": 168,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m168-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "cloud-deployments/openshift/Dockerfile",
+   "line": 78,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m169-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "cloud-deployments/openshift/Dockerfile",
+   "line": 164,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m170-delete-user",
+   "mutator": "delete-user",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "docker/Dockerfile",
+   "line": 138,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m171-expose-db-port",
+   "mutator": "expose-db-port",
+   "repo": "hoppscotch/hoppscotch",
+   "file": "docker-compose.deploy.yml",
+   "line": 6,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m172-expose-db-port",
+   "mutator": "expose-db-port",
+   "repo": "umami-software/umami",
+   "file": "docker-compose.yml",
+   "line": 24,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m173-cors-wildcard",
+   "mutator": "cors-wildcard",
+   "repo": "mealie-recipes/mealie",
+   "file": "mealie/app.py",
+   "line": 125,
+   "semgrep": {
+    "detected": true,
+    "near": [
+     [
+      "python.fastapi.security.wildcard-cors.wildcard-cors",
+      125
+     ]
+    ]
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m174-cors-wildcard",
+   "mutator": "cors-wildcard",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/index.js",
+   "line": 69,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m175-cors-wildcard",
+   "mutator": "cors-wildcard",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/index.js",
+   "line": 35,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m176-cors-wildcard",
+   "mutator": "cors-wildcard",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "collector/index.js",
+   "line": 20,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  },
+  {
+   "id": "m177-cors-wildcard",
+   "mutator": "cors-wildcard",
+   "repo": "Mintplex-Labs/anything-llm",
+   "file": "server/index.js",
+   "line": 51,
+   "semgrep": {
+    "detected": false,
+    "near": []
+   },
+   "bandit": {
+    "detected": false,
+    "near": []
+   },
+   "eslint": {
+    "detected": false,
+    "near": []
+   }
+  }
+ ]
+}
