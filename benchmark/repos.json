@@ -1,0 +1,274 @@
+{
+  "selected_on": "2026-12-06",
+  "seed": 42,
+  "rule": "Full-stack app; backend in FastAPI, Flask, Express, Next.js or Go (checked in the dependency file); JS/TS frontend in the same repo; at least one Dockerfile; 50-3,000 tracked files at the pinned commit; pushed in the last 2 years; not archived; never scanned by breakpoint before.",
+  "files_means": "tracked files (git blobs) at the pinned sha",
+  "repos": [
+    {
+      "name": "fastapi/full-stack-fastapi-template",
+      "set": "DEV",
+      "url": "https://github.com/fastapi/full-stack-fastapi-template",
+      "sha": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
+      "branch": "master",
+      "files": 254,
+      "stack": "FastAPI + React",
+      "backend_evidence": "backend/pyproject.toml: fastapi[standard]>=0.141.1",
+      "dockerfiles": 2,
+      "stars": 46427,
+      "pushed_at": "2026-12-05"
+    },
+    {
+      "name": "mealie-recipes/mealie",
+      "set": "SEALED",
+      "url": "https://github.com/mealie-recipes/mealie",
+      "sha": "4cfac3e4bc58fc3295c214033ea2c720e8265261",
+      "branch": "mealie-next",
+      "files": 1821,
+      "stack": "FastAPI + Vue (Nuxt)",
+      "backend_evidence": "pyproject.toml: fastapi==0.165.0",
+      "dockerfiles": 2,
+      "stars": 14092,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "usememos/memos",
+      "set": "SEALED",
+      "url": "https://github.com/usememos/memos",
+      "sha": "16bcfc31bb8e25a67ebcebcfbe1c6b21deb3b8b6",
+      "branch": "main",
+      "files": 1498,
+      "stack": "Go + React",
+      "backend_evidence": "go.mod: connectrpc.com/connect v1.21.1, grpc-gateway/v2 v2.34.0",
+      "dockerfiles": 1,
+      "stars": 64917,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "apache/answer",
+      "set": "DEV",
+      "url": "https://github.com/apache/answer",
+      "sha": "9e6ca4a01d2462491323dbe04cd14ec34303e503",
+      "branch": "main",
+      "files": 1156,
+      "stack": "Go + React",
+      "backend_evidence": "go.mod: gin-gonic/gin v1.10.0",
+      "dockerfiles": 1,
+      "stars": 15723,
+      "pushed_at": "2026-12-02"
+    },
+    {
+      "name": "casdoor/casdoor",
+      "set": "SEALED",
+      "url": "https://github.com/casdoor/casdoor",
+      "sha": "b77582ff9fc987ca2e3ebb32a13cca6e89bd3f90",
+      "branch": "master",
+      "files": 1572,
+      "stack": "Go + React",
+      "backend_evidence": "go.mod: beego/beego/v2 v2.3.8",
+      "dockerfiles": 1,
+      "stars": 15036,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "louislam/uptime-kuma",
+      "set": "DEV",
+      "url": "https://github.com/louislam/uptime-kuma",
+      "sha": "d8e08ffb17a8ce7bfffaf362e303fb4f60be2048",
+      "branch": "master",
+      "files": 963,
+      "stack": "Express + Vue",
+      "backend_evidence": "package.json: express ~4.22.1",
+      "dockerfiles": 2,
+      "stars": 95260,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "Mintplex-Labs/anything-llm",
+      "set": "SEALED",
+      "url": "https://github.com/Mintplex-Labs/anything-llm",
+      "sha": "e41240c4264681df90fc56b62f7900021b5c2a2e",
+      "branch": "master",
+      "files": 1625,
+      "stack": "Express + React",
+      "backend_evidence": "server/package.json: express ^4.21.2",
+      "dockerfiles": 3,
+      "stars": 68957,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "hoppscotch/hoppscotch",
+      "set": "SEALED",
+      "url": "https://github.com/hoppscotch/hoppscotch",
+      "sha": "f690151d3f262c97305f87ddf141c6c39699b21e",
+      "branch": "main",
+      "files": 2525,
+      "stack": "NestJS on Express + Vue",
+      "backend_evidence": "packages/hoppscotch-backend/package.json: @nestjs/platform-express 11.2.11, express 5.3.0",
+      "dockerfiles": 3,
+      "stars": 81054,
+      "pushed_at": "2026-11-30"
+    },
+    {
+      "name": "ChatGPTNextWeb/NextChat",
+      "set": "SEALED",
+      "url": "https://github.com/ChatGPTNextWeb/NextChat",
+      "sha": "1d3dc331512929a4b1d3e82354e72acce33b5c7a",
+      "branch": "main",
+      "files": 423,
+      "stack": "Next.js",
+      "backend_evidence": "package.json: next ^14.1.1",
+      "dockerfiles": 1,
+      "stars": 88983,
+      "pushed_at": "2026-10-20"
+    },
+    {
+      "name": "umami-software/umami",
+      "set": "SEALED",
+      "url": "https://github.com/umami-software/umami",
+      "sha": "71b7be542490e6b7b342e4cf6873af592fbc1833",
+      "branch": "master",
+      "files": 2204,
+      "stack": "Next.js",
+      "backend_evidence": "package.json: next 16.4.6",
+      "dockerfiles": 1,
+      "stars": 40630,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "gethomepage/homepage",
+      "set": "SEALED",
+      "url": "https://github.com/gethomepage/homepage",
+      "sha": "dcc9e93bbbda933858a03df5042ef8289b1a8046",
+      "branch": "dev",
+      "files": 1530,
+      "stack": "Next.js",
+      "backend_evidence": "package.json: next ^16.4.5",
+      "dockerfiles": 2,
+      "stars": 33971,
+      "pushed_at": "2026-12-06"
+    },
+    {
+      "name": "linkwarden/linkwarden",
+      "set": "DEV",
+      "url": "https://github.com/linkwarden/linkwarden",
+      "sha": "a244b74bc31e9fdba3ec5c9c760d7fb05d732292",
+      "branch": "main",
+      "files": 956,
+      "stack": "Next.js",
+      "backend_evidence": "apps/web/package.json: next 15.5.29",
+      "dockerfiles": 1,
+      "stars": 20628,
+      "pushed_at": "2026-12-04"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "langgenius/dify",
+      "stars": 162513,
+      "files": 18864,
+      "reason": "18864 tracked files (over 3,000)"
+    },
+    {
+      "name": "open-webui/open-webui",
+      "stars": 160364,
+      "files": 5423,
+      "reason": "5423 tracked files (over 3,000)"
+    },
+    {
+      "name": "langflow-ai/langflow",
+      "stars": 157124,
+      "files": 11952,
+      "reason": "11952 tracked files (over 3,000)"
+    },
+    {
+      "name": "immich-app/immich",
+      "stars": 120978,
+      "files": 3787,
+      "reason": "3787 tracked files (over 3,000)"
+    },
+    {
+      "name": "infiniflow/ragflow",
+      "stars": 95229,
+      "files": 6919,
+      "reason": "6919 tracked files (over 3,000)"
+    },
+    {
+      "name": "twentyhq/twenty",
+      "stars": 61941,
+      "files": 38194,
+      "reason": "38194 tracked files (over 3,000)"
+    },
+    {
+      "name": "pocketbase/pocketbase",
+      "stars": 61633,
+      "files": null,
+      "reason": "archived"
+    },
+    {
+      "name": "go-gitea/gitea",
+      "stars": 59507,
+      "files": 6475,
+      "reason": "6475 tracked files (over 3,000)"
+    },
+    {
+      "name": "FlowiseAI/Flowise",
+      "stars": 55602,
+      "files": null,
+      "reason": "archived"
+    },
+    {
+      "name": "calcom/cal.diy",
+      "stars": 50623,
+      "files": 7712,
+      "reason": "7712 tracked files (over 3,000)"
+    },
+    {
+      "name": "outline/outline",
+      "stars": 41491,
+      "files": 2836,
+      "reason": "backend is Koa (not FastAPI/Flask/Express/Next.js/Go)"
+    },
+    {
+      "name": "photoprism/photoprism",
+      "stars": 40514,
+      "files": 6990,
+      "reason": "6990 tracked files (over 3,000)"
+    },
+    {
+      "name": "AdguardTeam/AdGuardHome",
+      "stars": 39095,
+      "files": 1989,
+      "reason": "no Dockerfile"
+    },
+    {
+      "name": "Dokploy/dokploy",
+      "stars": 38921,
+      "files": 2469,
+      "reason": "app is TanStack Start + tRPC (not FastAPI/Flask/Express/Next.js/Go)"
+    },
+    {
+      "name": "1Panel-dev/1Panel",
+      "stars": 37603,
+      "files": 2171,
+      "reason": "no Dockerfile"
+    },
+    {
+      "name": "filebrowser/filebrowser",
+      "stars": 35817,
+      "files": null,
+      "reason": "archived"
+    },
+    {
+      "name": "documenso/documenso",
+      "stars": 16020,
+      "files": 3232,
+      "reason": "3232 tracked files (over 3,000)"
+    },
+    {
+      "name": "formbricks/formbricks",
+      "stars": 13343,
+      "files": 9608,
+      "reason": "9608 tracked files (over 3,000)"
+    }
+  ]
+}
