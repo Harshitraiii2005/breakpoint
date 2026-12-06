@@ -1,0 +1,300 @@
+[
+ {
+  "repo": "mealie-recipes/mealie",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "4cfac3e4bc58fc3295c214033ea2c720e8265261",
+  "exit": 1,
+  "seconds": 2.7,
+  "files_scanned": 1703,
+  "findings": 778,
+  "by_severity": {
+   "CRITICAL": 13,
+   "HIGH": 172,
+   "MEDIUM": 72,
+   "LOW": 239,
+   "INFO": 282
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1703 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:06:21+0530"
+ },
+ {
+  "repo": "mealie-recipes/mealie",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "4cfac3e4bc58fc3295c214033ea2c720e8265261",
+  "exit": 1,
+  "seconds": 10.08,
+  "files_scanned": 1703,
+  "findings": 793,
+  "by_severity": {
+   "CRITICAL": 15,
+   "HIGH": 174,
+   "MEDIUM": 81,
+   "LOW": 241,
+   "INFO": 282
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1703 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:06:31+0530"
+ },
+ {
+  "repo": "usememos/memos",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "16bcfc31bb8e25a67ebcebcfbe1c6b21deb3b8b6",
+  "exit": 1,
+  "seconds": 1.81,
+  "files_scanned": 1483,
+  "findings": 416,
+  "by_severity": {
+   "HIGH": 133,
+   "MEDIUM": 159,
+   "LOW": 111,
+   "INFO": 13
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1483 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:06:46+0530"
+ },
+ {
+  "repo": "usememos/memos",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "16bcfc31bb8e25a67ebcebcfbe1c6b21deb3b8b6",
+  "exit": 1,
+  "seconds": 3.57,
+  "files_scanned": 1483,
+  "findings": 422,
+  "by_severity": {
+   "HIGH": 136,
+   "MEDIUM": 160,
+   "LOW": 113,
+   "INFO": 13
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1483 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:06:50+0530"
+ },
+ {
+  "repo": "casdoor/casdoor",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "b77582ff9fc987ca2e3ebb32a13cca6e89bd3f90",
+  "exit": 1,
+  "seconds": 2.17,
+  "files_scanned": 1554,
+  "findings": 4247,
+  "by_severity": {
+   "CRITICAL": 10,
+   "HIGH": 704,
+   "MEDIUM": 1415,
+   "LOW": 2086,
+   "INFO": 32
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1554 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:06:58+0530"
+ },
+ {
+  "repo": "casdoor/casdoor",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "b77582ff9fc987ca2e3ebb32a13cca6e89bd3f90",
+  "exit": 1,
+  "seconds": 39.38,
+  "files_scanned": 1554,
+  "findings": 4371,
+  "by_severity": {
+   "CRITICAL": 22,
+   "HIGH": 764,
+   "MEDIUM": 1457,
+   "LOW": 2096,
+   "INFO": 32
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1554 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:07:37+0530"
+ },
+ {
+  "repo": "Mintplex-Labs/anything-llm",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "e41240c4264681df90fc56b62f7900021b5c2a2e",
+  "exit": 1,
+  "seconds": 3.69,
+  "files_scanned": 1477,
+  "findings": 920,
+  "by_severity": {
+   "CRITICAL": 2,
+   "HIGH": 337,
+   "MEDIUM": 300,
+   "LOW": 215,
+   "INFO": 66
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1477 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:07:46+0530"
+ },
+ {
+  "repo": "Mintplex-Labs/anything-llm",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "e41240c4264681df90fc56b62f7900021b5c2a2e",
+  "exit": 1,
+  "seconds": 37.42,
+  "files_scanned": 1477,
+  "findings": 1053,
+  "by_severity": {
+   "CRITICAL": 12,
+   "HIGH": 420,
+   "MEDIUM": 336,
+   "LOW": 219,
+   "INFO": 66
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1477 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:08:24+0530"
+ },
+ {
+  "repo": "hoppscotch/hoppscotch",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "exit": 1,
+  "seconds": 2.56,
+  "files_scanned": 2313,
+  "findings": 1252,
+  "by_severity": {
+   "CRITICAL": 10,
+   "HIGH": 91,
+   "MEDIUM": 106,
+   "LOW": 814,
+   "INFO": 231
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (2313 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:08:33+0530"
+ },
+ {
+  "repo": "hoppscotch/hoppscotch",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "f690151d3f262c97305f87ddf141c6c39699b21e",
+  "exit": 1,
+  "seconds": 35.1,
+  "files_scanned": 2313,
+  "findings": 1401,
+  "by_severity": {
+   "CRITICAL": 14,
+   "HIGH": 176,
+   "MEDIUM": 153,
+   "LOW": 827,
+   "INFO": 231
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (2313 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:09:08+0530"
+ },
+ {
+  "repo": "ChatGPTNextWeb/NextChat",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "1d3dc331512929a4b1d3e82354e72acce33b5c7a",
+  "exit": 1,
+  "seconds": 0.92,
+  "files_scanned": 287,
+  "findings": 545,
+  "by_severity": {
+   "HIGH": 15,
+   "MEDIUM": 66,
+   "LOW": 417,
+   "INFO": 47
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (287 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:09:14+0530"
+ },
+ {
+  "repo": "ChatGPTNextWeb/NextChat",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "1d3dc331512929a4b1d3e82354e72acce33b5c7a",
+  "exit": 1,
+  "seconds": 28.19,
+  "files_scanned": 287,
+  "findings": 631,
+  "by_severity": {
+   "CRITICAL": 5,
+   "HIGH": 62,
+   "MEDIUM": 91,
+   "LOW": 426,
+   "INFO": 47
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (287 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:09:43+0530"
+ },
+ {
+  "repo": "umami-software/umami",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "71b7be542490e6b7b342e4cf6873af592fbc1833",
+  "exit": 1,
+  "seconds": 2.05,
+  "files_scanned": 1828,
+  "findings": 685,
+  "by_severity": {
+   "HIGH": 69,
+   "MEDIUM": 47,
+   "LOW": 565,
+   "INFO": 4
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1828 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:09:48+0530"
+ },
+ {
+  "repo": "umami-software/umami",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "71b7be542490e6b7b342e4cf6873af592fbc1833",
+  "exit": 1,
+  "seconds": 5.31,
+  "files_scanned": 1828,
+  "findings": 688,
+  "by_severity": {
+   "HIGH": 71,
+   "MEDIUM": 48,
+   "LOW": 565,
+   "INFO": 4
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1828 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:09:53+0530"
+ },
+ {
+  "repo": "gethomepage/homepage",
+  "set": "SEALED",
+  "mode": "static",
+  "sha": "dcc9e93bbbda933858a03df5042ef8289b1a8046",
+  "exit": 1,
+  "seconds": 1.07,
+  "files_scanned": 1472,
+  "findings": 117,
+  "by_severity": {
+   "HIGH": 41,
+   "MEDIUM": 14,
+   "LOW": 34,
+   "INFO": 28
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1472 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies",
+  "scanned_at": "2026-12-06T22:10:00+0530"
+ },
+ {
+  "repo": "gethomepage/homepage",
+  "set": "SEALED",
+  "mode": "deps",
+  "sha": "dcc9e93bbbda933858a03df5042ef8289b1a8046",
+  "exit": 1,
+  "seconds": 5.22,
+  "files_scanned": 1472,
+  "findings": 124,
+  "by_severity": {
+   "CRITICAL": 1,
+   "HIGH": 45,
+   "MEDIUM": 16,
+   "LOW": 34,
+   "INFO": 28
+  },
+  "stderr_tail": "> indexing repository\n> secrets + code analysis (1472 files, 10 processes)\n> API surface + frontend/backend contract\n> deployment, config, dependencies\n> dependency vulnerabilities (api.osv.dev)",
+  "scanned_at": "2026-12-06T22:10:05+0530"
+ }
+]
