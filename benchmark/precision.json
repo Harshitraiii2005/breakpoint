@@ -1,0 +1,1113 @@
+{
+ "n_labels": 400,
+ "labels": {
+  "TP": 175,
+  "FP": 224,
+  "UNCLEAR": 1
+ },
+ "population_by_repo": {
+  "mealie-recipes/mealie": {
+   "CRITICAL": 15,
+   "HIGH": 174,
+   "MEDIUM": 81,
+   "LOW": 241,
+   "INFO": 282
+  },
+  "usememos/memos": {
+   "HIGH": 136,
+   "MEDIUM": 160,
+   "LOW": 113,
+   "INFO": 13
+  },
+  "casdoor/casdoor": {
+   "CRITICAL": 22,
+   "HIGH": 764,
+   "MEDIUM": 1457,
+   "LOW": 2096,
+   "INFO": 32
+  },
+  "Mintplex-Labs/anything-llm": {
+   "CRITICAL": 12,
+   "HIGH": 420,
+   "MEDIUM": 336,
+   "LOW": 219,
+   "INFO": 66
+  },
+  "hoppscotch/hoppscotch": {
+   "CRITICAL": 14,
+   "HIGH": 176,
+   "MEDIUM": 153,
+   "LOW": 827,
+   "INFO": 231
+  },
+  "ChatGPTNextWeb/NextChat": {
+   "CRITICAL": 5,
+   "HIGH": 62,
+   "MEDIUM": 91,
+   "LOW": 426,
+   "INFO": 47
+  },
+  "umami-software/umami": {
+   "HIGH": 71,
+   "MEDIUM": 48,
+   "LOW": 565,
+   "INFO": 4
+  },
+  "gethomepage/homepage": {
+   "CRITICAL": 1,
+   "HIGH": 45,
+   "MEDIUM": 16,
+   "LOW": 34,
+   "INFO": 28
+  }
+ },
+ "info_not_sampled": 703,
+ "population_estimate": {
+  "strict": {
+   "overall": {
+    "precision": 0.6482,
+    "ci95": [
+     0.5724,
+     0.724
+    ],
+    "population": 8780
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.5101,
+     "ci95": [
+      0.4652,
+      0.5551
+     ],
+     "population": 69
+    },
+    "HIGH": {
+     "precision": 0.1543,
+     "ci95": [
+      0.043,
+      0.2656
+     ],
+     "population": 1848
+    },
+    "MEDIUM": {
+     "precision": 0.5542,
+     "ci95": [
+      0.3788,
+      0.7296
+     ],
+     "population": 2342
+    },
+    "LOW": {
+     "precision": 0.901,
+     "ci95": [
+      0.7945,
+      1
+     ],
+     "population": 4521
+    }
+   },
+   "by_repo": {
+    "mealie-recipes/mealie": {
+     "precision": 0.2843,
+     "ci95": [
+      0.1297,
+      0.439
+     ],
+     "population": 511
+    },
+    "usememos/memos": {
+     "precision": 0.0173,
+     "ci95": [
+      0,
+      0.0982
+     ],
+     "population": 409
+    },
+    "casdoor/casdoor": {
+     "precision": 0.7246,
+     "ci95": [
+      0.5859,
+      0.8634
+     ],
+     "population": 4339
+    },
+    "Mintplex-Labs/anything-llm": {
+     "precision": 0.3687,
+     "ci95": [
+      0.219,
+      0.5184
+     ],
+     "population": 987
+    },
+    "hoppscotch/hoppscotch": {
+     "precision": 0.7778,
+     "ci95": [
+      0.614,
+      0.9416
+     ],
+     "population": 1170
+    },
+    "ChatGPTNextWeb/NextChat": {
+     "precision": 0.9268,
+     "ci95": [
+      0.8084,
+      1
+     ],
+     "population": 584
+    },
+    "umami-software/umami": {
+     "precision": 0.7949,
+     "ci95": [
+      0.651,
+      0.9387
+     ],
+     "population": 684
+    },
+    "gethomepage/homepage": {
+     "precision": 0.3757,
+     "ci95": [
+      0.278,
+      0.4734
+     ],
+     "population": 96
+    }
+   }
+  },
+  "lenient": {
+   "overall": {
+    "precision": 0.6482,
+    "ci95": [
+     0.5724,
+     0.724
+    ],
+    "population": 8780
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.5101,
+     "ci95": [
+      0.4652,
+      0.5551
+     ],
+     "population": 69
+    },
+    "HIGH": {
+     "precision": 0.1543,
+     "ci95": [
+      0.043,
+      0.2657
+     ],
+     "population": 1848
+    },
+    "MEDIUM": {
+     "precision": 0.5542,
+     "ci95": [
+      0.3788,
+      0.7296
+     ],
+     "population": 2342
+    },
+    "LOW": {
+     "precision": 0.901,
+     "ci95": [
+      0.7945,
+      1
+     ],
+     "population": 4521
+    }
+   },
+   "by_repo": {
+    "mealie-recipes/mealie": {
+     "precision": 0.2843,
+     "ci95": [
+      0.1297,
+      0.439
+     ],
+     "population": 511
+    },
+    "usememos/memos": {
+     "precision": 0.0173,
+     "ci95": [
+      0,
+      0.0996
+     ],
+     "population": 409
+    },
+    "casdoor/casdoor": {
+     "precision": 0.7246,
+     "ci95": [
+      0.5859,
+      0.8634
+     ],
+     "population": 4339
+    },
+    "Mintplex-Labs/anything-llm": {
+     "precision": 0.3687,
+     "ci95": [
+      0.219,
+      0.5184
+     ],
+     "population": 987
+    },
+    "hoppscotch/hoppscotch": {
+     "precision": 0.7778,
+     "ci95": [
+      0.614,
+      0.9416
+     ],
+     "population": 1170
+    },
+    "ChatGPTNextWeb/NextChat": {
+     "precision": 0.9268,
+     "ci95": [
+      0.8084,
+      1
+     ],
+     "population": 584
+    },
+    "umami-software/umami": {
+     "precision": 0.7949,
+     "ci95": [
+      0.651,
+      0.9387
+     ],
+     "population": 684
+    },
+    "gethomepage/homepage": {
+     "precision": 0.3757,
+     "ci95": [
+      0.278,
+      0.4734
+     ],
+     "population": 96
+    }
+   }
+  }
+ },
+ "sample_by_severity": {
+  "CRITICAL": {
+   "strict": {
+    "tp": 31,
+    "n": 62,
+    "precision": 0.5,
+    "ci95": [
+     0.3792,
+     0.6208
+    ]
+   },
+   "lenient": {
+    "tp": 31,
+    "n": 62,
+    "precision": 0.5,
+    "ci95": [
+     0.3792,
+     0.6208
+    ]
+   }
+  },
+  "HIGH": {
+   "strict": {
+    "tp": 25,
+    "n": 115,
+    "precision": 0.2174,
+    "ci95": [
+     0.1518,
+     0.3012
+    ]
+   },
+   "lenient": {
+    "tp": 25,
+    "n": 114,
+    "precision": 0.2193,
+    "ci95": [
+     0.1532,
+     0.3037
+    ]
+   }
+  },
+  "MEDIUM": {
+   "strict": {
+    "tp": 45,
+    "n": 114,
+    "precision": 0.3947,
+    "ci95": [
+     0.3098,
+     0.4865
+    ]
+   },
+   "lenient": {
+    "tp": 45,
+    "n": 114,
+    "precision": 0.3947,
+    "ci95": [
+     0.3098,
+     0.4865
+    ]
+   }
+  },
+  "LOW": {
+   "strict": {
+    "tp": 74,
+    "n": 109,
+    "precision": 0.6789,
+    "ci95": [
+     0.5864,
+     0.7592
+    ]
+   },
+   "lenient": {
+    "tp": 74,
+    "n": 109,
+    "precision": 0.6789,
+    "ci95": [
+     0.5864,
+     0.7592
+    ]
+   }
+  }
+ },
+ "sample_by_rule": {
+  "API-NO-AUTH": {
+   "strict": {
+    "tp": 0,
+    "n": 8,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3244
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 8,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3244
+    ]
+   }
+  },
+  "COMPOSE-LITERAL-PASSWORD": {
+   "strict": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   }
+  },
+  "COMPOSE-NO-HEALTHCHECK": {
+   "strict": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   }
+  },
+  "COMPOSE-NO-RESTART": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "COMPOSE-UNPINNED": {
+   "strict": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   }
+  },
+  "CONTRACT-MISSING-ROUTE": {
+   "strict": {
+    "tp": 0,
+    "n": 21,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.1546
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 21,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.1546
+    ]
+   }
+  },
+  "DEP-VULN": {
+   "strict": {
+    "tp": 72,
+    "n": 72,
+    "precision": 1.0,
+    "ci95": [
+     0.9493,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 72,
+    "n": 72,
+    "precision": 1.0,
+    "ci95": [
+     0.9493,
+     1.0
+    ]
+   }
+  },
+  "DOCKER-CHMOD-777": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "DOCKER-NO-HEALTHCHECK": {
+   "strict": {
+    "tp": 2,
+    "n": 2,
+    "precision": 1.0,
+    "ci95": [
+     0.3424,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 2,
+    "n": 2,
+    "precision": 1.0,
+    "ci95": [
+     0.3424,
+     1.0
+    ]
+   }
+  },
+  "DOCKER-ROOT": {
+   "strict": {
+    "tp": 2,
+    "n": 4,
+    "precision": 0.5,
+    "ci95": [
+     0.15,
+     0.85
+    ]
+   },
+   "lenient": {
+    "tp": 2,
+    "n": 4,
+    "precision": 0.5,
+    "ci95": [
+     0.15,
+     0.85
+    ]
+   }
+  },
+  "DOCKER-UNPINNED": {
+   "strict": {
+    "tp": 0,
+    "n": 2,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.6576
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 2,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.6576
+    ]
+   }
+  },
+  "GO-IGNORED-ERR": {
+   "strict": {
+    "tp": 0,
+    "n": 15,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.2039
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 15,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.2039
+    ]
+   }
+  },
+  "GO-PANIC": {
+   "strict": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   }
+  },
+  "GO-SQLI": {
+   "strict": {
+    "tp": 0,
+    "n": 3,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.5615
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 3,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.5615
+    ]
+   }
+  },
+  "JS-ASYNC-EXECUTOR": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "JS-BLANK-REL": {
+   "strict": {
+    "tp": 0,
+    "n": 6,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3903
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 6,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3903
+    ]
+   }
+  },
+  "JS-CMD-INJECTION": {
+   "strict": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   }
+  },
+  "JS-EMPTY-CATCH": {
+   "strict": {
+    "tp": 1,
+    "n": 6,
+    "precision": 0.1667,
+    "ci95": [
+     0.0301,
+     0.5635
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 6,
+    "precision": 0.1667,
+    "ci95": [
+     0.0301,
+     0.5635
+    ]
+   }
+  },
+  "JS-KEY-INDEX": {
+   "strict": {
+    "tp": 9,
+    "n": 9,
+    "precision": 1.0,
+    "ci95": [
+     0.7008,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 9,
+    "n": 9,
+    "precision": 1.0,
+    "ci95": [
+     0.7008,
+     1.0
+    ]
+   }
+  },
+  "JS-LOOSE-EQ": {
+   "strict": {
+    "tp": 8,
+    "n": 8,
+    "precision": 1.0,
+    "ci95": [
+     0.6756,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 8,
+    "n": 8,
+    "precision": 1.0,
+    "ci95": [
+     0.6756,
+     1.0
+    ]
+   }
+  },
+  "JS-PARSEINT": {
+   "strict": {
+    "tp": 5,
+    "n": 5,
+    "precision": 1.0,
+    "ci95": [
+     0.5655,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 5,
+    "n": 5,
+    "precision": 1.0,
+    "ci95": [
+     0.5655,
+     1.0
+    ]
+   }
+  },
+  "JS-SQLI": {
+   "strict": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   }
+  },
+  "JS-TLS-OFF": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "JS-UNHANDLED-PROMISE": {
+   "strict": {
+    "tp": 16,
+    "n": 54,
+    "precision": 0.2963,
+    "ci95": [
+     0.1914,
+     0.4283
+    ]
+   },
+   "lenient": {
+    "tp": 16,
+    "n": 54,
+    "precision": 0.2963,
+    "ci95": [
+     0.1914,
+     0.4283
+    ]
+   }
+  },
+  "JS-XSS-REACT": {
+   "strict": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 2,
+    "precision": 0.5,
+    "ci95": [
+     0.0945,
+     0.9055
+    ]
+   }
+  },
+  "JS-XSS-SINK": {
+   "strict": {
+    "tp": 0,
+    "n": 2,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.6576
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 1,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.7935
+    ]
+   }
+  },
+  "PY-ASSERT": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "PY-NO-TIMEOUT": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "PY-SQLI": {
+   "strict": {
+    "tp": 0,
+    "n": 13,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.2281
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 13,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.2281
+    ]
+   }
+  },
+  "PY-STAR-IMPORT": {
+   "strict": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   }
+  },
+  "PY-SWALLOWED": {
+   "strict": {
+    "tp": 0,
+    "n": 6,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3903
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 6,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.3903
+    ]
+   }
+  },
+  "RS-UNSAFE": {
+   "strict": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 3,
+    "n": 3,
+    "precision": 1.0,
+    "ci95": [
+     0.4385,
+     1.0
+    ]
+   }
+  },
+  "RS-UNWRAP": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "SECRET": {
+   "strict": {
+    "tp": 0,
+    "n": 98,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.0377
+    ]
+   },
+   "lenient": {
+    "tp": 0,
+    "n": 98,
+    "precision": 0.0,
+    "ci95": [
+     0.0,
+     0.0377
+    ]
+   }
+  },
+  "TS-ANY": {
+   "strict": {
+    "tp": 35,
+    "n": 35,
+    "precision": 1.0,
+    "ci95": [
+     0.9011,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 35,
+    "n": 35,
+    "precision": 1.0,
+    "ci95": [
+     0.9011,
+     1.0
+    ]
+   }
+  },
+  "TS-IGNORE": {
+   "strict": {
+    "tp": 6,
+    "n": 6,
+    "precision": 1.0,
+    "ci95": [
+     0.6097,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 6,
+    "n": 6,
+    "precision": 1.0,
+    "ci95": [
+     0.6097,
+     1.0
+    ]
+   }
+  }
+ },
+ "rules_under_80_strict": [
+  "SECRET",
+  "CONTRACT-MISSING-ROUTE",
+  "GO-IGNORED-ERR",
+  "PY-SQLI",
+  "API-NO-AUTH",
+  "JS-BLANK-REL",
+  "PY-SWALLOWED",
+  "GO-SQLI",
+  "DOCKER-UNPINNED",
+  "JS-XSS-SINK",
+  "COMPOSE-NO-HEALTHCHECK",
+  "JS-CMD-INJECTION",
+  "JS-SQLI",
+  "JS-EMPTY-CATCH",
+  "JS-UNHANDLED-PROMISE",
+  "DOCKER-ROOT",
+  "COMPOSE-LITERAL-PASSWORD",
+  "GO-PANIC",
+  "JS-XSS-REACT"
+ ],
+ "spot_check": 80
+}
