@@ -1,11 +1,21 @@
 # breakpoint
 
-A bug scanner and release gate that runs locally ([website](https://harshitraiii2005.github.io/breakpoint/)). It scans code, secrets, the frontend/backend API contract, Docker and compose files, and config. Optionally it also checks dependency CVEs, probes the running app, and runs an AI review. It needs no dependencies, only Python 3.11+.
+A bug scanner and release gate that runs locally ([website](https://harshitraiii2005.github.io/breakpoint/)). It scans code, secrets, the frontend/backend API contract, Docker and compose files, and config. Optionally it also checks dependency CVEs and probes the running app. It needs no dependencies, only Python 3.11+.
 
 ```bash
 pipx install breakpoint-scan       # or: pip install breakpoint-scan  (or run the single file: python breakpoint_scan.py scan .)
 breakpoint scan .                  # full report; exits 1 if anything is HIGH or worse
 ```
+
+## No AI. Pure logic.
+
+- **Rules, not a model.** Every check is plain code in one file, [`breakpoint_scan.py`](breakpoint_scan.py), that you can read. A rule either matches a line or it doesn't, so nothing is guessed or hallucinated. Every finding names the rule that fired and the line. The static scan is reproducible: the same code always gives the same findings.
+- **No cost.** There's no API key, no tokens, no account and no plan. It's MIT licensed and free to run as often as you like, locally or in CI.
+- **Zero setup.** It uses only the Python standard library, so it needs no packages, config file, server or sign-up.
+- **Local and read-only.** breakpoint reads your files and never runs them; the only program it starts is `git`. A default scan makes no network calls. `--deps` sends package names and versions to osv.dev, and `--url` probes only the app you point it at.
+- **The only AI is opt-in.** `--llm` sends the riskiest files to the Anthropic API with your own key. It never runs unless you pass the flag, and its findings carry the rule `AI` so they can be filtered out.
+
+Rules can still be wrong: false positives happen. When one fires wrongly, the rule name tells you exactly which check to read, disable or report.
 
 ## Proof
 
@@ -22,7 +32,7 @@ breakpoint scan .                  # full report; exits 1 if anything is HIGH or
 | Deployment | Dockerfile (root user, unpinned base image, `curl \| sh`, baked secrets), compose (privileged, docker.sock, exposed DB ports), `.env` tracked or not gitignored, wildcard CORS, `DEBUG=True` |
 | `--deps` | Known CVEs in npm/yarn/pnpm, pip/poetry/uv/Pipfile, Cargo, Go, Composer and Bundler lockfiles via [OSV](https://osv.dev), with the minimum version that clears them all |
 | `--url` | Security headers, CORS reflection, leaked stack traces, exposed `/.env` and `/.git`, 500s on plain GETs. Adding `--fuzz` also sends malformed bodies to POST/PUT/PATCH routes. **This writes data, so use staging only.** |
-| `--llm` | AI review of the riskiest files (or only the changed ones with `--diff`) through the Anthropic API. Needs `ANTHROPIC_API_KEY`; pick the model with `--model` or `BREAKPOINT_MODEL`. |
+| `--llm` (opt-in, the only AI) | AI review of the riskiest files (or only the changed ones with `--diff`) through the Anthropic API. Needs `ANTHROPIC_API_KEY`; pick the model with `--model` or `BREAKPOINT_MODEL`. |
 
 Scanner failures (a manifest it can't parse, OSV unreachable, an AI review the model declined) appear as `BREAKPOINT-*` findings. A check that didn't run is never reported as a pass.
 

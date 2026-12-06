@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "breakpoint-scan"
 dynamic = ["version"]
-description = "Local, zero-dependency full-stack bug scanner and release gate: code, secrets, API contract, deployment, CVEs, live probing."
+description = "Local, zero-dependency, rule-based (no AI) bug scanner and release gate: code, secrets, API contract, deployment, CVEs, live probing."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Harshitraiii2005" }]
 requires-python = ">=3.11"
 dependencies = []
-keywords = ["static-analysis", "security", "linter", "sast", "ci", "sarif", "release-gate"]
+keywords = ["static-analysis", "security", "linter", "sast", "ci", "sarif", "release-gate", "deterministic", "no-ai"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",

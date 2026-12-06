@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>breakpoint: break it before production does</title>
-<meta name="description" content="breakpoint: a local CLI that scans code, API contracts, Docker, dependencies and live endpoints, and blocks the release when it finds bugs.">
+<meta name="description" content="breakpoint: a local, rule-based bug scanner with no AI. Pure logic you can read, no API key, no cost, zero dependencies. Scans code, API contracts, Docker, dependencies and live endpoints, and blocks the release when it finds bugs.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -57,17 +57,18 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 .link{display:block;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;transition:.25s}.link:hover{border-color:var(--hot);transform:translateY(-4px)}
 .link small{color:var(--mute);display:block;margin-top:6px}.link b{font-size:20px}.link .arr{float:right;color:var(--hot)}
 .install{display:flex;gap:10px;align-items:center;background:#05060a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:26px;font:14px "JetBrains Mono",monospace;overflow-x:auto}.install button{margin-left:auto;background:var(--line);color:var(--text);border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+.zero{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.zero .stat .v{color:var(--ok)}.zero .stat p{margin:10px 0 0;color:var(--mute);font-size:15px}.zero .stat code{color:var(--cyan);font:12px "JetBrains Mono",monospace}
 .g{color:var(--ok)}footer{text-align:center;color:var(--mute);padding:50px 5vw 70px;font-size:14px;border-top:1px solid var(--line)}
 @media (max-width:760px){.chap{top:auto;bottom:90px;transform:none}.scrollhint{display:none}.rail li span{display:none}}
 </style>
 </head>
 <body>
-<nav><div class="logo mono">break<b>point</b></div><div><a href="#passes">Passes</a><a href="#proof">Proof</a><a href="#get">Get it</a></div></nav>
+<nav><div class="logo mono">break<b>point</b></div><div><a href="#logic">No AI</a><a href="#passes">Passes</a><a href="#proof">Proof</a><a href="#get">Get it</a></div></nav>
 
 <div id="pin"><div class="stick" id="stage">
   <canvas id="cv"></canvas>
   <div class="chap" id="chap">
-    <div class="on"><span class="no">BREAKPOINT · v1.0.3 · LOCAL CLI</span><h1>Most bugs hide in the <em>noise.</em></h1><p>We turn your repo into signal: parsed, cross-examined and probed before production ever sees it.</p></div>
+    <div class="on"><span class="no">BREAKPOINT · v1.0.3 · NO AI · PURE LOGIC</span><h1>Most bugs hide in the <em>noise.</em></h1><p>Plain, readable rules turn your repo into signal: parsed, cross-examined and probed before production ever sees it. No AI, no API key, no cost.</p></div>
     <div><span class="no">01 — PARSE</span><h2>Structure out of <em>chaos.</em></h2><p>Python, TypeScript, Go and Rust get read as code. Every route, service and dependency becomes a node.</p></div>
     <div><span class="no">02 — CROSS-CHECK</span><h2>Every call meets its <em>route.</em></h2><p>Frontend calls are matched to real backend endpoints and methods. Docker, compose and config get audited on the way.</p></div>
     <div><span class="no">03 — PROBE</span><h2>Bugs <em>ignite.</em></h2><p>Injection, leaked secrets, missing auth, vulnerable packages, graded from critical down to the smallest nit.</p></div>
@@ -78,16 +79,28 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
   <div class="rail"><ol id="rail"><li class="on"><span>NOISE</span></li><li><span>PARSE</span></li><li><span>CROSS-CHECK</span></li><li><span>PROBE</span></li><li><span>SIGNAL</span></li></ol><button class="skip" id="skip">Skip intro</button></div>
 </div></div>
 
+<section class="s" id="logic">
+  <h3 class="t">Zero AI. Pure logic.</h3>
+  <p class="lead">breakpoint is a rule engine, not a model. Every check it makes is plain code in one Python file that you can read.</p>
+  <div class="zero">
+    <div class="stat"><div class="v">0 AI</div><div class="k">nothing guessed, nothing hallucinated</div><p>A rule either matches a line or it doesn’t. Every finding names the rule that fired and the exact line, and the static scan is reproducible: same code in, same findings out. When a rule is wrong, you can read exactly why.</p></div>
+    <div class="stat"><div class="v">$0</div><div class="k">no API key, no tokens, no plan</div><p>No model to pay for and no account to create. MIT licensed, free on your laptop and in CI, however often you run it.</p></div>
+    <div class="stat"><div class="v">0 deps</div><div class="k">zero setup</div><p>Python standard library only: no packages, no config file, no server, no sign-up. Python 3.11 and one command are all it needs.</p></div>
+    <div class="stat"><div class="v">Local</div><div class="k">read-only, private by default</div><p>Your code stays on your machine. breakpoint reads files and never runs them; the only program it starts is <code>git</code>. It goes online only when you ask: <code>--deps</code> sends package names and versions to osv.dev, <code>--url</code> probes your own app.</p></div>
+  </div>
+  <p class="note">The only AI anywhere is opt-in: <code>--llm</code> sends the riskiest files to Anthropic using your own API key. It never runs unless you pass the flag, and its findings are tagged <code>AI</code> so you can filter them out. Everything else on this page is pure logic.</p>
+</section>
+
 <section class="s" id="passes">
-  <h3 class="t">Six passes. One command.</h3>
-  <p class="lead">Nothing leaves your machine unless you switch on CVE lookups or AI review.</p>
+  <h3 class="t">Five passes. One verdict.</h3>
+  <p class="lead">Every pass is deterministic rules. Nothing leaves your machine unless you switch on CVE lookups or live probing.</p>
   <div class="dragrow" id="dr">
     <div class="dc"><span class="n">01</span><h4>Code</h4><p>Injection, swallowed errors, blocking calls in async, weak crypto, across four languages.</p><code>PY-SQLI · GO-SQLI · JS-SQLI</code></div>
     <div class="dc"><span class="n">02</span><h4>API contract</h4><p>Frontend calls matched to real routes and methods. Finds the endpoint that doesn’t exist.</p><code>CONTRACT-MISSING-ROUTE</code></div>
     <div class="dc"><span class="n">03</span><h4>Deployment</h4><p>Dockerfiles, compose, tracked .env, root containers, exposed databases.</p><code>DEPLOY-ENV-TRACKED</code></div>
     <div class="dc"><span class="n">04</span><h4>Dependencies</h4><p>Unpinned and vulnerable packages, checked against known CVEs.</p><code>DEP-VULN · DEP-NO-LOCKFILE</code></div>
     <div class="dc"><span class="n">05</span><h4>Live probing</h4><p>Malformed input, stack traces, CORS holes and exposed secrets on the running app.</p><code>breakpoint scan . --url …</code></div>
-    <div class="dc"><span class="n">06</span><h4>AI review</h4><p>Optional deep pass over the riskiest files for logic and auth bugs rules can’t see.</p><code>breakpoint scan . --llm</code></div>
+    <div class="dc"><span class="n">06</span><h4>Verdict</h4><p>Exit code 1 when anything HIGH or worse is found, so CI blocks the release. SARIF for GitHub code scanning, baselines for legacy code.</p><code>BLOCK RELEASE · exit 1</code></div>
   </div>
   <div class="ctr"><span id="ci">01</span><span>/ 06</span><span>← Drag →</span></div>
   <div class="mq"><div id="mq"></div></div>
@@ -102,19 +115,20 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
     <div class="stat"><div class="v" data-n="5" data-s="">0</div><div class="k">real bugs found that were never planted</div><div class="bar"><span style="--w:50%"></span></div></div>
     <div class="stat"><div class="v" data-n="9.3" data-s="s">0</div><div class="k">full scan incl. CVE lookups, 19 files</div><div class="bar"><span style="--w:30%"></span></div></div>
   </div>
-  <p class="note">Honest caveat: we planted these bugs ourselves, so this measures rule coverage. 1.0.3 fixes the 3 misses and 2 false positives, which makes Acme Shop a regression test from now on, not a blind one. Next up: blind tests on real open-source repos.</p>
+  <p class="note">Honest caveat: we planted these bugs ourselves, so this measures rule coverage. 1.0.3 fixes the 3 misses and 2 false positives, which makes Acme Shop a regression test from now on, not a blind one. Blind tests on eight well-known open-source repos are running now, and every miss will be published there too.</p>
 </section>
 
 <section class="s" id="get">
-  <h3 class="t">Run it in ten seconds.</h3><p class="lead">Install, point it at a folder, read the verdict.</p>
+  <h3 class="t">Zero setup. Run it in ten seconds.</h3><p class="lead">No config, no account, no API key. Install it, or just download the one file and run it with Python.</p>
   <div class="links">
     <a class="link" target="_blank" rel="noopener" href="https://github.com/Harshitraiii2005/breakpoint"><span class="arr">↗</span><b>Main repository</b><small>Source code and issues on GitHub</small></a>
     <a class="link" target="_blank" rel="noopener" href="https://github.com/Harshitraiii2005/breakpoint-demo"><span class="arr">↗</span><b>Test results</b><small>Acme Shop demo, planted bugs, full report</small></a>
     <a class="link" target="_blank" rel="noopener" href="https://pypi.org/project/breakpoint-scan/"><span class="arr">↗</span><b>PyPI package</b><small>breakpoint-scan on pypi.org</small></a>
   </div>
-  <div class="install"><span class="g">$</span><span id="cmd">pipx install breakpoint-scan &amp;&amp; breakpoint scan . --deps</span><button id="copy">Copy</button></div>
+  <div class="install"><span class="g">$</span><span>pipx install breakpoint-scan &amp;&amp; breakpoint scan .</span><button>Copy</button></div>
+  <div class="install"><span class="g">$</span><span>curl -O https://raw.githubusercontent.com/Harshitraiii2005/breakpoint/v1.0.3/breakpoint_scan.py &amp;&amp; python3 breakpoint_scan.py scan .</span><button>Copy</button></div>
 </section>
-<footer>breakpoint · break it before production does</footer>
+<footer>breakpoint · no AI, pure logic · break it before production does</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
@@ -129,7 +143,7 @@ const dr=$("dr");let dn=false,sx=0,sl=0;dr.onpointerdown=e=>{dn=true;sx=e.client
 addEventListener("pointerup",()=>{if(dn){dn=false;dr.style.scrollSnapType="x mandatory"}});addEventListener("pointermove",e=>{if(dn)dr.scrollLeft=sl-(e.clientX-sx)});
 dr.onscroll=()=>{$("ci").textContent=String(Math.min(6,Math.round(dr.scrollLeft/(dr.scrollWidth/6))+1)).padStart(2,"0")};
 const st=$("stats");new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){st.classList.add("in");st.querySelectorAll(".v").forEach(el=>{const n=+el.dataset.n,s=el.dataset.s,t0=performance.now();(function k(t){const p=clamp((t-t0)/1400),e=1-Math.pow(1-p,3);el.textContent=(n%1?(n*e).toFixed(1):Math.round(n*e))+s;if(p<1)requestAnimationFrame(k)})(t0)});o.disconnect()}},{threshold:.3}).observe(st);
-$("copy").onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($("cmd").textContent);b.textContent="Copied"}catch(_){const r=document.createRange();r.selectNodeContents($("cmd"));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Selected"}setTimeout(()=>b.textContent="Copy",1500)};
+document.querySelectorAll(".install button").forEach(b=>b.onclick=async()=>{const c=b.previousElementSibling;try{await navigator.clipboard.writeText(c.textContent);b.textContent="Copied"}catch(_){const r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Selected"}setTimeout(()=>b.textContent="Copy",1500)});
 $("skip").onclick=()=>{const p=$("pin");scrollTo({top:p.offsetTop+p.offsetHeight-innerHeight,behavior:"smooth"})};
 
 // scroll-driven particle pipeline
