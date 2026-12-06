@@ -45,6 +45,20 @@ print([rng.choice(sorted(s)) for s in stacks])  # the 4 DEV repos; the other 8 a
    - Every percentage shows its n.
 5. **Human spot-check:** a random 20% of labels (seed 42), plus every UNCLEAR, is flagged for review by a person.
 
+## Mutation recall (SEALED)
+
+`mutators/mutators.py` defines 12 single-line mutations. `mutators/run.py select` pooled every candidate site across the SEALED repos and drew up to 20 per mutator (seed 42) into `mutations.json`, committed before any mutated scan. A mutation counts as **detected** only when the static scan of the mutated tree has a finding absent from that repo's recorded baseline, in the mutated file, within 3 lines of the mutated line.
+
+## Historical vulnerabilities
+
+- **Pool:** `historical_pool.json` holds every published GitHub security advisory of the DEV and SEALED repos plus five widely deployed projects (open-webui, outline, gitea, langflow, 1Panel) that names a fix commit. That's 174 advisories.
+- **Scope:** decided from the advisory's CWEs alone, using the CWE-to-rule table in `historical.py`, before any scan. Advisories that list no CWE are classified by keywords in the summary. Anything without a mapped rule is out of scope; that includes path traversal, SSRF, IDOR, CSRF, open redirect and DoS.
+- **Two sets,** both in `historical.json` and committed before any scan:
+  - **random20:** 20 advisories drawn with seed 42. It shows how much of a real vulnerability stream is in scope at all.
+  - **census:** every in-scope advisory, 51 of the 174. It measures recall.
+- **Caught:** the static scan of a fix commit's parent has a finding of a mapped rule, in a file the fix changed, within 5 lines of a line the fix removed or of the point where it inserted code. When an advisory has several fix commits, each parent is scanned, and the advisory is caught if any of them is.
+- **Lenient:** any mapped-rule finding anywhere in a changed file. This is reported as a secondary number.
+
 ## Disclosure
 
 These are real, widely deployed projects, so the following rules apply to security findings labelled TP:

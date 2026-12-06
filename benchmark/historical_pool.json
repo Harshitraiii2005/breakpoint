@@ -1,0 +1,2481 @@
+[
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-5grx-v727-qmq6",
+  "cve": "CVE-2024-39907",
+  "published": "2024-07-18",
+  "severity": "high",
+  "cwes": [
+   "CWE-89"
+  ],
+  "summary": "An SQL injection issue related to the orderBy clause.",
+  "commits": [
+   "ff549a47937c1314e6ee08453a1d2128242440cd"
+  ]
+ },
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-7cqv-qcq2-r765",
+  "cve": "CVE-2025-66508",
+  "published": "2025-12-08",
+  "severity": "medium",
+  "cwes": [
+   "CWE-290"
+  ],
+  "summary": "IP Access Control Bypass via Untrusted X-Forwarded-For Headers",
+  "commits": [
+   "94f7d78cc9768ee244da33e09408017d1f68b5ed"
+  ]
+ },
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-9xfw-jjq2-7v8h",
+  "cve": "CVE-2024-24768",
+  "published": "2024-02-05",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "The set-cookie lacks the Secure keyword",
+  "commits": [
+   "1169648162c4b9b48e0b4aa508f9dea4d6bc50d5"
+  ]
+ },
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-f8ch-w75v-c847",
+  "cve": "CVE-2024-34352",
+  "published": "2024-05-09",
+  "severity": "medium",
+  "cwes": [
+   "CWE-77"
+  ],
+  "summary": "Arbitrary file write vulnerability in 1Panel ",
+  "commits": [
+   "e037b69f52799e110af8e98f39a3627ad0285ea6"
+  ]
+ },
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-p9xf-74xh-mhw5",
+  "cve": "CVE-2023-37477",
+  "published": "2023-07-18",
+  "severity": "high",
+  "cwes": [
+   "CWE-77",
+   "CWE-78"
+  ],
+  "summary": "Command injection in Firewall ip functionality",
+  "commits": [
+   "e17b80cff4975ee343568ff526b62319f499005d"
+  ]
+ },
+ {
+  "repo": "1Panel-dev/1Panel",
+  "ghsa": "GHSA-qmg5-v42x-qqhq",
+  "cve": "CVE-2025-66507",
+  "published": "2025-12-08",
+  "severity": "high",
+  "cwes": [
+   "CWE-290",
+   "CWE-602",
+   "CWE-807"
+  ],
+  "summary": "Security Vulnerability Disclosure \u2013 CAPTCHA Verification Bypass in 1Panel Authentication API",
+  "commits": [
+   "ac43f00273be745f8d04b90b6e2b9c1a40ef7bca"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-25gq-j9jx-43pg",
+  "cve": "CVE-2026-58428",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-424",
+   "CWE-434"
+  ],
+  "summary": "Release attachment extension allowlist bypass via web release edit form (variant of CVE-2025-68939)",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-2fcr-jfvc-vgg2",
+  "cve": "CVE-2026-58314",
+  "published": "2026-07-13",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Two SSRF findings in Gitea 1.26.2",
+  "commits": [
+   "645b10087d6794557f6a038af7f3824a3b2bc5e1",
+   "920b3f8cb6000b4189ba62ce3628a7c8adb41dcf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-2m9v-5q2g-58vq",
+  "cve": "CVE-2026-28740",
+  "published": "2026-06-21",
+  "severity": "high",
+  "cwes": [
+   "CWE-639",
+   "CWE-863"
+  ],
+  "summary": "Git LFS object reuse allows non-Code access to authorize private source objects",
+  "commits": [
+   "1c7b7ea72df7cf81e88b8e09049608254d32e56e",
+   "7b4a1a1a118501b9d0260301dfed7f52dfc36ee9"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-2wm4-vwp6-v7xc",
+  "cve": "CVE-2026-59765",
+  "published": "2026-07-13",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "SSRF via Migration Asset Downloads Bypasses hostmatcher \u2014 Reads Internal Files and Cloud Metadata",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-3pww-vcvm-3gmj",
+  "cve": "CVE-2026-27761",
+  "published": "2026-06-21",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "API access token scope enforcement bypass on repository RSS/Atom feed endpoints leaks private repository commit data",
+  "commits": [
+   "9e84deb969aff5c1115c2984e41250f28c78451f"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-44qc-pgvp-wx7v",
+  "cve": "CVE-2026-58419",
+  "published": "2026-07-01",
+  "severity": "low",
+  "cwes": [
+   "CWE-200"
+  ],
+  "summary": "Notification API leaks private issue metadata after access revocation",
+  "commits": [
+   "9e84deb969aff5c1115c2984e41250f28c78451f"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-4xjf-493q-98p3",
+  "cve": "CVE-2026-56657",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Gitea SSH Key Parser Denial of Service",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-649p-mmhf-85c7",
+  "cve": "CVE-2026-27775",
+  "published": "2026-06-21",
+  "severity": "high",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Cached Per-Branch Permission Check in Pre-Receive Hook Allows Full Repository Write",
+  "commits": [
+   "99f8b3d9a1d32f4c39828e07971455a18191e0b9"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-66m4-5jjr-2rg5",
+  "cve": "CVE-2026-58440",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Webhooks created by a collaborator keep firing after their repo access is revoked \u2192 ongoing real-time exfiltration of private repo content (incomplete revocation cleanup in `DeleteCollaboration`)",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-683j-3ff6-hh2x",
+  "cve": "CVE-2026-56654",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Privilege Escalation via Access Token Scope Escalation in API",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-6c6r-5xr4-cr5m",
+  "cve": "CVE-2026-57886",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-862"
+  ],
+  "summary": "Cross-repository issue/comment attachment re-linking can expose private attachment content",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-6hm7-3pwj-22rm",
+  "cve": "CVE-2026-56755",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Denial of Service (CPU & Memory Exhaustion) via O(N^2) String Concatenation in Debian Package Upload",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-777r-4v59-6486",
+  "cve": "CVE-2026-58424",
+  "published": "2026-07-01",
+  "severity": "high",
+  "cwes": [
+   "CWE-285",
+   "CWE-732",
+   "CWE-863"
+  ],
+  "summary": "Permanent Fork PR Workflow Approval Gate Bypass",
+  "commits": [
+   "699fe2ef43b9466ac1b0cb857029f91fd5b0056d",
+   "e107498f3b6fccff35455ef17430ca68df665297"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-7p4h-3gxq-x3h3",
+  "cve": "CVE-2026-56443",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Token public-only scope bypassed on Limited-visibility owners (Repository + Package categories) \u2014 residual after CVE-2026-25714 / PR #37118",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-7wvc-rvp7-w99x",
+  "cve": "CVE-2026-58423",
+  "published": "2026-07-01",
+  "severity": "high",
+  "cwes": [
+   "CWE-287"
+  ],
+  "summary": "LFS authentication bypass via malformed SSH sub-verb allows unauthorized read access to private repositories",
+  "commits": [
+   "42513398c05ca6bdf71da76cb6f9baaebe8cb924",
+   "8f4b7ebbf6061bd44b1ab3824f17f37b87fb1740"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-9mq6-mqjj-c2c5",
+  "cve": "CVE-2026-59763",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Unbounded Arch package file metadata can cause resource amplification in Gitea package uploads",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-f75j-4cw6-rmx4",
+  "cve": "CVE-2026-20896",
+  "published": "2026-06-21",
+  "severity": "critical",
+  "cwes": [],
+  "summary": "Gitea Docker image: `REVERSE_PROXY_TRUSTED_PROXIES = *` default lets any source IP impersonate any user via `X-WEBAUTH-USER`",
+  "commits": [
+   "99f8b3d9a1d32f4c39828e07971455a18191e0b9"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-fj8v-hjwv-qm88",
+  "cve": "CVE-2026-58416",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-280",
+   "CWE-863"
+  ],
+  "summary": "Fork-PR Actions task can read a third private repository via the collaborative-owner branch (missing fork-PR guard)",
+  "commits": [
+   "1d43b736b5a16c5f80cfdcd9a9448a9c983ddaa0"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-fq2p-5p22-8g6j",
+  "cve": "CVE-2026-58429",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-284",
+   "CWE-1259"
+  ],
+  "summary": "Public-Only Personal access tokens scope bypass in Organization and Permission Endpoints",
+  "commits": [
+   "a34eac5ef42ada433a7c7dafb98f15c13d7ad74e",
+   "f2a1271f164569264c378fad720b0c000fff3336"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-fw57-jgch-pgf3",
+  "cve": "CVE-2026-58436",
+  "published": "2026-07-13",
+  "severity": "high",
+  "cwes": [
+   "CWE-407",
+   "CWE-1333"
+  ],
+  "summary": "ParseAcceptLanguage quadratic-time DoS via Locale middleware on unauthenticated requests",
+  "commits": [
+   "f452c369acc9f1bd05ec6ef9c2e4399062dd6da1"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-g9g6-qhrc-p3qc",
+  "cve": "CVE-2026-58422",
+  "published": "2026-07-01",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Improper authorization on OAuth sign-in callback silently re-enables administrator-disabled accounts",
+  "commits": [
+   "c43eb7c33a100ffc7b2367adf165f7085e0ccdc5"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-gx3v-q759-g323",
+  "cve": "CVE-2026-20779",
+  "published": "2026-06-21",
+  "severity": "high",
+  "cwes": [
+   "CWE-294"
+  ],
+  "summary": "TOTP TOCTOU race on web 2FA paths + missing replay check on Basic-Auth `X-Gitea-OTP` surface",
+  "commits": [
+   "99f8b3d9a1d32f4c39828e07971455a18191e0b9"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-hg5r-vq93-9fv6",
+  "cve": "CVE-2026-58426",
+  "published": "2026-07-01",
+  "severity": "critical",
+  "cwes": [
+   "CWE-347"
+  ],
+  "summary": "Gitea Actions Artifacts V4 signed URL HMAC ambiguity allows cross-repository artifact read and cross-task upload-state write",
+  "commits": [
+   "1c2d5e9b03f71dd12d450b2af9a79f2557b50226"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-j2w3-9c3r-g83q",
+  "cve": "CVE-2026-58434",
+  "published": "2026-07-13",
+  "severity": "low",
+  "cwes": [
+   "CWE-200",
+   "CWE-862"
+  ],
+  "summary": "Private Repository Metadata Remains Accessible After Access Revocation",
+  "commits": [
+   "362539b78e50dfcc4bd1b9368fdd2a1b8cab0129",
+   "500a09e044156d7a8d6eb58d67a28b8a1512c887"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-jr5x-6h83-wrxf",
+  "cve": "CVE-2026-58417",
+  "published": "2026-07-13",
+  "severity": "low",
+  "cwes": [],
+  "summary": "REST API exposes organization membership of private organizations to public",
+  "commits": [
+   "685b62c60fc595e3612a85f0895471876db56292"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-q9pg-jj6x-j9p6",
+  "cve": "CVE-2026-58432",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-639",
+   "CWE-732",
+   "CWE-862"
+  ],
+  "summary": "Missing Authorization and Authorization Bypass Through User-Controlled Key and Incorrect Permission Assignment for Critical Resource and Exposure of Sensitive Information to an Unauthorized Actor in code.gitea.io/gitea",
+  "commits": [
+   "ab10e37acf7fabf7829a485cc3e13d118638a856",
+   "f7fd51022495737cf960b8c4053a27d69148f664"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-rcr6-4jqh-j84m",
+  "cve": "CVE-2026-60004",
+  "published": "2026-07-28",
+  "severity": "critical",
+  "cwes": [
+   "CWE-94"
+  ],
+  "summary": "Remote Code Execution via diffpatch Git Hook Installation",
+  "commits": [
+   "470d34b1de87d901bd9135564d5ee18c0d339e82",
+   "d7bc52beeadff4be5f5690de4d5de42abd10affe"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-rgv6-xp99-6mgj",
+  "cve": "CVE-2026-56750",
+  "published": "2026-07-13",
+  "severity": "low",
+  "cwes": [],
+  "summary": "Gitea Remember-Me Token Theft Not Invalidating Attacker Session",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-rjvx-x5h2-6px5",
+  "cve": null,
+  "published": "2026-06-21",
+  "severity": "high",
+  "cwes": [],
+  "summary": "API Fork Endpoint Authorization Bypass Allows Organization Members to Bypass Repository Creation Restrictions",
+  "commits": [
+   "686d10b7f0c26baf91171124b382cbcdfa7bf025"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-rqhx-647v-wx32",
+  "cve": "CVE-2026-58418",
+  "published": "2026-07-01",
+  "severity": "medium",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "SSRF via HTTP Redirect in Repository Migration",
+  "commits": [
+   "9e84deb969aff5c1115c2984e41250f28c78451f"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-v73x-hx65-6pf4",
+  "cve": "CVE-2026-25038",
+  "published": "2026-06-21",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-862"
+  ],
+  "summary": "Unauthorized Access to Labels of Private Organizations",
+  "commits": [
+   "99f8b3d9a1d32f4c39828e07971455a18191e0b9"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-v96j-25gv-g2w9",
+  "cve": "CVE-2026-58421",
+  "published": "2026-07-01",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Unauthenticated ReDoS via CODEOWNERS pattern matching allows denial of service",
+  "commits": [
+   "ea35af1b68d57522c7686618bd61d3216d91589f"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-vxv2-8j6r-pcpg",
+  "cve": "CVE-2026-58425",
+  "published": "2026-07-13",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-863"
+  ],
+  "summary": "OAuth token introspection returns metadata of tokens issued to other clients (RFC 7662 section 4 violation)",
+  "commits": [
+   "c9920b7bd0f6ec1f7590f104711b09d55917f9e8"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-w5pg-649r-p6gg",
+  "cve": "CVE-2026-58439",
+  "published": "2026-07-13",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Branch Protection Bypass via PR Retargeting Preserves Stale `official` Approval Flag",
+  "commits": [
+   "74ad781db9c37134ee9280c69a6b1de53801503e",
+   "8401fe7c544abff1ecc49d7f3166fd4ee0c174ef"
+  ]
+ },
+ {
+  "repo": "go-gitea/gitea",
+  "ghsa": "GHSA-x77v-q46j-393g",
+  "cve": "CVE-2026-23603",
+  "published": "2026-07-13",
+  "severity": "low",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Blind SSRF in OAuth2 avatar synchronization via unvalidated OIDC picture claim",
+  "commits": [
+   "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+   "f69e15afe7496cc62e96dab244629c69eb31a7bf"
+  ]
+ },
+ {
+  "repo": "hoppscotch/hoppscotch",
+  "ghsa": "GHSA-qmmm-73r2-f8xr",
+  "cve": "CVE-2024-34347",
+  "published": "2024-04-22",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Sandbox Escape in @hoppscotch/js-sandbox leads to RCE",
+  "commits": [
+   "22c6eabd133195d22874250a5ae40cb26b851b01"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-3645-fxcv-hqr4",
+  "cve": "CVE-2026-27966",
+  "published": "2026-02-25",
+  "severity": "critical",
+  "cwes": [
+   "CWE-94"
+  ],
+  "summary": "Remote Code Execution in CSV Agent",
+  "commits": [
+   "d8c6480daa17b2f2af0b5470cdf5c3d28dc9e508"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-4f6c-2vvp-gw82",
+  "cve": "CVE-2026-105741",
+  "published": "2026-08-13",
+  "severity": "high",
+  "cwes": [
+   "CWE-290",
+   "CWE-345"
+  ],
+  "summary": "IP Spoofing Bypass via `X-Forwarded-For` Allowing Remote Configuration Write",
+  "commits": [
+   "1f39a4b9d62c9dfa1b21fa7f85e23a180c351b72",
+   "94859df33acd70b2a1f816e26d68f5e89a7e5639"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-4gv9-mp8m-592r",
+  "cve": "CVE-2025-57760",
+  "published": "2025-08-25",
+  "severity": "high",
+  "cwes": [
+   "CWE-269"
+  ],
+  "summary": "Privilege Escalation via CLI Superuser Creation (Post-RCE)",
+  "commits": [
+   "c188ec113c9ca46154ad01d0eded1754cc6bef97"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-4hmc-cfm3-w43c",
+  "cve": "CVE-2026-105699",
+  "published": "2026-09-22",
+  "severity": "high",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "Authenticated Cross-Project File Disclosure via Unscoped MCP Resource Handlers",
+  "commits": [
+   "b8fe970493fd5fb2e1fc71dfccc79f90b76058fa",
+   "f0fd436fe9829192ee550e6cb46961a01dd37032"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-8qpj-27x8-pwpq",
+  "cve": null,
+  "published": "2026-09-28",
+  "severity": "critical",
+  "cwes": [
+   "CWE-94",
+   "CWE-95",
+   "CWE-266"
+  ],
+  "summary": "PythonREPLComponent executes unsandboxed Python code, enabling authenticated RCE and privilege escalation",
+  "commits": [
+   "2754c84aad1306f463db1c3bbb3e8ffbe85da77d"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-9fpm-3445-2vx4",
+  "cve": null,
+  "published": "2026-08-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-94"
+  ],
+  "summary": "Prompt injection in Langflow Smart Transform can lead to code execution",
+  "commits": [
+   "1641b28f33e2c47b9a0c6855922d44d1b8418b9d",
+   "94859df33acd70b2a1f816e26d68f5e89a7e5639"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-c5cp-vx83-jhqx",
+  "cve": "CVE-2026-21445",
+  "published": "2026-01-02",
+  "severity": "critical",
+  "cwes": [
+   "CWE-306"
+  ],
+  "summary": "Missing Authentication on Critical API Endpoints",
+  "commits": [
+   "3fed9fe1b5658f2c8656dbd73508e113a96e486a"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-cf6m-vc3m-7cgm",
+  "cve": null,
+  "published": "2026-08-12",
+  "severity": "critical",
+  "cwes": [
+   "CWE-306"
+  ],
+  "summary": "Unauthenticated Flow Execution via Webhook Authentication Bypass",
+  "commits": [
+   "cb6f7508dda83ead9c3e4417e96e4b5bd9a260c3"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-gh98-4phw-6fmw",
+  "cve": "CVE-2026-105698",
+  "published": "2026-09-28",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-862"
+  ],
+  "summary": "Langflow < 1.10.1: Cross-user flow access and vertex execution via deprecated /api/v1/build/{flow_id}/vertices endpoints",
+  "commits": [
+   "fb3d6ec90b1e4d52eaa40915a64b1f86b6542f55"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-j8f7-x8jm-wmm4",
+  "cve": null,
+  "published": "2026-09-28",
+  "severity": "medium",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Langflow < 1.10.3: SSRF in URL-taking components (protection disabled by default / warn-only, not applied to RSS, SearXNG, Web Search, Home Assistant, Glean, Docling)",
+  "commits": [
+   "94859df33acd70b2a1f816e26d68f5e89a7e5639"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-jxw3-mjmx-3pqm",
+  "cve": null,
+  "published": "2026-08-12",
+  "severity": "critical",
+  "cwes": [],
+  "summary": "Weak Fernet Key via random.seed()",
+  "commits": [
+   "094694d3f20c1da499f4d8dbac15c510609e3026"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-qrpv-q767-xqq2",
+  "cve": "CVE-2026-55255",
+  "published": "2026-06-19",
+  "severity": "critical",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "IDOR Vulnerability in `/api/v1/responses` Endpoint Allows Authenticated Attackers to Access Another User's Flow",
+  "commits": [
+   "2c9f498d664a3c32698b57d7c5e752625291060e"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-rf6x-r45m-xv3w",
+  "cve": "CVE-2026-33053",
+  "published": "2026-03-16",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Missing Ownership Verification in API Key Deletion (IDOR)",
+  "commits": [
+   "fdc1b3b1448ff3317d73d3e769a6c4a1717f74d7"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-rvqx-wpfh-mfx7",
+  "cve": "CVE-2025-3248",
+  "published": "2025-06-17",
+  "severity": "critical",
+  "cwes": [],
+  "summary": "Langflow Unauth RCE",
+  "commits": [
+   "faac4db133de32fcb6d483fa9ff52f40ce42bdc0"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-vwmf-pq79-vjvx",
+  "cve": "CVE-2026-33017",
+  "published": "2026-03-16",
+  "severity": "critical",
+  "cwes": [
+   "CWE-94",
+   "CWE-95",
+   "CWE-306"
+  ],
+  "summary": "Unauthenticated Remote Code Execution in Langflow via Public Flow Build Endpoint",
+  "commits": [
+   "73b6612e3ef25fdae0a752d75b0fabd47328d4f0"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-w584-2h2r-2hvf",
+  "cve": "CVE-2026-51886",
+  "published": "2026-08-12",
+  "severity": "high",
+  "cwes": [
+   "CWE-94"
+  ],
+  "summary": "Title Authenticated Remote Code Execution in  validate_code  via Malicious Decorators  Description",
+  "commits": [
+   "e7c33dbaade20b5295c7fa26bf83cc1ff68fba02"
+  ]
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "ghsa": "GHSA-w794-rj3p-xv45",
+  "cve": "CVE-2026-105697",
+  "published": "2026-09-28",
+  "severity": "critical",
+  "cwes": [
+   "CWE-78"
+  ],
+  "summary": "Langflow < 1.10.3: OS command injection (RCE) via arbitrary command in MCP stdio server configuration",
+  "commits": [
+   "eba285edf1dd4a33bf23a9cb8113c991fcdf3d1d",
+   "efbc4a16e639409d938a4883463d27ef0bc637a0"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-23q2-5gf8-gjpp",
+  "cve": null,
+  "published": "2024-04-19",
+  "severity": "low",
+  "cwes": [],
+  "summary": "Enabling Authentication does not close all logged in socket connections immediately ",
+  "commits": [
+   "7a9e2f5de69aa0bb884ead25d1dcc833bb8c6579"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-2qgm-m29m-cj2h",
+  "cve": "CVE-2024-56331",
+  "published": "2024-12-20",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Local File Inclusion (LFI) via Improper URL Handling in `Real-Browser` monitor",
+  "commits": [
+   "6cfae01a0d3727c517afe512fc8fec1d99acf875"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-7grx-f945-mj96",
+  "cve": "CVE-2023-36821",
+  "published": "2023-07-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-20"
+  ],
+  "summary": "Authenticated remote code execution via malicious plugin installation",
+  "commits": [
+   "a0736e04b2838aae198c2110db244eab6f87757b"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-88j4-pcx8-q4q3",
+  "cve": "CVE-2023-49804",
+  "published": "2023-12-10",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Changing Password does not close all logged in socket connections immediately",
+  "commits": [
+   "482049c72b3a650c7bc5c26c2f4d57a21c0e0aa0"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-c7hf-c5p5-5g6h",
+  "cve": "CVE-2026-32230",
+  "published": "2026-03-11",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Missing Authorization Check on Ping Badge Endpoint Leaks Ping times of montors without needing to be on a status page",
+  "commits": [
+   "303a609c05d0b174a5045c90f53c2b557d4febae"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-g9v2-wqcj-j99g",
+  "cve": "CVE-2023-44400",
+  "published": "2023-10-09",
+  "severity": "medium",
+  "cwes": [
+   "CWE-565",
+   "CWE-602",
+   "CWE-784"
+  ],
+  "summary": "Persistentent User Sessions ",
+  "commits": [
+   "88afab6571ef7d4d41bb395cdb6ecd3968835a4a"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-hx7h-9vf7-5xhg",
+  "cve": null,
+  "published": "2025-03-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-1333"
+  ],
+  "summary": "Regular Expression in pushdeeer and whapi file Leads to ReDoS Vulnerability Due to Catastrophic Backtracking",
+  "commits": [
+   "7a9191761dbef6551c2a0aa6eed5f693ba48d688"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-v4v2-8h88-65qj",
+  "cve": "CVE-2023-49276",
+  "published": "2023-11-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-79"
+  ],
+  "summary": "Attribute Injection leading to XSS(Cross-Site-Scripting)",
+  "commits": [
+   "f28dccf4e11f041564293e4f407e69ab9ee2277f"
+  ]
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "ghsa": "GHSA-vr8x-74pm-6vj7",
+  "cve": "CVE-2023-36822",
+  "published": "2023-07-04",
+  "severity": "medium",
+  "cwes": [
+   "CWE-20",
+   "CWE-22"
+  ],
+  "summary": "Authenticated path traversal via plugin repository name leading to unavailability or data loss",
+  "commits": [
+   "a0736e04b2838aae198c2110db244eab6f87757b"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-26g9-27vm-x3q8",
+  "cve": "CVE-2026-45671",
+  "published": "2026-05-11",
+  "severity": "high",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "shared-chat branch ignores access_type, allowing unauthorized file deletion",
+  "commits": [
+   "2e52ad8ff2f8d9ed9f38f76e9bc19c8f92d91fc3"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-2724-6cpj-gf3v",
+  "cve": "CVE-2026-87998",
+  "published": "2026-08-30",
+  "severity": "high",
+  "cwes": [
+   "CWE-269",
+   "CWE-863"
+  ],
+  "summary": "Non-admin users can delete admin-owned external knowledge connections via knowledge base deletion",
+  "commits": [
+   "dc03e7e595d61be97b25a1dd7bb99ad264f73199"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-2f54-p244-32q6",
+  "cve": "CVE-2026-70493",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-1333"
+  ],
+  "summary": "Any authenticated user can stall a worker via a knowledge-search pattern that backtracks catastrophically",
+  "commits": [
+   "3ab2026262ef6f09810e4d235c5f9a9cb903e595"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-2xwm-4h2q-ggfx",
+  "cve": "CVE-2026-59212",
+  "published": "2026-07-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Model meta.knowledge read-only file access can be upgraded to file write/delete",
+  "commits": [
+   "17df0264929514599dbcb21c6578bcdfa204b04d"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-34r3-9m95-vq73",
+  "cve": "CVE-2026-87999",
+  "published": "2026-08-30",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Any authenticated user can reach the Azure platform channel via server-side web fetch",
+  "commits": [
+   "e3e4bd87df6fc629e7e22081d980d55a7632b8b7"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3cg5-48j3-v4gv",
+  "cve": "CVE-2026-70494",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "A folder write-collaborator can permanently delete the owner's chats by deleting a shared subfolder",
+  "commits": [
+   "915ef7d0798d3175819cedbb2f62d7bf0db78c98"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3cgp-3cqx-j8w2",
+  "cve": "CVE-2026-88000",
+  "published": "2026-08-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-835"
+  ],
+  "summary": "Any authenticated user can hang the server via message deletion in a cyclic chat tree",
+  "commits": [
+   "b933292d63d12be3fd1416fe55519ddc7aa336bc"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3g9q-v48f-hh9w",
+  "cve": "CVE-2026-87011",
+  "published": "2026-09-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-405",
+   "CWE-770"
+  ],
+  "summary": "Unauthenticated requests can stall the server via uncached OIDC fetches in back-channel logout",
+  "commits": [
+   "aeda6ff13a25d3b3ba1b303609f35382db22142c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3pf7-q2g3-wj28",
+  "cve": "CVE-2026-87997",
+  "published": "2026-08-30",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-862"
+  ],
+  "summary": "Any authenticated user can inject chats into another user's folder via chat completions",
+  "commits": [
+   "d9e23b90c100d19b00270aea3cde0501d2354a6c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3r7g-q6cg-q2vx",
+  "cve": "CVE-2026-70491",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200"
+  ],
+  "summary": "Tool source code disclosed to read-only users via the tool list and get endpoints",
+  "commits": [
+   "c05de13b4fca1ac8a17153782b46b3d0aacf491c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3vf6-64vr-3g56",
+  "cve": "CVE-2026-70483",
+  "published": "2026-08-02",
+  "severity": "low",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Any authenticated user can cancel another user's chat generation via the chat delete endpoint",
+  "commits": [
+   "4f93c3e36c1734342a32c312bdb0516c66d8e93c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3wp3-xxj9-5jqq",
+  "cve": "CVE-2026-59213",
+  "published": "2026-07-02",
+  "severity": "low",
+  "cwes": [],
+  "summary": "Cross-user model-list exposure via static cache key in get_all_models (aiocache key= vs key_builder= misuse)",
+  "commits": [
+   "0fc630b34b2899599dabffffa012afd47599aa75"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-3xpf-xq7r-v8c5",
+  "cve": "CVE-2026-70486",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-79",
+   "CWE-1021"
+  ],
+  "summary": "Same-origin XSS to account takeover via terminal file-preview iframe hardcoding allow-same-origin",
+  "commits": [
+   "65a5fad7b97db99d490d81f4e0860282c3a4543c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-482j-2pq6-q5w4",
+  "cve": "CVE-2026-45672",
+  "published": "2026-05-11",
+  "severity": "high",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Jupyter code execution works despite `ENABLE_CODE_EXECUTION=false` \u2014 feature gate bypassed",
+  "commits": [
+   "6d736d3c598dbe49488675ed42845e00b62dfcba"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-4pcg-253r-rf9w",
+  "cve": "CVE-2026-45350",
+  "published": "2026-05-09",
+  "severity": "high",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Chat completion API allows tool restrictions to be bypassed",
+  "commits": [
+   "4737e1f11",
+   "9b06fdc8fe1c933071610336be05f11e77e6c8eb"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-4qg5-cxx4-g927",
+  "cve": "CVE-2026-88005",
+  "published": "2026-08-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Users outside the OAuth domain allowlist can still sign in via token exchange",
+  "commits": [
+   "fb5ef978bfb451c3f2221931e08e54250cec58ca"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-4v28-j6q3-5m4r",
+  "cve": "CVE-2026-87996",
+  "published": "2026-08-31",
+  "severity": "high",
+  "cwes": [
+   "CWE-367",
+   "CWE-918"
+  ],
+  "summary": "SSRF into internal services via DNS rebinding in the Playwright web loader",
+  "commits": [
+   "27402ff210bfa253445720920dfb86b15a00327b"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-5x7x-4c3c-qf5w",
+  "cve": "CVE-2026-88001",
+  "published": "2026-08-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Server-side fetches reach blocked and internal hosts via unvalidated HTTP redirect targets",
+  "commits": [
+   "e3e4bd87df6fc629e7e22081d980d55a7632b8b7"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-6xhv-rxhv-pwm4",
+  "cve": "CVE-2026-70487",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Cross-user file content disclosure via request-scoped direct model knowledge metadata",
+  "commits": [
+   "305880f2e2aeb2dda2f4b2a18a20bdcd558f7134"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-73cq-mcgh-379c",
+  "cve": "CVE-2026-70489",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-400",
+   "CWE-1333"
+  ],
+  "summary": "Instance-wide stall via automation recurrence rules that force multi-second parsing",
+  "commits": [
+   "c4ae8c86786fed521960466f6d8eef8af22c2946"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-73x5-h92w-xc2j",
+  "cve": "CVE-2026-59215",
+  "published": "2026-07-02",
+  "severity": "low",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "Private channel messages can be disclosed through cross-channel thread parent_id binding",
+  "commits": [
+   "a66477b7104c5d141ce7bffaea424b43e7666ef1"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-74h3-cxq7-vc5q",
+  "cve": "CVE-2026-59216",
+  "published": "2026-07-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-94",
+   "CWE-200",
+   "CWE-639",
+   "CWE-862"
+  ],
+  "summary": "Cross-user code-interpreter and tool execution via unvalidated Socket.IO event-caller session_id",
+  "commits": [
+   "386ac958144dbbbf0aa6e268070d72b681a318aa"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-7r7x-gjvr-448g",
+  "cve": "CVE-2026-59217",
+  "published": "2026-07-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "Upload `metadata.knowledge_id` bypasses the knowledge-base write-access check (read-only users can add files to KB)",
+  "commits": [
+   "b7626f05fb92b24ab923ad81a037071ebd5623d1"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-7rw5-9f7q-xj36",
+  "cve": "CVE-2026-59218",
+  "published": "2026-06-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-208"
+  ],
+  "summary": "Account enumeration via observable login timing discrepancy",
+  "commits": [
+   "993e74912199c66c522f08ec81abe31d76985e39"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-855v-hq7w-jmjw",
+  "cve": "CVE-2026-59219",
+  "published": "2026-07-02",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Realtime endpoints accept Redis-revoked JWTs after signout/backchannel logout",
+  "commits": [
+   "33b91bd8ae8a100a5a306c91441a7d0b422c4cde"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-8gh5-qqh8-hq3x",
+  "cve": "CVE-2025-46571",
+  "published": "2025-05-05",
+  "severity": "medium",
+  "cwes": [
+   "CWE-87"
+  ],
+  "summary": "Limited stored XSS vila uploaded html file",
+  "commits": [
+   "ef2aeb7c0eb976bac759e59ac359c94a5b8dc7e0"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-8jjp-r2w2-4v22",
+  "cve": "CVE-2026-45399",
+  "published": "2026-05-10",
+  "severity": "high",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Low-privilege authenticated users can enumerate and stop global background tasks, causing system-wide chat disruption",
+  "commits": [
+   "e7ff4768f8ffe1924b4576381c9e45e8a64350e4"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-8r35-5x5r-hv74",
+  "cve": "CVE-2026-87013",
+  "published": "2026-09-04",
+  "severity": "medium",
+  "cwes": [
+   "CWE-835"
+  ],
+  "summary": "Any authenticated user can start a non-terminating request via a folder parent cycle",
+  "commits": [
+   "23b3a69bc26839bfa74edd1be6bfa2568ae902f4"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-8wvc-869r-xfqf",
+  "cve": "CVE-2025-65959",
+  "published": "2025-12-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-79"
+  ],
+  "summary": "Stored DOM XSS via Note 'Download PDF'",
+  "commits": [
+   "03cc6ce8eb5c055115406e2304fbf7e3338b8dce"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-8x5v-cpv7-8jjp",
+  "cve": "CVE-2026-70485",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Any authenticated user can reach internal services and cloud metadata via NAT64-encoded URLs",
+  "commits": [
+   "1717b493d83c86afa82aa8bc50139250852dd2f3"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-9f4f-jv96-8766",
+  "cve": "CVE-2025-46719",
+  "published": "2025-05-05",
+  "severity": "high",
+  "cwes": [
+   "CWE-80"
+  ],
+  "summary": "Stored XSS via unescaped markdown token in MarkdownTokens.svelte leading to full account takeover and RCE via functions",
+  "commits": [
+   "6fd082d55ffaf6eb226efdeebc7155e3693d2d01"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-c6xv-rcvw-v685",
+  "cve": "CVE-2025-65958",
+  "published": "2025-12-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Server-Side Request Forgery (SSRF) via Arbitrary URL Processing in /api/v1/retrieval/process/web",
+  "commits": [
+   "02238d3113e966c353fce18f1b65117380896774"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-cm35-v4vp-5xvx",
+  "cve": "CVE-2025-64496",
+  "published": "2025-11-07",
+  "severity": "high",
+  "cwes": [
+   "CWE-95",
+   "CWE-501",
+   "CWE-829",
+   "CWE-830"
+  ],
+  "summary": "External Model Server (Direct Connections) Code Injection via SSE Events",
+  "commits": [
+   "8af6a4cf21b756a66cd58378a01c60f74c39b7ca"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-f776-fp4w-266c",
+  "cve": "CVE-2026-45347",
+  "published": "2026-05-09",
+  "severity": "medium",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Blind server side request forgery (SSRF) via the PDF generate function",
+  "commits": [
+   "167c8bf00d165af523acfc3b870749f6be6d3e57"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-ffpj-xv5c-p3gw",
+  "cve": "CVE-2026-59220",
+  "published": "2026-06-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-1333"
+  ],
+  "summary": "ReDoS in skill-mention regexes causes whole-instance DoS on default config",
+  "commits": [
+   "61a26722155ec6ee1b629cf8dfcf975098c18331"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-fmqh-xp37-5hr8",
+  "cve": "CVE-2026-87994",
+  "published": "2026-08-31",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-862"
+  ],
+  "summary": "Channel members can overwrite another member's message via the chat completions endpoint",
+  "commits": [
+   "7d392bedc9c1aaecc94509a58e59186b614433dc"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-frvj-c5qp-xj4w",
+  "cve": "CVE-2026-59221",
+  "published": "2026-07-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-22",
+   "CWE-918"
+  ],
+  "summary": "open-webui terminal proxy path traversal guard bypass via 9x encoded traversal",
+  "commits": [
+   "05098d25a58d03738e01c4e85e8852c3b4ad849c"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-g423-grf7-98rv",
+  "cve": "CVE-2026-70484",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "Users denied the image-generation permission can still generate images via chat completions",
+  "commits": [
+   "897d69a35c65f8ab54583bb9ca8dc74eab7bcd29"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-gfm2-xm6c-37qc",
+  "cve": "CVE-2026-45349",
+  "published": "2026-05-09",
+  "severity": "high",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "Broken Access Control for Completions API",
+  "commits": [
+   "cf4218e688def6f11d195aeda6665ae5b5376b67"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-gh7p-78x6-jw6m",
+  "cve": "CVE-2026-59222",
+  "published": "2026-07-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200"
+  ],
+  "summary": "/api/v1/channels/{id}/members exposes full user model including sensitive credentials",
+  "commits": [
+   "fbcdcf146b99b5002705060a8243eee769108f9e"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-gmfw-g93r-vg53",
+  "cve": "CVE-2026-59715",
+  "published": "2026-07-02",
+  "severity": "low",
+  "cwes": [
+   "CWE-306"
+  ],
+  "summary": "Unauthenticated WebSocket Access to Collaborative Document Handlers (ydoc:awareness:update, ydoc:document:leave)",
+  "commits": [
+   "22f2fe1ffb66c993dad1e0b2b35514acaed2370e"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-gqfh-jxvw-74rp",
+  "cve": "CVE-2026-109292",
+  "published": "2026-09-27",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200"
+  ],
+  "summary": "Other users' session tokens disclosed via OAuth-mode connections, tool servers and terminals",
+  "commits": [
+   "3cda47cdb449aac970426f0929c9e5f8bb8bd807",
+   "b71744b17823f7a3a9a64cb363e79a7164ed5b23",
+   "f9f815c86220f809fad5ee1300c44f55dea74c79"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-gww9-mhgj-pfqh",
+  "cve": "CVE-2026-109298",
+  "published": "2026-09-27",
+  "severity": "medium",
+  "cwes": [
+   "CWE-400",
+   "CWE-770"
+  ],
+  "summary": "Any authenticated user can exhaust worker memory via a nested-repetition knowledge-search pattern",
+  "commits": [
+   "97e013a66169c4fcd7f26ab9e41a4ff260ffd4da"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-h3ww-q6xx-w7x3",
+  "cve": "CVE-2026-45675",
+  "published": "2026-05-11",
+  "severity": "high",
+  "cwes": [
+   "CWE-269",
+   "CWE-362"
+  ],
+  "summary": "LDAP and OAuth First-User Race Condition Allows Multiple Admin Accounts",
+  "commits": [
+   "96a0b3239b1aadb23fc359bf10849c9ba12fd6ec"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-j657-m4c4-24jq",
+  "cve": "CVE-2026-59224",
+  "published": "2026-07-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-287",
+   "CWE-290"
+  ],
+  "summary": "Terminal proxy forwards a spoofable, integrity-unbound user identity to the upstream (X-User-Id header and ws_terminal session_id query injection)",
+  "commits": [
+   "5f3a628a8d291bb5d33e1a0b0c89fb62a2927934"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-jmc6-2wr8-h3wj",
+  "cve": "CVE-2026-87995",
+  "published": "2026-08-31",
+  "severity": "high",
+  "cwes": [
+   "CWE-79",
+   "CWE-1021"
+  ],
+  "summary": "Same-origin XSS to account takeover via terminal port-preview iframe hardcoding allow-same-origin",
+  "commits": [
+   "54d7a223707f03172efbb9e754db6e69709956d0"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-jqhh-cjmq-vmv6",
+  "cve": "CVE-2026-88002",
+  "published": "2026-08-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-835"
+  ],
+  "summary": "Any authenticated user can hang the server via a cyclic chat message history",
+  "commits": [
+   "5c79ccc9e5c9efc2bc024d8f0b9757652ece929a"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-jxc9-xmc4-gr23",
+  "cve": "CVE-2026-70488",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-863"
+  ],
+  "summary": "Deletion of directories and file embeddings in other knowledge bases via sync cleanup",
+  "commits": [
+   "707efeaed7992dd9896d5928559458f228b9a539"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-m3qf-58wf-w979",
+  "cve": "CVE-2026-59225",
+  "published": "2026-07-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Arena task endpoints can bypass underlying model access controls",
+  "commits": [
+   "dc4924b66e655b315e3be4430a3e51b7d5c20acc"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-m69w-p7m4-585j",
+  "cve": "CVE-2026-45667",
+  "published": "2026-05-11",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Unauthenticated endpoint can trigger embedding generation (cost/DoS)",
+  "commits": [
+   "e5035ea31e179977e805a7032c979ff59a71860a"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-mj5r-jf49-m3w7",
+  "cve": "CVE-2026-70481",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-284",
+   "CWE-862"
+  ],
+  "summary": "Any member with write access to a standard channel can edit or delete other members' messages",
+  "commits": [
+   "c609ec41154fa092fa0af80d9d365de06b666286"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-mvx4-532p-xfm9",
+  "cve": "CVE-2026-59226",
+  "published": "2026-06-29",
+  "severity": "low",
+  "cwes": [
+   "CWE-285",
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "Scheduled automations continue after pending-user deactivation and stored model ACL revocation",
+  "commits": [
+   "920b655f4689e2118de928fbc936f6ebd4fed396"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-p78m-89r6-pgf7",
+  "cve": "CVE-2026-87015",
+  "published": "2026-09-04",
+  "severity": "medium",
+  "cwes": [
+   "CWE-201"
+  ],
+  "summary": "A user's session cookies are sent to tool servers configured for bearer authentication",
+  "commits": [
+   "cd9db21c5276807a2975ddba17cef369ad1114b7"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-pcvc-8vrv-8q6w",
+  "cve": "CVE-2026-87017",
+  "published": "2026-08-31",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-863"
+  ],
+  "summary": "Inaccessible knowledge bases are exposed through the built-in knowledge tool on most vector backends",
+  "commits": [
+   "1d6d4e6e6647e1d403438ede7bd9ba20bc4cc8f6"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-pwxh-7358-jq2x",
+  "cve": "CVE-2026-70492",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-79"
+  ],
+  "summary": "Stored XSS via unescaped KaTeX render-error fallback in rendered messages",
+  "commits": [
+   "bc600d3f085802c45aa8f38c30e6e8c986bde6cc"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-qg3f-8x3j-ggf2",
+  "cve": "CVE-2026-59223",
+  "published": "2026-07-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-693"
+  ],
+  "summary": "`WEB_FETCH_FILTER_LIST` host allow/block filter bypassable via URL path and non-label-boundary matching",
+  "commits": [
+   "087878ce848a4d828012068b5997dac480f43656"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-rffm-9q57-q649",
+  "cve": "CVE-2026-70480",
+  "published": "2026-08-02",
+  "severity": "medium",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "Client-side SSRF via unrestricted external resource loading in Vega/Vega-Lite chart rendering",
+  "commits": [
+   "5278eb906ebecefc6538a19bc86df09d997e43e6"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-rq84-p6rr-vf89",
+  "cve": "CVE-2026-70482",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-287"
+  ],
+  "summary": "Account takeover via OAuth token exchange accepting tokens issued to any client",
+  "commits": [
+   "b190dcf3caa00dc8b7b9c7312828298d9143f60d",
+   "c4332be71e6e9c314e8a13b9d2819a6932561630"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-rqj7-6wrp-6g2g",
+  "cve": "CVE-2026-59227",
+  "published": "2026-06-29",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "POST /api/v1/images/edit bypasses the global image-edit switch and the per-user image-generation permission",
+  "commits": [
+   "e038bab66dec8d17212eec35b5cb6d6b785a4200"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-v39v-59xw-j98g",
+  "cve": "CVE-2026-87012",
+  "published": "2026-09-04",
+  "severity": "medium",
+  "cwes": [
+   "CWE-754",
+   "CWE-1287"
+  ],
+  "summary": "Any authenticated user can suppress calendar alerts instance-wide via a non-numeric alert value",
+  "commits": [
+   "abc69000b33b4894fbd97fc2c962139cf9a8d784"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-v6qf-75pr-p96m",
+  "cve": "CVE-2026-45365",
+  "published": "2026-05-10",
+  "severity": "medium",
+  "cwes": [
+   "CWE-285"
+  ],
+  "summary": "Authenticated users can bypass model access control via exposed query parameter [AI-ASSISTED]",
+  "commits": [
+   "c0385f60ba049da48d2d5452068586d375303c37"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-vvxm-vxmr-624h",
+  "cve": "CVE-2026-28786",
+  "published": "2026-03-26",
+  "severity": "medium",
+  "cwes": [
+   "CWE-22",
+   "CWE-209"
+  ],
+  "summary": "Path Traversal (CWE-22) in `POST /api/v1/audio/transcriptions`",
+  "commits": [
+   "387225eb8b3906909436004f84fff1b012e067d4"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-w2rx-84hp-gg95",
+  "cve": "CVE-2026-70479",
+  "published": "2026-08-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-918"
+  ],
+  "summary": "SSRF into internal services via unvalidated sub-resource requests in the Playwright web loader",
+  "commits": [
+   "bef63a2ae915571d50d2722a635e8bfa753d7877"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-w7xj-8fx7-wfch",
+  "cve": "CVE-2025-64495",
+  "published": "2025-11-07",
+  "severity": "high",
+  "cwes": [
+   "CWE-79"
+  ],
+  "summary": "Stored DOM XSS via prompts when 'Insert Prompt as Rich Text' is enabled resulting in ATO/RCE",
+  "commits": [
+   "eb9c4c0e358c274aea35f21c2856c0a20051e5f1"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-wjwr-xfp9-r66p",
+  "cve": "CVE-2026-87014",
+  "published": "2026-09-04",
+  "severity": "medium",
+  "cwes": [
+   "CWE-613",
+   "CWE-863"
+  ],
+  "summary": "Admin demoted through SSO role sync keeps read and write access to all users' notes",
+  "commits": [
+   "ce3c175e260709f359d7e6cbb3132f0572098b95"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-wpmr-8h3q-fwj7",
+  "cve": "CVE-2026-87016",
+  "published": "2026-09-04",
+  "severity": "high",
+  "cwes": [
+   "CWE-155",
+   "CWE-287"
+  ],
+  "summary": "Sign-in as another user via wildcard characters in the OAuth subject claim on SQLite",
+  "commits": [
+   "73c1f5806aeb6345dad5de8f5aa26d1f3d0bef80"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-wvm9-9g5j-623f",
+  "cve": "CVE-2026-88006",
+  "published": "2026-09-09",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "Users denied by the OAuth role policy can still sign in via token exchange",
+  "commits": [
+   "d799e81edbdc971c6deb096b6474cd95b93504bf"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-x2ff-v5v8-m75m",
+  "cve": "CVE-2026-59714",
+  "published": "2026-07-02",
+  "severity": "high",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Cross-channel message overwrite via chat completion API (single-model and multimodel message_ids)",
+  "commits": [
+   "33e4e0dcc43afcca80f9c635d762cdc76c768ba9",
+   "ac3449cac91e62b08a7c28e54fcd044d14dea791"
+  ]
+ },
+ {
+  "repo": "open-webui/open-webui",
+  "ghsa": "GHSA-x3qm-p8hr-3c3h",
+  "cve": "CVE-2026-45666",
+  "published": "2026-05-11",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639"
+  ],
+  "summary": "Indirect Object Reference (IDOR) in user notes",
+  "commits": [
+   "de3317e26bb67a2a7ea015a183bbd1d369880ebd"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-2396-xfgx-jrq7",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-269",
+   "CWE-863"
+  ],
+  "summary": "Read-scoped API keys and OAuth grants obtain a collaboration token from auth.info and write to every document over the collaboration websocket, which performs no scope check",
+  "commits": [
+   "a00b64a4e65aa1b5b77cd309b710696c365ba71c"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-27h6-gg7j-wj5w",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-863"
+  ],
+  "summary": "Cross-tenant authorization gap in the GitLab integration inbound-webhook handler",
+  "commits": [
+   "85deb8934b609eba450d6ab48c42160cbc4ab2b6"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-2cr5-465m-rwj9",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Revoked Collaborators Retain Read/Write Access Through Existing Collaboration WebSocket Sessions",
+  "commits": [
+   "7f54d5ea10acedf747e0fd331dcfa9bb7aae92eb"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-2jfj-rch9-whf4",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-22",
+   "CWE-552"
+  ],
+  "summary": "documents.export writes the archive into the anonymously served public bucket when the document title contains path traversal (FILE_STORAGE=local)",
+  "commits": [
+   "fc7f33577f2d4d1ecc27ef93d7d3058c9045f2bf"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-3jwc-gwg4-jqrq",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Attachment Import Preset Authorization Bypass",
+  "commits": [
+   "6a4e188ec7fea4ac41cee24d1f53552b55c9626a"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-48rq-wx9j-g949",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "critical",
+  "cwes": [],
+  "summary": "Account takeover via cross-provider providerId collision in userProvisioner (SSO/OIDC login)",
+  "commits": [
+   "0cda530e15f76c8900a58120bdee23605555eb72"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-4x5j-6wvp-fc3m",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-863"
+  ],
+  "summary": "suggestions.mention returns the full workspace user and group directory to guests, bypassing the listUsers and listGroups policies (incomplete fix of fa2c49878)",
+  "commits": [
+   "046526839c7f8dd3a95a6273ea1859ea5e365624"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-593c-w8cr-c744",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-522",
+   "CWE-863"
+  ],
+  "summary": "API key and OAuth token scopes are not enforced at the point of use (further instances of CVE-2026-54573)",
+  "commits": [
+   "c27295a91a24f895f515f590ef286b4920d902f5"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-5h2f-gc77-r2j2",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Race Condition / TOCTOU in Multiple Resource Limit Checks Allows Bypass of Quota Enforcement",
+  "commits": [
+   "aab83e837888bc4b2d6ff1af102619baceddf4a9"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-5r93-89wq-vx52",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-770"
+  ],
+  "summary": "Route-level rate limits are bypassed wholesale via path case variations (koa-router case-insensitive matching vs raw-path limiter keying)",
+  "commits": [
+   "2beacf9d56fb41331191c272fc445ef81286f1cb",
+   "7652d26d07307df2ab1ef3377df2bc1dd8a3da0c"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-65xg-84g9-7hrm",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Existing collaboration connection remains writable after document archive or deletion",
+  "commits": [
+   "05ef55e38aeb3b625e819edab907c7ee2d33af8a"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-6cv3-v7fh-v222",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-285",
+   "CWE-863"
+  ],
+  "summary": "documents.import publishes into an arbitrary collection when parentDocumentId and collectionId are sent together (incomplete fix of fecca544f / GHSA-c43v-wwv4-9mcc)",
+  "commits": [
+   "eb07bfebec5069d90644c98ac1e574c4cc3ff4c0"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-6mcq-gx87-gqrr",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862"
+  ],
+  "summary": "Completed collection exports remain permanently downloadable by their creator after their access to the source collection is revoked",
+  "commits": [
+   "9ae7517efb1522c2b9b840adacc634c43913252e"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-969g-q5r9-f9pr",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-352",
+   "CWE-1275"
+  ],
+  "summary": "Incomplete fix for GHSA-fp2g-2283-rwvj: CSRF token is not session-bound and the verifier falls back to the non-prefixed cookie",
+  "commits": [
+   "9a50a980f8ee03934c5e9cb6d74b78ed1414c1ca",
+   "ac07b97a856600d0c66b8ef7ef742f028711a518"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-97vv-f6qq-6842",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [],
+  "summary": "Auth-changing routes accept API keys / OAuth tokens (missing AuthenticationType.APP guard) \u2192 account takeover & persistence",
+  "commits": [
+   "45925be3955e911451305d145ec37be9b635d35c"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-cprf-crfh-w3p4",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "low",
+  "cwes": [],
+  "summary": "Email sign-in token has no server-side redemption check (confirmed in code; asymmetric with the sibling code+email flow; live replay not executed)",
+  "commits": [
+   "a58962101de8b9a54b251429df58b7595cdb9836"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-cxh6-3jv2-9xcp",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-200",
+   "CWE-670"
+  ],
+  "summary": "Missing `await` disables comment-mark redaction on public shares, leaking internal user IDs to unauthenticated viewers",
+  "commits": [
+   "96cf0a4034ae0ce81d5675a3b58e9aea5e773b07"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-f28f-75h4-499q",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "critical",
+  "cwes": [],
+  "summary": "Cross-tenant account takeover via unverified Microsoft Graph `mail` attribute in Azure SSO callback",
+  "commits": [
+   "95627383354f043f6b030e3b52c766d12c903682"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-fjc7-xv59-m9jp",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-863"
+  ],
+  "summary": "relationships.list discloses inaccessible document UUIDs when no anchor ID is supplied",
+  "commits": [
+   "84c4cbc43122961476f75d417ea6fc5bd1761f13"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-g9wp-qv3q-2548",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-284"
+  ],
+  "summary": "revisions.list discloses metadata of soft-deleted documents to former readers",
+  "commits": [
+   "f81f55ac0fd7de84e5c685005c719c3d1ffd6350"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-h6ff-rw9x-5mq2",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-285",
+   "CWE-862"
+  ],
+  "summary": "Authenticated members can publish documents into private collections through a retained parent link",
+  "commits": [
+   "d249b34e8e5fd465d542cad87190d411fdcbd5dc"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-j99w-85jw-w4hx",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [],
+  "summary": "Account Identity Collision via Unverified Email Overwrite on SSO Re-Login (userProvisioner)",
+  "commits": [
+   "71bed28d8e92cb26222eaf92adf5cd8042ba3391"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-m28f-fh92-c93w",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-1289"
+  ],
+  "summary": "Pinterest embed host validation uses endsWith suffix match, allowing attacker-controlled hosts whose name ends with the literal substring \"pinterest.com\" to be rendered as legitimate Pinterest embeds on the Outline origin.",
+  "commits": [
+   "6ed1e711578478d3f97a2b223bcd0b4edb69a0f4"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-m2h8-g6cf-42g7",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-862",
+   "CWE-863"
+  ],
+  "summary": "Unauthorized disclosure of collection-less draft documents via relationships.list",
+  "commits": [
+   "d0900e727727feab2c7e6b82fa2d528215d9d708"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-m9vh-j2wc-xj24",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-287",
+   "CWE-1390"
+  ],
+  "summary": "Pre-auth account takeover via Azure and Discord OAuth adapters trusting unverified email claim (nOAuth-class, shared email-merge primitive in userProvisioner)",
+  "commits": [
+   "95627383354f043f6b030e3b52c766d12c903682",
+   "b23a39bd39e28d5f67d52ce5c084ae27a1d40e4a"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-mf33-ppqw-97v5",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-639",
+   "CWE-863"
+  ],
+  "summary": "Authorization Bypass in shares.create Allows Viewers to Retrieve Existing Public Share URLs",
+  "commits": [
+   "1265d23482e507b366e854db7721b5fdb530863f"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-px83-2m6m-7frj",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "low",
+  "cwes": [
+   "CWE-799"
+  ],
+  "summary": " Outline: Per-IP Share-Subscription Creation Limit Can Be Bypassed Indefinitely via the Stale-Unconfirmed Resend Path",
+  "commits": [
+   "df64de9b3c4071f7c3107183a376caa5b7191689"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-q9p3-66p5-76wp",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [],
+  "summary": "SSRF protection bypass: IPv4-mapped IPv6 addresses classified as public (reaches cloud metadata / internal hosts)",
+  "commits": [
+   "3fcef8d68ef4d69f2697108079b2ea0156088b05",
+   "a2f9962958ab2b914646d4e6140c68e1be1da8c5"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-rmv5-jh9q-899h",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-200",
+   "CWE-863"
+  ],
+  "summary": "Public share subscribers receive email copies of documents the share itself will not serve (incomplete fix of 12c71f267)",
+  "commits": [
+   "d0ad25cd8f6f7d7a43a54b9f0c8b048da44165a1"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-rq53-m97j-f2pg",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-200",
+   "CWE-285",
+   "CWE-672"
+  ],
+  "summary": "Unpublished documents remain publicly accessible and their shares cannot be revoked",
+  "commits": [
+   "d015a32459b5f5c5a8ef67aeb81742eeab430c52"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-rvj7-2gww-6xfq",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "low",
+  "cwes": [
+   "CWE-200",
+   "CWE-863"
+  ],
+  "summary": "Outline: shares.info parent-share discovery leaks private-collection name/path (and ancestor document titles/URLs + sharer identity) to a non-member",
+  "commits": [
+   "ef7753dc57a6117475ba9703fa683593a68e1ae4"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-vfcq-7fxp-r7hf",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-285",
+   "CWE-863"
+  ],
+  "summary": "revisions.export authorizes listRevisions instead of download, so a Viewer can export revision markdown or HTML after admin disables ViewersCanExport, bypassing the Settings security export gate.",
+  "commits": [
+   "9d29580e7f6f03291a492740d76f438c0b799304"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-w826-vphp-43r6",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-79",
+   "CWE-116"
+  ],
+  "summary": "Stored XSS via PDF attachment <embed> with unsanitized URL ",
+  "commits": [
+   "60619649b5fe34c5d7be1ad7f8885123a609f7f1"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-w8vg-8mjx-xq8x",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "high",
+  "cwes": [
+   "CWE-613"
+  ],
+  "summary": "Logout-revoked JWTs retain read/write access through existing document collaboration WebSockets",
+  "commits": [
+   "a32e4aacd867737a726fd0b71c64e379414945f6"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-wp3v-3485-f3r6",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "medium",
+  "cwes": [
+   "CWE-212"
+  ],
+  "summary": "shares.info discloses the share creator's internal profile, including team role, to unauthenticated visitors",
+  "commits": [
+   "9d066c2a92864008525846f278aaade7ad15ea0f"
+  ]
+ },
+ {
+  "repo": "outline/outline",
+  "ghsa": "GHSA-x4w3-9p9j-cprh",
+  "cve": null,
+  "published": "2026-10-24",
+  "severity": "low",
+  "cwes": [
+   "CWE-204"
+  ],
+  "summary": "users.update_role reveals whether a user id from another team exists and which role it has",
+  "commits": [
+   "584e27ad10e87fefd61d8a34b06e39843888b29c"
+  ]
+ },
+ {
+  "repo": "umami-software/umami",
+  "ghsa": "GHSA-8www-cffh-4q98",
+  "cve": null,
+  "published": "2023-07-27",
+  "severity": "critical",
+  "cwes": [
+   "CWE-285"
+  ],
+  "summary": "[CRITICIAL] Anyone with a share link can RESET all website data",
+  "commits": [
+   "ec48a4e3250e9cefc481b339a90e6ceea6f1ec2b"
+  ]
+ }
+]
