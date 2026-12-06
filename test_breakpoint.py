@@ -209,6 +209,14 @@ const x = 1;
     "frontend/vite.config.ts": 'export default { server: { proxy: { "/api": "http://localhost:8000" } } };\n',
     "pipeline-worker/test-pipeline.ts": "eval(process.argv[2]);\n",
     "pipeline-worker/config.py": f'KEY = "{"sk-" + "ant-replace-with-your-own-key-" + "0" * 12}"\n',
+    # Express 5 forwards async rejections itself; Express 4 does not. console is a Node service's logger.
+    "pipeline-worker/package.json": '{"dependencies": {"express": "^5.2.1"}}\n',
+    "pipeline-worker/src/server.ts": 'import express from "express";\nconst app = express();\n'
+                                     'app.get("/jobs", async (req, res) => { res.json(await load()); });\nconsole.log("up");\n',
+    "legacy/package.json": '{"dependencies": {"express": "^4.19.2"}}\n',
+    "legacy/server.js": 'const express = require("express");\nconst app = express();\n'
+                        'app.get("/old", async (req, res) => { res.json(await load()); });\n',
+    "frontend/src/main.tsx": 'console.log("rendering");\n',
 }
 
 
@@ -227,6 +235,16 @@ def test_real_world_false_positives():
         assert not by_rule["JS-EVAL"] and not by_rule["JS-LOCALHOST"] and not by_rule["SECRET"], found
         assert len(by_rule["TS-IGNORE"]) == 1, "comment-only rules must still see comments"
         assert not any("/*" in f["msg"] for f in by_rule["API-UNUSED-ROUTE"])
+        assert [f["file"] for f in by_rule["API-ASYNC-NO-CATCH"]] == ["legacy/server.js"]
+        assert [f["file"] for f in by_rule["JS-CONSOLE"]] == ["frontend/src/main.tsx"]
+        assert run(d, "--fail-on", "high", "--min-severity", "low")[0] == 1    # severities are case-insensitive
+
+        # a committed baseline named in .breakpoint.toml accepts reviewed findings, and is never scanned itself
+        Path(d, "legacy/old.py").write_text("x = 1  # TODO tidy\n")
+        assert run(d, "--write-baseline", str(Path(d, "breakpoint-baseline.json")))[0] == 0
+        Path(d, ".breakpoint.toml").write_text('baseline = "breakpoint-baseline.json"\n')
+        code, out, _ = run(d, "--format", "json")
+        assert code == 0 and json.loads(out)["findings"] == [], out
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -240,6 +240,8 @@ RE_CALL = re.compile(
     r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?i:\w*(?:api|http|client|request|axios|instance)\w*)"""
     r"""\.(get|post|put|patch|delete))(?:<[^()\n]{1,80}>)?\(\s*([`"'])([^`"']+)\4""")   # apiClient.get<T>("/x")
 # Go: fiber/gin/echo/chi verbs, gorilla HandleFunc(...).Methods(...), net/http "GET /path" patterns
+BROWSER_IMPORT = re.compile(r"""from\s+["'](?:react|vue|svelte)\b""")
+BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run on code, not prose
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
 RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
                          r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
@@ -556,9 +558,12 @@ class Scanner:
             rules, lang = rules + GO_C, "go"
         elif p.suffix == ".rs":
             rules, lang = rules + RS_C, "rs"
-        raw = src.splitlines()
-        code, strs = (v.splitlines() for v in views(src, lang)) if lang else (raw, raw)
+        code_src, strs_src = views(src, lang)
+        raw, code, strs = src.splitlines(), code_src.splitlines(), strs_src.splitlines()
         dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
+        # console is the logger in Node services (stdout -> log collector); only browser code should drop it
+        browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
+            bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
         for i, line in enumerate(raw, 1):
             if len(line) > 500:
                 continue
@@ -569,7 +574,7 @@ class Scanner:
                 if rx.search(text):
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
-                    if rule == "JS-LOCALHOST" and dev_config:
+                    if rule == "JS-LOCALHOST" and dev_config or rule == "JS-CONSOLE" and not browser:
                         continue
                     self.add(sev, rule, p, i, msg, fix)
 
@@ -663,6 +668,7 @@ class Scanner:
                     self.routes.append(Route(method.upper(), norm_path(prefix(var) + path), p, code.count("\n", 0, m.start()) + 1))
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src):
                 has_auth_use = re.search(r"(?:app|router)\.use\([^)]*(?:auth|jwt|passport|protect|verify)", src, re.I)
+                async_safe = "express-async-errors" in src or self.express_major(p) >= 5   # 5 forwards rejections to next()
                 idx = [(i, RE_EXPRESS.search(l)) for i, l in enumerate(lines, 1)]
                 idx = [(i, m) for i, m in idx if m and m.group(1) in ("app", "router") or (m and m.group(1).lower().endswith("router"))]
                 for k, (i, m) in enumerate(idx):
@@ -675,7 +681,7 @@ class Scanner:
                     self.routes.append(Route(method.upper(), norm_path(full), p, i))
                     seg_end = idx[k + 1][0] if k + 1 < len(idx) else len(lines)
                     seg = "\n".join(lines[i - 1:seg_end])
-                    if "async" in lines[i - 1] and "try" not in seg and "express-async-errors" not in src and not is_test(p):
+                    if "async" in lines[i - 1] and "try" not in seg and not async_safe and not is_test(p):
                         self.add("MEDIUM", "API-ASYNC-NO-CATCH", p, i,
                                  f"Express async handler {method.upper()} {full} has no try/catch: a rejection hangs the request",
                                  "Wrap in try/catch -> next(err), or use express-async-errors")
@@ -684,6 +690,17 @@ class Scanner:
                             not AUTH_RX.search(head) and not AUTH_EXEMPT.search(full):
                         self.add("HIGH", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
                                  "Add authentication/authorization or confirm it is intentionally public")
+
+    def express_major(self, p):
+        """Major version of express declared in the nearest package.json above p; 0 if unknown."""
+        for d in p.parents:
+            pkg = self.text.get(d / "package.json")
+            if pkg is not None:
+                m = re.search(r'"express"\s*:\s*"[^"\d]*(\d+)', pkg)
+                return int(m.group(1)) if m else 0
+            if d == self.root:
+                break
+        return 0
 
     def check_py_auth(self, p, lines, i, method, path):
         if is_test(p):
@@ -1188,7 +1205,7 @@ def http(method, url, body=None, headers=None, timeout=8, limit=30000, retries=0
 
 
 # ---------------------------------------------------------------- config, diff, baseline
-CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity"}
+CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
 
 
 def load_config(root: Path, path=None):
@@ -1314,8 +1331,8 @@ def main(argv=None):
     sp.add_argument("--format", choices=["text", "json", "sarif"], default="text")
     sp.add_argument("--json", action="store_const", const="json", dest="format", help="same as --format json")
     sp.add_argument("-o", "--output", help="write the report to this file instead of stdout")
-    sp.add_argument("--min-severity", choices=SEVERITIES, help="hide findings below this (display only; default INFO)")
-    sp.add_argument("--fail-on", choices=SEVERITIES, help="exit 1 if any finding is at or above this (default HIGH)")
+    sp.add_argument("--min-severity", type=str.upper, choices=SEVERITIES, help="hide findings below this (display only; default INFO)")
+    sp.add_argument("--fail-on", type=str.upper, choices=SEVERITIES, help="exit 1 if any finding is at or above this (default HIGH)")
     sp.add_argument("--diff", metavar="REF", help="only report findings on lines changed since the merge-base with REF")
     sp.add_argument("--baseline", metavar="FILE", help="hide findings recorded in this baseline file")
     sp.add_argument("--write-baseline", metavar="FILE", help="record every current finding as accepted, then exit 0")
@@ -1354,8 +1371,14 @@ def main(argv=None):
     if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
         disable_color()
 
+    baseline = a.baseline or (cfg.get("baseline") and root / cfg["baseline"])   # config path: relative to the repo
+    exclude = list(cfg.get("exclude", []))
+    for own in (baseline, a.write_baseline):    # never scan breakpoint's own output
+        if own and Path(own).resolve().is_relative_to(root.resolve()):
+            exclude.append(Path(own).resolve().relative_to(root.resolve()).as_posix())
+
     t0 = time.monotonic()
-    sc = Scanner(root, cfg.get("exclude", []))
+    sc = Scanner(root, exclude)
     try:
         sc.run_static(max(1, a.jobs))
         if a.url:
@@ -1379,11 +1402,11 @@ def main(argv=None):
         n = write_baseline(a.write_baseline, fs)
         print(f"breakpoint: wrote {n} accepted findings to {a.write_baseline}", file=sys.stderr)
         return 0
-    if a.baseline:
+    if baseline:
         try:
-            known = load_baseline(a.baseline)
+            known = load_baseline(baseline)
         except (OSError, ValueError, KeyError, TypeError) as e:
-            ap.exit(2, f"breakpoint: bad baseline {a.baseline}: {e}\n")
+            ap.exit(2, f"breakpoint: bad baseline {baseline}: {e}\n")
         kept = []
         for f in fs:    # a Counter, so 2 accepted copies of a line never hide a 3rd new one
             if known[f.fp] > 0 and not f.rule.startswith("BREAKPOINT-"):

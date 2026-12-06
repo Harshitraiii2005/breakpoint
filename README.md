@@ -39,6 +39,7 @@ exclude = ["migrations/*", "*.generated.ts"]   # fnmatch globs against repo-rela
 disable = ["JS-CONSOLE", "TODO"]               # rule IDs; globs like "JS-*" work
 fail_on = "HIGH"                               # CRITICAL | HIGH | MEDIUM | LOW | INFO
 min_severity = "LOW"                           # display only; never weakens the gate
+baseline = "breakpoint-baseline.json"          # reviewed findings to accept; same as --baseline
 
 [severity]                                     # re-rank rules for your codebase
 PY-PRINT = "LOW"
