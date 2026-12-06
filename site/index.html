@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>breakpoint: break it before production does</title>
+<meta name="description" content="breakpoint: a local CLI that scans code, API contracts, Docker, dependencies and live endpoints, and blocks the release when it finds bugs.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080d;--panel:#0e1019;--line:#222637;--text:#eef1f8;--mute:#8d95ab;--hot:#ff3d5a;--amber:#ffb13d;--cyan:#3fd0ff;--ok:#43e08a;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07080d;--panel:#0e1019;--line:#222637;--text:#eef1f8;--mute:#8d95ab}}
+:root[data-theme="dark"]{--bg:#07080d;--panel:#0e1019;--line:#222637;--text:#eef1f8;--mute:#8d95ab}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Space Grotesk",system-ui,sans-serif;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;letter-spacing:.02em}.logo b{color:var(--hot)}
+nav a{color:var(--mute);text-decoration:none;margin-left:22px;font-size:14px}nav a:hover{color:var(--text)}
+.hero{position:relative;min-height:92svh;display:flex;align-items:center;overflow:hidden;padding:32px 0 72px}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.hero .copy{position:relative;z-index:2;padding:0 5vw;max-width:640px;pointer-events:none}
+.hero .copy>*{pointer-events:auto}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:12px;color:var(--cyan);background:rgba(7,8,13,.6)}
+h1{font-size:clamp(40px,7vw,84px);line-height:1;margin:18px 0 16px;letter-spacing:-.03em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--hot),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:18px;max-width:520px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:500;background:rgba(14,16,25,.75);transition:.2s}
+.btn:hover{border-color:var(--hot);transform:translateY(-2px)}
+.btn.p{background:var(--hot);border-color:var(--hot);color:#fff}
+.hud{position:absolute;z-index:3;right:5vw;bottom:24px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
+.chip{cursor:pointer;border:1px solid var(--line);background:rgba(14,16,25,.8);color:var(--text);border-radius:10px;padding:8px 12px;font:600 12px "JetBrains Mono",monospace;display:flex;gap:8px;align-items:center}
+.chip i{width:9px;height:9px;border-radius:50%;display:block}.chip.off{opacity:.35}.chip b{font-size:15px}
+.verdict{position:absolute;z-index:3;left:5vw;bottom:24px;font:600 13px "JetBrains Mono",monospace;color:var(--mute)}
+.verdict.bad{color:var(--hot)}
+#tip{position:absolute;z-index:4;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px "JetBrains Mono",monospace;display:none;max-width:280px}
+.lbl{position:absolute;z-index:2;font:600 11px "JetBrains Mono",monospace;color:var(--cyan);pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 0 8px #000;white-space:nowrap}
+section{padding:90px 5vw;max-width:1180px;margin:0 auto}
+h2{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}
+.lead{color:var(--mute);max-width:620px;margin:0 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;transition:.25s}
+.card:hover{border-color:var(--cyan);transform:translateY(-4px)}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mute);font-size:15px}
+.card .n{font:600 12px "JetBrains Mono",monospace;color:var(--hot)}
+.term{background:#05060a;border:1px solid var(--line);border-radius:14px;padding:20px;font:13px/1.7 "JetBrains Mono",monospace;overflow-x:auto;min-height:330px}
+.term div{white-space:pre;opacity:0;transition:opacity .2s}.term div.on{opacity:1}
+.c{color:var(--hot)}.h{color:var(--amber)}.g{color:var(--ok)}.d{color:var(--mute)}.cy{color:var(--cyan)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.stat .v{font-size:44px;font-weight:700;letter-spacing:-.03em}.stat .k{color:var(--mute);font-size:14px}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:14px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--amber));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.in .bar span{width:var(--w)}
+.note{color:var(--mute);font-size:14px;margin-top:18px;border-left:2px solid var(--amber);padding-left:14px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.link{display:block;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;transition:.25s}
+.link:hover{border-color:var(--hot);transform:translateY(-4px)}
+.link small{color:var(--mute);display:block;margin-top:6px}.link b{font-size:20px}.link .arr{float:right;color:var(--hot)}
+.install{display:flex;gap:10px;align-items:center;background:#05060a;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:26px;font:14px "JetBrains Mono",monospace;overflow-x:auto}
+.install button{margin-left:auto;background:var(--line);color:var(--text);border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+footer{text-align:center;color:var(--mute);padding:50px 5vw 70px;font-size:14px;border-top:1px solid var(--line)}
+@media (max-width:700px){.hero{align-items:flex-start;padding-top:40px}.hud{justify-content:flex-start;left:5vw;right:auto;bottom:56px}.nav-l{display:none}#cv{opacity:.85}}
+</style>
+</head>
+<body>
+<nav><div class="logo mono">break<b>point</b></div><div class="nav-l"><a href="#how">How it works</a><a href="#proof">Proof</a><a href="#get">Get it</a></div></nav>
+
+<header class="hero" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="copy">
+    <span class="tag mono">v1.0.3 · local CLI · zero integrations</span>
+    <h1>Break it before <em>production does.</em></h1>
+    <p class="sub">One command scans your code, API contracts, Docker, dependencies and live endpoints. Major to minor, nothing hidden.</p>
+    <div class="btns">
+      <a class="btn p" href="#get">Get breakpoint</a>
+      <button class="btn" id="replay">▶ Replay scan</button>
+    </div>
+    <div class="d mono" style="font-size:12px;color:var(--mute)">Drag the graph to rotate. Hover a node. Click a severity to filter.</div>
+  </div>
+  <div class="verdict" id="verdict">SCANNING…</div>
+  <div class="hud" id="hud"></div>
+  <div id="tip"></div>
+</header>
+
+<section id="how">
+  <h2>It doesn’t guess. It cross-examines your stack.</h2>
+  <p class="lead">Six passes, one run, nothing leaves your machine unless you turn on AI review or CVE lookups.</p>
+  <div class="grid">
+    <div class="card"><span class="n">01</span><h3>Code</h3><p>Python, TypeScript, Go and Rust: injection, swallowed errors, blocking calls in async, weak crypto.</p></div>
+    <div class="card"><span class="n">02</span><h3>API contract</h3><p>Matches every frontend call to a real backend route and method. Catches the endpoint that doesn’t exist.</p></div>
+    <div class="card"><span class="n">03</span><h3>Deployment</h3><p>Dockerfiles, compose, tracked .env files, root containers, exposed databases, dev servers in images.</p></div>
+    <div class="card"><span class="n">04</span><h3>Dependencies</h3><p>Unpinned and vulnerable packages, checked against known CVEs.</p></div>
+    <div class="card"><span class="n">05</span><h3>Live probing</h3><p>Point it at the running app: malformed input, leaked stack traces, CORS holes, exposed secrets.</p></div>
+    <div class="card"><span class="n">06</span><h3>AI review</h3><p>Optional deep pass over the riskiest files for logic and auth bugs rules can’t see.</p></div>
+  </div>
+  <div class="term mono" id="term" style="margin-top:34px"></div>
+</section>
+
+<section id="proof">
+  <h2>Proof, not promises.</h2>
+  <p class="lead">First blind run of breakpoint 1.0.2 against Acme Shop, a four-service demo with 97 planted bugs. Every miss and false positive is published.</p>
+  <div class="stats" id="stats">
+    <div class="stat"><div class="v" data-n="96.9" data-s="%">0</div><div class="k">recall on planted bugs (94 of 97)</div><div class="bar"><span style="--w:96.9%"></span></div></div>
+    <div class="stat"><div class="v" data-n="98" data-s="%">0</div><div class="k">precision (2 false positives in 101 findings)</div><div class="bar"><span style="--w:98%"></span></div></div>
+    <div class="stat"><div class="v" data-n="5" data-s="">0</div><div class="k">real bugs found that were never planted</div><div class="bar"><span style="--w:50%"></span></div></div>
+    <div class="stat"><div class="v" data-n="9.3" data-s="s">0</div><div class="k">full scan incl. CVE lookups, 19 files</div><div class="bar"><span style="--w:30%"></span></div></div>
+  </div>
+  <p class="note">Honest caveat: we planted these bugs ourselves, so this measures rule coverage. 1.0.3 fixes the 3 misses and 2 false positives, which makes Acme Shop a regression test from now on, not a blind one. Next up: blind tests on real open-source repos.</p>
+</section>
+
+<section id="get">
+  <h2>Run it in ten seconds.</h2>
+  <p class="lead">Install, point it at a folder, read the verdict.</p>
+  <div class="links">
+    <a class="link" id="main" target="_blank" rel="noopener" href="https://github.com/Harshitraiii2005/breakpoint"><span class="arr">↗</span><b>Main repository</b><small>Source code and issues on GitHub</small></a>
+    <a class="link" target="_blank" rel="noopener" href="https://github.com/Harshitraiii2005/breakpoint-demo"><span class="arr">↗</span><b>Test results</b><small>Acme Shop demo, planted bugs, full report</small></a>
+    <a class="link" target="_blank" rel="noopener" href="https://pypi.org/project/breakpoint-scan/"><span class="arr">↗</span><b>PyPI package</b><small>breakpoint-scan on pypi.org</small></a>
+  </div>
+  <div class="install"><span class="g">$</span><span id="cmd">pipx install breakpoint-scan &amp;&amp; breakpoint scan . --deps</span><button id="copy">Copy</button></div>
+</section>
+<footer>breakpoint · break it before production does</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const SEV=["CRITICAL","HIGH","MEDIUM","LOW","INFO"],COUNT=[5,37,34,19,6];
+const COL={CRITICAL:0xff2d55,HIGH:0xff8a3d,MEDIUM:0xffd23f,LOW:0x3fd0ff,INFO:0x8a93a6};
+const SIZE={CRITICAL:.16,HIGH:.12,MEDIUM:.095,LOW:.08,INFO:.07};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hubsDef=[["backend",-2.8,-1,.6],["frontend",2.9,.3,-.6],["gateway",.1,2.5,1],["notifications",.2,-2.7,-1],["infra",-.2,.2,3.1]];
+const named=[
+["CRITICAL","backend","PY-SQLI","backend/app/main.py:24"],["CRITICAL","gateway","GO-SQLI","gateway/main.go:35"],
+["CRITICAL","notifications","JS-SQLI","notifications/server.js:13"],["CRITICAL","infra","DEPLOY-ENV-TRACKED",".env:1"],
+["CRITICAL","backend","DEP-VULN","backend/requirements.txt:3"],
+["HIGH","frontend","CONTRACT-MISSING-ROUTE","frontend/src/api.ts:6"],["HIGH","frontend","CONTRACT-METHOD-MISMATCH","frontend/src/api.ts:15"],
+["HIGH","frontend","CONTRACT-MISSING-ROUTE","frontend/src/api.ts:17"],["HIGH","frontend","CONTRACT-MISSING-ROUTE","frontend/src/api.ts:27"]];
+const pool={HIGH:["API-NO-AUTH","PY-UNSAFE-DESERIALIZE","DOCKER-SECRET-IN-IMAGE","CFG-CORS-WILDCARD","JS-XSS-SINK","GO-TLS-OFF"],
+MEDIUM:["PY-NO-TIMEOUT","PY-BARE-EXCEPT","DOCKER-ROOT","JS-UNHANDLED-PROMISE","DEP-NO-LOCKFILE","GO-IGNORED-ERR"],
+LOW:["TS-ANY","DOCKER-NO-HEALTHCHECK","JS-LOOSE-EQ","PY-UNREACHABLE"],INFO:["TODO","JS-CONSOLE","API-UNUSED-ROUTE"],CRITICAL:["PY-SQLI"]};
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hubNames=hubsDef.map(h=>h[0]);
+
+// HUD
+const hud=document.getElementById("hud"),shown={},cEl={};
+SEV.forEach(s=>{const c=document.createElement("div");c.className="chip";c.innerHTML=`<i style="background:#${COL[s].toString(16).padStart(6,"0")}"></i>${s} <b id="c-${s}">0</b>`;
+c.onclick=()=>{shown[s]=!shown[s];c.classList.toggle("off",!shown[s]);nodes.forEach(n=>{if(n.sev===s)n.mesh.visible=shown[s]})};shown[s]=true;hud.appendChild(c);cEl[s]=c.querySelector("b")});
+
+let nodes=[],hubs=[],renderer,scene,cam,root,plane,scanY=-5,scanning=false,counts={};
+try{
+const cv=document.getElementById("cv"),stage=document.getElementById("stage"),tip=document.getElementById("tip");
+renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(50,1,.1,100);cam.position.set(0,0,12.5);
+root=new THREE.Group();scene.add(root);
+const hubPos={};
+hubsDef.forEach(([n,x,y,z])=>{const g=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,1),new THREE.MeshBasicMaterial({color:0x3fd0ff,wireframe:true}));
+g.position.set(x,y,z);g.userData={hub:n};root.add(g);hubPos[n]=g.position;
+const l=document.createElement("div");l.className="lbl";l.textContent=n;stage.appendChild(l);hubs.push({g,l})});
+// hub edges (API contract paths)
+[["frontend","backend"],["frontend","gateway"],["backend","notifications"],["gateway","backend"],["infra","backend"],["infra","gateway"],["infra","frontend"],["infra","notifications"]].forEach(([a,b])=>{
+ root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([hubPos[a],hubPos[b]]),new THREE.LineBasicMaterial({color:0x3fd0ff,transparent:true,opacity:.28})))});
+const pulses=[["frontend","backend"],["frontend","gateway"],["backend","notifications"]].map(([a,b],i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.06),new THREE.MeshBasicMaterial({color:0xffffff}));root.add(m);return{m,a:hubPos[a],b:hubPos[b],t:i/3}});
+// bug nodes
+const list=[];SEV.forEach((s,si)=>{let k=COUNT[si];named.filter(n=>n[0]===s).forEach(n=>{list.push(n);k--});
+ for(let i=0;i<k;i++){const p=pool[s];list.push([s,hubNames[Math.floor(rnd()*5)],p[Math.floor(rnd()*p.length)],"generated sample"])}});
+const lines=[];
+list.forEach(([s,h,rule,loc])=>{const c=hubPos[h],u=rnd()*Math.PI*2,v=Math.acos(2*rnd()-1),r=.9+rnd()*1.5;
+ const m=new THREE.Mesh(new THREE.SphereGeometry(SIZE[s],12,12),new THREE.MeshBasicMaterial({color:0x2a3140}));
+ m.position.set(c.x+r*Math.sin(v)*Math.cos(u),c.y+r*Math.cos(v),c.z+r*Math.sin(v)*Math.sin(u));
+ m.userData={rule,loc,sev:s,hub:h};root.add(m);nodes.push({mesh:m,sev:s,lit:false,pop:0,y:m.position.y});
+ lines.push(c.x,c.y,c.z,m.position.x,m.position.y,m.position.z)});
+const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.Float32BufferAttribute(lines,3));
+root.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x5a6483,transparent:true,opacity:.14})));
+// scan plane
+plane=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:0xff3d5a,transparent:true,opacity:.1,side:THREE.DoubleSide}));plane.rotation.x=Math.PI/2;root.add(plane);
+const edge=new THREE.Mesh(new THREE.RingGeometry(5.6,5.7,64),new THREE.MeshBasicMaterial({color:0xff3d5a,side:THREE.DoubleSide}));edge.rotation.x=Math.PI/2;plane.add(edge);
+// stars
+const sp=[];for(let i=0;i<300;i++)sp.push((rnd()-.5)*40,(rnd()-.5)*30,(rnd()-.5)*30-6);
+const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0x667099,size:.04})));
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.position.z=w<700?17:12.5;cam.updateProjectionMatrix();root.position.x=w<700?0:2.2;root.position.y=w<700?-1.2:0}
+addEventListener("resize",size);size();
+// drag rotate
+let drag=false,lx=0,ly=0,vy=0;
+cv.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.style.cursor="grabbing";cv.setPointerCapture(e.pointerId)});
+addEventListener("pointerup",()=>{drag=false;cv.style.cursor="grab"});
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+cv.addEventListener("pointermove",e=>{
+ if(drag){root.rotation.y+=(e.clientX-lx)*.008;root.rotation.x=Math.max(-.9,Math.min(.9,root.rotation.x+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY}
+ const r=cv.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ ray.setFromCamera(mouse,cam);const hit=ray.intersectObjects(root.children.filter(o=>o.userData&&(o.userData.rule||o.userData.hub)&&o.visible))[0];
+ if(hit){const d=hit.object.userData;tip.style.display="block";tip.style.left=Math.min(e.clientX-r.left+14,r.width-290)+"px";tip.style.top=(e.clientY-r.top+14)+"px";
+  tip.innerHTML=d.rule?`<b>${d.rule}</b><br><span style="color:var(--mute)">${d.sev} · ${d.hub}<br>${d.loc}</span>`:`<b>${d.hub}</b><br><span style="color:var(--mute)">service hub</span>`}else tip.style.display="none"});
+cv.addEventListener("pointerleave",()=>tip.style.display="none");
+
+window.runScan=()=>{counts={};SEV.forEach(s=>{counts[s]=0;cEl[s].textContent=0});nodes.forEach(n=>{n.lit=false;n.pop=0;n.mesh.material.color.set(0x2a3140);n.mesh.scale.setScalar(1)});
+ const v=document.getElementById("verdict");v.textContent="SCANNING…";v.className="verdict";scanY=-4.6;scanning=true;if(reduce)scanY=5};
+const tmp=new THREE.Vector3();
+function frame(){
+ if(!drag&&!reduce)root.rotation.y+=.0022;
+ if(scanning){scanY+=.045;plane.position.y=scanY;
+  nodes.forEach(n=>{if(!n.lit&&n.y<scanY){n.lit=true;n.pop=1;n.mesh.material.color.set(COL[n.sev]);counts[n.sev]++;cEl[n.sev].textContent=counts[n.sev]}});
+  if(scanY>5){scanning=false;plane.position.y=-99;const v=document.getElementById("verdict");v.textContent="BLOCK RELEASE · 42 findings at HIGH or above";v.className="verdict bad"}}
+ nodes.forEach(n=>{if(n.pop>0){n.pop-=.02;n.mesh.scale.setScalar(1+Math.sin(Math.max(n.pop,0)*Math.PI)*1.2)}});
+ pulses.forEach(p=>{p.t=(p.t+.004)%1;p.m.position.lerpVectors(p.a,p.b,p.t)});
+ hubs.forEach(({g,l})=>{g.rotation.y+=.01;tmp.copy(g.position).applyMatrix4(root.matrixWorld).project(cam);
+  l.style.left=(tmp.x*.5+.5)*stage.clientWidth+"px";l.style.top=(-tmp.y*.5+.5)*stage.clientHeight-22+"px"});
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+frame();setTimeout(runScan,900);
+document.getElementById("replay").onclick=runScan;
+}catch(e){document.getElementById("cv").style.display="none";document.getElementById("verdict").textContent="3D unavailable on this device"}
+
+// terminal
+const T=[["d","$ breakpoint scan . --deps"],["d","> indexing repository"],["d","> API surface + frontend/backend contract"],["",""],
+["c"," CRITICAL  5"],["d","  PY-SQLI        backend/app/main.py:24    SQL built with string formatting"],["d","  GO-SQLI        gateway/main.go:35        SQL built via string formatting"],
+["h"," HIGH  37"],["d","  CONTRACT-MISSING-ROUTE  frontend/src/api.ts:6   POST /api/auth/login: no backend route"],["d","  CONTRACT-METHOD-MISMATCH frontend/src/api.ts:15  DELETE sent, backend allows GET"],["",""],
+["g","  94 of 97 planted bugs caught · 5 real bugs not on the list"],["c","  verdict: BLOCK RELEASE (42 critical/high)"]];
+const term=document.getElementById("term");T.forEach(([c,t])=>{const d=document.createElement("div");d.className=c;d.textContent=t||" ";term.appendChild(d)});
+new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){[...term.children].forEach((d,i)=>setTimeout(()=>d.classList.add("on"),reduce?0:i*260));o.disconnect()}},{threshold:.3}).observe(term);
+// stats
+const st=document.getElementById("stats");
+new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){st.classList.add("in");st.querySelectorAll(".v").forEach(el=>{const n=+el.dataset.n,s=el.dataset.s,t0=performance.now();
+ (function tick(t){const p=Math.min((t-t0)/1400,1),e=1-Math.pow(1-p,3);el.textContent=(n%1?(n*e).toFixed(1):Math.round(n*e))+s;if(p<1)requestAnimationFrame(tick)})(t0)});o.disconnect()}},{threshold:.3}).observe(st);
+// copy
+document.getElementById("copy").onclick=async e=>{const b=e.target,t=document.getElementById("cmd").textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("cmd"));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Selected"}
+ setTimeout(()=>b.textContent="Copy",1500)};
+</script>
+</body>
+</html>

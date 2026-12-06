@@ -1,6 +1,6 @@
 # breakpoint
 
-A bug scanner and release gate that runs locally. It scans code, secrets, the frontend/backend API contract, Docker and compose files, and config. Optionally it also checks dependency CVEs, probes the running app, and runs an AI review. It needs no dependencies, only Python 3.11+.
+A bug scanner and release gate that runs locally ([website](https://harshitraiii2005.github.io/breakpoint/)). It scans code, secrets, the frontend/backend API contract, Docker and compose files, and config. Optionally it also checks dependency CVEs, probes the running app, and runs an AI review. It needs no dependencies, only Python 3.11+.
 
 ```bash
 pipx install breakpoint-scan       # or: pip install breakpoint-scan  (or run the single file: python breakpoint_scan.py scan .)
