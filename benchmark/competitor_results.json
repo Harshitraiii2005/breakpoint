@@ -772,6 +772,91 @@
      ]
     ]
    }
+  },
+  "gethomepage/homepage": {
+   "kloc": {
+    "all": 74.1,
+    "js": 74.1
+   },
+   "seconds": {
+    "semgrep": 29.4,
+    "bandit": 0.2,
+    "eslint": 2.9
+   },
+   "eslint_parse_errors": 0,
+   "findings": {
+    "breakpoint_static": 117,
+    "semgrep": 42,
+    "bandit": 0,
+    "eslint": 253
+   },
+   "rules": {
+    "semgrep": [
+     [
+      "generic.secrets.security.detected-generic-secret.detected-generic-secret",
+      13
+     ],
+     [
+      "javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal",
+      8
+     ],
+     [
+      "javascript.express.security.audit.xss.direct-response-write.direct-response-write",
+      8
+     ],
+     [
+      "html.security.audit.missing-integrity.missing-integrity",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp",
+      2
+     ],
+     [
+      "problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification",
+      2
+     ],
+     [
+      "javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop",
+      2
+     ],
+     [
+      "dockerfile.security.last-user-is-root.last-user-is-root",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-block-exotic-sub-dependencies.pnpm-block-exotic-sub-dependencies",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age",
+      1
+     ],
+     [
+      "package_managers.pnpm.pnpm-trust-policy.pnpm-trust-policy",
+      1
+     ],
+     [
+      "javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal",
+      1
+     ]
+    ],
+    "bandit": [],
+    "eslint": [
+     [
+      "security/detect-object-injection",
+      203
+     ],
+     [
+      "security/detect-non-literal-fs-filename",
+      48
+     ],
+     [
+      "security/detect-non-literal-regexp",
+      2
+     ]
+    ]
+   }
   }
  }
 }
