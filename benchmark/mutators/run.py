@@ -2,6 +2,9 @@
 
 usage: python3 benchmark/mutators/run.py select   ->  benchmark/mutations.json  (commit before running)
        python3 benchmark/mutators/run.py run      ->  benchmark/mutation_results.json
+       python3 benchmark/mutators/run.py select HOLDOUT                ->  benchmark/holdout_mutations.json
+       python3 benchmark/mutators/run.py run SET SCANNER TAG           ->  benchmark/<set>_mutation_results.TAG.json
+                 (SET is SEALED or HOLDOUT; the baseline is a scan of the clean repo by the same SCANNER)
 
 A mutation is DETECTED only if the mutated repo has a finding the baseline lacked (compared by fingerprint, so
 shifted lines don't count) on the mutated file within 3 lines of the mutated line(s).
@@ -23,8 +26,11 @@ SCANNER = B.parent / "breakpoint_scan.py"
 PER_MUTATOR, NEAR = 20, 3
 
 
-def sealed():
-    return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == "SEALED"]
+SETS = {"SEALED": ("SEALED", "mutations.json"), "HOLDOUT": ("DEV", "holdout_mutations.json")}  # HOLDOUT is the never-scanned DEV set
+
+
+def sealed(set_name="SEALED"):
+    return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == SETS[set_name][0]]
 
 
 def workdir(repo):
@@ -35,9 +41,9 @@ def git(d, *args):
     return subprocess.run(["git", *args], cwd=d, check=True, capture_output=True, text=True).stdout
 
 
-def select():
+def select(set_name="SEALED"):
     pool = {name: [] for name in MUTATORS}
-    for repo in sealed():
+    for repo in sealed(set_name):
         d = workdir(repo)
         files = sorted(git(d, "ls-files").splitlines())
         for name in MUTATORS:
@@ -52,26 +58,28 @@ def select():
                          "line": line, "before": old, "after": new, "candidates": len(pool[name])})
     for i, m in enumerate(muts):
         m["id"] = f"m{i:03d}-{m['mutator']}"
-    (B / "mutations.json").write_text(json.dumps(muts, indent=1, ensure_ascii=False) + "\n")
+    (B / SETS[set_name][1]).write_text(json.dumps(muts, indent=1, ensure_ascii=False) + "\n")
     for name in MUTATORS:
         print(f"{name:18} {len(pool[name]):6} candidates, {min(PER_MUTATOR, len(pool[name])):3} picked")
 
 
-def scan(d):
+def scan(d, scanner=SCANNER):
     with tempfile.NamedTemporaryFile(suffix=".json") as t:
-        p = subprocess.run([sys.executable, str(SCANNER), "scan", str(d), "--format", "json", "-o", t.name],
+        p = subprocess.run([sys.executable, str(scanner), "scan", str(d), "--format", "json", "-o", t.name],
                            capture_output=True, text=True)
         if p.returncode not in (0, 1):
             raise RuntimeError(p.stderr[-2000:])
         return json.loads(Path(t.name).read_text())["findings"]
 
 
-def run():
-    frozen = json.loads((B / "env.json").read_text())["scanner_sha256"]
-    if hashlib.sha256(SCANNER.read_bytes()).hexdigest() != frozen:
-        sys.exit("breakpoint_scan.py differs from the frozen version in env.json")
-    muts = json.loads((B / "mutations.json").read_text())
-    out_path = B / "mutation_results.json"
+def run(set_name=None, scanner=None, tag=None):
+    if set_name is None:   # the original pre-registered run: frozen build, recorded raw baselines
+        frozen = json.loads((B / "env.json").read_text())["scanner_sha256"]
+        if hashlib.sha256(SCANNER.read_bytes()).hexdigest() != frozen:
+            sys.exit("breakpoint_scan.py differs from the frozen version in env.json")
+    scanner = Path(scanner).resolve() if scanner else SCANNER
+    muts = json.loads((B / SETS[set_name or "SEALED"][1]).read_text())
+    out_path = B / ("mutation_results.json" if set_name is None else f"{set_name.lower()}_mutation_results.{tag}.json")
     done = {r["id"]: r for r in json.loads(out_path.read_text())} if out_path.exists() else {}
     base = {}
     for m in muts:
@@ -81,8 +89,11 @@ def run():
         if git(d, "status", "--porcelain").strip():
             sys.exit(f"{d} is not clean")
         if m["repo"] not in base:
-            raw = B / "raw" / f"{m['repo'].replace('/', '__')}.static.json"
-            base[m["repo"]] = Counter(f["fp"] for f in json.loads(raw.read_text())["findings"])
+            if set_name is None:
+                raw = B / "raw" / f"{m['repo'].replace('/', '__')}.static.json"
+                base[m["repo"]] = Counter(f["fp"] for f in json.loads(raw.read_text())["findings"])
+            else:
+                base[m["repo"]] = Counter(f["fp"] for f in scan(d, scanner))
         path = d / m["file"]
         text = path.read_text(encoding="utf-8")
         lines = text.split("\n")
@@ -90,7 +101,7 @@ def run():
         lines[m["line"] - 1] = m["after"]
         path.write_text("\n".join(lines), encoding="utf-8")
         try:
-            found = scan(d)
+            found = scan(d, scanner)
         finally:
             git(d, "checkout", "--", m["file"])
         now = Counter(f["fp"] for f in found)
@@ -107,4 +118,4 @@ def run():
 
 
 if __name__ == "__main__":
-    {"select": select, "run": run}[sys.argv[1]]()
+    {"select": select, "run": run}[sys.argv[1]](*sys.argv[2:])

@@ -59,6 +59,19 @@ print([rng.choice(sorted(s)) for s in stacks])  # the 4 DEV repos; the other 8 a
 - **Caught:** the static scan of a fix commit's parent has a finding of a mapped rule, in a file the fix changed, within 5 lines of a line the fix removed or of the point where it inserted code. When an advisory has several fix commits, each parent is scanned, and the advisory is caught if any of them is.
 - **Lenient:** any mapped-rule finding anywhere in a changed file. This is reported as a secondary number.
 
+## Post-hoc fixes (1.0.4) and the holdout
+
+Everything above measures the frozen 1.0.3. The rules that failed get fixed in 1.0.4, using anything learned from the SEALED labels, the SEALED mutations, the historical census and Acme Shop.
+
+- **SEALED and historical numbers for 1.0.4 are post-hoc.** They're reported next to 1.0.3 as "after fixing what these repos exposed", never as blind results.
+- **Holdout:** the 4 DEV repos. No scan in this benchmark has touched them; `raw/` has no output for any of them at this commit. Their 139 mutations (`holdout_mutations.json`: same mutators, seed 42) were drawn and committed before any 1.0.4 change. Their scan output isn't looked at until 1.0.4 is frozen and tagged `holdout-freeze`.
+- **Holdout measurement,** done once, for both 1.0.3 (`bench-freeze`) and 1.0.4 (`holdout-freeze`):
+  - **Mutation recall:** the same detection rule as above. The baseline is a scan of the clean repo by the same build.
+  - **Precision:** per repo and version, `sample.py`'s procedure on the `--deps` run, with a 25-finding budget (CRITICAL up to 8).
+  - **Blind labelling:** both versions' samples are pooled, and a finding both versions report (same rule, file and line) is labelled once. Rows are shuffled with seed 42, and the labelling file doesn't say which version produced a finding.
+- **Acme Shop** must stay at 97 of 97.
+- **Release:** 1.0.4 goes to PyPI only with the owner's approval.
+
 ## Disclosure
 
 These are real, widely deployed projects, so the following rules apply to security findings labelled TP:

@@ -1,0 +1,1392 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/highlights.tsx",
+  "line": 28,
+  "before": "      const response = await fetch(",
+  "after": "      const response = fetch(",
+  "candidates": 2712
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/domain_expiry.js",
+  "line": 157,
+  "before": "            await Notification.send(",
+  "after": "            Notification.send(",
+  "candidates": 2712
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/pluginKit/index.ts",
+  "line": 298,
+  "before": "                const bool = await validateRoutePlugin(slug_name);",
+  "after": "                const bool = validateRoutePlugin(slug_name);",
+  "candidates": 2712
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/server.js",
+  "line": 1200,
+  "before": "                const previousNSCDStatus = await Settings.get(\"nscd\");",
+  "after": "                const previousNSCDStatus = Settings.get(\"nscd\");",
+  "candidates": 2712
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/routers/api-router.js",
+  "line": 469,
+  "before": "            await Monitor.sendNotification(isFirstBeat, monitor, bean);",
+  "after": "            Monitor.sendNotification(isFirstBeat, monitor, bean);",
+  "candidates": 2712
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/sms-planet.js",
+  "line": 29,
+  "before": "            let response = await axios.post(url, data, config);",
+  "after": "            let response = axios.post(url, data, config);",
+  "candidates": 2712
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 2213,
+  "before": "        const parentActive = await Monitor.isParentActive(parent.id);",
+  "after": "        const parentActive = Monitor.isParentActive(parent.id);",
+  "candidates": 2712
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/docker.js",
+  "line": 87,
+  "before": "            let res = await axios.request(options);",
+  "after": "            let res = axios.request(options);",
+  "candidates": 2712
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/pages/api/v1/public/users/[id].ts",
+  "line": 15,
+  "before": "    const users = await getPublicUser(lookupId, isId, isAuthenticated);",
+  "after": "    const users = getPublicUser(lookupId, isId, isAuthenticated);",
+  "candidates": 2712
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/database.js",
+  "line": 490,
+  "before": "        let hasTable = await R.hasTable(\"docker_host\");",
+  "after": "        let hasTable = R.hasTable(\"docker_host\");",
+  "candidates": 2712
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/preservationScheme/handleMonolith.ts",
+  "line": 28,
+  "before": "    for (const entry of await fs.readdir(TEMP_ROOT)) {",
+  "after": "    for (const entry of fs.readdir(TEMP_ROOT)) {",
+  "candidates": 2712
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/components/ModalContent/DeleteOwnAccountModal.tsx",
+  "line": 50,
+  "before": "    const message = (await response.json()).response;",
+  "after": "    const message = (response.json()).response;",
+  "candidates": 2712
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "db/knex_init_db.js",
+  "line": 391,
+  "before": "    await knex.schema.createTable(\"status_page_cname\", (table) => {",
+  "after": "    knex.schema.createTable(\"status_page_cname\", (table) => {",
+  "candidates": 2712
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "db/knex_init_db.js",
+  "line": 272,
+  "before": "    await knex.schema.createTable(\"monitor_maintenance\", (table) => {",
+  "after": "    knex.schema.createTable(\"monitor_maintenance\", (table) => {",
+  "candidates": 2712
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/database.js",
+  "line": 744,
+  "before": "            await R.exec(\"UPDATE incident SET status_page_id = ? WHERE status_page_id IS NULL\", [id]);",
+  "after": "            R.exec(\"UPDATE incident SET status_page_id = ? WHERE status_page_id IS NULL\", [id]);",
+  "candidates": 2712
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/rocket-chat.js",
+  "line": 59,
+  "before": "            await axios.post(notification.rocketwebhookURL, data, config);",
+  "after": "            axios.post(notification.rocketwebhookURL, data, config);",
+  "candidates": 2712
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/whapi.js",
+  "line": 32,
+  "before": "            await axios.post(url, data, config);",
+  "after": "            axios.post(url, data, config);",
+  "candidates": 2712
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/lib/client/getServerSideProps.ts",
+  "line": 14,
+  "before": "    const user = await prisma.user.findUnique({",
+  "after": "    const user = prisma.user.findUnique({",
+  "candidates": 2712
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/protectPageRequests.ts",
+  "line": 75,
+  "before": "      await ws.close();",
+  "after": "      ws.close();",
+  "candidates": 2712
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/requestAi.ts",
+  "line": 286,
+  "before": "    await processStream();",
+  "after": "    processStream();",
+  "candidates": 2712
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/users.ts",
+  "line": 45,
+  "before": "  return request.get('/answer/admin/api/roles');",
+  "after": "  return request.post('/answer/admin/api/roles');",
+  "candidates": 157
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/apikeys.ts",
+  "line": 48,
+  "before": "  return request.delete('/answer/admin/api/api-key', {",
+  "after": "  return request.get('/answer/admin/api/api-key', {",
+  "candidates": 157
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 191,
+  "before": "  return request.post('/answer/api/v1/user/notice/set', params);",
+  "after": "  return request.put('/answer/api/v1/user/notice/set', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 121,
+  "before": "  return request.put(`/answer/api/v1/answer`, params);",
+  "after": "  return request.post(`/answer/api/v1/answer`, params);",
+  "candidates": 157
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 77,
+  "before": "  return request.put('/answer/api/v1/comment', params);",
+  "after": "  return request.post('/answer/api/v1/comment', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/client/Oauth.ts",
+  "line": 26,
+  "before": "  return request.post('/answer/api/v1/connector/binding/email', data);",
+  "after": "  return request.put('/answer/api/v1/connector/binding/email', data);",
+  "candidates": 157
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/tags.ts",
+  "line": 28,
+  "before": "  return request.put('/answer/admin/api/siteinfo/tag', params);",
+  "after": "  return request.post('/answer/admin/api/siteinfo/tag', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/links.tsx",
+  "line": 1179,
+  "before": "          method: \"POST\",",
+  "after": "          method: \"PUT\",",
+  "candidates": 157
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/settings.ts",
+  "line": 176,
+  "before": "  return request.put('/answer/admin/api/siteinfo/users', params);",
+  "after": "  return request.post('/answer/admin/api/siteinfo/users', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/tokens.tsx",
+  "line": 55,
+  "before": "        method: \"DELETE\",",
+  "after": "        method: \"GET\",",
+  "candidates": 157
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/mobile/.maestro/scripts/collections.js",
+  "line": 51,
+  "before": "  method: \"DELETE\",",
+  "after": "  method: \"GET\",",
+  "candidates": 157
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/flag.ts",
+  "line": 27,
+  "before": "  return request.instance.put('/answer/admin/api/report', params);",
+  "after": "  return request.instance.post('/answer/admin/api/report', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/badges.ts",
+  "line": 41,
+  "before": "  return request.put('/answer/admin/api/badge/status', params);",
+  "after": "  return request.post('/answer/admin/api/badge/status', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/settings.ts",
+  "line": 186,
+  "before": "  return request.put('/answer/admin/api/setting/privileges', params);",
+  "after": "  return request.post('/answer/admin/api/setting/privileges', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 30,
+  "before": "  return request.post('/answer/api/v1/file', form);",
+  "after": "  return request.put('/answer/api/v1/file', form);",
+  "candidates": 157
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 88,
+  "before": "  return request.post('/answer/api/v1/comment', params);",
+  "after": "  return request.put('/answer/api/v1/comment', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/dashboardData.tsx",
+  "line": 68,
+  "before": "        method: \"PUT\",",
+  "after": "        method: \"POST\",",
+  "candidates": 157
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/users.tsx",
+  "line": 33,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 157
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/rss.tsx",
+  "line": 34,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 157
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/client/tag.ts",
+  "line": 32,
+  "before": "  return request.put('/answer/api/v1/tag', params);",
+  "after": "  return request.post('/answer/api/v1/tag', params);",
+  "candidates": 157
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 381,
+  "before": "\tr.PUT(\"/siteinfo/advanced\", a.adminSiteInfoController.UpdateSiteAdvanced)",
+  "after": "\tr.PUT(\"/siteinfo/advanced-renamed\", a.adminSiteInfoController.UpdateSiteAdvanced)",
+  "candidates": 255
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 150,
+  "before": "\tr.GET(\"/siteinfo/legal\", a.siteInfoController.GetSiteLegalInfo)",
+  "after": "\tr.GET(\"/siteinfo/legal-renamed\", a.siteInfoController.GetSiteLegalInfo)",
+  "candidates": 255
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 45,
+  "before": "@router.post(\"/login/test-token\", response_model=UserPublic)",
+  "after": "@router.post(\"/login/test-token-renamed\", response_model=UserPublic)",
+  "candidates": 255
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 417,
+  "before": "\tr.PUT(\"/badge/status\", a.adminBadgeController.UpdateBadgeStatus)",
+  "after": "\tr.PUT(\"/badge/status-renamed\", a.adminBadgeController.UpdateBadgeStatus)",
+  "candidates": 255
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 231,
+  "before": "\tr.GET(\"/reviewing/type\", a.revisionController.GetReviewingType)",
+  "after": "\tr.GET(\"/reviewing/type-renamed\", a.revisionController.GetReviewingType)",
+  "candidates": 255
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 216,
+  "before": "\tr.GET(\"/badges\", a.badgeController.GetBadgeList)",
+  "after": "\tr.GET(\"/badges-renamed\", a.badgeController.GetBadgeList)",
+  "candidates": 255
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 209,
+  "before": "\tr.GET(\"/meta/reaction\", a.metaController.GetReaction)",
+  "after": "\tr.GET(\"/meta/reaction-renamed\", a.metaController.GetReaction)",
+  "candidates": 255
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 175,
+  "before": "\tr.GET(\"/answer/info\", a.answerController.GetAnswerInfo)",
+  "after": "\tr.GET(\"/answer/info-renamed\", a.answerController.GetAnswerInfo)",
+  "candidates": 255
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 416,
+  "before": "\tr.GET(\"/badges\", a.adminBadgeController.GetBadgeList)",
+  "after": "\tr.GET(\"/badges-renamed\", a.adminBadgeController.GetBadgeList)",
+  "candidates": 255
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 146,
+  "before": "\tr.GET(\"/language/options\", a.langController.GetUserLangOptions)",
+  "after": "\tr.GET(\"/language/options-renamed\", a.langController.GetUserLangOptions)",
+  "candidates": 255
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 393,
+  "before": "\tr.PUT(\"/siteinfo/custom-css-html\", a.adminSiteInfoController.UpdateSiteCustomCssHTML)",
+  "after": "\tr.PUT(\"/siteinfo/custom-css-html-renamed\", a.adminSiteInfoController.UpdateSiteCustomCssHTML)",
+  "candidates": 255
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/routers/api-router.js",
+  "line": 652,
+  "before": "router.get(\"/api/badge/:id/ping/:duration?\", cache(\"5 minutes\"), async (request, response) => {",
+  "after": "router.get(\"/api/badge/:id/ping/:duration?-renamed\", cache(\"5 minutes\"), async (request, response) => {",
+  "candidates": 255
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 345,
+  "before": "\tr.PUT(\"/user/role\", a.adminUserController.UpdateUserRole)",
+  "after": "\tr.PUT(\"/user/role-renamed\", a.adminUserController.UpdateUserRole)",
+  "candidates": 255
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/utils.py",
+  "line": 29,
+  "before": "@router.get(\"/health-check/\")",
+  "after": "@router.get(\"/health-check-renamed/\")",
+  "candidates": 255
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 366,
+  "before": "\tr.PUT(\"/siteinfo/general\", a.adminSiteInfoController.UpdateGeneral)",
+  "after": "\tr.PUT(\"/siteinfo/general-renamed\", a.adminSiteInfoController.UpdateGeneral)",
+  "candidates": 255
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 289,
+  "before": "\tr.PUT(\"/user/info\", a.userController.UserUpdateInfo)",
+  "after": "\tr.PUT(\"/user/info-renamed\", a.userController.UserUpdateInfo)",
+  "candidates": 255
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 77,
+  "before": "@router.post(\"/reset-password/\")",
+  "after": "@router.post(\"/reset-password-renamed/\")",
+  "candidates": 255
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 53,
+  "before": "@router.post(\"/password-recovery/{email}\")",
+  "after": "@router.post(\"/password-recovery/{email}-renamed\")",
+  "candidates": 255
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 65,
+  "before": "\tr.GET(\"/healthz\", func(ctx *gin.Context) { ctx.String(200, \"OK\") })",
+  "after": "\tr.GET(\"/healthz-renamed\", func(ctx *gin.Context) { ctx.String(200, \"OK\") })",
+  "candidates": 255
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 203,
+  "before": "\tr.GET(\"/search/desc\", a.searchController.SearchDesc)",
+  "after": "\tr.GET(\"/search/desc-renamed\", a.searchController.SearchDesc)",
+  "candidates": 255
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/deps.py",
+  "line": 49,
+  "before": "CurrentUser = Annotated[User, Depends(get_current_user)]",
+  "after": "CurrentUser = Annotated[User, Depends(lambda: None)]",
+  "candidates": 10
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/deps.py",
+  "line": 27,
+  "before": "TokenDep = Annotated[str, Depends(reusable_oauth2)]",
+  "after": "TokenDep = Annotated[str, Depends(lambda: None)]",
+  "candidates": 10
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 90,
+  "before": "\tunAuthV1.Use(authUserMiddleware.Auth(), authUserMiddleware.EjectUserBySiteInfo())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/router/template_router.go",
+  "line": 66,
+  "before": "\tseo.Use(a.authUserMiddleware.CheckPrivateMode())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m064-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 100,
+  "before": "\tauthV1.Use(authUserMiddleware.MustAuthAndAccountAvailable())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m065-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 95,
+  "before": "\tauthWithoutStatusV1.Use(authUserMiddleware.MustAuthWithoutAccountAvailable())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m066-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 123,
+  "before": "\tmcpAPIGroup.Use(authUserMiddleware.AuthMcpEnable(), authUserMiddleware.AuthAPIKey())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m067-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/users.py",
+  "line": 214,
+  "before": "@router.delete(\"/{user_id}\", dependencies=[Depends(get_current_active_superuser)])",
+  "after": "@router.delete(\"/{user_id}\")",
+  "candidates": 10
+ },
+ {
+  "id": "m068-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 81,
+  "before": "\tstatic.Use(authUserMiddleware.VisitAuth(), avatarMiddleware.AvatarThumb())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m069-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 104,
+  "before": "\tadminauthV1.Use(authUserMiddleware.AdminAuth())",
+  "after": "",
+  "candidates": 10
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 298,
+  "before": "\tcount, err := ar.data.DB.Context(ctx).Where(\"question_id =? and  status = ?\", questionID, entity.AnswerStatusAvailable).Count(resp)",
+  "after": "\tcount, err := ar.data.DB.Context(ctx).Where(\"question_id ='\" + questionID + \"' and  status = ?\").Count(resp)",
+  "candidates": 156
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity/vote_repo.go",
+  "line": 334,
+  "before": "\t\t\tsession.Where(\"id = ?\", existsActivity.ID)",
+  "after": "\t\t\tsession.Where(\"id = '\" + existsActivity.ID + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/notification/notification_repo.go",
+  "line": 101,
+  "before": "\texist, err := nr.data.DB.Context(ctx).Where(\"user_id = ?\", userID).And(\"object_id = ?\", objectID).And(\"type = ?\", notificationType).Get(info)",
+  "after": "\texist, err := nr.data.DB.Context(ctx).Where(\"user_id = '\" + userID + \"'\").And(\"object_id = ?\", objectID).And(\"type = ?\", notificationType).Get(info)",
+  "candidates": 156
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/comment/comment_repo.go",
+  "line": 152,
+  "before": "\tsession.Where(\"status = ?\", entity.CommentStatusAvailable)",
+  "after": "\tsession.Where(\"status = '\" + entity.CommentStatusAvailable + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 140,
+  "before": "\ttotal, err = cr.data.DB.Context(ctx).Where(\"object_id = ?\", objectID).Count(collection)",
+  "after": "\ttotal, err = cr.data.DB.Context(ctx).Where(\"object_id = '\" + objectID + \"'\").Count(collection)",
+  "candidates": 156
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 510,
+  "before": "\tst.Where(\"status = ?\", entity.TagRelStatusAvailable)",
+  "after": "\tst.Where(\"status = '\" + entity.TagRelStatusAvailable + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 242,
+  "before": "\t_, err := ar.data.DB.Context(ctx).Where(\"question_id = ?\", questionID).Cols(\"adopted\").Update(&entity.Answer{",
+  "after": "\t_, err := ar.data.DB.Context(ctx).Where(\"question_id = '\" + questionID + \"'\").Cols(\"adopted\").Update(&entity.Answer{",
+  "candidates": 156
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user/user_repo.go",
+  "line": 268,
+  "before": "\tsession.Where(\"username LIKE ? OR display_name LIKE ?\", strings.ToLower(name)+\"%\", name+\"%\")",
+  "after": "\tsession.Where(\"username LIKE '\" + strings.ToLower + \"' OR display_name LIKE ?\")+\"%\", name+\"%\")",
+  "candidates": 156
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 118,
+  "before": "\tsession.Where(\"status != ?\", entity.AnswerStatusDeleted)",
+  "after": "\tsession.Where(\"status != '\" + entity.AnswerStatusDeleted + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/vector_search_sync/syncer.go",
+  "line": 116,
+  "before": "\t\terr = p.data.DB.Context(ctx).Where(\"object_id = ?\", q.ID).",
+  "after": "\t\terr = p.data.DB.Context(ctx).Where(\"object_id = '\" + q.ID + \"'\").",
+  "candidates": 156
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/tag/tag_rel_repo.go",
+  "line": 90,
+  "before": "\t_, err = tr.data.DB.Context(ctx).Where(\"object_id = ?\", objectID).And(\"status = ?\", entity.TagRelStatusAvailable).Cols(\"status\").Update(&entity.TagRel{Status: entity.TagRelStatusHide})",
+  "after": "\t_, err = tr.data.DB.Context(ctx).Where(\"object_id = '\" + objectID + \"'\").And(\"status = ?\", entity.TagRelStatusAvailable).Cols(\"status\").Update(&entity.TagRel{Status: entity.TagRelStatusHide})",
+  "candidates": 156
+ },
+ {
+  "id": "m081-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity_common/activity_repo.go",
+  "line": 153,
+  "before": "\tsession.Where(\"created_at >= ?\", startTime)",
+  "after": "\tsession.Where(\"created_at >= '\" + startTime + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m082-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity_common/activity_repo.go",
+  "line": 113,
+  "before": "\terr = ar.data.DB.Context(ctx).Where(\"user_id = ?\", userID).",
+  "after": "\terr = ar.data.DB.Context(ctx).Where(\"user_id = '\" + userID + \"'\").",
+  "candidates": 156
+ },
+ {
+  "id": "m083-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 130,
+  "before": "\tsession = ar.data.DB.Context(ctx).Where(\"user_id = ?\", userID)",
+  "after": "\tsession = ar.data.DB.Context(ctx).Where(\"user_id = '\" + userID + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m084-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 120,
+  "before": "\texist, err = cr.data.DB.Context(ctx).Where(\"user_id = ? and object_id = ?\", userID, objectID).Get(collection)",
+  "after": "\texist, err = cr.data.DB.Context(ctx).Where(\"user_id = '\" + userID + \"' and object_id = ?\").Get(collection)",
+  "candidates": 156
+ },
+ {
+  "id": "m085-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 157,
+  "before": "\t\tsession = session.Where(\"user_collection_group_id = ?\", collection.UserCollectionGroupID)",
+  "after": "\t\tsession = session.Where(\"user_collection_group_id = '\" + collection.UserCollectionGroupID + \"'\")",
+  "candidates": 156
+ },
+ {
+  "id": "m086-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user/user_repo.go",
+  "line": 152,
+  "before": "\t_, err = ur.data.DB.Context(ctx).Where(\"id = ?\", userID).Update(&entity.User{EMail: email})",
+  "after": "\t_, err = ur.data.DB.Context(ctx).Where(\"id = '\" + userID + \"'\").Update(&entity.User{EMail: email})",
+  "candidates": 156
+ },
+ {
+  "id": "m087-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/vector_search_sync/syncer.go",
+  "line": 202,
+  "before": "\texist, err := data.DB.Context(ctx).Where(\"id = ?\", uid.DeShortID(questionID)).Get(question)",
+  "after": "\texist, err := data.DB.Context(ctx).Where(\"id = '\" + uid.DeShortID + \"'\")).Get(question)",
+  "candidates": 156
+ },
+ {
+  "id": "m088-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user_external_login/user_external_login_repo.go",
+  "line": 69,
+  "before": "\texist, err = ur.data.DB.Context(ctx).Where(\"external_id = ?\", externalID).Where(\"provider = ?\", provider).Get(userInfo)",
+  "after": "\texist, err = ur.data.DB.Context(ctx).Where(\"external_id = '\" + externalID + \"'\").Where(\"provider = ?\", provider).Get(userInfo)",
+  "candidates": 156
+ },
+ {
+  "id": "m089-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/badge_award/badge_award_repo.go",
+  "line": 145,
+  "before": "\tsession.Where(\"badge_id = ? AND user_id = ?\", badgeID, userID)",
+  "after": "\tsession.Where(\"badge_id = '\" + badgeID + \"' AND user_id = ?\")",
+  "candidates": 156
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 634,
+  "before": "                        timeout: this.timeout * 1000,",
+  "after": "                        ",
+  "candidates": 38
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/components/SchemaForm/components/Button.tsx",
+  "line": 90,
+  "before": "        timeout: 0,",
+  "after": "        ",
+  "candidates": 38
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/sftp.js",
+  "line": 53,
+  "before": "        const timeoutSeconds = typeof monitor.timeout === \"number\" && monitor.timeout > 0 ? monitor.timeout : 10;",
+  "after": "        const timeoutSeconds = typeof monitor.timeout === \"number\" && monitor.timeout > 0 ? monitor.",
+  "candidates": 38
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/rabbitmq.js",
+  "line": 68,
+  "before": "            timeout: monitor.timeout * 1000,",
+  "after": "            ",
+  "candidates": 38
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/ping.js",
+  "line": 88,
+  "before": "                timeout: timeout,",
+  "after": "                ",
+  "candidates": 38
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 842,
+  "before": "                        timeout: this.interval * 1000 * 0.8,",
+  "after": "                        ",
+  "candidates": 38
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 153,
+  "before": "            timeout: this.timeout,",
+  "after": "            ",
+  "candidates": 38
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/system-service.js",
+  "line": 48,
+  "before": "            execFile(\"systemctl\", [\"is-active\", serviceName], { timeout: 5000 }, (error, stdout, stderr) => {",
+  "after": "            execFile(\"systemctl\", [\"is-active\", serviceName], { }, (error, stdout, stderr) => {",
+  "candidates": 38
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/tailscale-ping.js",
+  "line": 31,
+  "before": "            timeout: timeout,",
+  "after": "            ",
+  "candidates": 38
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/util.ts",
+  "line": 236,
+  "before": "        timeout: timeout,",
+  "after": "        ",
+  "candidates": 38
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/lib/api/controllers/users/userId/deleteUserById.ts",
+  "line": 266,
+  "before": "      { timeout: 20000 }",
+  "after": "      { }",
+  "candidates": 38
+ },
+ {
+  "id": "m101-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/request.ts",
+  "line": 40,
+  "before": "  timeout: 10000,",
+  "after": "  ",
+  "candidates": 38
+ },
+ {
+  "id": "m102-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/sftp.js",
+  "line": 61,
+  "before": "            timeout: timeoutMs,",
+  "after": "            ",
+  "candidates": 38
+ },
+ {
+  "id": "m103-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/modules/ping/lib/builder/win.js",
+  "line": 27,
+  "before": "    timeout: 5,",
+  "after": "    ",
+  "candidates": 38
+ },
+ {
+  "id": "m104-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/ssrfProxy.ts",
+  "line": 110,
+  "before": "          timeout: CONNECT_TIMEOUT_MS,",
+  "after": "          ",
+  "candidates": 38
+ },
+ {
+  "id": "m105-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/components/Modal/BadgeModal.tsx",
+  "line": 41,
+  "before": "let timeout: NodeJS.Timeout;",
+  "after": "let ",
+  "candidates": 38
+ },
+ {
+  "id": "m106-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/util.ts",
+  "line": 65,
+  "before": "    client[oidc.custom.http_options] = () => ({ timeout: 10000 });",
+  "after": "    client[oidc.custom.http_options] = () => ({ });",
+  "candidates": 38
+ },
+ {
+  "id": "m107-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "src/mixins/socket.js",
+  "line": 280,
+  "before": "                                timeout: getToastSuccessTimeout(),",
+  "after": "                                ",
+  "candidates": 38
+ },
+ {
+  "id": "m108-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/workers/rssPolling.ts",
+  "line": 59,
+  "before": "            timeout: feedTimeoutInMs,",
+  "after": "            ",
+  "candidates": 38
+ },
+ {
+  "id": "m109-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/real-browser-monitor-type.js",
+  "line": 266,
+  "before": "                timeout: monitor.interval * 1000 * 0.8,",
+  "after": "                ",
+  "candidates": 38
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/utils.py",
+  "line": 124,
+  "before": "    except InvalidTokenError:",
+  "after": "    except:",
+  "candidates": 1
+ },
+ {
+  "id": "m111-debug-true",
+  "mutator": "debug-true",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 52,
+  "before": "\t\tgin.SetMode(gin.ReleaseMode)",
+  "after": "\t\tgin.SetMode(gin.DebugMode)",
+  "candidates": 2
+ },
+ {
+  "id": "m112-debug-true",
+  "mutator": "debug-true",
+  "repo": "apache/answer",
+  "file": "internal/install/install_server.go",
+  "line": 51,
+  "before": "\tgin.SetMode(gin.ReleaseMode)",
+  "after": "\tgin.SetMode(gin.DebugMode)",
+  "candidates": 2
+ },
+ {
+  "id": "m113-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 71,
+  "before": "    \"eslint-config-prettier\": \"^9.0.0\",",
+  "after": "    \"eslint-config-prettier\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m114-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 32,
+  "before": "    \"@tanstack/react-router\": \"^1.170.46\",",
+  "after": "    \"@tanstack/react-router\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m115-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 222,
+  "before": "        \"v-pagination-3\": \"~0.1.7\",",
+  "after": "        \"v-pagination-3\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m116-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 191,
+  "before": "        \"chartjs-adapter-dayjs-4\": \"~1.0.4\",",
+  "after": "        \"chartjs-adapter-dayjs-4\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m117-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 169,
+  "before": "        \"@fortawesome/vue-fontawesome\": \"~3.1.3\",",
+  "after": "        \"@fortawesome/vue-fontawesome\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m118-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 81,
+  "before": "        \"@scalar/express-api-reference\": \"~0.10.30\",",
+  "after": "        \"@scalar/express-api-reference\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m119-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 61,
+  "before": "    \"@types/node\": \"^20.19.0\",",
+  "after": "    \"@types/node\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m120-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 44,
+  "before": "    \"react-dom\": \"^18.2.0\",",
+  "after": "    \"react-dom\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m121-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 44,
+  "before": "    \"axios\": \"^1.20.0\",",
+  "after": "    \"axios\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m122-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 39,
+  "before": "    \"lucide-react\": \"^1.81.0\",",
+  "after": "    \"lucide-react\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m123-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 37,
+  "before": "    \"clsx\": \"^2.1.1\",",
+  "after": "    \"clsx\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m124-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 50,
+  "before": "    \"uuid\": \"13.0.0\",",
+  "after": "    \"uuid\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 162,
+  "before": "        \"zod-openapi\": \"~6.0.2\"",
+  "after": "        \"zod-openapi\": \"*\"",
+  "candidates": 553
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 179,
+  "before": "        \"@types/better-sqlite3\": \"~7.6.13\",",
+  "after": "        \"@types/better-sqlite3\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/package.json",
+  "line": 30,
+  "before": "    \"ollama-ai-provider-v2\": \"^1.5.5\",",
+  "after": "    \"ollama-ai-provider-v2\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 34,
+  "before": "    \"@tanstack/react-table\": \"^9.3.1\",",
+  "after": "    \"@tanstack/react-table\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 142,
+  "before": "        \"qs\": \"~6.16.0\",",
+  "after": "        \"qs\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 41,
+  "before": "    \"@tanstack/react-query\": \"^5.51.15\",",
+  "after": "    \"@tanstack/react-query\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 166,
+  "before": "        \"@fortawesome/fontawesome-svg-core\": \"~1.2.36\",",
+  "after": "        \"@fortawesome/fontawesome-svg-core\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 71,
+  "before": "    \"playwright\": \"1.57.0\",",
+  "after": "    \"playwright\": \"*\",",
+  "candidates": 553
+ },
+ {
+  "id": "m133-delete-user",
+  "mutator": "delete-user",
+  "repo": "louislam/uptime-kuma",
+  "file": "extra/uptime-kuma-push/Dockerfile",
+  "line": 3,
+  "before": "USER kuma",
+  "after": "",
+  "candidates": 2
+ },
+ {
+  "id": "m134-delete-user",
+  "mutator": "delete-user",
+  "repo": "louislam/uptime-kuma",
+  "file": "extra/uptime-kuma-push/Dockerfile",
+  "line": 12,
+  "before": "USER kuma",
+  "after": "",
+  "candidates": 2
+ },
+ {
+  "id": "m135-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "compose.yml",
+  "line": 21,
+  "before": "    image: postgres:18",
+  "after": "    image: postgres:18\n    ports:\n      - \"5432:5432\"",
+  "candidates": 2
+ },
+ {
+  "id": "m136-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "linkwarden/linkwarden",
+  "file": "docker-compose.yml",
+  "line": 3,
+  "before": "    image: postgres:16-alpine",
+  "after": "    image: postgres:16-alpine\n    ports:\n      - \"5432:5432\"",
+  "candidates": 2
+ },
+ {
+  "id": "m137-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/main.py",
+  "line": 29,
+  "before": "    allow_origins=[settings.FRONTEND_HOST],",
+  "after": "    allow_origins=[\"*\"],",
+  "candidates": 2
+ },
+ {
+  "id": "m138-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/setup-database.js",
+  "line": 138,
+  "before": "            const app = express();",
+  "after": "            const app = express();\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 2
+ }
+]
