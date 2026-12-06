@@ -72,6 +72,20 @@ Everything above measures the frozen 1.0.3. The rules that failed get fixed in 1
 - **Acme Shop** must stay at 97 of 97.
 - **Release:** 1.0.4 goes to PyPI only with the owner's approval.
 
+### How 1.0.4 was fixed on SEALED (`posthoc.py`)
+
+Each round rescans SEALED, samples up to 12 findings per repo that 1.0.4 adds (seed 42), and labels them. The next round's fixes come from those labels, so every round is post-hoc. A finding that is sampled again keeps its label.
+
+| Round | New findings sampled | TP | What the FPs were | Fix |
+|---|---|---|---|---|
+| 1 | 51 | 6 | Go dynamic WHERE / placeholder helpers / `Sprintf("%s = ?")`; JS-UNAWAITED name collisions (`Object.keys`, zod `.extend`); v-html on sanitized output; `*http.Client {` return types; Express handlers resolved past the route call | Go SQL with only clause lists, placeholder helpers or a parameterized Sprintf is skipped; JS-UNAWAITED only bare and `this.` calls; files that sanitize or render with markdown-it (html off) or highlight.js skip v-html; GO-NO-TIMEOUT only on literals, honouring a later `.Timeout =`; Express and fetch options read only the call's own parentheses |
+| 2 | 30 | 15 | Go `IN "+clause, args...`; async handlers with no `await`; `/recover-account` | `args...` counts as bound parameters; API-ASYNC-NO-CATCH needs an `await`; `recover` joins the auth-exempt words |
+| 3 | 16 | 15 | an example app's `{@html}` | none |
+
+Two labelled 1.0.3 TPs are lost, both in homepage. DOCKER-NO-HEALTHCHECK is now skipped in `.devcontainer/`, deliberately. DOCKER-ROOT is skipped when the entrypoint drops privileges with su-exec, but homepage's `PUID` defaults to 0, so it still runs as root. That one is a miss.
+
+Because the fixes target FPs that were already labelled, the post-hoc SEALED precision is an upper bound. The holdout decides.
+
 ## Disclosure
 
 These are real, widely deployed projects, so the following rules apply to security findings labelled TP:

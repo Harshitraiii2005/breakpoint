@@ -1,0 +1,459 @@
+{
+ "repos": {
+  "mealie-recipes/mealie": {
+   "old": 511,
+   "new": 205,
+   "added": 0,
+   "removed": 306,
+   "added_by_rule": [],
+   "removed_by_rule": [
+    [
+     "SECRET",
+     136
+    ],
+    [
+     "API-NO-AUTH",
+     105
+    ],
+    [
+     "PY-SWALLOWED",
+     37
+    ],
+    [
+     "PY-SQLI",
+     13
+    ],
+    [
+     "JS-BLANK-REL",
+     6
+    ],
+    [
+     "COMPOSE-NO-HEALTHCHECK",
+     2
+    ],
+    [
+     "COMPOSE-LITERAL-PASSWORD",
+     1
+    ],
+    [
+     "DOCKER-ROOT",
+     1
+    ],
+    [
+     "DOCKER-UNPINNED",
+     1
+    ],
+    [
+     "JS-EMPTY-CATCH",
+     1
+    ],
+    [
+     "DOCKER-NO-HEALTHCHECK",
+     1
+    ],
+    [
+     "DOCKER-APT-CACHE",
+     1
+    ],
+    [
+     "DOCKER-NO-DOCKERIGNORE",
+     1
+    ]
+   ]
+  },
+  "usememos/memos": {
+   "old": 409,
+   "new": 72,
+   "added": 0,
+   "removed": 337,
+   "added_by_rule": [],
+   "removed_by_rule": [
+    [
+     "SECRET",
+     207
+    ],
+    [
+     "GO-IGNORED-ERR",
+     97
+    ],
+    [
+     "JS-UNHANDLED-PROMISE",
+     18
+    ],
+    [
+     "JS-BLANK-REL",
+     12
+    ],
+    [
+     "GO-PANIC",
+     2
+    ],
+    [
+     "DOCKER-ROOT",
+     1
+    ]
+   ]
+  },
+  "casdoor/casdoor": {
+   "old": 4339,
+   "new": 2858,
+   "added": 11,
+   "removed": 1492,
+   "added_by_rule": [
+    [
+     "GO-NO-TIMEOUT",
+     10
+    ],
+    [
+     "CONTRACT-METHOD-MISMATCH",
+     1
+    ]
+   ],
+   "removed_by_rule": [
+    [
+     "JS-UNHANDLED-PROMISE",
+     791
+    ],
+    [
+     "CONTRACT-MISSING-ROUTE",
+     569
+    ],
+    [
+     "SECRET",
+     102
+    ],
+    [
+     "JS-BLANK-REL",
+     14
+    ],
+    [
+     "TS-ANY",
+     7
+    ],
+    [
+     "GO-SQLI",
+     5
+    ],
+    [
+     "JS-XSS-SINK",
+     3
+    ],
+    [
+     "DEPLOY-NO-HEALTH-ROUTE",
+     1
+    ]
+   ]
+  },
+  "Mintplex-Labs/anything-llm": {
+   "old": 987,
+   "new": 486,
+   "added": 4,
+   "removed": 505,
+   "added_by_rule": [
+    [
+     "API-ASYNC-NO-CATCH",
+     4
+    ]
+   ],
+   "removed_by_rule": [
+    [
+     "CONTRACT-MISSING-ROUTE",
+     233
+    ],
+    [
+     "JS-UNHANDLED-PROMISE",
+     118
+    ],
+    [
+     "JS-BLANK-REL",
+     73
+    ],
+    [
+     "SECRET",
+     60
+    ],
+    [
+     "JS-EMPTY-CATCH",
+     9
+    ],
+    [
+     "DOCKER-UNPINNED",
+     8
+    ],
+    [
+     "JS-SQLI",
+     1
+    ],
+    [
+     "API-ASYNC-NO-CATCH",
+     1
+    ],
+    [
+     "DEPLOY-NO-HEALTH-ROUTE",
+     1
+    ],
+    [
+     "COMPOSE-NO-HEALTHCHECK",
+     1
+    ]
+   ]
+  },
+  "hoppscotch/hoppscotch": {
+   "old": 1170,
+   "new": 993,
+   "added": 1,
+   "removed": 178,
+   "added_by_rule": [
+    [
+     "JS-XSS-TEMPLATE",
+     1
+    ]
+   ],
+   "removed_by_rule": [
+    [
+     "SECRET",
+     120
+    ],
+    [
+     "JS-UNHANDLED-PROMISE",
+     36
+    ],
+    [
+     "CONTRACT-MISSING-ROUTE",
+     20
+    ],
+    [
+     "DOCKER-UNPINNED",
+     2
+    ]
+   ]
+  },
+  "ChatGPTNextWeb/NextChat": {
+   "old": 584,
+   "new": 535,
+   "added": 0,
+   "removed": 49,
+   "added_by_rule": [],
+   "removed_by_rule": [
+    [
+     "JS-UNHANDLED-PROMISE",
+     33
+    ],
+    [
+     "SECRET",
+     8
+    ],
+    [
+     "DOCKER-UNPINNED",
+     3
+    ],
+    [
+     "JS-BLANK-REL",
+     3
+    ],
+    [
+     "JS-XSS-SINK",
+     1
+    ],
+    [
+     "CONTRACT-MISSING-ROUTE",
+     1
+    ]
+   ]
+  },
+  "umami-software/umami": {
+   "old": 684,
+   "new": 537,
+   "added": 0,
+   "removed": 147,
+   "added_by_rule": [],
+   "removed_by_rule": [
+    [
+     "SECRET",
+     99
+    ],
+    [
+     "JS-UNHANDLED-PROMISE",
+     38
+    ],
+    [
+     "JS-BLANK-REL",
+     6
+    ],
+    [
+     "COMPOSE-LITERAL-PASSWORD",
+     2
+    ],
+    [
+     "JS-CMD-INJECTION",
+     1
+    ],
+    [
+     "JS-EMPTY-CATCH",
+     1
+    ]
+   ]
+  },
+  "gethomepage/homepage": {
+   "old": 96,
+   "new": 26,
+   "added": 0,
+   "removed": 70,
+   "added_by_rule": [],
+   "removed_by_rule": [
+    [
+     "SECRET",
+     54
+    ],
+    [
+     "JS-UNHANDLED-PROMISE",
+     6
+    ],
+    [
+     "JS-BLANK-REL",
+     5
+    ],
+    [
+     "DOCKER-ROOT",
+     2
+    ],
+    [
+     "JS-EMPTY-CATCH",
+     1
+    ],
+    [
+     "DOCKER-NO-HEALTHCHECK",
+     1
+    ],
+    [
+     "DOCKER-NO-DOCKERIGNORE",
+     1
+    ]
+   ]
+  }
+ },
+ "labels_by_rule": {
+  "API-NO-AUTH": {
+   "removed_FP": 8
+  },
+  "COMPOSE-LITERAL-PASSWORD": {
+   "kept_TP": 1,
+   "removed_FP": 1
+  },
+  "COMPOSE-NO-HEALTHCHECK": {
+   "removed_FP": 1
+  },
+  "COMPOSE-NO-RESTART": {
+   "kept_TP": 1
+  },
+  "COMPOSE-UNPINNED": {
+   "kept_TP": 3
+  },
+  "CONTRACT-MISSING-ROUTE": {
+   "removed_FP": 20,
+   "kept_FP": 1
+  },
+  "DEP-VULN": {
+   "kept_TP": 72
+  },
+  "DOCKER-CHMOD-777": {
+   "kept_TP": 1
+  },
+  "DOCKER-NO-HEALTHCHECK": {
+   "kept_TP": 1,
+   "removed_TP": 1
+  },
+  "DOCKER-ROOT": {
+   "removed_FP": 2,
+   "kept_TP": 1,
+   "removed_TP": 1
+  },
+  "DOCKER-UNPINNED": {
+   "removed_FP": 2
+  },
+  "GO-IGNORED-ERR": {
+   "removed_FP": 15
+  },
+  "GO-PANIC": {
+   "removed_FP": 1,
+   "kept_TP": 1
+  },
+  "GO-SQLI": {
+   "removed_FP": 2,
+   "kept_FP": 1
+  },
+  "JS-ASYNC-EXECUTOR": {
+   "kept_TP": 1
+  },
+  "JS-BLANK-REL": {
+   "removed_FP": 6
+  },
+  "JS-CMD-INJECTION": {
+   "removed_FP": 1
+  },
+  "JS-EMPTY-CATCH": {
+   "kept_FP": 4,
+   "kept_TP": 1,
+   "removed_FP": 1
+  },
+  "JS-KEY-INDEX": {
+   "kept_TP": 9
+  },
+  "JS-LOOSE-EQ": {
+   "kept_TP": 8
+  },
+  "JS-PARSEINT": {
+   "kept_TP": 5
+  },
+  "JS-SQLI": {
+   "removed_FP": 1
+  },
+  "JS-TLS-OFF": {
+   "kept_TP": 1
+  },
+  "JS-UNHANDLED-PROMISE": {
+   "kept_TP": 16,
+   "kept_FP": 2,
+   "removed_FP": 36
+  },
+  "JS-XSS-REACT": {
+   "kept_TP": 1,
+   "kept_FP": 1
+  },
+  "JS-XSS-SINK": {
+   "kept_UNCLEAR": 1,
+   "removed_FP": 1
+  },
+  "PY-ASSERT": {
+   "kept_TP": 1
+  },
+  "PY-NO-TIMEOUT": {
+   "kept_TP": 1
+  },
+  "PY-SQLI": {
+   "removed_FP": 13
+  },
+  "PY-STAR-IMPORT": {
+   "kept_TP": 3
+  },
+  "PY-SWALLOWED": {
+   "removed_FP": 6
+  },
+  "RS-UNSAFE": {
+   "kept_TP": 3
+  },
+  "RS-UNWRAP": {
+   "kept_TP": 1
+  },
+  "SECRET": {
+   "removed_FP": 93,
+   "kept_FP": 5
+  },
+  "TS-ANY": {
+   "kept_TP": 35
+  },
+  "TS-IGNORE": {
+   "kept_TP": 6
+  }
+ }
+}

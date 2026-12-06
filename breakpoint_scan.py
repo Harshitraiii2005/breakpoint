@@ -7,7 +7,8 @@ breakpoint - local, zero-dependency full-stack bug scanner and release gate.
   breakpoint scan . --write-baseline bp-baseline.json   accept today's findings ...
   breakpoint scan . --baseline bp-baseline.json         ... and fail only on new ones
   breakpoint scan . --format sarif -o breakpoint.sarif  GitHub / GitLab / Azure DevOps code scanning
-  breakpoint scan . --deps                              known CVEs in lockfiles (sends name+version to api.osv.dev)
+  breakpoint scan . --deps                              known CVEs in lockfiles (sends name+version to api.osv.dev;
+                                                        answers cached 24 h in ~/.cache/breakpoint, delete it to refresh)
   breakpoint scan . --url http://localhost:8000         live probing, read-only GETs
   breakpoint scan . --url http://staging:8000 --fuzz    + malformed POST/PUT/PATCH bodies (WRITES DATA)
   breakpoint scan . --llm                               AI review of the riskiest files (ANTHROPIC_API_KEY)
@@ -38,7 +39,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.3"
+__version__ = "1.0.4"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -92,12 +93,25 @@ class Route:
     line: int
 
 
+TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures", "testutil", "testutils", "testdata", "__mocks__"}
+LOCALE_DIR = re.compile(r"(?i)(?:^|/)(?:locales?|langs?|i18n|l10n|translations?|messages)/")
+MIGRATION_DIR = re.compile(r"(?:^|/)(?:alembic|migrations?)/")
+TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: never handles attacker input
+GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
+GENERATED_MARK = re.compile(r"(?im)^\s*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
+                            r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)")
+
+
 def is_test(p: Path) -> bool:
+    """p must be relative to the scan root (Scanner.is_test), or a repo under ~/tests/ would be all tests."""
     n = p.name.lower()
-    parts = {x.lower() for x in p.parts}
-    return bool(parts & {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures"}) or \
-        n.startswith(("test_", "test-")) or n.endswith(("_test.py", "_test.go", ".test.ts", ".test.tsx", ".test.js",
-                                              ".spec.ts", ".spec.tsx", ".spec.js", "conftest.py"))
+    return bool({x.lower() for x in p.parts[:-1]} & TEST_DIRS) or n.startswith(("test_", "test-")) or \
+        n.split(".")[0].endswith(("_test", "-test")) or ".test." in n or ".spec." in n or n == "conftest.py"
+
+
+def is_generated(p: Path, src: str) -> bool:
+    """protoc/grpc-gateway/codegen output: nobody hand-edits it, so code rules don't apply."""
+    return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
 
 
 def dotted(n) -> str:
@@ -162,8 +176,8 @@ SECRET_RX = [
     ("Slack token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "CRITICAL"),
     ("API secret key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}"), "CRITICAL"),
     ("Stripe live key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}"), "CRITICAL"),
-    ("Hardcoded credential", re.compile(
-        r"""(?i)\b(?:password|passwd|secret|api_?key|auth_?token|access_?token)["']?\s*[:=]\s*["'][^"'\s]{6,}["']"""),
+    ("Hardcoded credential", re.compile(   # not after ':' / '[' / '/': Vue :secret=, Angular [secret]=, 'POST /x/password'
+        r"""(?i)(?<![:\[/])\b(?:password|passwd|secret|api_?key|auth_?token|access_?token)["']?\s*[:=]\s*["']([^"'\s]{6,})["']"""),
      "HIGH"),
 ]
 PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder", "<", "dummy", "todo", "***",
@@ -201,7 +215,8 @@ GO_RULES = [
     (r"\bpanic\(", "LOW", "GO-PANIC", "panic in library/service code", "Return an error instead", None, True),
     (r"\b\w+\s*,\s*_\s*:?=\s*[\w.]+\(", "MEDIUM", "GO-IGNORED-ERR", "Error value discarded", "Handle or propagate the error",
      r"\bjson\.Marshal\(|\bos\.LookupEnv\(|\.Load(?:OrStore|AndDelete)?\(", True),   # can't fail / bool, not error,
-    (r"""\.(?:Query|Exec)(?:Context)?\(\s*(?:fmt\.Sprintf|"[^"]*"\s*\+)""", "CRITICAL", "GO-SQLI", "SQL built via string formatting", "Use placeholders ($1 / ?)", None, True),
+    (r"""\.(?:Query|QueryRow|Exec|Prepare|Raw|Where|Having|Order|Joins)(?:Context|x)?\(\s*(?:\w+\s*,\s*)?(?:fmt\.Sprintf\(|"[^"]*"\s*\+)""",
+     "CRITICAL", "GO-SQLI", "SQL built via string formatting", "Use placeholders ($1 / ?)", None, True),
 ]
 RS_RULES = [
     (r"\.unwrap\(\)", "LOW", "RS-UNWRAP", "unwrap() panics on None/Err", "Propagate with ? or handle", None, True),
@@ -215,6 +230,52 @@ ANY_RULES = [
 STR_RULES = {"JS-LOCALHOST", "JS-TOKEN-STORAGE", "JS-PUBLIC-SECRET", "JS-BLANK-REL", "JS-CORS-STAR", "JS-SQLI",
              "JS-CMD-INJECTION", "JS-TLS-OFF", "GO-SHELL", "GO-SQLI"}
 RAW_RULES = {"TODO", "TS-IGNORE"}
+INJECTION_RULES = {"JS-SQLI", "GO-SQLI", "JS-CMD-INJECTION", "GO-SHELL"}
+ADMIN_SQL = re.compile(r"(?i)\s*(?:CREATE|DROP|ALTER|SET|SHOW|USE|GRANT|REVOKE|TRUNCATE|PRAGMA|VACUUM|ANALYZE|COMMENT|RESET|ATTACH|DETACH)\b")
+
+
+def admin_sql(seg):
+    """The first string literal in seg is an admin/DDL statement (no placeholders possible there)."""
+    q = re.search(r"[\"'`]", seg)
+    return bool(q and ADMIN_SQL.match(seg[q.end():]))
+
+
+def safe_html(rhs):
+    """innerHTML = "" / a constant / sanitized output / another element's HTML: no new input reaches the sink."""
+    return bool(re.match(r"""\s*(?:(["'])[^"'$]*\1|``)\s*;?\s*$""", rhs) or
+                re.search(r"(?i)sanitiz|dompurify|purify|escapehtml", rhs) or re.search(r"\.(?:inner|outer)HTML\b", rhs))
+
+
+def go_bound_sql(seg):
+    """Go SQL whose only spliced pieces are clause lists / placeholder helpers, or a Sprintf that formats
+    identifiers into an already-parameterized statement ("%s = ?"): the values still travel as bound args."""
+    if re.search(r"\w\.\.\.\s*\)", seg):
+        return True     # args... : the statement already sends its values as bound parameters
+    f = re.search(r'fmt\.Sprintf\(\s*"([^"]*)"', seg)
+    if f:
+        return bool(re.search(r"\?|\$\d", f.group(1)))
+    rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', seg)
+    rest = re.sub(r"\b(?:strings\.Join|\w*[Pp]laceholders?\w*)\((?:[^()]|\([^()]*\))*\)", '""', rest)
+    return not re.search(r"\+\s*[\w(]", rest)
+
+
+def close_paren(code, i, cap=20000):
+    """Index just past the ')' that closes the call whose '(' sits before i (code has strings blanked)."""
+    depth, end = 1, min(len(code), i + cap)
+    while i < end and depth:
+        depth += {"(": 1, ")": -1}.get(code[i], 0)
+        i += 1
+    return i
+
+
+def rel_in_tag(raw, i):
+    """rel=noopener/noreferrer anywhere in the (possibly multi-line) tag around line i."""
+    lo, hi = i - 1, i - 1
+    while lo > max(0, i - 8) and "<" not in raw[lo]:
+        lo -= 1
+    while hi < min(len(raw) - 1, i + 7) and ">" not in raw[hi]:
+        hi += 1
+    return bool(re.search(r"noopener|noreferrer", "\n".join(raw[lo:hi + 1])))
 TS_ONLY = [(r":\s*any\b|\bas\s+any\b|[<,]\s*any\s*(?:\[\])*\s*[,>]", "LOW", "TS-ANY", "'any' defeats type safety", "Type it properly or use unknown", None, True)]
 
 
@@ -240,17 +301,85 @@ RE_CALL = re.compile(
     r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?i:\w*(?:api|http|client|request|axios|instance)\w*)"""
     r"""\.(get|post|put|patch|delete))(?:<[^()\n]{1,80}>)?\(\s*([`"'])([^`"']+)\4""")   # apiClient.get<T>("/x")
 # Go: fiber/gin/echo/chi verbs, gorilla HandleFunc(...).Methods(...), net/http "GET /path" patterns
-RETURNED_ARROW = re.compile(r"\s*(?:export\s+)?(?:const|let|var)\s+\w+\s*=.*=>\s*[^\s{]")   # concise body returns
+ASYNC_DEF_RX = re.compile(r"\basync\s+function\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\s*async\b|"
+                          r"^[ \t]*(?:(?:public|private|protected|static|override)\s+)*async\s+\*?\s*([\w$]+)\s*[(<]", re.M)
+SYNC_DEF_RX = re.compile(r"(?<!async )\bfunction\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\s*(?!async\b)(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[\w$]+\s*=>)|"
+                         r"^[ \t]*(?:(?:public|private|protected|static|override|get|set)\s+)*([\w$]+)\s*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{;]*)?\{", re.M)
+JS_KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return", "with", "constructor", "super", "await", "new", "typeof"}
+_CALLEE = r"(?:this\s*\.\s*)?([\w$]+)\s*(?:<[^;()]{0,300}?>)?\s*\("   # obj.keys(): another receiver's method, never ours
+UNAWAITED_DESTRUCT = re.compile(r"\b(?:const|let|var)\s*(\{[^{}]*\}|\[[^\[\]]*\])\s*=\s*" + _CALLEE)
+UNAWAITED_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + _CALLEE)
+
+
+def floating_then(code, pos):
+    """True when the .then( at pos starts a fire-and-forget statement with no rejection handler.
+    code has strings and comments blanked, so brackets inside them never count."""
+    depth, i = 0, pos
+    while i > 0:
+        c = code[i - 1]
+        if c in ")]":
+            depth += 1
+        elif c in "([":
+            if depth == 0:
+                return False    # the chain is an argument (Promise.all([...]), f(p.then())): its caller owns it
+            depth -= 1
+        elif depth == 0 and c in ";{}":
+            break
+        i -= 1
+    head = code[i:pos]
+    if re.match(r"\s*(?:return|await|yield|throw|void|export)\b", head) or re.search(r"=>|(?<![=!<>])=(?![=>])", head):
+        return False            # returned, awaited, stored, or a concise arrow body: someone else handles it
+    depth, j = 0, pos
+    while j < len(code):
+        c = code[j]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and c == ";":
+            break
+        elif depth == 0 and c == "\n":
+            k = j + 1
+            while k < len(code) and code[k] in " \t\r\n":
+                k += 1
+            if k >= len(code) or code[k] != ".":
+                break           # the statement ends unless the next line continues the chain
+        j += 1
+    if re.search(r"\.(?:catch|finally)\(", code[pos:j]):
+        return False
+    k, depth = pos + 6, 0       # .then(onFulfilled, onRejected): a second argument handles the rejection
+    while k < j:
+        c = code[k]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif c == "," and depth == 0:
+            return False
+        k += 1
+    return True
 BROWSER_IMPORT = re.compile(r"""from\s+["'](?:react|vue|svelte)\b""")
 BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run on code, not prose
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
 RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
                          r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
-GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux)|"net/http"')
+GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux|beego/beego|astaxie/beego)|"net/http"')
+RE_BEEGO = re.compile(r'\b(?:web|beego)\.(?:NS)?Router\(\s*"([^"]*)"\s*,[^\n]*?(?:,\s*"([^"]*)")?\s*\)')    # "GET:Fn", "get,post:Fn"
+RE_NEST_CTRL = re.compile(r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]*?path\s*:\s*["'`]([^"'`]*)["'`][^}]*\})?""")
+RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*(?:["'`]([^"'`]*)["'`])?\s*\)""")
+STATIC_ASSET = re.compile(r"\.(?:json|txt|xml|svg|png|jpe?g|gif|ico|css|js|webmanifest|md|csv|pdf|wasm|woff2?)$")
 AUTH_RX = re.compile(r"(?i)depends\(|security\(|auth|jwt|bearer|session|login_required|permission|guard|protect|"
                      r"token|passport|getserversession|currentuser|verify|middleware")
+EXPRESS_AUTH = re.compile(AUTH_RX.pattern + r"|valid|role|admin|require\w*user|ensure\w*|isloggedin|apikey", re.I)
+PY_AUTH_SCOPE = re.compile(r"\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:APIRouter|Router)\s*\(|APIRouter\([^)]*dependencies\s*=|"
+                           r"^class\s+\w+\([^)]*\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:Controller|View|Router|Resource|Endpoint)\b",
+                           re.M)
 AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
-                         r"contact|subscribe|logout|ping|status|reset|forgot|verify")
+                         r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify")
 
 
 NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")   # distroless :nonroot, *-unprivileged, Chainguard
@@ -293,12 +422,16 @@ def scan_one(args):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")     # SyntaxWarnings from ast.parse of the scanned code
             sc.check_secrets(p, src)
+            if is_generated(p, src):
+                return sc.findings
             if p.suffix == ".py":
                 sc.check_python(p, src)
             if p.suffix in CODE_EXT:
                 sc.check_lines(p, src)
             if p.suffix in JS_EXT:
                 sc.check_js_multiline(p, src)
+            if p.suffix == ".go":
+                sc.check_go_multiline(p, src)
     except Exception as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
         sc.add("MEDIUM", "BREAKPOINT-FILE-ERROR", p, 0, f"breakpoint could not fully analyze this file ({type(e).__name__}: {e})",
                "Report it; this file's code checks are incomplete")
@@ -348,6 +481,9 @@ class Scanner:
         fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode()).hexdigest()[:20]
         self.findings.append(Finding(sev, rule, f, line or 0, msg, fix, fp))
 
+    def is_test(self, p):
+        return is_test(Path(self.rel(p)))
+
     def push(self, f):
         key = (f.rule, f.file, f.line, f.msg)
         if key not in self.seen:
@@ -378,6 +514,7 @@ class Scanner:
         for fs in results if results is not None else map(scan_one, items):
             for f in fs:
                 self.push(f)
+        self.check_js_unawaited()
         self.phase("API surface + frontend/backend contract")
         self.extract_routes()
         self.extract_calls()
@@ -392,21 +529,28 @@ class Scanner:
         n = p.name.lower()
         if n.endswith((".example", ".sample", ".template")) or p.suffix == ".md":
             return
-        test = is_test(p)
-        for i, line in enumerate(src.splitlines(), 1):
+        test = self.is_test(p)
+        locale = bool(LOCALE_DIR.search(self.rel(p)))      # "password": "Password" is a UI label
+        lines = src.splitlines()
+        for i, line in enumerate(lines, 1):
             if len(line) > 600:
                 continue
             for label, rx, sev in SECRET_RX:
                 m = rx.search(line)
                 if not m:
                     continue
-                if label != "Private key" and any(w in m.group(0).lower() for w in PLACEHOLDER):
+                if label == "Private key":
+                    if not re.search(r"[A-Za-z0-9+/]{40,}", line[m.end():] + " " + (lines[i] if i < len(lines) else "")):
+                        continue    # a bare header: PEM prefix checks, formatting code, editor placeholders
+                elif any(w in m.group(0).lower() for w in PLACEHOLDER) or re.search(r"(?i)placeholder", line):
                     continue
+                if label == "API secret key" and not re.search(r"\d", m.group(0)):
+                    continue        # real keys are random; "sk-myApiKeyToAccessMyInstance" is a hint text
                 if label == "Hardcoded credential":
-                    if re.search(r"environ|getenv|process\.env", line):
-                        continue
-                    if test:
-                        sev = "LOW"
+                    if test or locale or re.search(r"environ|getenv|process\.env", line):
+                        continue    # test fixtures and translations are not credentials
+                    if re.fullmatch(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+", m.group(1)):
+                        continue    # a dotted expression (tab.isSecret, config.password), not a value
                 self.add(sev, "SECRET", p, i, f"{label} in source", "Move to env / secret manager and rotate it")
                 break
 
@@ -417,12 +561,38 @@ class Scanner:
         except SyntaxError as e:
             self.add("HIGH", "PY-SYNTAX", p, e.lineno or 1, f"File does not parse: {e.msg}")
             return
-        test = is_test(p)
+        test = self.is_test(p)
         blocking = {"time.sleep", "requests.get", "requests.post", "requests.put", "requests.delete",
                     "requests.patch", "urllib.request.urlopen", "subprocess.run", "subprocess.call", "os.system"}
         verbs = {"get", "post", "put", "patch", "delete", "head", "request"}
 
+        rel = self.rel(p)
+        src_lines = src.splitlines()
+
+        def sql_text(a):
+            if isinstance(a, ast.JoinedStr):
+                return "".join(v.value for v in a.values if isinstance(v, ast.Constant) and isinstance(v.value, str))
+            if isinstance(a, ast.BinOp):
+                return sql_text(a.left)
+            if isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute):
+                return a.func.value.value if isinstance(a.func.value, ast.Constant) and isinstance(a.func.value.value, str) else ""
+            return a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else ""
+
+        def const_like(e):      # MODULE_CONSTANT, cls.LIMIT, ", ".join(FIELDS): not attacker input
+            if isinstance(e, ast.Constant):
+                return True
+            if isinstance(e, ast.Name):
+                return len(e.id) > 1 and e.id.isupper()
+            if isinstance(e, ast.Attribute):
+                return e.attr.lstrip("_").isupper()
+            return isinstance(e, ast.Call) and isinstance(e.func, ast.Attribute) and e.func.attr == "join" and \
+                isinstance(e.func.value, ast.Constant) and all(const_like(x) for x in e.args)
+
         def sqli_like(a):
+            if ADMIN_SQL.match(sql_text(a)):
+                return False    # SET/PRAGMA/CREATE...: identifiers can't be bound parameters anyway
+            if isinstance(a, ast.JoinedStr) and all(const_like(v.value) for v in a.values if isinstance(v, ast.FormattedValue)):
+                return False
             if isinstance(a, ast.JoinedStr):
                 return any(isinstance(v, ast.FormattedValue) for v in a.values)
             if isinstance(a, ast.BinOp) and isinstance(a.op, (ast.Mod, ast.Add)):
@@ -449,7 +619,11 @@ class Scanner:
                 if node.type is None:
                     self.add("MEDIUM", "PY-BARE-EXCEPT", p, ln, "Bare except catches KeyboardInterrupt/SystemExit and hides bugs", "Catch specific exceptions")
                 if all(isinstance(s, (ast.Pass, ast.Continue)) for s in node.body):
-                    self.add("MEDIUM", "PY-SWALLOWED", p, ln, "Exception silently swallowed", "Log it or handle it")
+                    types = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+                    broad = node.type is None or any(dotted(t) in ("Exception", "BaseException") for t in types)
+                    noted = any("#" in src_lines[k] for k in range(ln - 1, min(len(src_lines), node.body[-1].end_lineno)))
+                    if broad and not noted:     # a narrow except (ValueError -> fallback) or a commented skip is deliberate
+                        self.add("MEDIUM", "PY-SWALLOWED", p, ln, "Exception silently swallowed", "Log it or handle it")
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 defaults = list(node.args.defaults) + [d for d in node.args.kw_defaults if d]
                 for d in defaults:
@@ -490,7 +664,7 @@ class Scanner:
                 if name == "print" and not test:
                     self.add("INFO", "PY-PRINT", p, ln, "print() in application code", "Use logging")
                 if (name.endswith((".execute", ".executemany", ".raw")) or name in ("text", "sqlalchemy.text")) \
-                        and node.args and sqli_like(node.args[0]):
+                        and node.args and sqli_like(node.args[0]) and not test and not MIGRATION_DIR.search(rel):
                     self.add("CRITICAL", "PY-SQLI", p, ln, "SQL built with string formatting: SQL injection", "Use bound parameters")
             elif isinstance(node, ast.Compare):
                 ops = node.ops
@@ -561,7 +735,7 @@ class Scanner:
 
     # ------------------------------------------------------------ line rules
     def check_lines(self, p, src):
-        test = is_test(p)
+        test = self.is_test(p)
         rules, lang = list(ANY_C), None
         if p.suffix in JS_EXT:
             rules += JS_C + (TS_C if p.suffix in TS_EXT else [])
@@ -572,6 +746,7 @@ class Scanner:
             rules, lang = rules + RS_C, "rs"
         code_src, strs_src = views(src, lang)
         raw, code, strs = src.splitlines(), code_src.splitlines(), strs_src.splitlines()
+        tooling = bool(TOOLING_DIR.match(self.rel(p)))
         dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
         # console is the logger in Node services (stdout -> log collector); only browser code should drop it
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
@@ -583,29 +758,95 @@ class Scanner:
                 if skip_tests and test:
                     continue
                 text = line if rule in RAW_RULES else strs[i - 1] if rule in STR_RULES else code[i - 1]
-                if rx.search(text):
+                m = rx.search(text)
+                if m:
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if rule == "JS-LOCALHOST" and dev_config or rule == "JS-CONSOLE" and not browser:
                         continue
+                    if rule in INJECTION_RULES and (tooling or rule.endswith("SQLI") and admin_sql(text[m.start():])
+                                                    or rule == "GO-SQLI" and go_bound_sql(line[m.start():])):
+                        continue
+                    if rule == "JS-XSS-SINK" and safe_html(line[m.end():]) or rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
+                        continue
                     self.add(sev, rule, p, i, msg, fix)
 
     def check_js_multiline(self, p, src):
-        if is_test(p):
+        if self.is_test(p):
             return
         for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):   # raw: a comment explaining the swallow counts
+            t = None
+            for t in re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600):m.start()]):
+                pass
+            body = src[max(0, m.start() - 600) + t.end():m.start()] if t else ""
+            if body.count("\n") <= 4 and re.search(r"JSON\.parse|new URL\(|decodeURI(?:Component)?\(|atob\(|(?:local|session)Storage\.", body):
+                continue    # parse-or-fallback: the empty catch is the fallback
             self.add("MEDIUM", "JS-EMPTY-CATCH", p, src.count("\n", 0, m.start()) + 1, "Empty catch block swallows errors", "Handle or log the error")
-        lines = views(src, "js")[0].splitlines()
-        for i, line in enumerate(lines):
-            if ".then(" in line and "await" not in line:
-                window = "\n".join(lines[i:i + 10])
-                if ".catch(" not in window and ".finally(" not in window and "return" not in line and \
-                        not RETURNED_ARROW.match(line):
-                    self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, i + 1, "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
+        code = views(src, "js")[0]
+        for m in re.finditer(r"\.then\(", code):
+            if floating_then(code, m.start()):
+                self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, code.count("\n", 0, m.start()) + 1,
+                         "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
+        safe_file = re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js", src) or \
+            re.search(r"\bnew\s+MarkdownIt\(", src) and not re.search(r"\bhtml\s*:\s*true", src)   # markdown-it escapes HTML by default
+        if p.suffix in (".vue", ".svelte") and not safe_file:
+            for m in re.finditer(r"""v-html\s*=\s*["']([^"']*)["']|\{@html\s+([^}]*)\}""", src):
+                expr = m.group(1) if m.group(1) is not None else m.group(2)
+                if re.search(r"(?i)sanitiz|dompurify|purify", expr) or re.fullmatch(r"""\s*(["'`])[^"'`$]*\1\s*""", expr):
+                    continue
+                self.add("MEDIUM", "JS-XSS-TEMPLATE", p, src.count("\n", 0, m.start()) + 1,
+                         f"{'v-html' if m.group(1) is not None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
+                         "Sanitize (DOMPurify) or render it as text")
+
+    def check_go_multiline(self, p, src):
+        if self.is_test(p):
+            return
+        code = views(src, "go")[0]
+        for m in re.finditer(r"(?<!\*)\bhttp\.Client\s*\{", code):    # *http.Client { is a return type
+            if code[code.rfind("\n", 0, m.start()) + 1:m.start()].lstrip().startswith("func"):
+                continue
+            depth, j = 1, m.end()
+            while j < len(code) and depth:
+                depth += {"{": 1, "}": -1}.get(code[j], 0)
+                j += 1
+            if "Timeout" not in code[m.end():j] and not re.search(r"\.Timeout\s*=", code[j:j + 400]):
+                self.add("MEDIUM", "GO-NO-TIMEOUT", p, code.count("\n", 0, m.start()) + 1,
+                         "http.Client without a Timeout can hang forever", "Set Timeout (e.g. 30 * time.Second)")
+
+    def check_js_unawaited(self):
+        """A call to an async function whose result is used as if it were the value: destructured, or read as an object."""
+        asyncs, syncs, files = set(), set(), []
+        for p, src in self.text.items():
+            if p.suffix in JS_EXT and not self.is_test(p) and not is_generated(p, src):
+                code = views(src, "js")[0]
+                files.append((p, code))
+                asyncs.update(n for m in ASYNC_DEF_RX.finditer(code) for n in m.groups() if n)
+                syncs.update(n for m in SYNC_DEF_RX.finditer(code) for n in m.groups() if n)
+        only = asyncs - syncs - JS_KEYWORDS     # a name with any non-async definition anywhere is ambiguous: skip it
+        if not only:
+            return
+        for p, code in files:
+            for m in UNAWAITED_DESTRUCT.finditer(code):
+                if m.group(2) in only:
+                    self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
+                             f"{m.group(2)}() is async, but its result is destructured without await: every field is undefined",
+                             "await the call")
+            for m in UNAWAITED_VAR.finditer(code):
+                var, name = m.groups()
+                if name not in only:
+                    continue
+                tail = code[m.end():m.end() + 1500]
+                if re.search(rf"\bawait\s+{re.escape(var)}\b|\b{re.escape(var)}\s*\.\s*(?:then|catch|finally)\b|Promise\.\w+\(", tail):
+                    continue
+                if re.search(rf"\b{re.escape(var)}\s*(?:\?\.|\.)\s*[A-Za-z_$]|\b{re.escape(var)}\s*\[|\bof\s+{re.escape(var)}\b", tail):
+                    self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
+                             f"{name}() is async, but {var} is used without await: it is a Promise, not the value",
+                             "await the call")
 
     # ------------------------------------------------------------ routes
     def extract_routes(self):
         inc_module, router_prefix, express_use = {}, {}, {}
+        repo_express = any('"express"' in src for q, src in self.text.items() if q.name == "package.json")
         for p, src in self.text.items():
             if p.suffix == ".py":
                 # substring prechecks: these regexes are slow on 40 MB of code that mostly can't match
@@ -679,11 +920,27 @@ class Scanner:
                     var, verb, inline, path, gorilla = m.groups()
                     method = inline or gorilla or ("ANY" if verb.startswith("Handle") else verb)
                     self.routes.append(Route(method.upper(), norm_path(prefix(var) + path), p, code.count("\n", 0, m.start()) + 1))
-            elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src):
+                for m in RE_BEEGO.finditer(code):
+                    path, mapping = m.groups()
+                    methods = {"ANY" if x.strip() == "*" else x.strip().upper() for part in mapping.split(";")
+                               for x in part.split(":")[0].split(",") if x.strip()} if mapping else {"ANY"}
+                    for me in sorted(methods):
+                        self.routes.append(Route(me, norm_path(path), p, code.count("\n", 0, m.start()) + 1))
+            elif p.suffix == ".ts" and "@Controller(" in src:     # NestJS
+                ctrls = [(m.start(), m.group(1) or m.group(2) or "") for m in RE_NEST_CTRL.finditer(src)]
+                for m in RE_NEST_ROUTE.finditer(src):
+                    pre = [c for c in ctrls if c[0] < m.start()]
+                    if pre:
+                        method = "ANY" if m.group(1) == "All" else m.group(1).upper()
+                        self.routes.append(Route(method, norm_path(pre[-1][1] + "/" + (m.group(2) or "")), p,
+                                                 src.count("\n", 0, m.start()) + 1))
+            elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and (re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src)
+                                                                or repo_express and RE_EXPRESS.search(src)):
+                code = views(src, "js")[0]
                 has_auth_use = re.search(r"(?:app|router)\.use\([^)]*(?:auth|jwt|passport|protect|verify)", src, re.I)
                 async_safe = "express-async-errors" in src or self.express_major(p) >= 5   # 5 forwards rejections to next()
-                idx = [(i, RE_EXPRESS.search(l)) for i, l in enumerate(lines, 1)]
-                idx = [(i, m) for i, m in idx if m and m.group(1) in ("app", "router") or (m and m.group(1).lower().endswith("router"))]
+                idx = [(src.count("\n", 0, m.start()) + 1, m) for m in RE_EXPRESS.finditer(src)]   # path may sit on the next line
+                idx = [(i, m) for i, m in idx if m.group(1) in ("app", "router") or m.group(1).lower().endswith("router")]
                 for k, (i, m) in enumerate(idx):
                     var, method, path = m.groups()
                     prefix = ""
@@ -692,15 +949,15 @@ class Scanner:
                             prefix = use_prefix
                     full = prefix + path
                     self.routes.append(Route(method.upper(), norm_path(full), p, i))
-                    seg_end = idx[k + 1][0] if k + 1 < len(idx) else len(lines)
-                    seg = "\n".join(lines[i - 1:seg_end])
-                    if "async" in lines[i - 1] and "try" not in seg and not async_safe and not is_test(p):
+                    rest = code[m.end():close_paren(code, m.end())]     # this route call's arguments only
+                    h = re.search(r"\basync\b|\bfunction\b|\([\w\s,{}]*\)\s*=>|\b\w+\s*=>", rest)
+                    head = rest[:h.start()] if h else rest.split("\n")[0]       # the middleware between path and handler
+                    if h and h.group(0) == "async" and re.search(r"\bawait\b", rest) and not re.search(r"\btry\s*\{", rest) and not async_safe and not self.is_test(p):
                         self.add("MEDIUM", "API-ASYNC-NO-CATCH", p, i,
                                  f"Express async handler {method.upper()} {full} has no try/catch: a rejection hangs the request",
                                  "Wrap in try/catch -> next(err), or use express-async-errors")
-                    head = re.sub(r"""["'`][^"'`]*["'`]""", "", lines[i - 1], count=1)
                     if method.lower() in ("post", "put", "patch", "delete") and not has_auth_use and \
-                            not AUTH_RX.search(head) and not AUTH_EXEMPT.search(full):
+                            not EXPRESS_AUTH.search(head) and not AUTH_EXEMPT.search(full):
                         self.add("HIGH", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
                                  "Add authentication/authorization or confirm it is intentionally public")
 
@@ -716,11 +973,15 @@ class Scanner:
         return 0
 
     def check_py_auth(self, p, lines, i, method, path):
-        if is_test(p):
+        if self.is_test(p):
             return
         src = self.text[p]
-        if re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src):
-            return
+        if re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src) or PY_AUTH_SCOPE.search(src):
+            return      # router- or controller-level auth covers every route in the file
+        deco = "\n".join(lines[i - 1:i + 4])
+        deco = deco[:deco.index(")\n") + 1] if ")\n" in deco else deco
+        if re.search(r"dependencies\s*=\s*\[\s*[^\]\s]", deco):
+            return      # route-level dependencies=[require(...)]
         window = "\n".join(lines[max(0, i - 4):i - 1] + lines[i:i + 10])
         if method in ("POST", "PUT", "PATCH", "DELETE") and not AUTH_RX.search(window) and not AUTH_EXEMPT.search(path):
             self.add("HIGH", "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
@@ -730,9 +991,9 @@ class Scanner:
 
     def extract_calls(self):
         for p, src in self.text.items():
-            if p.suffix not in JS_EXT or is_test(p):
+            if p.suffix not in JS_EXT or self.is_test(p):
                 continue
-            ms = list(RE_CALL.finditer(src))
+            ms, code = list(RE_CALL.finditer(src)), views(src, "js")[0]
             for k, m in enumerate(ms):
                 url = m.group(5)
                 if re.match(r"https?://", url) and not re.match(r"https?://(?:localhost|127\.0\.0\.1)", url):
@@ -743,13 +1004,14 @@ class Scanner:
                     continue
                 method = (m.group(2) or m.group(3) or "").upper()
                 if not method:
-                    end = min(m.end() + 250, ms[k + 1].start() if k + 1 < len(ms) else len(src))  # never read the next call's options
+                    end = min(m.end() + 250, close_paren(code, m.end()),   # this call's options, never the next call's
+                              ms[k + 1].start() if k + 1 < len(ms) else len(src))
                     mm = re.search(r"""method\s*:\s*["'](\w+)["']""", src[m.end():end])
                     method = mm.group(1).upper() if mm else "GET"
                 self.calls.append((method, norm_path(url), p, src.count("\n", 0, m.start()) + 1))
 
     def check_api(self):
-        if not any(not is_test(r.file) for r in self.routes):
+        if not any(not self.is_test(r.file) for r in self.routes):
             return
         routes_by_n, calls_by_n = defaultdict(list), defaultdict(list)   # only same-length paths can match
         for r in self.routes:
@@ -761,6 +1023,8 @@ class Scanner:
         for method, path, p, line in self.calls:
             k = api_key(path)
             matched = [r for rk, r in routes_by_n[nseg(k)] if route_match(k, rk)]
+            if not matched and STATIC_ASSET.search(path):
+                continue    # /masks.json, /logo.svg: a static file, not an API route
             if not matched:
                 self.add("HIGH", "CONTRACT-MISSING-ROUTE", p, line,
                          f"Frontend calls {method} {path} but no backend route matches",
@@ -771,7 +1035,7 @@ class Scanner:
                          f"Frontend sends {method} {path} but backend only allows {allowed}", "Align the HTTP method")
         if self.calls:
             for r in self.routes:
-                if is_test(r.file) or r.method == "OPTIONS" or "*" in r.path:   # catch-alls are never "called"
+                if self.is_test(r.file) or r.method == "OPTIONS" or "*" in r.path:   # catch-alls are never "called"
                     continue
                 k = api_key(r.path)
                 called = any(route_match(c, k) for c in calls_by_n[nseg(k)])
@@ -809,9 +1073,11 @@ class Scanner:
                     self.add("LOW", "DEP-UNPINNED", p, i, f"'{s}' is not pinned to an exact version", "Pin with == (or use a lockfile) for reproducible deploys")
             elif n == "package.json":
                 self.check_package_json(p, src)
+            elif n == "pyproject.toml" and not {"uv.lock", "poetry.lock", "pdm.lock"} & {q.name for q in self.files if q.parent == p.parent}:
+                self.check_pyproject(p, src)
         if gi is None and (root / ".git").exists():
             self.add("HIGH", "DEPLOY-NO-GITIGNORE", None, 0, "Git repo with no .gitignore")
-        if not any(is_test(p) for p in self.text):
+        if not any(self.is_test(p) for p in self.text):
             self.add("MEDIUM", "QA-NO-TESTS", None, 0, "No test files found", "Add tests; start with the API contract and auth paths")
         if not (root / ".github" / "workflows").exists() and ".gitlab-ci.yml" not in self.names:
             self.add("INFO", "QA-NO-CI", None, 0, "No CI pipeline config found")
@@ -819,7 +1085,7 @@ class Scanner:
             self.add("LOW", "DEPLOY-NO-HEALTH-ROUTE", None, 0, "No health/readiness endpoint: orchestrators cannot detect a dead app", "Add GET /health")
         # config smells in code
         for p, src in self.text.items():
-            if p.suffix not in {".py", ".js", ".ts", ".mjs"} or is_test(p):
+            if p.suffix not in {".py", ".js", ".ts", ".mjs"} or self.is_test(p):
                 continue
             m = re.search(r"""allow_origins\s*=\s*\[\s*["']\*["']""", src)
             if m:
@@ -833,8 +1099,22 @@ class Scanner:
             if m:
                 self.add("MEDIUM", "CFG-ALLOWED-HOSTS", p, src.count("\n", 0, m.start()) + 1, "ALLOWED_HOSTS = ['*']", "List real hostnames")
 
+    def check_pyproject(self, p, src):
+        try:
+            deps = (tomllib.loads(src).get("project") or {}).get("dependencies") or []
+        except (ValueError, AttributeError):
+            return
+        for d in deps:
+            if isinstance(d, str) and re.fullmatch(r"\s*[A-Za-z0-9][\w.\-]*(?:\[[^\]]*\])?\s*(?:;.*)?", d):
+                m = re.search(r"""["']%s["']""" % re.escape(d), src)
+                self.add("LOW", "DEP-UNPINNED", p, src.count("\n", 0, m.start()) + 1 if m else 1,
+                         f"'{d.strip()}' has no version constraint and no lockfile pins it", "Constrain it and commit a lockfile")
+
     def check_dockerfile(self, p, src):
+        if ".devcontainer" in self.rel(p).split("/"):
+            return      # a local dev environment, never deployed
         has_user = has_health = False
+        stages, last_from, run_line = set(), 0, 0
         lines = src.splitlines()
         for i, l in enumerate(lines, 1):
             s = l.strip()
@@ -844,7 +1124,11 @@ class Scanner:
             if up.startswith("FROM "):
                 parts = [x for x in s.split()[1:] if not x.startswith("--")]
                 img = parts[0] if parts else ""
-                if img and img.lower() != "scratch" and "$" not in img and "@sha256" not in img and \
+                last_from, run_line = i, 0
+                if len(parts) >= 3 and parts[1].upper() == "AS":
+                    stages.add(parts[2].lower())
+                if img and img.lower() != "scratch" and img.lower() not in stages - {parts[2].lower() if len(parts) >= 3 else ""} \
+                        and "$" not in img and "@sha256" not in img and \
                         (":" not in img.split("/")[-1] or img.endswith(":latest")):
                     self.add("MEDIUM", "DOCKER-UNPINNED", p, i, f"Base image '{img}' is unpinned/latest: builds are not reproducible", "Pin a version tag or digest")
                 has_user = bool(NONROOT_BASE.search(img))     # a new stage starts as its base image's user
@@ -852,6 +1136,8 @@ class Scanner:
                 has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
             if up.startswith("HEALTHCHECK"):
                 has_health = True
+            if up.startswith(("CMD", "ENTRYPOINT")):
+                run_line = i
             if re.search(r"curl[^|]*\|\s*(?:sudo\s+)?(?:sh|bash)", s):
                 self.add("HIGH", "DOCKER-CURL-PIPE", p, i, "curl | sh executes unverified remote code at build", "Download, verify checksum, then run")
             if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
@@ -862,8 +1148,8 @@ class Scanner:
                 self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
             if re.search(r"--reload|npm run dev|next dev|flask run.*--debug|nodemon", s) and up.startswith(("CMD", "ENTRYPOINT", "RUN")):
                 self.add("MEDIUM", "DOCKER-DEV-SERVER", p, i, "Dev server/reload mode in a deployable image", "Use a production server (gunicorn/uvicorn workers, next start)")
-        if not has_user:
-            self.add("MEDIUM", "DOCKER-ROOT", p, 1, "Container runs as root", "Add a non-root USER")
+        if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
+            self.add("MEDIUM", "DOCKER-ROOT", p, run_line or last_from or 1, "Container runs as root", "Add a non-root USER")
         if not has_health:
             self.add("LOW", "DOCKER-NO-HEALTHCHECK", p, 1, "No HEALTHCHECK", "Add HEALTHCHECK so the platform can restart a hung app")
         if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
@@ -874,6 +1160,7 @@ class Scanner:
             self.add("LOW", "DOCKER-NO-DOCKERIGNORE", p, 1, "No .dockerignore: .env/.git/node_modules may leak into the image", "Add .dockerignore")
 
     def check_compose(self, p, src):
+        test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database
         for i, l in enumerate(src.splitlines(), 1):
             if re.search(r"privileged:\s*true", l):
                 self.add("HIGH", "COMPOSE-PRIVILEGED", p, i, "Privileged container", "Drop privileged; add only needed capabilities")
@@ -882,7 +1169,7 @@ class Scanner:
             m = re.search(r"image:\s*(\S+)", l)
             if m and "$" not in m.group(1) and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
                 self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
-            if re.search(r"(?i)\b\w*PASSWORD\w*\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#"):
+            if re.search(r"(?i)\b\w*PASSWORD\w*\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#") and not test:
                 self.add("HIGH", "COMPOSE-LITERAL-PASSWORD", p, i, "Password hardcoded in compose file", "Use env_file / secrets")
             if re.search(r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", l):
                 self.add("MEDIUM", "COMPOSE-DB-EXPOSED", p, i, "Database port published on all interfaces", "Bind 127.0.0.1 or keep it on the internal network")
@@ -891,7 +1178,10 @@ class Scanner:
         if "restart:" not in src:
             self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
         if "healthcheck:" not in src:
-            self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
+            ctx = {(p.parent / c).resolve() for c in re.findall(r"(?m)^\s*(?:build|context):\s*['\"]?([.\w/-]+)", src)}
+            dirs = {p.parent.resolve()} | ctx
+            if not any(q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs for q, t in self.text.items()):
+                self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
 
     def check_package_json(self, p, src):
         try:
@@ -904,7 +1194,9 @@ class Scanner:
         for sect in ("dependencies", "devDependencies"):
             for k, v in (pkg.get(sect) or {}).items():
                 if v in ("*", "latest", ""):
-                    self.add("MEDIUM", "DEP-WILDCARD", p, 1, f"{k}: '{v}' accepts any version", "Pin a range")
+                    m = re.search(r'"%s"\s*:\s*"%s"' % (re.escape(k), re.escape(v)), src)
+                    self.add("MEDIUM", "DEP-WILDCARD", p, src.count("\n", 0, m.start()) + 1 if m else 1,
+                             f"{k}: '{v}' accepts any version", "Pin a range")
         if "engines" not in pkg:
             self.add("INFO", "PKG-NO-ENGINES", p, 1, "No engines.node: runtime version is unspecified")
 
@@ -993,9 +1285,10 @@ class Scanner:
                 self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0,
                          f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked")
         self.stats["deps"] = len(deps)
-        uniq, vulns = sorted(deps), {}
-        for i in range(0, len(uniq), 1000):     # OSV batch limit
-            batch = uniq[i:i + 1000]
+        uniq, cache, now = sorted(deps), osv_cache_load(), time.time()
+        todo = [d for d in uniq if now - cache["q"].get("|".join(d), [0])[0] >= OSV_TTL]
+        for i in range(0, len(todo), 1000):     # OSV batch limit
+            batch = todo[i:i + 1000]
             body = json.dumps({"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]})
             st, _, b, _ = http("POST", "https://api.osv.dev/v1/querybatch", body, {"Content-Type": "application/json"},
                                timeout=60, limit=None, retries=2)
@@ -1008,11 +1301,16 @@ class Scanner:
                 return
             # NOTE: ignores OSV next_page_token (only packages with 1000+ advisories hit it)
             for dep, res in zip(batch, results):
-                if res.get("vulns"):
-                    vulns[dep] = sorted(v["id"] for v in res["vulns"])
+                cache["q"]["|".join(dep)] = [now, sorted(v["id"] for v in res.get("vulns") or [])]
+        vulns = {d: cache["q"]["|".join(d)][1] for d in uniq if cache["q"]["|".join(d)][1]}
+        need = sorted({i for ids in vulns.values() for i in ids})
         with ThreadPoolExecutor(8) as ex:
-            info = dict(ex.map(osv_detail, sorted({i for ids in vulns.values() for i in ids})))
-        texts = {}
+            for vid, d in ex.map(osv_detail, [i for i in need if now - cache["v"].get(i, [0])[0] >= OSV_TTL]):
+                if d:   # a failed fetch is retried next run, never cached
+                    cache["v"][vid] = [now, d]
+        osv_cache_save(cache, now)
+        info = {i: cache["v"].get(i, [0, {}])[1] for i in need}
+        texts, indexes = {}, {}
         for (eco, name, ver), ids in sorted(vulns.items()):
             p = deps[(eco, name, ver)]
             known = [s for s in (OSV_SEV.get(str((info[i].get("database_specific") or {}).get("severity", "")).upper()) for i in ids) if s]
@@ -1036,10 +1334,10 @@ class Scanner:
                 except OSError:
                     texts[p] = ""
             src = texts[p]
-            pos = next((k for k in (src.find(f'node_modules/{name}"'), src.find(f'"{name}"'), src.find(f"{name}@"),
-                                    src.find(f"{name}=="), src.find(name)) if k >= 0), -1)
+            if p not in indexes:
+                indexes[p] = dep_index(src, p.name)
             more = f" (+{len(ids) - 4} more)" if len(ids) > 4 else ""
-            self.add(sev, "DEP-VULN", p, src.count("\n", 0, pos) + 1 if pos >= 0 else 0,
+            self.add(sev, "DEP-VULN", p, dep_line(src, indexes[p], name, ver),
                      f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}", fix)
 
     # ------------------------------------------------------------ AI review
@@ -1050,7 +1348,7 @@ class Scanner:
             return
         risk = re.compile(r"(?i)\b(auth|password|token|session|payment|charge|order|transaction|query|execute|upload|admin|"
                           r"permission|lock|thread|async|cache|migrate|delete|webhook|balance)\b")
-        pool = [(p, s) for p, s in self.text.items() if p.suffix in CODE_EXT and not is_test(p) and len(s) > 80
+        pool = [(p, s) for p, s in self.text.items() if p.suffix in CODE_EXT and not self.is_test(p) and len(s) > 80
                 and (only is None or self.rel(p) in only)]     # with --diff, review only what the change touched
         cands = sorted(pool, key=lambda x: -len(risk.findall(x[1])))[:max_files]
         self.phase(f"AI review of {len(cands)} files ({model})")
@@ -1117,9 +1415,77 @@ def parse_manifest(p: Path):
             re.finditer(r"^\s*([A-Za-z0-9][\w.\-]*)(?:\[[^\]]*\])?\s*==\s*([\w.!+\-]+)", src, re.M)]
 
 
+def dep_norm(name):
+    return re.sub(r"[-_.]+", "-", name.lower())
+
+
+DEP_INDEX = {    # manifest -> regex whose groups are (name, version) at the entry that pins it
+    "package-lock.json": r'node_modules/((?:@[^/"\n]+/)?[^/"\n]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"([^"]+)"',
+    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]+[^\n]*\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
+    "pnpm-lock.yaml": r"(?m)^\s+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
+    "Cargo.lock": r'(?m)^name = "([^"]+)"\s*\nversion = "([^"]+)"',
+    "composer.lock": r'"name"\s*:\s*"([^"]+)"\s*,\s*"version"\s*:\s*"v?([^"]+)"',
+    "Gemfile.lock": r"(?m)^    ([\w.\-]+) \(([^)\s]+)",
+    "go.mod": r"(?m)^\s*(?:require\s+)?([\w.\-]+\.[\w.\-]+/[\w.\-/]+)\s+(v[\w.\-+]+)",
+    "Pipfile.lock": r'"([^"]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"==([^"]+)"',
+}
+DEP_INDEX.update({"npm-shrinkwrap.json": DEP_INDEX["package-lock.json"], "poetry.lock": DEP_INDEX["Cargo.lock"],
+                  "uv.lock": DEP_INDEX["Cargo.lock"]})
+
+
+def dep_index(src, manifest):
+    """(normalized name, version) -> line of the entry that pins it, built in one pass over the manifest."""
+    rx = DEP_INDEX.get(manifest, r"(?im)^\s*([A-Za-z0-9][\w.\-]*)(?:\[[^\]]*\])?\s*==\s*([\w.!+\-]+)")
+    idx, line, last = {}, 1, 0
+    for m in re.finditer(rx, src):     # count to the name itself: ^\s+ may start the match on a blank line above
+        line += src.count("\n", last, m.start(1))
+        last = m.start(1)
+        idx.setdefault((dep_norm(m.group(1)), m.group(2)), line)
+    return idx
+
+
+def dep_line(src, idx, name, ver):
+    """Line of the entry that pins name@ver, not just the first mention of the name; 0 if not found."""
+    if (dep_norm(name), ver) in idx:
+        return idx[(dep_norm(name), ver)]
+    pos = next((k for k in (src.find(f'node_modules/{name}"'), src.find(f'"{name}"'), src.find(f"{name}@"),
+                            src.find(f"{name}=="), src.find(name)) if k >= 0), -1)
+    return src.count("\n", 0, pos) + 1 if pos >= 0 else 0
+
+
 def vkey(v: str):
     # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
     return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+
+
+OSV_TTL = 24 * 3600
+
+
+def osv_cache_path():
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "breakpoint" / "osv.json"
+
+
+def osv_cache_load():
+    """OSV answers from the last 24 h: {"q": {"eco|name|version": [time, ids]}, "v": {id: [time, advisory]}}."""
+    try:
+        c = json.loads(osv_cache_path().read_text(encoding="utf-8"))
+        if isinstance(c.get("q"), dict) and isinstance(c.get("v"), dict):
+            return c
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"q": {}, "v": {}}
+
+
+def osv_cache_save(c, now):
+    p = osv_cache_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        c = {k: {key: e for key, e in c[k].items() if now - e[0] < OSV_TTL} for k in ("q", "v")}
+        tmp = p.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(c), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:     # read-only home in CI: run uncached
+        pass
 
 
 def osv_detail(vid):

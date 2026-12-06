@@ -1,0 +1,131 @@
+{
+ "overall": {
+  "precision": 0.971,
+  "ci95": [
+   0.8805,
+   1
+  ],
+  "population": 5712,
+  "unlabelled_population": 71
+ },
+ "by_severity": {
+  "CRITICAL": {
+   "precision": 0.8641,
+   "ci95": [
+    0.8234,
+    0.9048
+   ],
+   "population": 39,
+   "unlabelled_population": 0
+  },
+  "HIGH": {
+   "precision": 0.898,
+   "ci95": [
+    0.5934,
+    1
+   ],
+   "population": 465,
+   "unlabelled_population": 27
+  },
+  "MEDIUM": {
+   "precision": 0.8977,
+   "ci95": [
+    0.7284,
+    1
+   ],
+   "population": 1152,
+   "unlabelled_population": 44
+  },
+  "LOW": {
+   "precision": 1.0,
+   "ci95": [
+    0.8875,
+    1
+   ],
+   "population": 4056,
+   "unlabelled_population": 0
+  }
+ },
+ "by_repo": {
+  "mealie-recipes/mealie": {
+   "precision": 0.9616,
+   "ci95": [
+    0.6794,
+    1
+   ],
+   "population": 205,
+   "unlabelled_population": 27
+  },
+  "usememos/memos": {
+   "precision": 0.7143,
+   "ci95": [
+    0,
+    1
+   ],
+   "population": 72,
+   "unlabelled_population": 44
+  },
+  "casdoor/casdoor": {
+   "precision": 0.9995,
+   "ci95": [
+    0.8392,
+    1
+   ],
+   "population": 2858,
+   "unlabelled_population": 0
+  },
+  "Mintplex-Labs/anything-llm": {
+   "precision": 0.8457,
+   "ci95": [
+    0.6255,
+    1
+   ],
+   "population": 486,
+   "unlabelled_population": 0
+  },
+  "hoppscotch/hoppscotch": {
+   "precision": 0.9323,
+   "ci95": [
+    0.7706,
+    1
+   ],
+   "population": 993,
+   "unlabelled_population": 0
+  },
+  "ChatGPTNextWeb/NextChat": {
+   "precision": 0.9907,
+   "ci95": [
+    0.8671,
+    1
+   ],
+   "population": 535,
+   "unlabelled_population": 0
+  },
+  "umami-software/umami": {
+   "precision": 1.0,
+   "ci95": [
+    0.8503,
+    1
+   ],
+   "population": 537,
+   "unlabelled_population": 0
+  },
+  "gethomepage/homepage": {
+   "precision": 1.0,
+   "ci95": [
+    0.8813,
+    1
+   ],
+   "population": 26,
+   "unlabelled_population": 0
+  }
+ },
+ "new_sample": {
+  "n": 16,
+  "tp": 15,
+  "wilson": [
+   0.7167,
+   0.9889
+  ]
+ }
+}

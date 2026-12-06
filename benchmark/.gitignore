@@ -3,3 +3,6 @@ raw/*
 labels_private.csv
 work/
 labels_competitors_private.csv
+labels_posthoc_private.csv
+labels_posthoc_r1_private.csv
+labels_posthoc_r2_private.csv

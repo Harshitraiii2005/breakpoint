@@ -255,6 +255,60 @@ def test_real_world_false_positives():
         assert code == 0 and json.loads(out)["findings"] == [], out
 
 
+def test_new_rules_skip_safe_shapes():
+    """Each 1.0.4 rule fires once on the bug and stays quiet on the safe look-alike found in real repos."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "store/q.go": 'package store\nfunc a() {\n'
+                          '\tdb.ExecContext(ctx, "DELETE FROM t WHERE "+strings.Join(where, " AND "), args...)\n'
+                          '\tdb.Where(fmt.Sprintf("%s = ?", key), v)\n'
+                          '\tdb.Query("SELECT * FROM u WHERE id = " + id)\n}\n'
+                          'func New() *http.Client {\n\tc := &http.Client{}\n\treturn c\n}\n',
+            "web/a.js": "async function load(id) { return id }\nfunction f(o) {\n"
+                        "  const ks = Object.keys(o); ks.length\n  const u = load(1); u.name\n}\n",
+            "web/Safe.vue": '<template><div v-html="html"></div></template>\n'
+                            '<script>import DOMPurify from "dompurify"; const html = DOMPurify.sanitize(x)</script>\n',
+            "web/Raw.vue": '<template><div v-html="userBio"></div></template>\n',
+        })
+        found = json.loads(run(d, "--format", "json", "--min-severity", "low")[1])["findings"]
+        got = sorted((f["rule"], f["file"], f["line"]) for f in found
+                     if f["rule"] in ("GO-SQLI", "GO-NO-TIMEOUT", "JS-UNAWAITED", "JS-XSS-TEMPLATE"))
+        assert got == [("GO-NO-TIMEOUT", "store/q.go", 8), ("GO-SQLI", "store/q.go", 5),
+                       ("JS-UNAWAITED", "web/a.js", 4), ("JS-XSS-TEMPLATE", "web/Raw.vue", 1)], got
+
+
+def test_osv_cache_second_run_is_offline():
+    import os
+    calls = []
+
+    def fake_http(method, url, body=None, *a, **k):
+        calls.append(url)
+        if url.endswith("/querybatch"):
+            return 200, {}, json.dumps({"results": [{"vulns": [{"id": "GHSA-test"}]}]}), 0
+        return 200, {}, json.dumps({"id": "GHSA-test", "database_specific": {"severity": "HIGH"}, "affected": [
+            {"package": {"name": "Django"}, "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "3.0.1"}]}]}]}), 0
+
+    real, old_env = breakpoint_scan.http, os.environ.get("XDG_CACHE_HOME")
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as cache:
+        Path(d, "requirements.txt").write_text("Django==3.0.0\n")
+        os.environ["XDG_CACHE_HOME"], breakpoint_scan.http = cache, fake_http
+        try:
+            def deps():
+                sc = breakpoint_scan.Scanner(Path(d))
+                sc.files = [Path(d, "requirements.txt")]
+                sc.check_deps()
+                return [(f.sev, f.rule, f.line, f.msg, f.fix) for f in sc.findings]
+            first, n = deps(), len(calls)
+            assert n == 2 and first and first[0][1] == "DEP-VULN" and "3.0.1" in first[0][4], (calls, first)
+            assert deps() == first and len(calls) == n, calls      # warm: same findings, no network
+        finally:
+            breakpoint_scan.http = real
+            if old_env is None:
+                os.environ.pop("XDG_CACHE_HOME")
+            else:
+                os.environ["XDG_CACHE_HOME"] = old_env
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
