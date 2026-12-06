@@ -1,0 +1,178 @@
+"""End-to-end checks for breakpoint. Run: python test_breakpoint.py   (pytest collects it too)."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import breakpoint_scan  # noqa: E402
+
+CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
+FAKE_AWS_KEY = "AKIA" + "Q" * 16     # built at runtime so this file holds no key-shaped literal
+
+REPO = {
+    "app.py": '''from fastapi import FastAPI
+import requests
+app = FastAPI()
+
+
+@app.post("/items")
+def create_item(db, name):
+    db.execute(f"INSERT INTO items VALUES ('{name}')")
+    try:
+        print(name)
+    except:
+        pass
+
+
+@app.get("/users/{uid}")
+def get_user(uid):
+    return {"a": 1, "a": 2}
+
+
+async def notify():
+    requests.get("http://example.com", timeout=5)
+
+
+async def handler(s):
+    notify()
+    s.strip()
+    assert (s, "must be set")
+    eval(s)  # breakpoint-ignore
+''',
+    "web/client.js": '''fetch("/api/missing").then(r => r.json())
+fetch("/users/42", { method: "DELETE" })
+if (x === NaN) {}
+useEffect(async () => {}, [])
+console.log("debug")
+''',
+    "Dockerfile": "FROM python\nCOPY . .\n",
+    ".env": f"AWS_KEY={FAKE_AWS_KEY}\n",
+    ".breakpoint.toml": 'disable = ["JS-CONSOLE"]\n\n[severity]\nPY-PRINT = "LOW"\n',
+}
+EXPECTED = {"PY-SQLI", "PY-BARE-EXCEPT", "PY-SWALLOWED", "API-NO-AUTH", "PY-DUP-KEY", "PY-BLOCKING-IN-ASYNC",
+            "PY-UNAWAITED", "PY-DISCARDED-RESULT", "PY-ASSERT-TUPLE", "CONTRACT-MISSING-ROUTE",
+            "CONTRACT-METHOD-MISMATCH", "JS-NAN-COMPARE", "JS-ASYNC-EFFECT", "JS-UNHANDLED-PROMISE",
+            "DOCKER-UNPINNED", "DOCKER-ROOT", "SECRET", "DEPLOY-ENV-NOT-IGNORED"}
+
+
+def make_repo(d, files):
+    for name, text in files.items():
+        p = Path(d, name)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+
+def run(*args):
+    r = subprocess.run([*CLI, *args], capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def test_scan_config_ignore_baseline_sarif():
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+        make_repo(d, REPO)
+        code, stdout, _ = run(d, "--format", "json")
+        assert code == 1
+        found = json.loads(stdout)["findings"]
+        rules = {f["rule"] for f in found}
+        assert not EXPECTED - rules, f"missed: {EXPECTED - rules}"
+        assert not {"PY-EVAL", "JS-CONSOLE"} & rules, "breakpoint-ignore / config disable not honoured"
+        assert {f["sev"] for f in found if f["rule"] == "PY-PRINT"} == {"LOW"}, "severity override not applied"
+        bad_method = [f for f in found if f["rule"] == "CONTRACT-METHOD-MISMATCH"]
+        assert len(bad_method) == 1 and "DELETE" in bad_method[0]["msg"], bad_method
+
+        baseline = Path(out, "baseline.json")
+        assert run(d, "--write-baseline", str(baseline))[0] == 0
+        code, stdout, _ = run(d, "--format", "json", "--baseline", str(baseline))
+        assert code == 0 and json.loads(stdout)["findings"] == [], stdout
+
+        code, stdout, _ = run(d, "--format", "sarif")
+        sarif = json.loads(stdout)
+        assert sarif["version"] == "2.1.0" and len(sarif["runs"][0]["results"]) == len(found)
+
+
+def test_diff_reports_only_changed_lines():
+    if not shutil.which("git"):
+        return
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, REPO)
+
+        def git(*a):
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "init")
+        app = Path(d, "app.py")
+        app.write_text(app.read_text() + "\n\ndef late(x):\n    return eval(x)\n")
+        code, stdout, _ = run(d, "--diff", "HEAD", "--format", "json")
+        found = json.loads(stdout)["findings"]
+        # app.py defines routes, so the API contract is re-checked; nothing else pre-existing may leak in
+        assert {f["rule"] for f in found} == {"PY-EVAL", "CONTRACT-MISSING-ROUTE", "CONTRACT-METHOD-MISMATCH"}, found
+        assert [f["line"] for f in found if f["rule"] == "PY-EVAL"] == [len(app.read_text().splitlines())]
+        assert code == 1
+        assert run(d, "--diff", "no-such-ref")[0] == 2
+
+
+def test_parallel_matches_serial():
+    with tempfile.TemporaryDirectory() as d:
+        for i in range(250):
+            Path(d, f"f{i}.js").write_text("eval(x)\n")
+
+        def keys(jobs):
+            sc = breakpoint_scan.Scanner(Path(d))
+            sc.run_static(jobs)
+            return sorted((f.rule, f.file, f.line) for f in sc.findings)
+        serial = keys(1)
+        assert serial == keys(4)
+        assert sum(r == "JS-EVAL" for r, _, _ in serial) == 250
+
+
+def test_manifest_parsers():
+    files = {
+        "package-lock.json": (json.dumps({"lockfileVersion": 3, "packages": {
+            "": {"name": "app"}, "node_modules/lodash": {"version": "4.17.15"},
+            "node_modules/@babel/core": {"version": "7.0.0"}, "node_modules/mine": {"link": True, "version": "1.0.0"}}}),
+            {("npm", "lodash", "4.17.15"), ("npm", "@babel/core", "7.0.0")}),
+        "requirements.txt": ("Django==3.0.0\nrequests>=2\nuvicorn[standard]==0.20.0  # pinned\n",
+                             {("PyPI", "Django", "3.0.0"), ("PyPI", "uvicorn", "0.20.0")}),
+        "Cargo.lock": ('[[package]]\nname = "time"\nversion = "0.1.43"\n', {("crates.io", "time", "0.1.43")}),
+        "yarn.lock": ('# yarn lockfile v1\n\n"@scope/pkg@^1.0.0", "@scope/pkg@^1.1.0":\n  version "1.2.0"\n\n'
+                      'left-pad@^1.0.0:\n  version "1.3.0"\n',
+                      {("npm", "@scope/pkg", "1.2.0"), ("npm", "left-pad", "1.3.0")}),
+        "pnpm-lock.yaml": ("lockfileVersion: '9.0'\n\npackages:\n\n  '@types/node@20.1.0':\n    resolution: {}\n\n"
+                           "  react@18.2.0:\n    resolution: {}\n",
+                           {("npm", "@types/node", "20.1.0"), ("npm", "react", "18.2.0")}),
+        "go.mod": ("module example.com/app\n\ngo 1.22\n\nrequire (\n\tgolang.org/x/text v0.3.0\n"
+                   "\tgithub.com/pkg/errors v0.9.1 // indirect\n)\n",
+                   {("Go", "golang.org/x/text", "v0.3.0"), ("Go", "github.com/pkg/errors", "v0.9.1")}),
+    }
+    with tempfile.TemporaryDirectory() as d:
+        for name, (text, want) in files.items():
+            p = Path(d, name)
+            p.write_text(text)
+            got = set(breakpoint_scan.parse_manifest(p))
+            assert got == want, (name, got)
+
+
+def test_ai_output_parsing_never_crashes():
+    messy = '{"findings": [{"line": "12-15", "severity": "bogus", "title": "t", "why": "w"}, "junk", {"line": null}]}'
+    assert breakpoint_scan.parse_ai_items(messy) == [("MEDIUM", 12, "t: w", ""), ("MEDIUM", 0, ": ", "")]
+    assert breakpoint_scan.parse_ai_items('Sure: {"findings": []} hope that helps') == []
+    assert breakpoint_scan.parse_ai_items("no json here") is None
+
+
+def test_bad_config_exits_2():
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, ".breakpoint.toml").write_text('disabled = ["X"]\n')     # typo of `disable`
+        code, _, err = run(d)
+        assert code == 2 and "unknown keys" in err, err
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

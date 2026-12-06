@@ -1,0 +1,93 @@
+# breakpoint
+
+A bug scanner and release gate that runs locally. It scans code, secrets, the frontend/backend API contract, Docker and compose files, and config. Optionally it also checks dependency CVEs, probes the running app, and runs an AI review. It needs no dependencies, only Python 3.11+.
+
+```bash
+pipx install breakpoint-scan       # or: pip install breakpoint-scan  (or run the single file: python breakpoint_scan.py scan .)
+breakpoint scan .                  # full report; exits 1 if anything is HIGH or worse
+```
+
+## What it checks
+
+| Area | Examples |
+|---|---|
+| Secrets | AWS/GitHub/Slack/Stripe/API keys, private keys, hardcoded passwords |
+| Python (AST) | SQL injection, `eval`, `shell=True`, unsafe pickle/yaml, missing timeouts, `verify=False`, bare/swallowed excepts, blocking calls in `async def`, **unawaited coroutines**, **always-true tuple asserts**, **return in finally**, **duplicate dict keys**, **discarded `str.strip()`/`sorted()` results** |
+| JS/TS, Go, Rust | XSS sinks, SQL/command injection, TLS off, tokens in localStorage, `async` forEach/useEffect/Promise executors, `=== NaN`, unhandled promises, ignored Go errors, `unwrap()` |
+| API contract | Frontend `fetch`/`axios` calls with no matching backend route or the wrong HTTP method (FastAPI, Flask, Express, Next.js), and write routes with no visible auth |
+| Deployment | Dockerfile (root user, unpinned base image, `curl \| sh`, baked secrets), compose (privileged, docker.sock, exposed DB ports), `.env` tracked or not gitignored, wildcard CORS, `DEBUG=True` |
+| `--deps` | Known CVEs in npm/yarn/pnpm, pip/poetry/uv/Pipfile, Cargo, Go, Composer and Bundler lockfiles via [OSV](https://osv.dev), with the minimum version that clears them all |
+| `--url` | Security headers, CORS reflection, leaked stack traces, exposed `/.env` and `/.git`, 500s on plain GETs. Adding `--fuzz` also sends malformed bodies to POST/PUT/PATCH routes. **This writes data, so use staging only.** |
+| `--llm` | AI review of the riskiest files (or only the changed ones with `--diff`) through the Anthropic API. Needs `ANTHROPIC_API_KEY`; pick the model with `--model` or `BREAKPOINT_MODEL`. |
+
+Scanner failures (a manifest it can't parse, OSV unreachable, an AI review the model declined) appear as `BREAKPOINT-*` findings. A check that didn't run is never reported as a pass.
+
+## Rolling it out on an existing codebase
+
+```bash
+breakpoint scan . --write-baseline breakpoint-baseline.json   # accept today's findings; commit this file
+breakpoint scan . --baseline breakpoint-baseline.json         # CI fails only on NEW findings
+breakpoint scan . --diff origin/main                          # PRs: only lines this branch changed
+```
+
+Baseline entries use content fingerprints, not line numbers, so they still match when code moves. In `--diff` mode the API contract is re-checked whenever a route file changes, so deleting a route the frontend still calls is caught.
+
+## Config: `.breakpoint.toml` (optional, at the scan root)
+
+```toml
+exclude = ["migrations/*", "*.generated.ts"]   # fnmatch globs against repo-relative paths
+disable = ["JS-CONSOLE", "TODO"]               # rule IDs; globs like "JS-*" work
+fail_on = "HIGH"                               # CRITICAL | HIGH | MEDIUM | LOW | INFO
+min_severity = "LOW"                           # display only; never weakens the gate
+
+[severity]                                     # re-rank rules for your codebase
+PY-PRINT = "LOW"
+"API-NO-AUTH" = "CRITICAL"
+```
+
+Any key not in this list is an error, so a misspelled `disable` can't quietly leave a check on. To silence one line, add a `breakpoint-ignore` comment on it.
+
+## CI
+
+**GitHub Actions** (findings show up as code-scanning alerts on the PR):
+
+```yaml
+name: breakpoint
+on: [pull_request]
+permissions: { contents: read, security-events: write }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }          # --diff needs history to find the merge-base
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install breakpoint-scan
+      - run: breakpoint scan . --diff origin/${{ github.base_ref }} --deps --format sarif -o breakpoint.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with: { sarif_file: breakpoint.sarif }
+```
+
+**GitLab / Jenkins / anything else:** `breakpoint scan . --baseline breakpoint-baseline.json --format json -o breakpoint.json`. The exit code is the gate.
+
+**pre-commit** (blocks the commit locally):
+
+```yaml
+- repo: local
+  hooks:
+    - id: breakpoint
+      name: breakpoint
+      entry: breakpoint scan . --diff HEAD
+      language: system
+      pass_filenames: false
+```
+
+## Reference
+
+- Exit codes: `0` pass, `1` a finding at or above `--fail-on`, `2` usage or config error.
+- Output: `--format text|json|sarif`, `-o FILE`.
+- Speed: the per-file pass runs on every CPU (`-j N`), and git repos are listed through `git ls-files` so `.gitignore` is respected. Python's 2,500-file standard library scans in about 5s on 8 cores.
+- Tests: `python test_breakpoint.py`
+- License: MIT

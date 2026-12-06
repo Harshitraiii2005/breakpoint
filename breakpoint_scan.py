@@ -1,0 +1,1358 @@
+#!/usr/bin/env python3
+"""
+breakpoint - local, zero-dependency full-stack bug scanner and release gate.
+
+  breakpoint scan [PATH]                                code, secrets, API contract, deployment, config
+  breakpoint scan . --diff origin/main                  only findings on lines changed since the merge-base
+  breakpoint scan . --write-baseline bp-baseline.json   accept today's findings ...
+  breakpoint scan . --baseline bp-baseline.json         ... and fail only on new ones
+  breakpoint scan . --format sarif -o breakpoint.sarif  GitHub / GitLab / Azure DevOps code scanning
+  breakpoint scan . --deps                              known CVEs in lockfiles (sends name+version to api.osv.dev)
+  breakpoint scan . --url http://localhost:8000         live probing, read-only GETs
+  breakpoint scan . --url http://staging:8000 --fuzz    + malformed POST/PUT/PATCH bodies (WRITES DATA)
+  breakpoint scan . --llm                               AI review of the riskiest files (ANTHROPIC_API_KEY)
+
+Config: PATH/.breakpoint.toml  (exclude, disable, severity, fail_on, min_severity).
+Suppress one line with a comment containing: breakpoint-ignore
+Exit: 0 pass, 1 a finding at/above --fail-on (default HIGH), 2 usage/config error.
+Stdlib only, Python 3.11+. Install with `pipx install breakpoint-scan`, or run this file directly.
+"""
+import argparse
+import ast
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
+import warnings
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
+from dataclasses import dataclass, asdict
+from pathlib import Path
+
+__version__ = "1.0.0"
+
+SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
+RANK = {s: i for i, s in enumerate(SEVERITIES)}
+COLOR = {"CRITICAL": "\033[1;97;41m", "HIGH": "\033[1;91m", "MEDIUM": "\033[93m",
+         "LOW": "\033[96m", "INFO": "\033[90m"}
+RESET, BOLD, DIM, GREEN = "\033[0m", "\033[1m", "\033[2m", "\033[92m"
+
+
+def disable_color():
+    global COLOR, RESET, BOLD, DIM, GREEN
+    COLOR = {k: "" for k in COLOR}
+    RESET = BOLD = DIM = GREEN = ""
+
+
+BANNER = r"""
+  ____                 _    ____       _       _
+ | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
+ |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
+ | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
+ |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
+   break it before production does
+"""
+
+SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "env", "__pycache__", "dist", "build", ".next",
+             ".nuxt", ".mypy_cache", ".pytest_cache", "target", "vendor", ".idea", ".vscode", "coverage"}
+BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".ttf", ".eot", ".pdf",
+              ".zip", ".gz", ".tar", ".mp4", ".mp3", ".webp", ".pyc", ".so", ".dll", ".exe", ".bin", ".map"}
+LOCK_NAMES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Cargo.lock",
+              "go.sum", "Pipfile.lock", "composer.lock", "uv.lock"}
+JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
+TS_EXT = {".ts", ".tsx"}
+CODE_EXT = JS_EXT | {".py", ".go", ".rs", ".java", ".rb", ".php"}
+
+
+@dataclass
+class Finding:
+    sev: str
+    rule: str
+    file: str
+    line: int
+    msg: str
+    fix: str = ""
+    fp: str = ""        # stable fingerprint (survives line shifts): baselines, SARIF
+
+
+@dataclass
+class Route:
+    method: str
+    path: str
+    file: Path
+    line: int
+
+
+def is_test(p: Path) -> bool:
+    n = p.name.lower()
+    parts = {x.lower() for x in p.parts}
+    return bool(parts & {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures"}) or \
+        n.startswith("test_") or n.endswith(("_test.py", "_test.go", ".test.ts", ".test.tsx", ".test.js",
+                                              ".spec.ts", ".spec.tsx", ".spec.js", "conftest.py"))
+
+
+def dotted(n) -> str:
+    if isinstance(n, ast.Attribute):
+        b = dotted(n.value)
+        return f"{b}.{n.attr}" if b else n.attr
+    if isinstance(n, ast.Name):
+        return n.id
+    return ""
+
+
+def norm_path(path: str) -> str:
+    path = path.split("?")[0].split("#")[0]
+    path = re.sub(r"\$\{[^}]*\}", "{}", path)
+    path = re.sub(r"\{[^}]*\}", "{}", path)
+    path = re.sub(r"<[^>]*>", "{}", path)
+    path = re.sub(r"(?<=/):\w+", "{}", path)
+    return "/" + "/".join(s for s in path.split("/") if s)
+
+
+def route_match(a: str, b: str) -> bool:
+    sa, sb = a.strip("/").split("/"), b.strip("/").split("/")
+    return len(sa) == len(sb) and all(x == y or x == "{}" or y == "{}" for x, y in zip(sa, sb))
+
+
+def nseg(path: str) -> int:
+    return path.strip("/").count("/") + 1   # same segment count route_match compares
+
+
+# ---------------------------------------------------------------- rule tables
+SECRET_RX = [
+    ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}"), "CRITICAL"),
+    ("Private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"), "CRITICAL"),
+    ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}"), "CRITICAL"),
+    ("Slack token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "CRITICAL"),
+    ("API secret key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}"), "CRITICAL"),
+    ("Stripe live key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}"), "CRITICAL"),
+    ("Hardcoded credential", re.compile(
+        r"""(?i)\b(?:password|passwd|secret|api_?key|auth_?token|access_?token)["']?\s*[:=]\s*["'][^"'\s]{6,}["']"""),
+     "HIGH"),
+]
+PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder", "<", "dummy", "todo", "***",
+               "here", "${", "{{", "process.env")
+
+# (regex, severity, rule, message, fix, skip_if_line_matches, skip_in_tests)
+JS_RULES = [
+    (r"\beval\s*\(", "HIGH", "JS-EVAL", "eval() executes arbitrary code", "Remove eval; use JSON.parse or a safe parser", None, True),
+    (r"new\s+Function\s*\(", "HIGH", "JS-NEW-FUNCTION", "new Function() is eval in disguise", "Avoid dynamic code generation", None, True),
+    (r"\.innerHTML\s*=|document\.write\s*\(", "HIGH", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
+    (r"dangerouslySetInnerHTML", "MEDIUM", "JS-XSS-REACT", "dangerouslySetInnerHTML bypasses React escaping", "Sanitize input or render as React nodes", None, True),
+    (r"(?<![=!<>])(?:==|!=)(?!=)", "LOW", "JS-LOOSE-EQ", "Loose equality (==/!=) coerces types", "Use === / !==", r"[=!]=\s*null\b", True),
+    (r"\bconsole\.(?:log|debug)\(", "INFO", "JS-CONSOLE", "console.log left in code", "Remove or use a real logger", None, True),
+    (r"@ts-ignore|@ts-nocheck", "LOW", "TS-IGNORE", "Type checking suppressed", "Fix the type error instead", None, True),
+    (r"""["'`]https?://(?:localhost|127\.0\.0\.1)(?::\d+)?""", "MEDIUM", "JS-LOCALHOST", "Hardcoded localhost URL breaks in production", "Read the base URL from environment config", None, True),
+    (r"""localStorage\.setItem\(\s*["'](?:token|jwt|access_?token|auth)""", "MEDIUM", "JS-TOKEN-STORAGE", "Auth token in localStorage is readable by any XSS", "Use httpOnly, Secure, SameSite cookies", None, True),
+    (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w*(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, False),
+    (r"""target\s*=\s*["']_blank["']""", "LOW", "JS-BLANK-REL", "target=_blank without rel=noopener", "Add rel=\"noopener noreferrer\"", r"noopener|noreferrer", True),
+    (r"key=\{\s*(?:i|idx|index)\s*\}", "LOW", "JS-KEY-INDEX", "Array index used as React key causes state bugs on reorder", "Use a stable unique id", None, True),
+    (r"parseInt\(\s*[^,()]+\)", "LOW", "JS-PARSEINT", "parseInt without radix", "parseInt(x, 10)", None, True),
+    (r"\.forEach\(\s*async", "MEDIUM", "JS-ASYNC-FOREACH", "async callback in forEach is never awaited", "Use for...of with await, or Promise.all(map())", None, True),
+    (r"""origin\s*:\s*["']\*["']""", "MEDIUM", "JS-CORS-STAR", "CORS origin '*'", "Whitelist exact origins", None, True),
+    (r"""\.(?:query|execute|raw)\(\s*(?:`[^`]*\$\{|["'][^"']*["']\s*\+)""", "CRITICAL", "JS-SQLI", "SQL built with string interpolation: SQL injection", "Use parameterized queries", None, True),
+    (r"""\bexec(?:Sync)?\(\s*(?:`[^`]*\$\{|["'][^"']*["']\s*\+)""", "HIGH", "JS-CMD-INJECTION", "Shell command built from interpolated input", "Use execFile with an args array", None, True),
+    (r"Math\.random\(\)", "MEDIUM", "JS-WEAK-RANDOM", "Math.random used for a security value", "Use crypto.randomUUID / crypto.getRandomValues", r"^(?!.*(?i:token|secret|password|session|nonce)).*$", True),
+    (r"rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED", "HIGH", "JS-TLS-OFF", "TLS verification disabled", "Remove; fix the certificate instead", None, True),
+    (r"[!=]==?\s*NaN\b|\bNaN\s*[!=]==?", "HIGH", "JS-NAN-COMPARE", "Comparison with NaN is always false", "Use Number.isNaN(x)", None, True),
+    (r"useEffect\(\s*async", "MEDIUM", "JS-ASYNC-EFFECT", "async useEffect callback: React gets a Promise as cleanup and rejections go unhandled", "Declare an async function inside the effect and call it", None, True),
+    (r"new\s+Promise\(\s*async", "MEDIUM", "JS-ASYNC-EXECUTOR", "async Promise executor: a throw inside never rejects the promise", "Use a plain async function", None, True),
+]
+GO_RULES = [
+    (r"InsecureSkipVerify:\s*true", "HIGH", "GO-TLS-OFF", "TLS verification disabled", "Remove InsecureSkipVerify", None, True),
+    (r"""exec\.Command\(\s*"(?:sh|bash)"\s*,\s*"-c\"""", "HIGH", "GO-SHELL", "Shell invocation, injection risk", "Pass args directly to exec.Command", None, True),
+    (r"\bhttp\.(?:Get|Post|Head)\(", "MEDIUM", "GO-NO-TIMEOUT", "http.DefaultClient has no timeout, can hang forever", "Use &http.Client{Timeout: ...}", None, True),
+    (r"\bpanic\(", "LOW", "GO-PANIC", "panic in library/service code", "Return an error instead", None, True),
+    (r"\b\w+\s*,\s*_\s*:?=\s*[\w.]+\(", "MEDIUM", "GO-IGNORED-ERR", "Error value discarded", "Handle or propagate the error", None, True),
+    (r"""\.(?:Query|Exec)(?:Context)?\(\s*(?:fmt\.Sprintf|"[^"]*"\s*\+)""", "CRITICAL", "GO-SQLI", "SQL built via string formatting", "Use placeholders ($1 / ?)", None, True),
+]
+RS_RULES = [
+    (r"\.unwrap\(\)", "LOW", "RS-UNWRAP", "unwrap() panics on None/Err", "Propagate with ? or handle", None, True),
+    (r"\bunsafe\s*\{", "MEDIUM", "RS-UNSAFE", "unsafe block needs a safety justification", "Document invariants or remove", None, True),
+    (r"\b(?:todo|unimplemented)!\(", "MEDIUM", "RS-TODO", "todo!/unimplemented! will panic at runtime", "Implement it", None, True),
+]
+ANY_RULES = [
+    (r"\b(?:TODO|FIXME|HACK|XXX)\b", "INFO", "TODO", "Unfinished marker", "Resolve before release", None, False),
+]
+TS_ONLY = [(r":\s*any\b|\bas\s+any\b", "LOW", "TS-ANY", "'any' defeats type safety", "Type it properly or use unknown", None, True)]
+
+
+def compile_rules(rules):
+    out = []
+    for rx, sev, rule, msg, fix, skip, skip_tests in rules:
+        out.append((re.compile(rx), sev, rule, msg, fix, re.compile(skip) if skip else None, skip_tests))
+    return out
+
+
+JS_C, GO_C, RS_C, ANY_C, TS_C = map(compile_rules, (JS_RULES, GO_RULES, RS_RULES, ANY_RULES, TS_ONLY))
+
+RE_FASTAPI = re.compile(r"""@(\w+)\.(get|post|put|patch|delete)\(\s*["']([^"']*)["']""")
+RE_FLASK = re.compile(r"""@(\w+)\.route\(\s*["']([^"']+)["'](?:[^)]*?methods\s*=\s*\[([^\]]*)\])?""")
+RE_EXPRESS = re.compile(r"""\b(\w+)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]""")
+RE_APIROUTER = re.compile(r"""\b(\w+)\s*=\s*APIRouter\([^)]*?prefix\s*=\s*["']([^"']+)["']""")
+RE_INCLUDE = re.compile(r"""(?:include_router|register_blueprint)\(\s*([\w.]+)[^)]*?prefix\s*=\s*["']([^"']+)["']""")
+RE_PY_FROM_IMPORT = re.compile(r"(?m)^\s*from\s+([\w.]+)\s+import\s+(?:\(([^)]*)\)|([^\n#]+))")
+RE_BLUEPRINT = re.compile(r"""\b(\w+)\s*=\s*Blueprint\([^)]*?url_prefix\s*=\s*["']([^"']+)["']""")
+RE_EXPRESS_USE = re.compile(r"""\.use\(\s*["'`]([^"'`]+)["'`]\s*,\s*(\w+)""")
+RE_NEXT_EXPORT = re.compile(r"export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b")
+RE_CALL = re.compile(
+    r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?:api|http|client|request)\.(get|post|put|patch|delete))\(\s*([`"'])([^`"']+)\4""")
+AUTH_RX = re.compile(r"(?i)depends\(|security\(|auth|jwt|bearer|session|login_required|permission|guard|protect|"
+                     r"token|passport|getserversession|currentuser|verify|middleware")
+AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
+                         r"contact|subscribe|logout|ping|status|reset|forgot|verify")
+
+
+def list_files(root: Path, exclude=()):
+    """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
+    rels = []
+    try:
+        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"],
+                             capture_output=True, encoding="utf-8", errors="surrogateescape", timeout=120, check=True)
+        rels = [f for f in out.stdout.split("\0") if f]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not rels:    # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            rels += [Path(dp, fn).relative_to(root).as_posix() for fn in fns]
+    return [root / r for r in rels
+            if not SKIP_DIRS.intersection(r.split("/")[:-1]) and not any(fnmatch.fnmatch(r, g) for g in exclude)]
+
+
+def read_source(p: Path):
+    if p.suffix.lower() in BINARY_EXT or p.name.endswith(".min.js") or p.name in LOCK_NAMES:
+        return None
+    try:
+        if p.stat().st_size > 1_000_000:    # generated bundles/data; not hand-written code
+            return None
+        return p.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def scan_one(args):
+    """Per-file checks. Module-level so it can run in a worker process."""
+    root, p, src = args
+    sc = Scanner(root)
+    sc.text[p] = src
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")     # SyntaxWarnings from ast.parse of the scanned code
+            sc.check_secrets(p, src)
+            if p.suffix == ".py":
+                sc.check_python(p, src)
+            if p.suffix in CODE_EXT:
+                sc.check_lines(p, src)
+            if p.suffix in JS_EXT:
+                sc.check_js_multiline(p, src)
+    except Exception as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
+        sc.add("MEDIUM", "BREAKPOINT-FILE-ERROR", p, 0, f"breakpoint could not fully analyze this file ({type(e).__name__}: {e})",
+               "Report it; this file's code checks are incomplete")
+    return sc.findings
+
+
+class Scanner:
+    def __init__(self, root: Path, exclude=()):
+        self.root = root.resolve()
+        self.exclude = list(exclude)
+        self.findings, self.seen = [], set()
+        # NOTE: whole repo source held in memory (fine to a few GB); stream per file if monorepos outgrow it
+        self.text, self.lines = {}, {}
+        self.files = []         # every listed file, incl. lockfiles and binaries
+        self.names = set()
+        self.routes = []
+        self.calls = []         # (method, path, file, line)
+        self.stats = {}
+
+    # ------------------------------------------------------------ plumbing
+    def rel(self, p):
+        p = Path(p)
+        try:
+            return p.relative_to(self.root).as_posix()
+        except ValueError:
+            try:
+                return p.resolve().relative_to(self.root).as_posix()
+            except (ValueError, OSError):
+                return str(p)
+
+    def add(self, sev, rule, path, line, msg, fix=""):
+        f = self.rel(path) if path else "-"
+        key = (rule, f, line, msg)
+        if key in self.seen:
+            return
+        code = ""
+        src = self.text.get(path) if path else None
+        if src is not None and line:
+            ls = self.lines.get(path)
+            if ls is None:
+                ls = self.lines[path] = src.splitlines()
+            if 0 < line <= len(ls):
+                code = ls[line - 1]
+                if re.search(r"breakpoint[-: ]ignore", code):
+                    return
+        self.seen.add(key)
+        fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode()).hexdigest()[:20]
+        self.findings.append(Finding(sev, rule, f, line or 0, msg, fix, fp))
+
+    def push(self, f):
+        key = (f.rule, f.file, f.line, f.msg)
+        if key not in self.seen:
+            self.seen.add(key)
+            self.findings.append(f)
+
+    def phase(self, name):
+        print(f"{DIM}>{RESET} {name}", file=sys.stderr, flush=True)
+
+    # ------------------------------------------------------------ run
+    def run_static(self, jobs=1):
+        self.phase("indexing repository")
+        self.files = list_files(self.root, self.exclude)
+        self.names = {p.name for p in self.files}
+        self.text = {p: s for p in self.files if (s := read_source(p)) is not None}
+        self.stats["files"] = len(self.text)
+
+        items = [(self.root, p, s) for p, s in self.text.items()]
+        parallel = jobs > 1 and len(items) >= 200      # below that, process start-up costs more than it saves
+        self.phase(f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})")
+        results = None
+        if parallel:
+            try:
+                with ProcessPoolExecutor(jobs) as ex:
+                    results = list(ex.map(scan_one, items, chunksize=32))
+            except (OSError, BrokenProcessPool):     # sandboxed CI without multiprocessing: fall back to serial
+                results = None
+        for fs in results if results is not None else map(scan_one, items):
+            for f in fs:
+                self.push(f)
+        self.phase("API surface + frontend/backend contract")
+        self.extract_routes()
+        self.extract_calls()
+        self.check_api()
+        self.phase("deployment, config, dependencies")
+        self.check_deploy()
+        self.stats["routes"] = len(self.routes)
+        self.stats["calls"] = len(self.calls)
+
+    # ------------------------------------------------------------ secrets
+    def check_secrets(self, p, src):
+        n = p.name.lower()
+        if n.endswith((".example", ".sample", ".template")) or p.suffix == ".md":
+            return
+        test = is_test(p)
+        for i, line in enumerate(src.splitlines(), 1):
+            if len(line) > 600:
+                continue
+            for label, rx, sev in SECRET_RX:
+                m = rx.search(line)
+                if not m:
+                    continue
+                if label == "Hardcoded credential":
+                    if any(w in m.group(0).lower() for w in PLACEHOLDER) or \
+                            re.search(r"environ|getenv|process\.env", line):
+                        continue
+                    if test:
+                        sev = "LOW"
+                self.add(sev, "SECRET", p, i, f"{label} in source", "Move to env / secret manager and rotate it")
+                break
+
+    # ------------------------------------------------------------ python
+    def check_python(self, p, src):
+        try:
+            tree = ast.parse(src)
+        except SyntaxError as e:
+            self.add("HIGH", "PY-SYNTAX", p, e.lineno or 1, f"File does not parse: {e.msg}")
+            return
+        test = is_test(p)
+        blocking = {"time.sleep", "requests.get", "requests.post", "requests.put", "requests.delete",
+                    "requests.patch", "urllib.request.urlopen", "subprocess.run", "subprocess.call", "os.system"}
+        verbs = {"get", "post", "put", "patch", "delete", "head", "request"}
+
+        def sqli_like(a):
+            if isinstance(a, ast.JoinedStr):
+                return any(isinstance(v, ast.FormattedValue) for v in a.values)
+            if isinstance(a, ast.BinOp) and isinstance(a.op, (ast.Mod, ast.Add)):
+                return not (isinstance(a.left, ast.Constant) and isinstance(a.right, ast.Constant))
+            return (isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute) and a.func.attr == "format"
+                    and isinstance(a.func.value, ast.Constant))
+
+        nodes = list(ast.walk(tree))     # walk once; every pass below reuses it
+        classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+        in_class = {id(s) for c in classes for s in c.body}
+        defs = [n for n in nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+
+        def def_names(is_async, method):
+            return {n.name for n in defs if isinstance(n, ast.AsyncFunctionDef) == is_async and (id(n) in in_class) == method}
+        async_funcs = def_names(True, False) - def_names(False, False)      # matched by bare f()
+        async_methods = def_names(True, True) - def_names(False, True)      # matched by self.f() / cls.f()
+        # str method -> max positional args it takes (tkinter's top.title("x") is not str.title())
+        pure_str = {"strip": 1, "lstrip": 1, "rstrip": 1, "removeprefix": 1, "removesuffix": 1, "zfill": 1,
+                    "upper": 0, "lower": 0, "casefold": 0, "title": 0, "capitalize": 0}
+
+        for node in nodes:
+            ln = getattr(node, "lineno", 0)
+            if isinstance(node, ast.ExceptHandler):
+                if node.type is None:
+                    self.add("MEDIUM", "PY-BARE-EXCEPT", p, ln, "Bare except catches KeyboardInterrupt/SystemExit and hides bugs", "Catch specific exceptions")
+                if all(isinstance(s, (ast.Pass, ast.Continue)) for s in node.body):
+                    self.add("MEDIUM", "PY-SWALLOWED", p, ln, "Exception silently swallowed", "Log it or handle it")
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                defaults = list(node.args.defaults) + [d for d in node.args.kw_defaults if d]
+                for d in defaults:
+                    if isinstance(d, (ast.List, ast.Dict, ast.Set)) or \
+                            (isinstance(d, ast.Call) and dotted(d.func) in {"list", "dict", "set"}):
+                        self.add("MEDIUM", "PY-MUTABLE-DEFAULT", p, ln, f"Mutable default argument in {node.name}()", "Default to None and create inside")
+                if isinstance(node, ast.AsyncFunctionDef):
+                    for n in ast.walk(node):
+                        if isinstance(n, ast.Call) and dotted(n.func) in blocking:
+                            self.add("MEDIUM", "PY-BLOCKING-IN-ASYNC", p, n.lineno,
+                                     f"Blocking call {dotted(n.func)}() inside async def {node.name}() stalls the event loop",
+                                     "Use an async client / asyncio.sleep / run_in_executor")
+            elif isinstance(node, ast.Call):
+                name = dotted(node.func)
+                kw = {k.arg: k.value for k in node.keywords if k.arg}
+                if name in ("eval", "exec"):
+                    self.add("HIGH", "PY-EVAL", p, ln, f"{name}() on dynamic input", "Use ast.literal_eval or a real parser")
+                if name in ("os.system", "os.popen"):
+                    self.add("HIGH", "PY-CMD-INJECTION", p, ln, f"{name}() runs through a shell", "Use subprocess.run([...]) without shell")
+                if name.startswith("subprocess.") and isinstance(kw.get("shell"), ast.Constant) and kw["shell"].value is True:
+                    self.add("HIGH", "PY-SHELL-TRUE", p, ln, "subprocess with shell=True", "Pass an args list, drop shell=True")
+                if name in ("pickle.load", "pickle.loads", "marshal.loads", "shelve.open"):
+                    self.add("HIGH", "PY-UNSAFE-DESERIALIZE", p, ln, f"{name}() on untrusted data allows code execution", "Use JSON or a safe format")
+                if name == "yaml.load" and "Loader" not in kw and len(node.args) < 2:
+                    self.add("HIGH", "PY-YAML-LOAD", p, ln, "yaml.load without a safe Loader", "Use yaml.safe_load")
+                if name.startswith("requests.") and name.split(".")[-1] in verbs and "timeout" not in kw:
+                    self.add("MEDIUM", "PY-NO-TIMEOUT", p, ln, "requests call without timeout can hang forever", "Pass timeout=(connect, read)")
+                if isinstance(kw.get("verify"), ast.Constant) and kw["verify"].value is False:
+                    self.add("HIGH", "PY-TLS-OFF", p, ln, "TLS verification disabled (verify=False)", "Fix the certificate chain instead")
+                if name in ("hashlib.md5", "hashlib.sha1"):
+                    self.add("LOW", "PY-WEAK-HASH", p, ln, f"{name} is weak for security use", "Use sha256+ (bcrypt/argon2 for passwords)")
+                if name == "tempfile.mktemp":
+                    self.add("MEDIUM", "PY-MKTEMP", p, ln, "tempfile.mktemp is race-prone", "Use NamedTemporaryFile / mkstemp")
+                if isinstance(kw.get("debug"), ast.Constant) and kw["debug"].value is True and not test:
+                    self.add("HIGH", "PY-DEBUG-ON", p, ln, "debug=True exposes an interactive debugger/stack traces", "Drive from env, off in production")
+                if name in ("datetime.utcnow", "datetime.datetime.utcnow"):
+                    self.add("INFO", "PY-UTCNOW", p, ln, "datetime.utcnow() is deprecated and returns naive time", "datetime.now(timezone.utc)")
+                if name == "print" and not test:
+                    self.add("INFO", "PY-PRINT", p, ln, "print() in application code", "Use logging")
+                if (name.endswith((".execute", ".executemany", ".raw")) or name in ("text", "sqlalchemy.text")) \
+                        and node.args and sqli_like(node.args[0]):
+                    self.add("CRITICAL", "PY-SQLI", p, ln, "SQL built with string formatting: SQL injection", "Use bound parameters")
+            elif isinstance(node, ast.Compare):
+                ops = node.ops
+                if any(isinstance(o, (ast.Is, ast.IsNot)) for o in ops) and any(
+                        isinstance(c, ast.Constant) and isinstance(c.value, (str, int, float)) and not isinstance(c.value, bool)
+                        for c in [node.left] + node.comparators):
+                    self.add("LOW", "PY-IS-LITERAL", p, ln, "'is' compared with a literal", "Use ==")
+                if any(isinstance(o, (ast.Eq, ast.NotEq)) for o in ops) and any(
+                        isinstance(c, ast.Constant) and c.value is None for c in node.comparators):
+                    self.add("LOW", "PY-EQ-NONE", p, ln, "== None comparison", "Use 'is None'")
+            elif isinstance(node, ast.Assert):
+                if isinstance(node.test, ast.Tuple) and node.test.elts:
+                    self.add("HIGH", "PY-ASSERT-TUPLE", p, ln, "assert on a tuple is always true: this check can never fail",
+                             'assert cond, "message"  (no parentheses)')
+                elif not test:
+                    self.add("LOW", "PY-ASSERT", p, ln, "assert is stripped under python -O; not validation", "Raise a real exception")
+            elif isinstance(node, (ast.Try, ast.TryStar)):
+                for s in node.finalbody:
+                    if isinstance(s, (ast.Return, ast.Break, ast.Continue)):
+                        self.add("MEDIUM", "PY-FINALLY-EXIT", p, s.lineno, "return/break/continue in finally silently discards any in-flight exception",
+                                 "Move it out of the finally block")
+            elif isinstance(node, ast.Dict):
+                counts = Counter(k.value for k in node.keys if isinstance(k, ast.Constant))
+                dups = sorted(repr(v) for v, c in counts.items() if c > 1)
+                if dups:
+                    self.add("MEDIUM", "PY-DUP-KEY", p, ln, f"Duplicate dict key {', '.join(dups[:3])}: the earlier value is silently lost",
+                             "Remove or rename the duplicate")
+            elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                fn = node.value.func
+                attr = isinstance(fn, ast.Attribute)
+                name = fn.attr if attr else getattr(fn, "id", "")
+                recv = dotted(fn.value) if attr else None
+                call = node.value
+                if (recv is None and name in async_funcs) or (recv in ("self", "cls") and name in async_methods):
+                    self.add("HIGH", "PY-UNAWAITED", p, ln, f"Coroutine {name}() is called but never awaited, so it never runs",
+                             "await it, or schedule it with asyncio.create_task()")
+                elif (attr and name in pure_str and len(call.args) <= pure_str[name] and not call.keywords) or \
+                        (recv is None and name == "sorted"):
+                    why = "sorted() returns a new list" if name == "sorted" else "strings are immutable"
+                    self.add("MEDIUM", "PY-DISCARDED-RESULT", p, ln, f"Result of {name}() is thrown away ({why})",
+                             "Use list.sort()" if name == "sorted" else f"s = s.{name}(...)")
+            elif isinstance(node, ast.ImportFrom) and any(a.name == "*" for a in node.names):
+                self.add("LOW", "PY-STAR-IMPORT", p, ln, f"from {node.module} import *", "Import names explicitly")
+            for fld in ("body", "orelse", "finalbody"):
+                stmts = getattr(node, fld, None)
+                if isinstance(stmts, list):
+                    for a, b in zip(stmts, stmts[1:]):
+                        if isinstance(a, (ast.Return, ast.Raise, ast.Continue, ast.Break)) and isinstance(b, ast.stmt):
+                            self.add("LOW", "PY-UNREACHABLE", p, b.lineno, "Unreachable code after return/raise/break")
+        for scope in [tree] + classes:
+            seen = {}
+            for st in scope.body:
+                if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)) and not st.decorator_list:
+                    if st.name in seen:
+                        self.add("LOW", "PY-DUP-DEF", p, st.lineno, f"{st.name}() redefined; the earlier definition is dead code")
+                    seen[st.name] = st.lineno
+
+    # ------------------------------------------------------------ line rules
+    def check_lines(self, p, src):
+        test = is_test(p)
+        rules = list(ANY_C)
+        if p.suffix in JS_EXT:
+            rules += JS_C + (TS_C if p.suffix in TS_EXT else [])
+        elif p.suffix == ".go":
+            rules += GO_C
+        elif p.suffix == ".rs":
+            rules += RS_C
+        for i, line in enumerate(src.splitlines(), 1):
+            s = line.strip()
+            if len(line) > 500 or s.startswith(("//", "#", "*", "/*")) and "TODO" not in s and "FIXME" not in s:
+                continue
+            for rx, sev, rule, msg, fix, skip, skip_tests in rules:
+                if skip_tests and test:
+                    continue
+                if rx.search(line):
+                    if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
+                        continue
+                    self.add(sev, rule, p, i, msg, fix)
+
+    def check_js_multiline(self, p, src):
+        if is_test(p):
+            return
+        for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):
+            self.add("MEDIUM", "JS-EMPTY-CATCH", p, src.count("\n", 0, m.start()) + 1, "Empty catch block swallows errors", "Handle or log the error")
+        lines = src.splitlines()
+        for i, line in enumerate(lines):
+            if ".then(" in line and "await" not in line:
+                window = "\n".join(lines[i:i + 10])
+                if ".catch(" not in window and ".finally(" not in window and "return" not in line:
+                    self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, i + 1, "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
+
+    # ------------------------------------------------------------ routes
+    def extract_routes(self):
+        inc_module, router_prefix, express_use = {}, {}, {}
+        for p, src in self.text.items():
+            if p.suffix == ".py":
+                # substring prechecks: these regexes are slow on 40 MB of code that mostly can't match
+                for m in RE_APIROUTER.finditer(src) if "APIRouter" in src else ():
+                    router_prefix[(p, m.group(1))] = m.group(2)
+                for m in RE_BLUEPRINT.finditer(src) if "Blueprint" in src else ():
+                    router_prefix[(p, m.group(1))] = m.group(2)
+                if "include_router" not in src and "register_blueprint" not in src:
+                    continue
+                imported = {}   # local name -> module it came from, so include_router(users_router) finds users.py
+                for m in RE_PY_FROM_IMPORT.finditer(src):
+                    for part in (m.group(2) or m.group(3)).split(","):
+                        if part.split():
+                            imported[part.split()[-1]] = m.group(1).split(".")[-1]
+                for m in RE_INCLUDE.finditer(src):
+                    parts = m.group(1).split(".")
+                    mod = parts[-2] if len(parts) > 1 else imported.get(parts[0])
+                    if mod:     # unknown origin: no prefix beats a wrong one applied to every file
+                        inc_module[mod] = m.group(2)
+            elif p.suffix in JS_EXT:
+                for m in RE_EXPRESS_USE.finditer(src):
+                    express_use[m.group(2).lower()] = m.group(1)
+
+        for p, src in self.text.items():
+            lines = src.splitlines()
+            rel = self.rel(p)
+            nm = re.match(r"(?:src/)?app/(.*)/route\.(?:ts|js|tsx|jsx)$", rel)
+            if nm:
+                path = re.sub(r"\[\.\.\.(\w+)\]", r"{\1}", nm.group(1))
+                path = re.sub(r"\[(\w+)\]", r"{\1}", path)
+                path = "/" + "/".join(s for s in path.split("/") if not (s.startswith("(") and s.endswith(")")))
+                for m in RE_NEXT_EXPORT.finditer(src):
+                    self.routes.append(Route(m.group(1), norm_path(path), p, src.count("\n", 0, m.start()) + 1))
+                continue
+            pm = re.match(r"(?:src/)?pages/api/(.*)\.(?:ts|js)$", rel)
+            if pm:
+                path = re.sub(r"\[(?:\.\.\.)?(\w+)\]", r"{\1}", pm.group(1)).removesuffix("/index")
+                self.routes.append(Route("ANY", norm_path("/api/" + path), p, 1))
+                continue
+            if p.suffix == ".py":
+                if not (RE_FASTAPI.search(src) or RE_FLASK.search(src)):   # C-speed precheck; most files have no routes
+                    continue
+                stem = p.stem
+                for i, line in enumerate(lines, 1):
+                    m = RE_FASTAPI.search(line)
+                    if m:
+                        var, method, path = m.groups()
+                        prefix = inc_module.get(stem, "")
+                        own = router_prefix.get((p, var), "")
+                        self.routes.append(Route(method.upper(), norm_path(prefix + own + path), p, i))
+                        self.check_py_auth(p, lines, i, method.upper(), prefix + own + path)
+                        continue
+                    m = RE_FLASK.search(line)
+                    if m:
+                        var, path, methods = m.groups()
+                        ms = re.findall(r"[A-Za-z]+", methods) if methods else ["GET"]
+                        own = inc_module.get(stem) or router_prefix.get((p, var), "")   # register_blueprint prefix overrides
+                        for me in ms:
+                            self.routes.append(Route(me.upper(), norm_path(own + path), p, i))
+                            self.check_py_auth(p, lines, i, me.upper(), own + path)
+            elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src):
+                has_auth_use = re.search(r"(?:app|router)\.use\([^)]*(?:auth|jwt|passport|protect|verify)", src, re.I)
+                idx = [(i, RE_EXPRESS.search(l)) for i, l in enumerate(lines, 1)]
+                idx = [(i, m) for i, m in idx if m and m.group(1) in ("app", "router") or (m and m.group(1).lower().endswith("router"))]
+                for k, (i, m) in enumerate(idx):
+                    var, method, path = m.groups()
+                    prefix = ""
+                    for use_var, use_prefix in express_use.items():
+                        if p.stem.lower() in use_var:
+                            prefix = use_prefix
+                    full = prefix + path
+                    self.routes.append(Route(method.upper(), norm_path(full), p, i))
+                    seg_end = idx[k + 1][0] if k + 1 < len(idx) else len(lines)
+                    seg = "\n".join(lines[i - 1:seg_end])
+                    if "async" in lines[i - 1] and "try" not in seg and "express-async-errors" not in src and not is_test(p):
+                        self.add("MEDIUM", "API-ASYNC-NO-CATCH", p, i,
+                                 f"Express async handler {method.upper()} {full} has no try/catch: a rejection hangs the request",
+                                 "Wrap in try/catch -> next(err), or use express-async-errors")
+                    head = re.sub(r"""["'`][^"'`]*["'`]""", "", lines[i - 1], count=1)
+                    if method.lower() in ("post", "put", "patch", "delete") and not has_auth_use and \
+                            not AUTH_RX.search(head) and not AUTH_EXEMPT.search(full):
+                        self.add("HIGH", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
+                                 "Add authentication/authorization or confirm it is intentionally public")
+
+    def check_py_auth(self, p, lines, i, method, path):
+        if is_test(p):
+            return
+        src = self.text[p]
+        if re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src):
+            return
+        window = "\n".join(lines[max(0, i - 4):i - 1] + lines[i:i + 10])
+        if method in ("POST", "PUT", "PATCH", "DELETE") and not AUTH_RX.search(window) and not AUTH_EXEMPT.search(path):
+            self.add("HIGH", "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
+                     "Add Depends(current_user) / login_required, or confirm it is intentionally public")
+        elif method == "GET" and re.search(r"(?i)admin|internal|debug", path) and not AUTH_RX.search(window):
+            self.add("HIGH", "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
+
+    def extract_calls(self):
+        for p, src in self.text.items():
+            if p.suffix not in JS_EXT or is_test(p):
+                continue
+            ms = list(RE_CALL.finditer(src))
+            for k, m in enumerate(ms):
+                url = m.group(5)
+                if re.match(r"https?://", url) and not re.match(r"https?://(?:localhost|127\.0\.0\.1)", url):
+                    continue
+                url = re.sub(r"^https?://[^/]+", "", url)
+                url = re.sub(r"^\$\{[^}]*\}(?=/)", "", url)
+                if not url.startswith("/"):
+                    continue
+                method = (m.group(2) or m.group(3) or "").upper()
+                if not method:
+                    end = min(m.end() + 250, ms[k + 1].start() if k + 1 < len(ms) else len(src))  # never read the next call's options
+                    mm = re.search(r"""method\s*:\s*["'](\w+)["']""", src[m.end():end])
+                    method = mm.group(1).upper() if mm else "GET"
+                self.calls.append((method, norm_path(url), p, src.count("\n", 0, m.start()) + 1))
+
+    def check_api(self):
+        if not any(not is_test(r.file) for r in self.routes):
+            return
+        routes_by_n, calls_by_n = defaultdict(list), defaultdict(list)   # only same-length paths can match
+        for r in self.routes:
+            routes_by_n[nseg(r.path)].append(r)
+        for c in self.calls:
+            calls_by_n[nseg(c[1])].append(c[1])
+        for method, path, p, line in self.calls:
+            cands = [path] + ([norm_path(path[4:])] if path.startswith("/api/") else [])
+            matched = [r for c in cands for r in routes_by_n[nseg(c)] if route_match(c, r.path)]
+            if not matched:
+                self.add("HIGH", "CONTRACT-MISSING-ROUTE", p, line,
+                         f"Frontend calls {method} {path} but no backend route matches",
+                         "Fix the URL, add the route, or ignore if a proxy/rewrite handles it")
+            elif not any(r.method in (method, "ANY") for r in matched):
+                allowed = ", ".join(sorted({r.method for r in matched}))
+                self.add("HIGH", "CONTRACT-METHOD-MISMATCH", p, line,
+                         f"Frontend sends {method} {path} but backend only allows {allowed}", "Align the HTTP method")
+        if self.calls:
+            for r in self.routes:
+                if is_test(r.file) or r.method == "OPTIONS":
+                    continue
+                api = "/api" + r.path
+                called = any(route_match(c, r.path) for c in calls_by_n[nseg(r.path)]) or \
+                    any(route_match(c, api) for c in calls_by_n[nseg(api)])
+                if not called and not re.search(r"(?i)health|docs|openapi|metrics|webhook|auth|login|callback", r.path):
+                    self.add("INFO", "API-UNUSED-ROUTE", r.file, r.line, f"{r.method} {r.path} is never called by the frontend", "Dead endpoint? Remove or document")
+
+    # ------------------------------------------------------------ deployment
+    def check_deploy(self):
+        root = self.root
+        git_tracked = set()
+        if (root / ".git").exists():
+            try:
+                out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, timeout=60)
+                git_tracked = set(out.stdout.split("\0"))
+            except (OSError, subprocess.SubprocessError):
+                pass
+        gi = self.text.get(root / ".gitignore")
+        for p, src in self.text.items():
+            n = p.name
+            if n == "Dockerfile" or n.startswith("Dockerfile.") or n.endswith(".dockerfile"):
+                self.check_dockerfile(p, src)
+            elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
+                self.check_compose(p, src)
+            elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
+                rel = self.rel(p)
+                if rel in git_tracked:
+                    self.add("CRITICAL", "DEPLOY-ENV-TRACKED", p, 1, f"{rel} is tracked by git: secrets are in history", "git rm --cached, rotate every secret in it")
+                elif gi is None or not re.search(r"(?m)^\s*/?\.env", gi):
+                    self.add("HIGH", "DEPLOY-ENV-NOT-IGNORED", p, 1, f"{rel} exists but .gitignore does not exclude .env", "Add .env* to .gitignore before the first commit")
+            elif n.startswith("requirements") and n.endswith(".txt"):
+                for i, line in enumerate(src.splitlines(), 1):
+                    s = line.strip()
+                    if not s or s.startswith(("#", "-")) or "==" in s or " @ " in s or s.startswith("git+"):
+                        continue
+                    self.add("LOW", "DEP-UNPINNED", p, i, f"'{s}' is not pinned to an exact version", "Pin with == (or use a lockfile) for reproducible deploys")
+            elif n == "package.json":
+                self.check_package_json(p, src)
+        if gi is None and (root / ".git").exists():
+            self.add("HIGH", "DEPLOY-NO-GITIGNORE", None, 0, "Git repo with no .gitignore")
+        if not any(is_test(p) for p in self.text):
+            self.add("MEDIUM", "QA-NO-TESTS", None, 0, "No test files found", "Add tests; start with the API contract and auth paths")
+        if not (root / ".github" / "workflows").exists() and ".gitlab-ci.yml" not in self.names:
+            self.add("INFO", "QA-NO-CI", None, 0, "No CI pipeline config found")
+        if self.routes and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes):
+            self.add("LOW", "DEPLOY-NO-HEALTH-ROUTE", None, 0, "No health/readiness endpoint: orchestrators cannot detect a dead app", "Add GET /health")
+        # config smells in code
+        for p, src in self.text.items():
+            if p.suffix not in {".py", ".js", ".ts", ".mjs"} or is_test(p):
+                continue
+            m = re.search(r"""allow_origins\s*=\s*\[\s*["']\*["']""", src)
+            if m:
+                creds = re.search(r"allow_credentials\s*=\s*True", src)
+                self.add("HIGH" if creds else "MEDIUM", "CFG-CORS-WILDCARD", p, src.count("\n", 0, m.start()) + 1,
+                         "Wildcard CORS" + (" with credentials enabled" if creds else ""), "Whitelist exact origins")
+            m = re.search(r"(?m)^\s*DEBUG\s*=\s*True\b", src)
+            if m:
+                self.add("HIGH", "CFG-DEBUG-TRUE", p, src.count("\n", 0, m.start()) + 1, "DEBUG = True hardcoded", "Read from env, default False")
+            m = re.search(r"""ALLOWED_HOSTS\s*=\s*\[\s*["']\*["']""", src)
+            if m:
+                self.add("MEDIUM", "CFG-ALLOWED-HOSTS", p, src.count("\n", 0, m.start()) + 1, "ALLOWED_HOSTS = ['*']", "List real hostnames")
+
+    def check_dockerfile(self, p, src):
+        has_user = has_health = False
+        lines = src.splitlines()
+        for i, l in enumerate(lines, 1):
+            s = l.strip()
+            if not s or s.startswith("#"):
+                continue
+            up = s.upper()
+            if up.startswith("FROM "):
+                parts = [x for x in s.split()[1:] if not x.startswith("--")]
+                img = parts[0] if parts else ""
+                if img and img.lower() != "scratch" and "$" not in img and "@sha256" not in img and \
+                        (":" not in img.split("/")[-1] or img.endswith(":latest")):
+                    self.add("MEDIUM", "DOCKER-UNPINNED", p, i, f"Base image '{img}' is unpinned/latest: builds are not reproducible", "Pin a version tag or digest")
+            if up.startswith("USER ") and s.split()[1].lower() not in ("root", "0"):
+                has_user = True
+            if up.startswith("HEALTHCHECK"):
+                has_health = True
+            if re.search(r"curl[^|]*\|\s*(?:sudo\s+)?(?:sh|bash)", s):
+                self.add("HIGH", "DOCKER-CURL-PIPE", p, i, "curl | sh executes unverified remote code at build", "Download, verify checksum, then run")
+            if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
+                self.add("HIGH", "DOCKER-SECRET-IN-IMAGE", p, i, "Secret baked into image layers", "Inject at runtime / use build secrets")
+            if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
+                self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
+            if "chmod 777" in s or "chmod -R 777" in s:
+                self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
+            if re.search(r"--reload|npm run dev|next dev|flask run.*--debug|nodemon", s) and up.startswith(("CMD", "ENTRYPOINT", "RUN")):
+                self.add("MEDIUM", "DOCKER-DEV-SERVER", p, i, "Dev server/reload mode in a deployable image", "Use a production server (gunicorn/uvicorn workers, next start)")
+        if not has_user:
+            self.add("MEDIUM", "DOCKER-ROOT", p, 1, "Container runs as root", "Add a non-root USER")
+        if not has_health:
+            self.add("LOW", "DOCKER-NO-HEALTHCHECK", p, 1, "No HEALTHCHECK", "Add HEALTHCHECK so the platform can restart a hung app")
+        if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
+            self.add("LOW", "DOCKER-APT-CACHE", p, 1, "apt lists not cleaned: bloated image", "rm -rf /var/lib/apt/lists/* in the same RUN")
+        if re.search(r"pip install", src) and "--no-cache-dir" not in src:
+            self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
+        if not (p.parent / ".dockerignore").exists():
+            self.add("LOW", "DOCKER-NO-DOCKERIGNORE", p, 1, "No .dockerignore: .env/.git/node_modules may leak into the image", "Add .dockerignore")
+
+    def check_compose(self, p, src):
+        for i, l in enumerate(src.splitlines(), 1):
+            if re.search(r"privileged:\s*true", l):
+                self.add("HIGH", "COMPOSE-PRIVILEGED", p, i, "Privileged container", "Drop privileged; add only needed capabilities")
+            if "/var/run/docker.sock" in l:
+                self.add("HIGH", "COMPOSE-DOCKER-SOCK", p, i, "Docker socket mounted: container escape = host root", "Avoid or use a socket proxy")
+            m = re.search(r"image:\s*(\S+)", l)
+            if m and "$" not in m.group(1) and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
+                self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
+            if re.search(r"(?i)\b\w*PASSWORD\w*\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#"):
+                self.add("HIGH", "COMPOSE-LITERAL-PASSWORD", p, i, "Password hardcoded in compose file", "Use env_file / secrets")
+            if re.search(r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", l):
+                self.add("MEDIUM", "COMPOSE-DB-EXPOSED", p, i, "Database port published on all interfaces", "Bind 127.0.0.1 or keep it on the internal network")
+            if re.search(r"network_mode:\s*[\"']?host", l):
+                self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
+        if "restart:" not in src:
+            self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
+        if "healthcheck:" not in src:
+            self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
+
+    def check_package_json(self, p, src):
+        try:
+            pkg = json.loads(src)
+        except ValueError:
+            self.add("HIGH", "PKG-INVALID-JSON", p, 1, "package.json is not valid JSON")
+            return
+        if not {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb"} & self.names:
+            self.add("MEDIUM", "DEP-NO-LOCKFILE", p, 1, "No lockfile: installs differ between machines and prod", "Commit your lockfile")
+        for sect in ("dependencies", "devDependencies"):
+            for k, v in (pkg.get(sect) or {}).items():
+                if v in ("*", "latest", ""):
+                    self.add("MEDIUM", "DEP-WILDCARD", p, 1, f"{k}: '{v}' accepts any version", "Pin a range")
+        if "engines" not in pkg:
+            self.add("INFO", "PKG-NO-ENGINES", p, 1, "No engines.node: runtime version is unspecified")
+
+    # ------------------------------------------------------------ dynamic probing
+    def probe(self, base, fuzz=False):
+        base = base.rstrip("/")
+        self.phase(f"live probing {base}" + (" (+ write fuzzing)" if fuzz else " (read-only)"))
+        st, h, body, _ = http("GET", base + "/")
+        if st is None:
+            self.add("HIGH", "DYN-UNREACHABLE", None, 0, f"Target {base} unreachable: {body}", "Start the app, then re-run with --url")
+            return
+        # security headers / cors / info leaks
+        for hdr, why in (("x-content-type-options", "MIME sniffing"), ("x-frame-options", "clickjacking (or use CSP frame-ancestors)"),
+                         ("content-security-policy", "XSS mitigation")):
+            if hdr not in h:
+                self.add("LOW", "DYN-HEADER", None, 0, f"Missing {hdr}: {why}")
+        if base.startswith("https") and "strict-transport-security" not in h:
+            self.add("MEDIUM", "DYN-HSTS", None, 0, "Missing Strict-Transport-Security on HTTPS")
+        if re.search(r"\d+\.\d+", h.get("server", "")) or "x-powered-by" in h:
+            self.add("INFO", "DYN-VERSION-LEAK", None, 0, f"Server discloses stack/version ({h.get('server') or h.get('x-powered-by')})")
+        st, h2, _, _ = http("GET", base + "/", headers={"Origin": "https://evil.example"})
+        acao, acac = h2.get("access-control-allow-origin", ""), h2.get("access-control-allow-credentials", "")
+        if acao == "https://evil.example" and acac.lower() == "true":
+            self.add("CRITICAL", "DYN-CORS-REFLECT", None, 0, "CORS reflects arbitrary Origin with credentials: any site can act as the user", "Whitelist origins")
+        elif acao == "*" and acac.lower() == "true":
+            self.add("HIGH", "DYN-CORS-STAR-CREDS", None, 0, "CORS wildcard with credentials")
+        st, _, b404, _ = http("GET", base + "/__breakpoint_404__")
+        if st is not None and re.search(r"Traceback \(most recent|\bat \S+ \(.*:\d+:\d+\)|stack trace", b404, re.I):
+            self.add("HIGH", "DYN-TRACE-LEAK", None, 0, "Stack trace leaked on a 404/error page", "Disable debug, add a generic error handler")
+        for path, sev in (("/.env", "CRITICAL"), ("/.git/config", "CRITICAL"), ("/actuator/env", "HIGH"),
+                          ("/server-status", "MEDIUM"), ("/debug", "MEDIUM"), ("/phpinfo.php", "MEDIUM")):
+            st, _, b, _ = http("GET", base + path)
+            if st == 200 and b.strip() and not b.lstrip().lower().startswith(("<!doctype html", "<html")):
+                self.add(sev, "DYN-EXPOSED", None, 0, f"{path} is publicly readable")
+        # route probing
+        routes, (st, _, spec, _) = [], http("GET", base + "/openapi.json")
+        if st == 200:
+            try:
+                for pth, ops in json.loads(spec).get("paths", {}).items():
+                    for me in ops:
+                        if me.upper() in ("GET", "POST", "PUT", "PATCH"):
+                            routes.append((me.upper(), pth))
+            except ValueError:
+                pass
+        if not routes:
+            routes = [("GET" if r.method == "ANY" else r.method, r.path) for r in self.routes if r.method != "DELETE"]
+        routes = sorted({r for r in routes if fuzz or r[0] == "GET"})   # writes only with --fuzz
+        if len(routes) > 150:
+            self.add("INFO", "BREAKPOINT-PROBE-CAPPED", None, 0, f"Probed the first 150 of {len(routes)} endpoints")
+            routes = routes[:150]
+        self.stats["probed"] = len(routes)
+        for method, path in routes:
+            url = base + re.sub(r"\{[^}]*\}", "1", path)
+            label = f"{method} {path}"
+            if method == "GET":
+                st, _, b, dt = http("GET", url)
+                if st is not None and st >= 500:
+                    self.add("HIGH", "DYN-500", None, 0, f"{label} returns {st} on a plain request")
+                if st == 200 and re.search(r"(?i)admin|internal|debug", path):
+                    self.add("HIGH", "DYN-OPEN-ADMIN", None, 0, f"{label} answers 200 to an anonymous request", "Require auth")
+                if st is not None and re.search(r"Traceback \(most recent|SQLSTATE|syntax error at or near", b):
+                    self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals in its response")
+                if dt > 2.0:
+                    self.add("LOW", "DYN-SLOW", None, 0, f"{label} took {dt:.1f}s")
+            else:
+                hdr = {"Content-Type": "application/json"}
+                for tag, payload in (("empty body", "{}"), ("malformed JSON", "{bad json"), ("wrong types", '{"id": [], "name": {}, "email": 12345}'),
+                                     ("oversized field", '{"name": "' + "A" * 200000 + '"}')):
+                    st, _, b, _ = http(method, url, payload, hdr)
+                    if st is None and tag != "oversized field":
+                        self.add("MEDIUM", "DYN-HANG", None, 0, f"{label} dropped/hung on {tag}")
+                    elif st is not None and st >= 500:
+                        self.add("HIGH", "DYN-500-INPUT", None, 0, f"{label} returns {st} on {tag}: input validation missing", "Validate and return 4xx")
+                    if st is not None and re.search(r"Traceback \(most recent|SQLSTATE", b):
+                        self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals on {tag}")
+
+    # ------------------------------------------------------------ dependency CVEs
+    def check_deps(self):
+        self.phase("dependency vulnerabilities (api.osv.dev)")
+        deps = {}   # (ecosystem, name, version) -> manifest it came from
+        for p in self.files:
+            try:
+                for d in parse_manifest(p):
+                    deps.setdefault(d, p)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+                self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0,
+                         f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked")
+        self.stats["deps"] = len(deps)
+        uniq, vulns = sorted(deps), {}
+        for i in range(0, len(uniq), 1000):     # OSV batch limit
+            batch = uniq[i:i + 1000]
+            body = json.dumps({"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]})
+            st, _, b, _ = http("POST", "https://api.osv.dev/v1/querybatch", body, {"Content-Type": "application/json"},
+                               timeout=60, limit=None, retries=2)
+            try:
+                results = json.loads(b)["results"] if st == 200 else None
+            except (ValueError, KeyError):
+                results = None
+            if results is None:
+                self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", None, 0, f"OSV lookup failed ({st or b[:120]}); dependency CVEs were NOT checked")
+                return
+            # NOTE: ignores OSV next_page_token (only packages with 1000+ advisories hit it)
+            for dep, res in zip(batch, results):
+                if res.get("vulns"):
+                    vulns[dep] = sorted(v["id"] for v in res["vulns"])
+        with ThreadPoolExecutor(8) as ex:
+            info = dict(ex.map(osv_detail, sorted({i for ids in vulns.values() for i in ids})))
+        texts = {}
+        for (eco, name, ver), ids in sorted(vulns.items()):
+            p = deps[(eco, name, ver)]
+            known = [s for s in (OSV_SEV.get(str((info[i].get("database_specific") or {}).get("severity", "")).upper()) for i in ids) if s]
+            sev = min(known, key=RANK.get) if known else "HIGH"     # unrated advisory: assume it matters
+            need, unfixed = [], 0   # per advisory: lowest fixed release above ours; the max of those clears them all
+            for i in ids:
+                fx = [e["fixed"] for a in info[i].get("affected") or []
+                      if str((a.get("package") or {}).get("name", "")).lower() == name.lower()
+                      for r in a.get("ranges") or [] if r.get("type") != "GIT"
+                      for e in r.get("events") or [] if "fixed" in e and vkey(e["fixed"]) > vkey(ver)]
+                if fx:
+                    need.append(min(fx, key=vkey))
+                else:
+                    unfixed += 1
+            fix = (f"Upgrade to {max(need, key=vkey)} or later" if need else "No fixed release published: replace or mitigate") \
+                + (f" ({unfixed} of the advisories have no fix yet)" if need and unfixed else "") \
+                + f"; https://osv.dev/vulnerability/{ids[0]}"
+            if p not in texts:
+                try:
+                    texts[p] = p.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    texts[p] = ""
+            src = texts[p]
+            pos = next((k for k in (src.find(f'node_modules/{name}"'), src.find(f'"{name}"'), src.find(f"{name}@"),
+                                    src.find(f"{name}=="), src.find(name)) if k >= 0), -1)
+            more = f" (+{len(ids) - 4} more)" if len(ids) > 4 else ""
+            self.add(sev, "DEP-VULN", p, src.count("\n", 0, pos) + 1 if pos >= 0 else 0,
+                     f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}", fix)
+
+    # ------------------------------------------------------------ AI review
+    def llm_pass(self, max_files, model, only=None):
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", None, 0, "--llm given but ANTHROPIC_API_KEY is not set; AI review did NOT run")
+            return
+        risk = re.compile(r"(?i)\b(auth|password|token|session|payment|charge|order|transaction|query|execute|upload|admin|"
+                          r"permission|lock|thread|async|cache|migrate|delete|webhook|balance)\b")
+        pool = [(p, s) for p, s in self.text.items() if p.suffix in CODE_EXT and not is_test(p) and len(s) > 80
+                and (only is None or self.rel(p) in only)]     # with --diff, review only what the change touched
+        cands = sorted(pool, key=lambda x: -len(risk.findall(x[1])))[:max_files]
+        self.phase(f"AI review of {len(cands)} files ({model})")
+        with ThreadPoolExecutor(4) as ex:
+            for p, items, err in ex.map(lambda c: ai_review(c[0], self.rel(c[0]), c[1], model, key), cands):
+                if err:
+                    self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0, f"AI review incomplete: {err}")
+                for sev, line, msg, fix in items:
+                    self.add(sev, "AI", p, line, msg, fix)
+
+
+MANIFESTS = {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock",
+             "Cargo.lock", "Pipfile.lock", "composer.lock", "Gemfile.lock", "go.mod"}
+OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
+
+
+def parse_manifest(p: Path):
+    """(ecosystem, name, version) for every pinned dependency in a lockfile or manifest; [] for any other file."""
+    n = p.name
+    if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
+        return []
+    if p.stat().st_size > 64_000_000:
+        raise ValueError("larger than 64 MB")
+    src = p.read_text(encoding="utf-8")
+    if n in ("package-lock.json", "npm-shrinkwrap.json"):
+        d = json.loads(src)
+        if "packages" in d:     # lockfile v2/v3: flat
+            return [("npm", k.rpartition("node_modules/")[2], v["version"]) for k, v in d["packages"].items()
+                    if "node_modules/" in k and "version" in v and not v.get("link")]
+        out, stack = [], [d.get("dependencies") or {}]     # lockfile v1: nested tree
+        while stack:
+            for name, v in stack.pop().items():
+                if "version" in v:
+                    out.append(("npm", name, v["version"]))
+                stack.append(v.get("dependencies") or {})
+        return out
+    if n == "yarn.lock":        # classic and berry: '"name@range":' header, then a version line
+        out = []
+        for block in src.split("\n\n"):
+            h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
+            v = re.search(r'^\s+version:?\s+"?([^"\s]+)', block, re.M)
+            if h and v:
+                out.append(("npm", h.group(1), v.group(1)))
+        return out
+    if n == "pnpm-lock.yaml":   # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
+        return [("npm", m.group(1), m.group(2)) for m in
+                re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)]
+    if n in ("poetry.lock", "uv.lock", "Cargo.lock"):
+        eco = "crates.io" if n == "Cargo.lock" else "PyPI"
+        return [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
+    if n == "Pipfile.lock":
+        d = json.loads(src)
+        return [("PyPI", k, v["version"].lstrip("=")) for sec in ("default", "develop")
+                for k, v in (d.get(sec) or {}).items() if "version" in v]
+    if n == "composer.lock":
+        d = json.loads(src)
+        return [("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []]
+    if n == "Gemfile.lock":
+        return [("RubyGems", m.group(1), m.group(2)) for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*)[^)]*\)$", src, re.M)]
+    if n == "go.mod":
+        return [("Go", m.group(1), m.group(2)) for m in
+                re.finditer(r"^\s*(?:require\s+)?([\w.\-]+\.[\w.\-]+/[\w.\-/]+)\s+(v[\w.\-+]+)", src, re.M)]
+    return [("PyPI", m.group(1), m.group(2)) for m in      # requirements*.txt: only exact pins are checkable
+            re.finditer(r"^\s*([A-Za-z0-9][\w.\-]*)(?:\[[^\]]*\])?\s*==\s*([\w.!+\-]+)", src, re.M)]
+
+
+def vkey(v: str):
+    # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+
+
+def osv_detail(vid):
+    st, _, b, _ = http("GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2)
+    try:
+        d = json.loads(b) if st == 200 else {}
+    except ValueError:
+        d = {}
+    return vid, d if isinstance(d, dict) else {}
+
+
+AI_SYSTEM = ("You are a ruthless senior reviewer. Find CONCRETE bugs only: logic errors, race conditions, auth/authz holes, "
+             "unhandled errors, resource leaks, wrong assumptions, off-by-one, data-loss paths. No style nits, no speculation. "
+             "Use the line number printed at the start of each line. Return an empty findings list if the file is clean.")
+AI_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["findings"], "properties": {"findings": {
+    "type": "array", "items": {"type": "object", "additionalProperties": False,
+                               "required": ["line", "severity", "title", "why", "fix"],
+                               "properties": {"line": {"type": "integer"},
+                                              "severity": {"type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"]},
+                                              "title": {"type": "string"}, "why": {"type": "string"}, "fix": {"type": "string"}}}}}}
+FALLBACK_MODELS = {"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
+LLM_MAX_CHARS = 200_000     # ~50k tokens of numbered source per file
+
+
+def ai_review(p, rel, src, model, key):
+    """One file through the Messages API (raw HTTP: this tool is stdlib-only). Returns (path, findings, error-or-note)."""
+    numbered = "\n".join(f"{i}: {l}" for i, l in enumerate(src.splitlines(), 1))
+    note = ""
+    if len(numbered) > LLM_MAX_CHARS:
+        numbered, note = numbered[:LLM_MAX_CHARS], f"file too large, only the first {LLM_MAX_CHARS} characters were reviewed"
+    body = {"model": model, "max_tokens": 16000, "system": AI_SYSTEM,
+            "messages": [{"role": "user", "content": f"File: {rel}\n\n{numbered}"}],
+            "output_config": {"format": {"type": "json_schema", "schema": AI_SCHEMA}}}
+    headers = {"x-api-key": key, "anthropic-version": "2026-10-21", "content-type": "application/json"}
+    if model in FALLBACK_MODELS:    # security-review prompts can trip a safety classifier; let the API re-route
+        body["fallbacks"] = "default"
+        headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+    st, _, b, _ = http("POST", "https://api.anthropic.com/v1/messages", json.dumps(body), headers, timeout=600, limit=None, retries=2)
+    if st != 200:
+        return p, [], f"API returned {st}: {b[:200]}"
+    try:
+        resp = json.loads(b)
+    except ValueError:
+        return p, [], "unreadable API response"
+    if resp.get("stop_reason") == "refusal":
+        return p, [], "the model declined to review this file"
+    items = parse_ai_items("".join(c.get("text", "") for c in resp.get("content") or [] if c.get("type") == "text"))
+    if items is None:
+        return p, [], f"unparseable model output (stop_reason={resp.get('stop_reason')})"
+    return p, items, note
+
+
+def parse_ai_items(text):
+    """Model JSON -> [(sev, line, msg, fix)]. None if unparseable; malformed items are dropped, never fatal."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        try:    # prose around the JSON
+            data = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        except ValueError:
+            return None
+    items = data.get("findings") if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        return None
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        m = re.match(r"\d+", str(it.get("line") or 0))
+        sev = str(it.get("severity", "MEDIUM")).upper()
+        out.append((sev if sev in RANK else "MEDIUM", int(m.group()) if m else 0,
+                    f"{it.get('title', '')}: {it.get('why', '')}", str(it.get("fix", ""))))
+    return out
+
+
+def http(method, url, body=None, headers=None, timeout=8, limit=30000, retries=0):
+    """(status|None, headers, body text, seconds). Retries 429/5xx/connection errors with backoff; never timeouts."""
+    data = body.encode() if isinstance(body, str) else body
+    t = time.monotonic()
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(limit).decode("utf-8", "replace"), time.monotonic() - t
+        except urllib.error.HTTPError as e:
+            if attempt < retries and (e.code == 429 or e.code >= 500):
+                ra = e.headers.get("retry-after", "")
+                time.sleep(min(float(ra) if ra.replace(".", "", 1).isdigit() else 2 ** attempt, 30))
+                continue
+            return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read(limit).decode("utf-8", "replace"), time.monotonic() - t
+        except Exception as e:  # noqa: BLE001 - every network failure becomes a result, not a crash
+            if attempt < retries and not isinstance(e, TimeoutError):
+                time.sleep(2 ** attempt)
+                continue
+            return None, {}, str(e), time.monotonic() - t
+
+
+# ---------------------------------------------------------------- config, diff, baseline
+CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity"}
+
+
+def load_config(root: Path, path=None):
+    p = Path(path) if path else root / ".breakpoint.toml"
+    if not p.is_file():
+        if path:
+            raise ValueError(f"{p} not found")
+        return {}
+    cfg = tomllib.loads(p.read_text(encoding="utf-8"))
+    if set(cfg) - CONFIG_KEYS:      # typos must not silently turn a check off
+        raise ValueError(f"unknown keys {sorted(set(cfg) - CONFIG_KEYS)} in {p} (allowed: {sorted(CONFIG_KEYS)})")
+    for k in ("exclude", "disable"):
+        if not isinstance(cfg.get(k, []), list) or not all(isinstance(x, str) for x in cfg.get(k, [])):
+            raise ValueError(f"{k} must be a list of strings")
+    if not isinstance(cfg.get("severity", {}), dict):
+        raise ValueError('severity must be a table, e.g. [severity] "PY-PRINT" = "LOW"')
+    return cfg
+
+
+def changed_lines(root: Path, ref: str):
+    """{repo-relative file: set of changed lines, or None for a new untracked file} since merge-base(ref, HEAD)."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
+                              encoding="utf-8", errors="replace", timeout=120, check=True).stdout
+    try:
+        base = git("merge-base", ref, "HEAD").strip()
+    except subprocess.CalledProcessError:
+        base = ref      # unrelated history or shallow clone: diff against the ref itself
+    changed, cur = {}, None
+    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", "--relative", "--src-prefix=a/", "--dst-prefix=b/",
+                    base, "--").splitlines():
+        if line.startswith("+++ "):
+            cur = line[6:] if line.startswith("+++ b/") else None   # '+++ /dev/null' = deleted
+            if cur:
+                changed[cur] = set()
+        elif line.startswith("@@") and cur:
+            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                start = int(m.group(1))
+                changed[cur].update(range(start, start + int(m.group(2) or 1)))
+    for f in git("ls-files", "-z", "-o", "--exclude-standard").split("\0"):
+        if f:
+            changed[f] = None
+    return changed
+
+
+def in_diff(f, changed, api_touched):
+    if f.rule.startswith(("DYN-", "BREAKPOINT-")):        # live results and scanner health always show
+        return True
+    if f.rule.startswith("CONTRACT-") and api_touched:  # a removed/renamed route breaks callers on untouched lines
+        return True
+    if f.file not in changed:
+        return False
+    lines = changed[f.file]
+    # line <= 1: file-level findings (no USER in Dockerfile, ...); DEP/AI findings anchor loosely within the file
+    return lines is None or f.line <= 1 or f.rule.startswith(("DEP-", "AI")) or f.line in lines
+
+
+def write_baseline(path, findings):
+    rows = [{"fp": f.fp, "rule": f.rule, "file": f.file, "line": f.line, "msg": f.msg}
+            for f in sorted(findings, key=lambda f: (f.file, f.line, f.rule)) if not f.rule.startswith("BREAKPOINT-")]
+    Path(path).write_text(json.dumps({"tool": "breakpoint", "format": 1, "findings": rows}, indent=1) + "\n", encoding="utf-8")
+    return len(rows)
+
+
+def load_baseline(path):
+    return Counter(r["fp"] for r in json.loads(Path(path).read_text(encoding="utf-8"))["findings"])
+
+
+# ---------------------------------------------------------------- output
+def report_text(fs, stats, min_sev, fail_on, elapsed, out):
+    shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
+    print(BANNER, file=out)
+    for sev in SEVERITIES:
+        group = [f for f in shown if f.sev == sev]
+        if not group:
+            continue
+        print(f"{COLOR[sev]} {sev} {RESET} {BOLD}{len(group)}{RESET}", file=out)
+        for f in group:
+            loc = f"{f.file}:{f.line}" if f.line else f.file
+            print(f"  {DIM}{f.rule:<24}{RESET} {loc}\n    {f.msg}", file=out)
+            if f.fix:
+                print(f"    {GREEN}fix:{RESET} {f.fix}", file=out)
+        print(file=out)
+    counts = Counter(f.sev for f in fs)
+    extra = "".join(f" | {stats[k]} {label}" for k, label in (("probed", "endpoints probed"), ("deps", "dependencies checked"),
+                                                              ("baselined", "baselined"), ("outside_diff", "outside diff"))
+                    if k in stats)
+    print("-" * 60, file=out)
+    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {RESET}" for s in SEVERITIES), file=out)
+    print(f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
+          f"{extra} | {elapsed:.1f}s", file=out)
+    blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
+    print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){RESET}" if blockers
+          else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}", file=out)
+
+
+def to_sarif(fs):
+    level = {"CRITICAL": "error", "HIGH": "error", "MEDIUM": "warning", "LOW": "note", "INFO": "note"}
+    results = []
+    for f in fs:
+        loc = {"artifactLocation": {"uri": urllib.parse.quote(f.file) if f.file != "-" else "."}}
+        if f.line:
+            loc["region"] = {"startLine": f.line}
+        results.append({"ruleId": f.rule, "level": level[f.sev],
+                        "message": {"text": f"[{f.sev}] {f.msg}" + (f" Fix: {f.fix}" if f.fix else "")},
+                        "locations": [{"physicalLocation": loc}],
+                        "partialFingerprints": {"breakpointFingerprint/v1": f.fp}})
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+            "runs": [{"tool": {"driver": {"name": "breakpoint", "version": __version__,
+                                          "rules": [{"id": r, "shortDescription": {"text": r}} for r in sorted({f.rule for f in fs})]}},
+                      "results": results}]}
+
+
+# ---------------------------------------------------------------- cli
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="breakpoint", description="Local full-stack bug scanner and release gate")
+    ap.add_argument("--version", action="version", version=f"breakpoint {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sp = sub.add_parser("scan", help="scan a project directory")
+    sp.add_argument("path", nargs="?", default=".")
+    sp.add_argument("--config", help="config file (default: PATH/.breakpoint.toml)")
+    sp.add_argument("--format", choices=["text", "json", "sarif"], default="text")
+    sp.add_argument("--json", action="store_const", const="json", dest="format", help="same as --format json")
+    sp.add_argument("-o", "--output", help="write the report to this file instead of stdout")
+    sp.add_argument("--min-severity", choices=SEVERITIES, help="hide findings below this (display only; default INFO)")
+    sp.add_argument("--fail-on", choices=SEVERITIES, help="exit 1 if any finding is at or above this (default HIGH)")
+    sp.add_argument("--diff", metavar="REF", help="only report findings on lines changed since the merge-base with REF")
+    sp.add_argument("--baseline", metavar="FILE", help="hide findings recorded in this baseline file")
+    sp.add_argument("--write-baseline", metavar="FILE", help="record every current finding as accepted, then exit 0")
+    sp.add_argument("-j", "--jobs", type=int, default=getattr(os, "process_cpu_count", os.cpu_count)() or 1,
+                    help="worker processes for the per-file pass (default: CPU count)")
+    sp.add_argument("--deps", action="store_true", help="look up known CVEs for lockfile dependencies (sends names+versions to api.osv.dev)")
+    sp.add_argument("--url", help="base URL of the running app for live probing (read-only GETs)")
+    sp.add_argument("--fuzz", action="store_true", help="with --url: also send malformed POST/PUT/PATCH bodies (WRITES DATA; staging only)")
+    sp.add_argument("--llm", action="store_true", help="AI review of the riskiest files (needs ANTHROPIC_API_KEY)")
+    sp.add_argument("--llm-max-files", type=int, default=15)
+    sp.add_argument("--model", default=os.environ.get("BREAKPOINT_MODEL", "claude-sonnet-5-5"))
+    sp.add_argument("--no-color", action="store_true")
+    a = ap.parse_args(argv)
+
+    root = Path(a.path)
+    if not root.is_dir():
+        ap.exit(2, f"breakpoint: not a directory: {root}\n")
+    try:
+        cfg = load_config(root, a.config)
+    except (OSError, ValueError) as e:
+        ap.exit(2, f"breakpoint: bad config: {e}\n")
+    fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()
+    min_sev = (a.min_severity or str(cfg.get("min_severity", "INFO"))).upper()
+    overrides = {k: str(v).upper() for k, v in cfg.get("severity", {}).items()}
+    bad = [s for s in (fail_on, min_sev, *overrides.values()) if s not in RANK]
+    if bad:
+        ap.exit(2, f"breakpoint: unknown severity {bad[0]!r} (use one of {', '.join(SEVERITIES)})\n")
+    changed = None
+    if a.diff:      # resolve before the scan so a bad ref fails fast
+        try:
+            changed = changed_lines(root, a.diff)
+        except (OSError, subprocess.SubprocessError) as e:
+            ap.exit(2, f"breakpoint: --diff {a.diff} failed: {(getattr(e, 'stderr', '') or str(e)).strip()}\n")
+    if a.fuzz and not a.url:
+        ap.exit(2, "breakpoint: --fuzz needs --url\n")
+    if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
+        disable_color()
+
+    t0 = time.monotonic()
+    sc = Scanner(root, cfg.get("exclude", []))
+    try:
+        sc.run_static(max(1, a.jobs))
+        if a.url:
+            sc.probe(a.url, a.fuzz)
+        if a.deps:
+            sc.check_deps()
+        if a.llm:
+            sc.llm_pass(a.llm_max_files, a.model, changed)
+    except KeyboardInterrupt:
+        return 130
+
+    fs = []
+    for f in sc.findings:
+        if any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
+            continue
+        for pat, sev in overrides.items():
+            if fnmatch.fnmatch(f.rule, pat):
+                f.sev = sev
+        fs.append(f)
+    if a.write_baseline:
+        n = write_baseline(a.write_baseline, fs)
+        print(f"breakpoint: wrote {n} accepted findings to {a.write_baseline}", file=sys.stderr)
+        return 0
+    if a.baseline:
+        try:
+            known = load_baseline(a.baseline)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            ap.exit(2, f"breakpoint: bad baseline {a.baseline}: {e}\n")
+        kept = []
+        for f in fs:    # a Counter, so 2 accepted copies of a line never hide a 3rd new one
+            if known[f.fp] > 0 and not f.rule.startswith("BREAKPOINT-"):
+                known[f.fp] -= 1
+            else:
+                kept.append(f)
+        sc.stats["baselined"] = len(fs) - len(kept)
+        fs = kept
+    if changed is not None:
+        api_touched = bool({sc.rel(r.file) for r in sc.routes} & changed.keys())
+        kept = [f for f in fs if in_diff(f, changed, api_touched)]
+        sc.stats["outside_diff"] = len(fs) - len(kept)
+        fs = kept
+    fs.sort(key=lambda f: (RANK[f.sev], f.file, f.line))
+
+    out = open(a.output, "w", encoding="utf-8") if a.output else sys.stdout
+    try:
+        shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
+        if a.format == "json":
+            json.dump({"tool": "breakpoint", "version": __version__, "stats": sc.stats,
+                       "findings": [asdict(f) for f in shown]}, out, indent=2)
+            print(file=out)
+        elif a.format == "sarif":
+            json.dump(to_sarif(shown), out, indent=2)
+            print(file=out)
+        else:
+            report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
+    finally:
+        if a.output:
+            out.close()
+    return 1 if any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
