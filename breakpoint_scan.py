@@ -38,7 +38,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -96,7 +96,7 @@ def is_test(p: Path) -> bool:
     n = p.name.lower()
     parts = {x.lower() for x in p.parts}
     return bool(parts & {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures"}) or \
-        n.startswith("test_") or n.endswith(("_test.py", "_test.go", ".test.ts", ".test.tsx", ".test.js",
+        n.startswith(("test_", "test-")) or n.endswith(("_test.py", "_test.go", ".test.ts", ".test.tsx", ".test.js",
                                               ".spec.ts", ".spec.tsx", ".spec.js", "conftest.py"))
 
 
@@ -127,6 +127,33 @@ def nseg(path: str) -> int:
     return path.strip("/").count("/") + 1   # same segment count route_match compares
 
 
+def api_key(path: str) -> str:
+    """Path minus a leading /api, /api/vN or /vN: frontends usually hide that prefix in a base URL.
+    Known limit: /v1/x and /v2/x compare equal."""
+    return re.sub(r"^/(?:api(?:/v\d+)?|v\d+)(?=/|$)", "", path) or "/"
+
+
+# Comments and string literals, so code rules never fire on text inside them ("eval (" in a log message).
+# Quoted strings stop at a newline, so a misread (regex literal, JSX apostrophe) blanks one line at most.
+# Known limit: ${...} inside template literals is blanked along with the template text.
+_CMT = r"//[^\n]*|/\*[\s\S]*?(?:\*/|$)|"
+_Q = r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|"""
+TOKEN_RX = {
+    "js": re.compile(_CMT + _Q + r"`(?:\\.|[^`\\])*`?"),
+    "go": re.compile(_CMT + _Q + r"`[^`]*`?"),
+    "rs": re.compile(_CMT + r'"(?:\\.|[^"\\])*"?'),   # no '...': lifetimes
+}
+
+
+def views(src: str, lang):
+    """(code, code+strings): src with strings+comments / comments only blanked, line structure intact."""
+    rx = TOKEN_RX.get(lang)
+    if rx is None:
+        return src, src
+    blank = lambda m: re.sub(r"\S", " ", m[0])    # noqa: E731 - whitespace kept, so lines never shift
+    return rx.sub(blank, src), rx.sub(lambda m: blank(m) if m[0][0] == "/" else m[0], src)
+
+
 # ---------------------------------------------------------------- rule tables
 SECRET_RX = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}"), "CRITICAL"),
@@ -140,7 +167,7 @@ SECRET_RX = [
      "HIGH"),
 ]
 PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder", "<", "dummy", "todo", "***",
-               "here", "${", "{{", "process.env")
+               "here", "${", "{{", "process.env", "replace", "sample")
 
 # (regex, severity, rule, message, fix, skip_if_line_matches, skip_in_tests)
 JS_RULES = [
@@ -151,7 +178,7 @@ JS_RULES = [
     (r"(?<![=!<>])(?:==|!=)(?!=)", "LOW", "JS-LOOSE-EQ", "Loose equality (==/!=) coerces types", "Use === / !==", r"[=!]=\s*null\b", True),
     (r"\bconsole\.(?:log|debug)\(", "INFO", "JS-CONSOLE", "console.log left in code", "Remove or use a real logger", None, True),
     (r"@ts-ignore|@ts-nocheck", "LOW", "TS-IGNORE", "Type checking suppressed", "Fix the type error instead", None, True),
-    (r"""["'`]https?://(?:localhost|127\.0\.0\.1)(?::\d+)?""", "MEDIUM", "JS-LOCALHOST", "Hardcoded localhost URL breaks in production", "Read the base URL from environment config", None, True),
+    (r"""["'`]https?://(?:localhost|127\.0\.0\.1)(?::\d+)?""", "MEDIUM", "JS-LOCALHOST", "Hardcoded localhost URL breaks in production", "Read the base URL from environment config", r"process\.env|import\.meta\.env", True),
     (r"""localStorage\.setItem\(\s*["'](?:token|jwt|access_?token|auth)""", "MEDIUM", "JS-TOKEN-STORAGE", "Auth token in localStorage is readable by any XSS", "Use httpOnly, Secure, SameSite cookies", None, True),
     (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w*(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, False),
     (r"""target\s*=\s*["']_blank["']""", "LOW", "JS-BLANK-REL", "target=_blank without rel=noopener", "Add rel=\"noopener noreferrer\"", r"noopener|noreferrer", True),
@@ -172,7 +199,8 @@ GO_RULES = [
     (r"""exec\.Command\(\s*"(?:sh|bash)"\s*,\s*"-c\"""", "HIGH", "GO-SHELL", "Shell invocation, injection risk", "Pass args directly to exec.Command", None, True),
     (r"\bhttp\.(?:Get|Post|Head)\(", "MEDIUM", "GO-NO-TIMEOUT", "http.DefaultClient has no timeout, can hang forever", "Use &http.Client{Timeout: ...}", None, True),
     (r"\bpanic\(", "LOW", "GO-PANIC", "panic in library/service code", "Return an error instead", None, True),
-    (r"\b\w+\s*,\s*_\s*:?=\s*[\w.]+\(", "MEDIUM", "GO-IGNORED-ERR", "Error value discarded", "Handle or propagate the error", None, True),
+    (r"\b\w+\s*,\s*_\s*:?=\s*[\w.]+\(", "MEDIUM", "GO-IGNORED-ERR", "Error value discarded", "Handle or propagate the error",
+     r"\bjson\.Marshal\(|\bos\.LookupEnv\(|\.Load(?:OrStore|AndDelete)?\(", True),   # can't fail / bool, not error,
     (r"""\.(?:Query|Exec)(?:Context)?\(\s*(?:fmt\.Sprintf|"[^"]*"\s*\+)""", "CRITICAL", "GO-SQLI", "SQL built via string formatting", "Use placeholders ($1 / ?)", None, True),
 ]
 RS_RULES = [
@@ -183,6 +211,10 @@ RS_RULES = [
 ANY_RULES = [
     (r"\b(?:TODO|FIXME|HACK|XXX)\b", "INFO", "TODO", "Unfinished marker", "Resolve before release", None, False),
 ]
+# rules that must see string contents (raw text minus comments) / comments too (raw text); the rest see code only
+STR_RULES = {"JS-LOCALHOST", "JS-TOKEN-STORAGE", "JS-PUBLIC-SECRET", "JS-BLANK-REL", "JS-CORS-STAR", "JS-SQLI",
+             "JS-CMD-INJECTION", "JS-TLS-OFF", "GO-SHELL", "GO-SQLI"}
+RAW_RULES = {"TODO", "TS-IGNORE"}
 TS_ONLY = [(r":\s*any\b|\bas\s+any\b", "LOW", "TS-ANY", "'any' defeats type safety", "Type it properly or use unknown", None, True)]
 
 
@@ -205,11 +237,20 @@ RE_BLUEPRINT = re.compile(r"""\b(\w+)\s*=\s*Blueprint\([^)]*?url_prefix\s*=\s*["
 RE_EXPRESS_USE = re.compile(r"""\.use\(\s*["'`]([^"'`]+)["'`]\s*,\s*(\w+)""")
 RE_NEXT_EXPORT = re.compile(r"export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b")
 RE_CALL = re.compile(
-    r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?:api|http|client|request)\.(get|post|put|patch|delete))\(\s*([`"'])([^`"']+)\4""")
+    r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?i:\w*(?:api|http|client|request|axios|instance)\w*)"""
+    r"""\.(get|post|put|patch|delete))(?:<[^()\n]{1,80}>)?\(\s*([`"'])([^`"']+)\4""")   # apiClient.get<T>("/x")
+# Go: fiber/gin/echo/chi verbs, gorilla HandleFunc(...).Methods(...), net/http "GET /path" patterns
+RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
+RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
+                         r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
+GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux)|"net/http"')
 AUTH_RX = re.compile(r"(?i)depends\(|security\(|auth|jwt|bearer|session|login_required|permission|guard|protect|"
                      r"token|passport|getserversession|currentuser|verify|middleware")
 AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
                          r"contact|subscribe|logout|ping|status|reset|forgot|verify")
+
+
+NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")   # distroless :nonroot, *-unprivileged, Chainguard
 
 
 def list_files(root: Path, exclude=()):
@@ -356,9 +397,10 @@ class Scanner:
                 m = rx.search(line)
                 if not m:
                     continue
+                if label != "Private key" and any(w in m.group(0).lower() for w in PLACEHOLDER):
+                    continue
                 if label == "Hardcoded credential":
-                    if any(w in m.group(0).lower() for w in PLACEHOLDER) or \
-                            re.search(r"environ|getenv|process\.env", line):
+                    if re.search(r"environ|getenv|process\.env", line):
                         continue
                     if test:
                         sev = "LOW"
@@ -506,31 +548,37 @@ class Scanner:
     # ------------------------------------------------------------ line rules
     def check_lines(self, p, src):
         test = is_test(p)
-        rules = list(ANY_C)
+        rules, lang = list(ANY_C), None
         if p.suffix in JS_EXT:
             rules += JS_C + (TS_C if p.suffix in TS_EXT else [])
+            lang = "js"
         elif p.suffix == ".go":
-            rules += GO_C
+            rules, lang = rules + GO_C, "go"
         elif p.suffix == ".rs":
-            rules += RS_C
-        for i, line in enumerate(src.splitlines(), 1):
-            s = line.strip()
-            if len(line) > 500 or s.startswith(("//", "#", "*", "/*")) and "TODO" not in s and "FIXME" not in s:
+            rules, lang = rules + RS_C, "rs"
+        raw = src.splitlines()
+        code, strs = (v.splitlines() for v in views(src, lang)) if lang else (raw, raw)
+        dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
+        for i, line in enumerate(raw, 1):
+            if len(line) > 500:
                 continue
             for rx, sev, rule, msg, fix, skip, skip_tests in rules:
                 if skip_tests and test:
                     continue
-                if rx.search(line):
+                text = line if rule in RAW_RULES else strs[i - 1] if rule in STR_RULES else code[i - 1]
+                if rx.search(text):
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
+                        continue
+                    if rule == "JS-LOCALHOST" and dev_config:
                         continue
                     self.add(sev, rule, p, i, msg, fix)
 
     def check_js_multiline(self, p, src):
         if is_test(p):
             return
-        for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):
+        for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):   # raw: a comment explaining the swallow counts
             self.add("MEDIUM", "JS-EMPTY-CATCH", p, src.count("\n", 0, m.start()) + 1, "Empty catch block swallows errors", "Handle or log the error")
-        lines = src.splitlines()
+        lines = views(src, "js")[0].splitlines()
         for i, line in enumerate(lines):
             if ".then(" in line and "await" not in line:
                 window = "\n".join(lines[i:i + 10])
@@ -600,6 +648,19 @@ class Scanner:
                         for me in ms:
                             self.routes.append(Route(me.upper(), norm_path(own + path), p, i))
                             self.check_py_auth(p, lines, i, me.upper(), own + path)
+            elif p.suffix == ".go" and GO_ROUTER_PKG.search(src):
+                code = views(src, "go")[1]
+                parent = {m[1]: (m[2], m[3]) for m in RE_GO_GROUP.finditer(code)}
+
+                def prefix(var, depth=0):
+                    if var not in parent or depth > 20:    # unknown root, or a cycle
+                        return ""
+                    up, part = parent[var]
+                    return prefix(up, depth + 1) + part
+                for m in RE_GO_ROUTE.finditer(code):
+                    var, verb, inline, path, gorilla = m.groups()
+                    method = inline or gorilla or ("ANY" if verb.startswith("Handle") else verb)
+                    self.routes.append(Route(method.upper(), norm_path(prefix(var) + path), p, code.count("\n", 0, m.start()) + 1))
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src):
                 has_auth_use = re.search(r"(?:app|router)\.use\([^)]*(?:auth|jwt|passport|protect|verify)", src, re.I)
                 idx = [(i, RE_EXPRESS.search(l)) for i, l in enumerate(lines, 1)]
@@ -662,12 +723,14 @@ class Scanner:
             return
         routes_by_n, calls_by_n = defaultdict(list), defaultdict(list)   # only same-length paths can match
         for r in self.routes:
-            routes_by_n[nseg(r.path)].append(r)
+            k = api_key(r.path)
+            routes_by_n[nseg(k)].append((k, r))
         for c in self.calls:
-            calls_by_n[nseg(c[1])].append(c[1])
+            k = api_key(c[1])
+            calls_by_n[nseg(k)].append(k)
         for method, path, p, line in self.calls:
-            cands = [path] + ([norm_path(path[4:])] if path.startswith("/api/") else [])
-            matched = [r for c in cands for r in routes_by_n[nseg(c)] if route_match(c, r.path)]
+            k = api_key(path)
+            matched = [r for rk, r in routes_by_n[nseg(k)] if route_match(k, rk)]
             if not matched:
                 self.add("HIGH", "CONTRACT-MISSING-ROUTE", p, line,
                          f"Frontend calls {method} {path} but no backend route matches",
@@ -678,11 +741,10 @@ class Scanner:
                          f"Frontend sends {method} {path} but backend only allows {allowed}", "Align the HTTP method")
         if self.calls:
             for r in self.routes:
-                if is_test(r.file) or r.method == "OPTIONS":
+                if is_test(r.file) or r.method == "OPTIONS" or "*" in r.path:   # catch-alls are never "called"
                     continue
-                api = "/api" + r.path
-                called = any(route_match(c, r.path) for c in calls_by_n[nseg(r.path)]) or \
-                    any(route_match(c, api) for c in calls_by_n[nseg(api)])
+                k = api_key(r.path)
+                called = any(route_match(c, k) for c in calls_by_n[nseg(k)])
                 if not called and not re.search(r"(?i)health|docs|openapi|metrics|webhook|auth|login|callback", r.path):
                     self.add("INFO", "API-UNUSED-ROUTE", r.file, r.line, f"{r.method} {r.path} is never called by the frontend", "Dead endpoint? Remove or document")
 
@@ -755,8 +817,9 @@ class Scanner:
                 if img and img.lower() != "scratch" and "$" not in img and "@sha256" not in img and \
                         (":" not in img.split("/")[-1] or img.endswith(":latest")):
                     self.add("MEDIUM", "DOCKER-UNPINNED", p, i, f"Base image '{img}' is unpinned/latest: builds are not reproducible", "Pin a version tag or digest")
-            if up.startswith("USER ") and s.split()[1].lower() not in ("root", "0"):
-                has_user = True
+                has_user = bool(NONROOT_BASE.search(img))     # a new stage starts as its base image's user
+            if up.startswith("USER "):
+                has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
             if up.startswith("HEALTHCHECK"):
                 has_health = True
             if re.search(r"curl[^|]*\|\s*(?:sudo\s+)?(?:sh|bash)", s):

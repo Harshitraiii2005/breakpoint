@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -169,6 +170,63 @@ def test_bad_config_exits_2():
         Path(d, ".breakpoint.toml").write_text('disabled = ["X"]\n')     # typo of `disable`
         code, _, err = run(d)
         assert code == 2 and "unknown keys" in err, err
+
+
+# Shapes from a real Go + React project that 1.0.0 got wrong. Each must stay fixed; the true positives must still fire.
+STACK = {
+    "backend-go/main.go": '''package main
+
+import "github.com/gofiber/fiber/v2"
+
+func main() {
+	app := fiber.New()
+	app.Get("/health", health)
+	api := app.Group("/api/v1", mw())
+	contracts := api.Group("/contracts")
+	contracts.Get("/:id", getContract)
+	contracts.Post("/upload", upload)
+	reviews := api.Group("/reviews")
+	reviews.Post("/:contract_id/approve", approve)
+	app.Get("/*", spa)
+	sid := c.Get(SessionHeader)
+	data, _ := json.Marshal(fiber.Map{"ok": true})
+	rounds, _ := loadRounds(ctx, id)
+}
+''',
+    "backend-go/Dockerfile": "FROM golang:1.24 AS build\nRUN go build\nFROM gcr.io/distroless/static-debian12:nonroot\n",
+    "frontend/Dockerfile": "FROM node:20-alpine AS build\nUSER node\nRUN npm ci\nFROM node:20-alpine\nCOPY . .\n",
+    "frontend/src/api/client.ts": '''export const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
+export const contractsApi = {
+  get: (id: string) => apiClient.get<Contract>(`/contracts/${id}`),
+  upload: (form: FormData) => apiClient.post<Contract>("/contracts/upload", form),
+  approve: (id: string) => apiClient.post(`/reviews/${id}/approve`, {}),
+  gone: () => apiClient.get("/nope"),
+};
+console.warn("refusing to eval (unsafe) input");
+// @ts-ignore
+const x = 1;
+''',
+    "frontend/vite.config.ts": 'export default { server: { proxy: { "/api": "http://localhost:8000" } } };\n',
+    "pipeline-worker/test-pipeline.ts": "eval(process.argv[2]);\n",
+    "pipeline-worker/config.py": f'KEY = "{"sk-" + "ant-replace-with-your-own-key-" + "0" * 12}"\n',
+}
+
+
+def test_real_world_false_positives():
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, STACK)
+        found = json.loads(run(d, "--format", "json")[1])["findings"]
+        by_rule = defaultdict(list)
+        for f in found:
+            by_rule[f["rule"]].append(f)
+        missing = [f["msg"] for f in by_rule["CONTRACT-MISSING-ROUTE"]]
+        assert len(missing) == 1 and "/nope" in missing[0], missing    # Go groups + /api/v1 base resolved
+        assert not by_rule["CONTRACT-METHOD-MISMATCH"], by_rule["CONTRACT-METHOD-MISMATCH"]
+        assert [f["file"] for f in by_rule["DOCKER-ROOT"]] == ["frontend/Dockerfile"]   # final stage, nonroot base
+        assert [f["line"] for f in by_rule["GO-IGNORED-ERR"]] == [17]                    # json.Marshal can't fail
+        assert not by_rule["JS-EVAL"] and not by_rule["JS-LOCALHOST"] and not by_rule["SECRET"], found
+        assert len(by_rule["TS-IGNORE"]) == 1, "comment-only rules must still see comments"
+        assert not any("/*" in f["msg"] for f in by_rule["API-UNUSED-ROUTE"])
 
 
 if __name__ == "__main__":
