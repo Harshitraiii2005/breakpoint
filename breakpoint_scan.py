@@ -38,7 +38,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -215,7 +215,7 @@ ANY_RULES = [
 STR_RULES = {"JS-LOCALHOST", "JS-TOKEN-STORAGE", "JS-PUBLIC-SECRET", "JS-BLANK-REL", "JS-CORS-STAR", "JS-SQLI",
              "JS-CMD-INJECTION", "JS-TLS-OFF", "GO-SHELL", "GO-SQLI"}
 RAW_RULES = {"TODO", "TS-IGNORE"}
-TS_ONLY = [(r":\s*any\b|\bas\s+any\b", "LOW", "TS-ANY", "'any' defeats type safety", "Type it properly or use unknown", None, True)]
+TS_ONLY = [(r":\s*any\b|\bas\s+any\b|[<,]\s*any\s*(?:\[\])*\s*[,>]", "LOW", "TS-ANY", "'any' defeats type safety", "Type it properly or use unknown", None, True)]
 
 
 def compile_rules(rules):
@@ -240,6 +240,7 @@ RE_CALL = re.compile(
     r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?i:\w*(?:api|http|client|request|axios|instance)\w*)"""
     r"""\.(get|post|put|patch|delete))(?:<[^()\n]{1,80}>)?\(\s*([`"'])([^`"']+)\4""")   # apiClient.get<T>("/x")
 # Go: fiber/gin/echo/chi verbs, gorilla HandleFunc(...).Methods(...), net/http "GET /path" patterns
+RETURNED_ARROW = re.compile(r"\s*(?:export\s+)?(?:const|let|var)\s+\w+\s*=.*=>\s*[^\s{]")   # concise body returns
 BROWSER_IMPORT = re.compile(r"""from\s+["'](?:react|vue|svelte)\b""")
 BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run on code, not prose
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
@@ -539,6 +540,17 @@ class Scanner:
                     for a, b in zip(stmts, stmts[1:]):
                         if isinstance(a, (ast.Return, ast.Raise, ast.Continue, ast.Break)) and isinstance(b, ast.stmt):
                             self.add("LOW", "PY-UNREACHABLE", p, b.lineno, "Unreachable code after return/raise/break")
+        for fn in nodes if async_funcs else ():     # x = coro() with x never read again: same bug as a bare coro()
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                inner = list(ast.walk(fn))
+                read = {n.id for n in inner if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+                for a in inner:
+                    if isinstance(a, ast.Assign) and len(a.targets) == 1 and isinstance(a.targets[0], ast.Name) and \
+                            isinstance(a.value, ast.Call) and isinstance(a.value.func, ast.Name) and \
+                            a.value.func.id in async_funcs and a.targets[0].id not in read:
+                        self.add("HIGH", "PY-UNAWAITED", p, a.lineno,
+                                 f"Coroutine {a.value.func.id}() is assigned but never awaited, so it never runs",
+                                 "await it, or schedule it with asyncio.create_task()")
         for scope in [tree] + classes:
             seen = {}
             for st in scope.body:
@@ -587,7 +599,8 @@ class Scanner:
         for i, line in enumerate(lines):
             if ".then(" in line and "await" not in line:
                 window = "\n".join(lines[i:i + 10])
-                if ".catch(" not in window and ".finally(" not in window and "return" not in line:
+                if ".catch(" not in window and ".finally(" not in window and "return" not in line and \
+                        not RETURNED_ARROW.match(line):
                     self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, i + 1, "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
 
     # ------------------------------------------------------------ routes

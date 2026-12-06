@@ -217,6 +217,11 @@ const x = 1;
     "legacy/server.js": 'const express = require("express");\nconst app = express();\n'
                         'app.get("/old", async (req, res) => { res.json(await load()); });\n',
     "frontend/src/main.tsx": 'console.log("rendering");\n',
+    # gaps found by the planted-bug demo
+    "frontend/src/hooks.ts": 'export const load = () => fetch("/contracts/1").then((r) => r.json());\n'
+                             'const cache = new Map<number, any>();\n',
+    "pipeline-worker/jobs.py": "async def fetch():\n    return 1\n\n\nasync def run():\n"
+                               "    pending = fetch()\n    started = fetch()\n    await started\n",
 }
 
 
@@ -237,6 +242,9 @@ def test_real_world_false_positives():
         assert not any("/*" in f["msg"] for f in by_rule["API-UNUSED-ROUTE"])
         assert [f["file"] for f in by_rule["API-ASYNC-NO-CATCH"]] == ["legacy/server.js"]
         assert [f["file"] for f in by_rule["JS-CONSOLE"]] == ["frontend/src/main.tsx"]
+        assert not by_rule["JS-UNHANDLED-PROMISE"], "a concise arrow returns its promise to the caller"
+        assert [f["file"] for f in by_rule["TS-ANY"]] == ["frontend/src/hooks.ts"]      # generic argument
+        assert [(f["file"], f["line"]) for f in by_rule["PY-UNAWAITED"]] == [("pipeline-worker/jobs.py", 6)]
         assert run(d, "--fail-on", "high", "--min-severity", "low")[0] == 1    # severities are case-insensitive
 
         # a committed baseline named in .breakpoint.toml accepts reviewed findings, and is never scanned itself

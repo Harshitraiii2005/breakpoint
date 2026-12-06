@@ -7,6 +7,10 @@ pipx install breakpoint-scan       # or: pip install breakpoint-scan  (or run th
 breakpoint scan .                  # full report; exits 1 if anything is HIGH or worse
 ```
 
+## Proof
+
+[breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. 1.0.3 fixes those misses and false positives, so the demo is now a regression test rather than a blind one. Clone it and run `python prove.py` to check.
+
 ## What it checks
 
 | Area | Examples |
@@ -14,7 +18,7 @@ breakpoint scan .                  # full report; exits 1 if anything is HIGH or
 | Secrets | AWS/GitHub/Slack/Stripe/API keys, private keys, hardcoded passwords |
 | Python (AST) | SQL injection, `eval`, `shell=True`, unsafe pickle/yaml, missing timeouts, `verify=False`, bare/swallowed excepts, blocking calls in `async def`, **unawaited coroutines**, **always-true tuple asserts**, **return in finally**, **duplicate dict keys**, **discarded `str.strip()`/`sorted()` results** |
 | JS/TS, Go, Rust | XSS sinks, SQL/command injection, TLS off, tokens in localStorage, `async` forEach/useEffect/Promise executors, `=== NaN`, unhandled promises, ignored Go errors, `unwrap()` |
-| API contract | Frontend `fetch`/`axios` calls with no matching backend route or the wrong HTTP method (FastAPI, Flask, Express, Next.js), and write routes with no visible auth |
+| API contract | Frontend `fetch`/`axios` calls with no matching backend route or the wrong HTTP method (FastAPI, Flask, Express, Next.js, Go gin/echo/fiber/chi/gorilla/net/http), and write routes with no visible auth |
 | Deployment | Dockerfile (root user, unpinned base image, `curl \| sh`, baked secrets), compose (privileged, docker.sock, exposed DB ports), `.env` tracked or not gitignored, wildcard CORS, `DEBUG=True` |
 | `--deps` | Known CVEs in npm/yarn/pnpm, pip/poetry/uv/Pipfile, Cargo, Go, Composer and Bundler lockfiles via [OSV](https://osv.dev), with the minimum version that clears them all |
 | `--url` | Security headers, CORS reflection, leaked stack traces, exposed `/.env` and `/.git`, 500s on plain GETs. Adding `--fuzz` also sends malformed bodies to POST/PUT/PATCH routes. **This writes data, so use staging only.** |
