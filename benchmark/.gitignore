@@ -10,3 +10,6 @@ labels_holdout_private.csv
 holdout_key_private.json
 labels_holdout2_private.csv
 holdout2_key_private.json
+labels_holdout3_private.csv
+labels_holdout3_newrules_private.csv
+holdout3_key_private.json

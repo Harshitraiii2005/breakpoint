@@ -127,10 +127,11 @@ def estimate():
         out[v]["sample"] = sample_stat(mine)
         out[v]["by_rule"] = {k: sample_stat(x) for k, x in sorted(by_rule.items())}
     (B / f"{NAME}_precision.json").write_text(json.dumps(out, indent=1) + "\n")
-    with open(B / f"{NAME}_labels.csv", "w", newline="") as fh:     # public: no holdout TP is a code-level weakness to withhold
+    with open(B / f"{NAME}_labels.csv", "w", newline="") as fh:     # public copy: withheld rows lose file, line and reason
         w = csv.DictWriter(fh, [*labels[0], "versions"])
         w.writeheader()
-        w.writerows({**x, "versions": " ".join(key[x["id"]])} for x in labels)
+        w.writerows({**x, "versions": " ".join(key[x["id"]]),
+                     **({"file": "[withheld until disclosed]", "line": "", "reason": "[withheld until disclosed]"} if x.get("withhold") else {})} for x in labels)
     for v in VERSIONS:
         print(v, out[v]["strict"]["overall"], out[v]["sample"]["strict"])
 

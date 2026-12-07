@@ -14,32 +14,36 @@ The method was fixed in [PROTOCOL.md](PROTOCOL.md) before each measurement. Ever
 
 ## Headline
 
-Two sets of 4 popular open-source repos were held out:
+Three sets of popular open-source repos were held out:
 - **Never scanned:** no breakpoint version had scanned them before its measurement.
 - **Labelled blind:** findings were labelled without showing which version produced each one.
 
-| | Holdout 1: 1.0.3 → 1.0.4 | Holdout 2: 1.0.4 → 1.0.5 |
-|---|---|---|
-| Precision, population-weighted (95% CI) | 48.5% (34.5–62.4) → **72.7% (60.6–84.7)** | **68.6% (57.6–79.6)** → 69.2% (58.3–80.1) |
-| Planted bugs caught | 5 → **46** of 139 | **58** → 58 of 140 |
-| Labelled findings per version | 100 | 100 |
+| | Holdout 1: 1.0.3 → 1.0.4 | Holdout 2: 1.0.4 → 1.0.5 | Holdout 3: 1.0.6 → 1.0.7 |
+|---|---|---|---|
+| Precision, population-weighted (95% CI) | 48.5% (34.5–62.4) → **72.7% (60.6–84.7)** | **68.6% (57.6–79.6)** → 69.2% (58.3–80.1) | 51.8% (41.0–62.6) → **48.4% (37.0–59.8)** |
+| Planted bugs caught | 5 → **46** of 139 | **58** → 58 of 140 | 88 → **88** of 157 |
+| Labelled findings per version | 100 | 100 | 100 |
 
-1.0.4's precision held up on a second set of repos it had never seen: about 7 in 10 findings point at a real defect or condition.
-- **By severity:** MEDIUM and LOW findings were right 8 to 9 times in 10. HIGH findings were mostly wrong (7–13%), nearly all of them API-contract checks on frameworks breakpoint can't fully read.
-- **1.0.5:** its fixes made no measurable difference on new repos, and it had one regression. It was never released. 1.0.6 is 1.0.5 with that regression fixed, and is what PyPI ships now (post-hoc results only, see [1.0.6](#106)).
+How often a finding is real depends a lot on the repos:
+- **Holdouts 1 and 2:** 1.0.4 held at about 7 in 10.
+- **Holdout 3:** 1.0.6 and 1.0.7 were right about half the time, with no measurable difference between them.
+- **By severity:** LOW findings were right about 9 times in 10 on all three sets. On the first two, HIGH findings were mostly wrong (7–13%), nearly all of them API-contract checks on frameworks breakpoint can't fully read. 1.0.7 reports those checks at MEDIUM. On holdout 3 its HIGH findings were right 40% of the time (1.0.6: 11%) and its MEDIUM findings 16%.
+- **Why holdout 3 is lower:** four patterns cause most of its false positives (see [1.0.7 and holdout 3](#107-and-holdout-3)): an auth decorator breakpoint doesn't know, a custom Go router, a synchronous hook named like an async one, and seed-data passwords.
+- **Releases:** 1.0.5 made no measurable difference on new repos and had one regression, so it was never released. 1.0.6 is 1.0.5 with that regression fixed. 1.0.7 is the current release.
 
 The repos:
 - **Holdout 1:** fastapi/full-stack-fastapi-template, apache/answer, louislam/uptime-kuma and linkwarden/linkwarden.
 - **Holdout 2:** CTFd/CTFd, getfider/fider, Lissy93/dashy and ItzCrazyKns/Perplexica.
+- **Holdout 3:** dgtlmoon/changedetection.io, pocket-id/pocket-id, OpenSignLabs/OpenSign and karakeep-app/karakeep. Four infra repos were measured for 1.0.7's new rules only: mlfoundations/open_clip, aws-ia/terraform-aws-eks-blueprints, open-telemetry/opentelemetry-helm-charts and f-droid/fdroidserver.
 
-Files: [holdout_precision.json](holdout_precision.json), [holdout2_precision.json](holdout2_precision.json), [holdout_labels.csv](holdout_labels.csv), [holdout2_labels.csv](holdout2_labels.csv), and the `holdout*_mutation_results.*.json` files.
+Files: [holdout_precision.json](holdout_precision.json), [holdout2_precision.json](holdout2_precision.json), [holdout3_precision.json](holdout3_precision.json), [holdout3_newrules_precision.json](holdout3_newrules_precision.json), [holdout_labels.csv](holdout_labels.csv), [holdout2_labels.csv](holdout2_labels.csv), [holdout3_labels.csv](holdout3_labels.csv), and the `holdout*_mutation_results.*.json` files.
 
 ## What was measured
 
 | Test | What it answers | Set |
 |---|---|---|
-| Precision | When it flags something, is it real? | 8 SEALED repos (1.0.3); holdout 1 (1.0.3 vs 1.0.4); holdout 2 (1.0.4 vs 1.0.5) |
-| Mutation recall | Does it catch a bug planted in real code? | 178 SEALED, 139 holdout-1 and 140 holdout-2 mutations, 12 mutators |
+| Precision | When it flags something, is it real? | 8 SEALED repos (1.0.3); holdout 1 (1.0.3 vs 1.0.4); holdout 2 (1.0.4 vs 1.0.5); holdout 3 (1.0.6 vs 1.0.7, plus 1.0.7's new rules on 8 repos) |
+| Mutation recall | Does it catch a bug planted in real code? | 178 SEALED, 139 holdout-1, 140 holdout-2 and 157 holdout-3 mutations, 12 mutators |
 | Historical recall | Would it have caught real, published vulnerabilities? | 51 advisories with fix commits (census) |
 | Competitors | Same repos, same labelling rules | Semgrep 1.188.0 (`p/default`), Bandit 1.9.4, eslint-plugin-security 4.2.1 |
 | Acme Shop | Does it still catch the 97 bugs planted in the demo? | Regression only: tuned on, never in the headline |
@@ -48,6 +52,7 @@ Files: [holdout_precision.json](holdout_precision.json), [holdout2_precision.jso
 How the repos were chosen:
 - **The first 12:** a fixed rule picked them from 30 well-known candidates, and a seeded random draw split them into DEV and SEALED.
 - **Holdout 2:** the same rule, applied to a new candidate list committed before any candidate was checked (PROTOCOL.md).
+- **Holdout 3:** the web repos came from holdout 2's unused candidates, by the same rule. The infra repos came from new ML, Terraform, Kubernetes and CI/CD candidate lists, committed before any was checked.
 
 ## Correction: planted-bug recall was over-counted
 
@@ -208,15 +213,83 @@ The 1.0.5 historical run found a regression. 1.0.5 skipped XSS sinks in any file
 - **Two FPs are back.** Both are in linkwarden, where the sanitized value passes through React state and a helper function before it reaches the sink. Following that would take data-flow tracking. On an XSS sink, a false alarm costs less than a hidden one.
 - **Acme Shop:** 97/97.
 
-There is no blind measurement of 1.0.6. It differs from 1.0.5 only in this skip, so its precision on new repos should be close to the 69–73% measured for 1.0.4 and 1.0.5, but that is an expectation, not a result.
+When 1.0.6 shipped it had no blind measurement. It differs from 1.0.5 only in this skip, so its precision on new repos was expected to be close to the 69–73% measured for 1.0.4 and 1.0.5. Holdout 3 then measured it at 51.8% (41.0–62.6). On those repos the expectation was wrong; see the next section.
+
+## 1.0.7 and holdout 3
+
+1.0.7 has two parts. The full list is in PROTOCOL.md and CHANGELOG.md, and every new rule is MEDIUM or LOW.
+- **19 QA fixes:**
+  - Skipped files are reported, not skipped silently.
+  - Config typos are errors.
+  - `CONTRACT-*` and `API-NO-AUTH` move to MEDIUM.
+  - SQL built in variables is followed.
+  - More secret formats.
+- **A coverage round:**
+  - Jenkins and GitLab CI, and `curl | sh` in any CI file.
+  - Checks that a Python or JS test can actually fail.
+  - An LLM's reply reaching `eval`, a shell or SQL, LangChain's dangerous flags, and inference left in train mode.
+  - More Terraform: IAM wildcards, public buckets and IMDSv1.
+
+**Holdout 3, blind:**
+- **Before the coverage round:** 4 new web repos and 157 mutations were drawn and committed (tag `holdout3-select`), and 4 infra repos were drawn the same way.
+- **Before any scan:** 1.0.7 was frozen as `holdout3-freeze`.
+- **Pushed late:** both tags were created locally and pushed only with these results, because the work brief forbade pushing at the time. So the order can't be checked from GitHub.
+- **What can be checked:** the frozen file's sha256 is in `env.json`, and the raw outputs still match `raw/SHA256SUMS`.
+
+| Severity | 1.0.6 | 1.0.7 |
+|---|---|---|
+| All | 51.8% (41.0–62.6), N=1,217 | 48.4% (37.0–59.8), N=1,228 |
+| CRITICAL | 33.3%, N=9, every one labelled | 33.3%, N=9, every one labelled |
+| HIGH | 11.3% (0–24.8), N=140 | 40.4% (25.7–55.2), N=55 |
+| MEDIUM | 28.8% (11.0–46.6), N=590 | 16.5% (0–34.0), N=676 |
+| LOW | 92.3% (76.2–100), N=478 | 93.9% (78.7–100), N=488 |
+
+1.0.7's HIGH and MEDIUM figures moved because of the re-tier. Contract and auth findings that were HIGH in 1.0.6 are MEDIUM now, and on these repos nearly all of them were wrong.
+
+| Repo (1.0.7) | Precision |
+|---|---|
+| changedetection.io | 65% |
+| pocket-id | 33% |
+| OpenSign | 83% |
+| karakeep | 36% |
+
+**Where the false positives came from** (both versions, 69 FPs among the 158 labelled rows):
+- **API-NO-AUTH, 0 of 15:** changedetection puts `@login_optionally_required` on the line below the route. breakpoint doesn't know that decorator.
+- **CONTRACT-MISSING-ROUTE, 0 of 13:** pocket-id registers routes through its own router (`r.With(...).POST`, `r.Group(...)`), which the parser doesn't follow. OpenSign's calls go to Parse Cloud functions and Parse's `/classes/` REST API, which parse-server serves without a route in the repo.
+- **SECRET, 0 of 8:** seed-data passwords in karakeep's snapshot JSON, and fake keys in changedetection's tests.
+- **JS-UNAWAITED, 0 of 6:** karakeep's components call `useTranslation()` from react-i18next, which is synchronous. The rule takes it for an async function of the same name.
+- **GO-IGNORED-ERR, 4 of 10:** the discarded value is often a bool or a string, not an error (`strings.Cut`, `SplitFileName`).
+
+**New rules in 1.0.7, all 8 repos:**
+- **18 of 20 sampled findings were right** (90%, 95% CI 70–97%): GHA-UNPINNED-ACTION 10/10, ML-UNSAFE-LOAD 5/7, TEST-DEAD-ASSERT 2/2, GITLAB-UNPINNED-IMAGE 1/1.
+- **The 2 FPs** pass `weights_only` through a parameter that defaults to True.
+- **The rest haven't fired:** the Jenkins rules, the LLM rules, most test-code rules and the new Terraform rules found nothing on these 8 repos, so they have no real-code measurement yet.
+- **Not version-blind:** this sample is 1.0.7-only by construction.
+
+**Mutation recall:** 88/157 strict for both versions, the same 88 mutations:
+- **Caught:** param-to-fstring 20/20, bare-except 20/20, unpin-dependency 17/20, rename-route 9/20, drop-timeout 7/20, frontend-method 6/20, debug-true 4/8, cors-wildcard 4/4, delete-user 1/4.
+- **Missed:** remove-await 0/20, delete-auth 0/1.
+- **Why no change:** the coverage round targets CI, ML, Terraform and test code, and the 12 mutators plant none of those.
+
+**Verdict on 1.0.7:**
+- **Precision and recall on new web repos:** no measurable change from 1.0.6.
+- **The re-tier does what it was for.** HIGH findings fell from 140 to 55 and were right 40% of the time instead of 11%, so fewer wrong findings block a release by default.
+- **The coverage rules** were right 18 of 20 times where they fired, but most of them haven't met held-out code yet.
+- **1.0.6's expectation was wrong.** On these repos it scored about 50%, not the 69–73% of the earlier holdouts.
+- **Released** as 1.0.7, with the owner's approval.
 
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:
-- **HIGH findings are mostly wrong (7–13%):**
+- **HIGH findings were mostly wrong on holdouts 1 and 2 (7–13%):**
   - Contract checks don't understand Flask-RESTX class routes. CTFd's `@namespace.route("/<id>")` classes with `post()`/`patch()` methods led to "missing route" and "method mismatch" findings for routes that exist. Contract findings were 2 of 10 on holdout 2.
   - API-NO-AUTH misses decorators it doesn't know, such as CTFd's `@admins_only` (0/3).
   - On holdout 1, before 1.0.5: answer's route-group prefixes, and uptime-kuma's server-side calls to external APIs.
+- **New on holdout 3:**
+  - Auth decorators it doesn't know (`@login_optionally_required`), custom Go routers, and a route read from a docstring.
+  - Same-name functions: a synchronous `useTranslation` taken for an async one.
+  - Seed-data passwords in JSON snapshots.
+  - `GO-PANIC` on startup invariants (0/2) and `GO-IGNORED-ERR` on values that aren't errors.
 - **Smaller misses on holdout 2:**
   - SECRET on development keys outside test folders (`etc/dev-*.key`).
   - COMPOSE-LITERAL-PASSWORD in development-only compose files (0/2).
@@ -272,13 +345,15 @@ The machine was an Apple M5 (10 cores, 16 GB) with Python 3.15.2. Each timing is
 
 ## Limitations
 
-- **AI labels with no human check yet.** See the top. The labeller also wrote the 1.0.4 and 1.0.5 fixes, so the version hiding is partial: some findings give their version away, such as 1.0.3's dependency CVEs pointing at the wrong line.
+- **AI labels with no human check yet.** See the top. The labeller also wrote the 1.0.4 and 1.0.5 fixes and 1.0.7's rules, so the version hiding is partial: some findings give their version away, such as 1.0.3's dependency CVEs pointing at the wrong line.
 - **The labeller was inconsistent once.** Index keys on static skeleton lists (`[...Array(n)].map((_, i) => <X key={i}/>)`) were labelled TP on SEALED and FP on holdout 1. 1.0.5 follows the later, stricter reading, which cost 2 SEALED TPs in its post-hoc check. Holdout 2 followed the stricter reading too.
-- **Small samples.** 100 labels per version on each holdout and 30 per competitor. The CIs are wide, especially per severity and per repo.
-- **Some figures have no interval.** CRITICAL on both holdouts was a census: every finding was labelled.
+- **Small samples.** 100 labels per version on each holdout, 20 for 1.0.7's new rules and 30 per competitor. The CIs are wide, especially per severity and per repo.
+- **Some figures have no interval.** CRITICAL on every holdout was a census: every finding was labelled.
 - **TP means the condition is present.** "TP" means the defect or condition the finding describes exists at that location. It doesn't mean the issue is exploitable or important; LOW rules such as TS-ANY are TP whenever `any` is there.
 - **Mutations are synthetic.** They test whether a rule fires on its own bug class in real code, not whether the scanner finds the bugs that matter most. The strict score can't credit a detection that lands in a different file (see the correction).
-- **Sixteen repos and four stacks** (Python, Go, Node/TS, Next.js) are a small slice of real code.
-- **Disclosure.** Security TPs on SEALED were handled under the disclosure rules in PROTOCOL.md. No holdout or competitor TP was a code-level weakness that needed withholding:
-  - The holdout-2 TLS-off findings are local self-checks or a documented opt-in.
-  - dashy's raw-HTML embed is its documented embed feature.
+- **Twenty web repos and four stacks** (Python, Go, Node/TS, Next.js), plus four infra repos measured for new rules only, are a small slice of real code.
+- **Disclosure.** Security TPs on SEALED and holdout 3 fall under the disclosure rules in PROTOCOL.md.
+  - **Withheld:** `holdout3_labels.csv` withholds 6 locations, with their reasons. 4 are TPs: TLS verification off toward remote servers, and a raw HTML sink fed by a user-supplied URL. The other 2 are FPs in the same file as one of them. The private reports to those maintainers have not been sent yet.
+  - **Not withheld:** no holdout-1, holdout-2 or competitor TP needed withholding:
+    - The holdout-2 TLS-off findings are local self-checks or a documented opt-in.
+    - dashy's raw-HTML embed is its documented embed feature.

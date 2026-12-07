@@ -1,0 +1,104 @@
+{
+ "all": {
+  "strict": {
+   "tp": 18,
+   "n": 20,
+   "precision": 0.9,
+   "ci95": [
+    0.699,
+    0.9721
+   ]
+  },
+  "lenient": {
+   "tp": 18,
+   "n": 20,
+   "precision": 0.9,
+   "ci95": [
+    0.699,
+    0.9721
+   ]
+  }
+ },
+ "by_rule": {
+  "GHA-UNPINNED-ACTION": {
+   "strict": {
+    "tp": 10,
+    "n": 10,
+    "precision": 1.0,
+    "ci95": [
+     0.7225,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 10,
+    "n": 10,
+    "precision": 1.0,
+    "ci95": [
+     0.7225,
+     1.0
+    ]
+   }
+  },
+  "GITLAB-UNPINNED-IMAGE": {
+   "strict": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 1,
+    "n": 1,
+    "precision": 1.0,
+    "ci95": [
+     0.2065,
+     1.0
+    ]
+   }
+  },
+  "ML-UNSAFE-LOAD": {
+   "strict": {
+    "tp": 5,
+    "n": 7,
+    "precision": 0.7143,
+    "ci95": [
+     0.3589,
+     0.9178
+    ]
+   },
+   "lenient": {
+    "tp": 5,
+    "n": 7,
+    "precision": 0.7143,
+    "ci95": [
+     0.3589,
+     0.9178
+    ]
+   }
+  },
+  "TEST-DEAD-ASSERT": {
+   "strict": {
+    "tp": 2,
+    "n": 2,
+    "precision": 1.0,
+    "ci95": [
+     0.3424,
+     1.0
+    ]
+   },
+   "lenient": {
+    "tp": 2,
+    "n": 2,
+    "precision": 1.0,
+    "ci95": [
+     0.3424,
+     1.0
+    ]
+   }
+  }
+ }
+}

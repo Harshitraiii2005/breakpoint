@@ -193,3 +193,18 @@ Real-code checks used repos outside every benchmark set. Like the 11 in `holdout
 - terraform-aws-modules/terraform-aws-eks, terraform-google-modules/terraform-google-network, grafana/helm-charts
 
 Acme Shop: 97 of 97.
+
+### Holdout 3 results (measured once, 2026-12-08)
+
+- **Order:** `holdout3-freeze` (commit 79aa001, 01:02:02 +0530) came before the first holdout-3 scan (01:02:10). Both holdout-3 tags were created locally and pushed only with these results, because the work brief forbade pushing at the time. So the order can't be checked from GitHub.
+- **Scans:** 1.0.6 and 1.0.7 `--deps` on the 4 web repos, and 1.0.7 on the 4 infra repos, each run once. The 12 raw outputs stay local. Their sha256s were written to `raw/SHA256SUMS` at scan time, but committed only with these results, after labelling. The files still match them.
+- **Web precision:** 158 rows labelled (100 per version, 42 shared), with the version hidden. Population-weighted, strict: 1.0.6 51.8% (41.0–62.6), 1.0.7 48.4% (37.0–59.8). The difference is not measurable. Files: `holdout3_precision.json`, `holdout3_labels.csv`.
+- **New-rule precision:** 18 of 20 (90%, Wilson 69.9–97.2%): GHA-UNPINNED-ACTION 10/10, ML-UNSAFE-LOAD 5/7, TEST-DEAD-ASSERT 2/2, GITLAB-UNPINNED-IMAGE 1/1. No other new rule fired on these 8 repos, so the rest have no real-code measurement. This sample is 1.0.7-only by construction, so it isn't version-blind. File: `holdout3_newrules_precision.json`.
+- **Mutation recall, web strand, strict:** 88/157 for both versions, the same 88 mutations. Lenient: 98/157 for both.
+- **Spot-check:** flagged 32 of 158 web labels and 4 of 20 new-rule labels (random 20%, seed 42, plus the one UNCLEAR). No person has checked them yet.
+- **Disclosure:**
+  - 4 TPs are code-level weaknesses: TLS verification off toward remote servers (3) and a raw HTML sink fed by a user-supplied URL (1).
+  - `holdout3_labels.csv` withholds their file, line and reason (the reason would point to the code), and the same for 2 FPs in the same file as one of them.
+  - The private report to the maintainers comes first, under the rules above.
+  - The new-rule labels stay private for now, because 5 of them are unsafe-deserialization TPs.
+- **Labelling rule added:** a label's reason no longer quotes a secret-shaped string, even a fake one, so the label files pass breakpoint's own `SECRET` check.

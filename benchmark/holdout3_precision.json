@@ -1,0 +1,1556 @@
+{
+ "v106": {
+  "strict": {
+   "overall": {
+    "precision": 0.5175,
+    "ci95": [
+     0.4095,
+     0.6256
+    ],
+    "population": 1217
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.3333,
+     "ci95": [
+      0.3333,
+      0.3333
+     ],
+     "population": 9
+    },
+    "HIGH": {
+     "precision": 0.1134,
+     "ci95": [
+      0,
+      0.248
+     ],
+     "population": 140
+    },
+    "MEDIUM": {
+     "precision": 0.2879,
+     "ci95": [
+      0.11,
+      0.4658
+     ],
+     "population": 590
+    },
+    "LOW": {
+     "precision": 0.9228,
+     "ci95": [
+      0.7619,
+      1
+     ],
+     "population": 478
+    }
+   },
+   "by_repo": {
+    "dgtlmoon/changedetection.io": {
+     "precision": 0.7673,
+     "ci95": [
+      0.6068,
+      0.9277
+     ],
+     "population": 275
+    },
+    "pocket-id/pocket-id": {
+     "precision": 0.4982,
+     "ci95": [
+      0.2803,
+      0.7161
+     ],
+     "population": 158
+    },
+    "OpenSignLabs/OpenSign": {
+     "precision": 0.8919,
+     "ci95": [
+      0.6979,
+      1
+     ],
+     "population": 170
+    },
+    "karakeep-app/karakeep": {
+     "precision": 0.307,
+     "ci95": [
+      0.1208,
+      0.4932
+     ],
+     "population": 614
+    }
+   }
+  },
+  "lenient": {
+   "overall": {
+    "precision": 0.5213,
+    "ci95": [
+     0.4133,
+     0.6294
+    ],
+    "population": 1217
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.3333,
+     "ci95": [
+      0.3333,
+      0.3333
+     ],
+     "population": 9
+    },
+    "HIGH": {
+     "precision": 0.1134,
+     "ci95": [
+      0,
+      0.248
+     ],
+     "population": 140
+    },
+    "MEDIUM": {
+     "precision": 0.2879,
+     "ci95": [
+      0.11,
+      0.4658
+     ],
+     "population": 590
+    },
+    "LOW": {
+     "precision": 0.9325,
+     "ci95": [
+      0.7714,
+      1
+     ],
+     "population": 478
+    }
+   },
+   "by_repo": {
+    "dgtlmoon/changedetection.io": {
+     "precision": 0.7673,
+     "ci95": [
+      0.6068,
+      0.9277
+     ],
+     "population": 275
+    },
+    "pocket-id/pocket-id": {
+     "precision": 0.5276,
+     "ci95": [
+      0.3083,
+      0.7468
+     ],
+     "population": 158
+    },
+    "OpenSignLabs/OpenSign": {
+     "precision": 0.8919,
+     "ci95": [
+      0.6979,
+      1
+     ],
+     "population": 170
+    },
+    "karakeep-app/karakeep": {
+     "precision": 0.307,
+     "ci95": [
+      0.1208,
+      0.4932
+     ],
+     "population": 614
+    }
+   }
+  },
+  "sample": {
+   "strict": {
+    "tp": 52,
+    "n": 100,
+    "precision": 0.52,
+    "ci95": [
+     0.4232,
+     0.6154
+    ]
+   },
+   "lenient": {
+    "tp": 52,
+    "n": 99,
+    "precision": 0.5253,
+    "ci95": [
+     0.4278,
+     0.6208
+    ]
+   }
+  },
+  "by_rule": {
+   "API-NO-AUTH": {
+    "strict": {
+     "tp": 0,
+     "n": 10,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.2775
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 10,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.2775
+     ]
+    }
+   },
+   "COMPOSE-DB-EXPOSED": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "COMPOSE-UNPINNED": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "CONTRACT-METHOD-MISMATCH": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "CONTRACT-MISSING-ROUTE": {
+    "strict": {
+     "tp": 0,
+     "n": 10,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.2775
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 10,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.2775
+     ]
+    }
+   },
+   "DEP-UNPINNED": {
+    "strict": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    }
+   },
+   "DEP-VULN": {
+    "strict": {
+     "tp": 12,
+     "n": 12,
+     "precision": 1.0,
+     "ci95": [
+      0.7575,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 12,
+     "n": 12,
+     "precision": 1.0,
+     "ci95": [
+      0.7575,
+      1.0
+     ]
+    }
+   },
+   "DOCKER-NO-HEALTHCHECK": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 0,
+     "precision": null,
+     "ci95": null
+    }
+   },
+   "DOCKER-ROOT": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "GO-IGNORED-ERR": {
+    "strict": {
+     "tp": 2,
+     "n": 5,
+     "precision": 0.4,
+     "ci95": [
+      0.1176,
+      0.7693
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 5,
+     "precision": 0.4,
+     "ci95": [
+      0.1176,
+      0.7693
+     ]
+    }
+   },
+   "GO-NO-TIMEOUT": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "GO-PANIC": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "GO-SQLI": {
+    "strict": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "JS-BLANK-REL": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-CMD-INJECTION": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "JS-EVAL": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-KEY-INDEX": {
+    "strict": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    }
+   },
+   "JS-LOCALHOST": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "JS-LOOSE-EQ": {
+    "strict": {
+     "tp": 10,
+     "n": 10,
+     "precision": 1.0,
+     "ci95": [
+      0.7225,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 10,
+     "n": 10,
+     "precision": 1.0,
+     "ci95": [
+      0.7225,
+      1.0
+     ]
+    }
+   },
+   "JS-PARSEINT": {
+    "strict": {
+     "tp": 6,
+     "n": 6,
+     "precision": 1.0,
+     "ci95": [
+      0.6097,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 6,
+     "n": 6,
+     "precision": 1.0,
+     "ci95": [
+      0.6097,
+      1.0
+     ]
+    }
+   },
+   "JS-TLS-OFF": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-UNAWAITED": {
+    "strict": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    }
+   },
+   "JS-UNHANDLED-PROMISE": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-XSS-REACT": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "PY-BARE-EXCEPT": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "PY-SWALLOWED": {
+    "strict": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    }
+   },
+   "SECRET": {
+    "strict": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    }
+   },
+   "TS-ANY": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "v107": {
+  "strict": {
+   "overall": {
+    "precision": 0.4843,
+    "ci95": [
+     0.3704,
+     0.5981
+    ],
+    "population": 1228
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.3333,
+     "ci95": [
+      0.3333,
+      0.3333
+     ],
+     "population": 9
+    },
+    "HIGH": {
+     "precision": 0.4041,
+     "ci95": [
+      0.2566,
+      0.5516
+     ],
+     "population": 55
+    },
+    "MEDIUM": {
+     "precision": 0.1648,
+     "ci95": [
+      0,
+      0.3399
+     ],
+     "population": 676
+    },
+    "LOW": {
+     "precision": 0.9386,
+     "ci95": [
+      0.7869,
+      1
+     ],
+     "population": 488
+    }
+   },
+   "by_repo": {
+    "dgtlmoon/changedetection.io": {
+     "precision": 0.648,
+     "ci95": [
+      0.4002,
+      0.8958
+     ],
+     "population": 275
+    },
+    "pocket-id/pocket-id": {
+     "precision": 0.33,
+     "ci95": [
+      0.1276,
+      0.5324
+     ],
+     "population": 161
+    },
+    "OpenSignLabs/OpenSign": {
+     "precision": 0.8324,
+     "ci95": [
+      0.6059,
+      1
+     ],
+     "population": 171
+    },
+    "karakeep-app/karakeep": {
+     "precision": 0.3559,
+     "ci95": [
+      0.1769,
+      0.5348
+     ],
+     "population": 621
+    }
+   }
+  },
+  "lenient": {
+   "overall": {
+    "precision": 0.487,
+    "ci95": [
+     0.3731,
+     0.601
+    ],
+    "population": 1228
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.3333,
+     "ci95": [
+      0.3333,
+      0.3333
+     ],
+     "population": 9
+    },
+    "HIGH": {
+     "precision": 0.4041,
+     "ci95": [
+      0.2566,
+      0.5516
+     ],
+     "population": 55
+    },
+    "MEDIUM": {
+     "precision": 0.1648,
+     "ci95": [
+      0,
+      0.3399
+     ],
+     "population": 676
+    },
+    "LOW": {
+     "precision": 0.9456,
+     "ci95": [
+      0.7938,
+      1
+     ],
+     "population": 488
+    }
+   },
+   "by_repo": {
+    "dgtlmoon/changedetection.io": {
+     "precision": 0.648,
+     "ci95": [
+      0.4002,
+      0.8958
+     ],
+     "population": 275
+    },
+    "pocket-id/pocket-id": {
+     "precision": 0.3512,
+     "ci95": [
+      0.1477,
+      0.5548
+     ],
+     "population": 161
+    },
+    "OpenSignLabs/OpenSign": {
+     "precision": 0.8324,
+     "ci95": [
+      0.6059,
+      1
+     ],
+     "population": 171
+    },
+    "karakeep-app/karakeep": {
+     "precision": 0.3559,
+     "ci95": [
+      0.1769,
+      0.5348
+     ],
+     "population": 621
+    }
+   }
+  },
+  "sample": {
+   "strict": {
+    "tp": 54,
+    "n": 100,
+    "precision": 0.54,
+    "ci95": [
+     0.4426,
+     0.6344
+    ]
+   },
+   "lenient": {
+    "tp": 54,
+    "n": 99,
+    "precision": 0.5455,
+    "ci95": [
+     0.4475,
+     0.64
+    ]
+   }
+  },
+  "by_rule": {
+   "API-NO-AUTH": {
+    "strict": {
+     "tp": 0,
+     "n": 7,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3543
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 7,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3543
+     ]
+    }
+   },
+   "COMPOSE-UNPINNED": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "CONTRACT-MISSING-ROUTE": {
+    "strict": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "DEP-UNPINNED": {
+    "strict": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    }
+   },
+   "DEP-VULN": {
+    "strict": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    },
+    "lenient": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    }
+   },
+   "DOCKER-NO-HEALTHCHECK": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 0,
+     "precision": null,
+     "ci95": null
+    }
+   },
+   "DOCKER-UNPINNED": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "GHA-UNPINNED-ACTION": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "GO-IGNORED-ERR": {
+    "strict": {
+     "tp": 2,
+     "n": 7,
+     "precision": 0.2857,
+     "ci95": [
+      0.0822,
+      0.6411
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 7,
+     "precision": 0.2857,
+     "ci95": [
+      0.0822,
+      0.6411
+     ]
+    }
+   },
+   "GO-PANIC": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "GO-SQLI": {
+    "strict": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "GO-TLS-OFF": {
+    "strict": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    }
+   },
+   "JS-CMD-INJECTION": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "JS-EVAL": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-KEY-INDEX": {
+    "strict": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    }
+   },
+   "JS-LOCALHOST": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-LOOSE-EQ": {
+    "strict": {
+     "tp": 10,
+     "n": 10,
+     "precision": 1.0,
+     "ci95": [
+      0.7225,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 10,
+     "n": 10,
+     "precision": 1.0,
+     "ci95": [
+      0.7225,
+      1.0
+     ]
+    }
+   },
+   "JS-PARSEINT": {
+    "strict": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 4,
+     "n": 4,
+     "precision": 1.0,
+     "ci95": [
+      0.5101,
+      1.0
+     ]
+    }
+   },
+   "JS-TLS-OFF": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-TOKEN-STORAGE": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-UNAWAITED": {
+    "strict": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    }
+   },
+   "JS-UNHANDLED-PROMISE": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-XSS-REACT": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-XSS-SINK": {
+    "strict": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    }
+   },
+   "PY-BARE-EXCEPT": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "PY-STAR-IMPORT": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "PY-SWALLOWED": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "PY-TLS-OFF": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "PY-UNSAFE-DESERIALIZE": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "QA-NO-TESTS": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "SECRET": {
+    "strict": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 6,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    }
+   },
+   "TS-ANY": {
+    "strict": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 3,
+     "precision": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,2737 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/components/preferences/tabs/Widgets.jsx",
+  "line": 94,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/base.py",
+  "line": 248,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/web/app/reset-password/page.tsx",
+  "line": 9,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/cli/src/commands/lists.ts",
+  "line": 165,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/browser-extension/src/SavePage.tsx",
+  "line": 84,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/pages/PlaceHolderSign.jsx",
+  "line": 912,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/components/pdf/PdfHeader.jsx",
+  "line": 104,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/routes/settings/admin/users/+page.svelte",
+  "line": 173,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/auth.ts",
+  "line": 47,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/worker.py",
+  "line": 720,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/static/js/snippet-to-image.js",
+  "line": 560,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/routes/signup/+page.svelte",
+  "line": 38,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/migrationdb/createContactIndex.js",
+  "line": 11,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/cli/src/commands/admin.ts",
+  "line": 582,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "tools/seed-snapshot/src/index.ts",
+  "line": 1292,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/image_ssim_diff/image_handler/isolated_opencv.py",
+  "line": 174,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/parsefunction/resetPassword.js",
+  "line": 39,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared/inference.ts",
+  "line": 389,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/migrationdb/createNormalizedEmailUnqiue.js",
+  "line": 28,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/models/lists.ts",
+  "line": 1249,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/bookmarks.ts",
+  "line": 215,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 116,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/api-key-service.ts",
+  "line": 32,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/lists.ts",
+  "line": 135,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/user-group-service.ts",
+  "line": 8,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    8
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/scim-service.ts",
+  "line": 13,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    13
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 153,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    153
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/device-login-service.ts",
+  "line": 13,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    13
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/lists.ts",
+  "line": 103,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 102,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/bookmarks.ts",
+  "line": 672,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/network.ts",
+  "line": 590,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 76,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    76
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/assets.ts",
+  "line": 23,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/webauthn-service.ts",
+  "line": 11,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    11
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/apis-service.ts",
+  "line": 19,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    19
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/api-key-service.ts",
+  "line": 40,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 84,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    84
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 126,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 172,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    172
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 89,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    89
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/services/user-service.ts",
+    194
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 69,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    69
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/module.go",
+  "line": 103,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    103
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 77,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    77
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/lib/services/session-service.ts",
+    13
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 61,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    61
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/services/session-service.ts",
+    6
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/feature/module.go",
+  "line": 31,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    31
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/lib/services/feature-service.ts",
+    5
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 82,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    82
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/services/user-service.ts",
+    189
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/highlights.ts",
+  "line": 34,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/e2etest/module.go",
+  "line": 71,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    71
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/admin.ts",
+  "line": 50,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 76,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    76
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/tags.ts",
+  "line": 55,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/feeds.ts",
+  "line": 36,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/oidc/module.go",
+  "line": 417,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    417
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/lib/services/oidc-service.ts",
+    172
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/tags.ts",
+  "line": 74,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 84,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    84
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/module.go",
+  "line": 146,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    146
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/services/user-service.ts",
+    62
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 55,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    55
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/rss.ts",
+  "line": 13,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 72,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    72
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/lib/services/user-service.ts",
+    179
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/oidc/module.go",
+  "line": 223,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m061-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/service.go",
+  "line": 31,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    31
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m062-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 80,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    80
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m063-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/service.go",
+  "line": 258,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    258
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m064-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/custom_scope.go",
+  "line": 38,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    38
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m065-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/backchannellogout/service.go",
+  "line": 142,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    142
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m066-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/auditlogs/service.go",
+  "line": 93,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    93
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m067-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/bootstrap.go",
+  "line": 29,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    29
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m068-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/service.go",
+  "line": 782,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    782
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m069-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 1063,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    1063
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/ldapsync/service.go",
+  "line": 727,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    727
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 219,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    219
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/version/version.go",
+  "line": 86,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    86
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/service.go",
+  "line": 521,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    521
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/auditlogs/stream_store.go",
+  "line": 125,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    125
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/webauthn/metadata_job.go",
+  "line": 71,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    71
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/custom_scope.go",
+  "line": 143,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    143
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/service.go",
+  "line": 423,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    423
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/module.go",
+  "line": 65,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    65
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/version/version.go",
+  "line": 79,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    79
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 1119,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    1119
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m081-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/outbound/clients.go",
+  "line": 114,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "GO-NO-TIMEOUT",
+    114
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m082-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/example_plugins/fetcher/example_browser_fetcher/cdio_example_browser_fetcher/fetcher.py",
+  "line": 49,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    49
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/webhookWorker.ts",
+  "line": 154,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/tracing/telemetry_controller.go",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "GO-NO-TIMEOUT",
+    37
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/routers/admin.ts",
+  "line": 817,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/search-meilisearch/src/index.ts",
+  "line": 126,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/services_bootstrap.go",
+  "line": 160,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "GO-NO-TIMEOUT",
+    160
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared-react/hooks/query-invalidation.ts",
+  "line": 8,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/services_bootstrap.go",
+  "line": 158,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "GO-NO-TIMEOUT",
+    158
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/html/parseSubprocess.ts",
+  "line": 76,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/autoconsent.ts",
+  "line": 132,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/llm/model_list.py",
+  "line": 74,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    74
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/botChallenge.ts",
+  "line": 85,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/crawler/localCrawler.ts",
+  "line": 431,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/example_plugins/fetcher/fallback_fetcher/cdio_example_fallback_fetcher/fetcher.py",
+  "line": 58,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    58
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/lib/revenueCat.ts",
+  "line": 189,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/browser.ts",
+  "line": 239,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/e2e_tests/utils/browser.ts",
+  "line": 87,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/crawler/localCrawler.ts",
+  "line": 447,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/vectorstore-meilisearch/src/index.ts",
+  "line": 147,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m101-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/store/file_saving_datastore.py",
+  "line": 442,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    442
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/store/file_saving_datastore.py",
+    146
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/store/file_saving_datastore.py",
+    151
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/store/file_saving_datastore.py",
+    167
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/store/file_saving_datastore.py",
+    172
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m102-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/settings/llm/__init__.py",
+  "line": 522,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    522
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Import.py",
+  "line": 244,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    244
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/forms.py",
+  "line": 470,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    470
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/forms.py",
+    799
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/forms.py",
+    817
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/forms.py",
+    837
+   ],
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    "changedetectionio/forms.py",
+    861
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/custom_queue.py",
+  "line": 310,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    310
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/puppeteer.py",
+  "line": 689,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    689
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/ui/diff.py",
+  "line": 753,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    753
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/tools.py",
+  "line": 1245,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    1245
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/worker.py",
+  "line": 358,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    358
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/text_json_diff/__init__.py",
+  "line": 179,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    179
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/oauth/server.py",
+  "line": 166,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    166
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/realtime/socket_server.py",
+  "line": 380,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    380
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/notification_delivery/FileQueued.py",
+  "line": 1032,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    1032
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m114-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Tags.py",
+  "line": 138,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    138
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m115-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Tags.py",
+  "line": 113,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    113
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m116-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/tools.py",
+  "line": 592,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    592
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m117-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/puppeteer.py",
+  "line": 492,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    492
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m118-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/requests.py",
+  "line": 185,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    185
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m119-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/image_ssim_diff/processor.py",
+  "line": 222,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    222
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m120-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/restricted_address_guard.py",
+  "line": 195,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    195
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m121-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 727,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "PY-DEBUG-ON",
+    727
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m122-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 724,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "PY-DEBUG-ON",
+    724
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m123-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/model/LLMSettings.py",
+  "line": 29,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m124-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 733,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "PY-DEBUG-ON",
+    733
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m125-debug-true",
+  "mutator": "debug-true",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/i18n.js",
+  "line": 24,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m126-debug-true",
+  "mutator": "debug-true",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/router_bootstrap.go",
+  "line": 118,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m127-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/llm/client.py",
+  "line": 90,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m128-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 736,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "PY-DEBUG-ON",
+    736
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/package.json",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/package.json",
+  "line": 9,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    9
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/browser-extension/package.json",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 47,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    47
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m134-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 25,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    25
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m135-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/package.json",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    37
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m136-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/ui/package.json",
+  "line": 73,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    73
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m137-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared-server/package.json",
+  "line": 21,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    21
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m138-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/package.json",
+  "line": 48,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    48
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m139-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/email-templates/package.json",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m140-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/package.json",
+  "line": 16,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    16
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m141-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/mobile/package.json",
+  "line": 107,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    107
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m142-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 97,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    97
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m143-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 92,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m144-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/ui/package.json",
+  "line": 62,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    62
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m145-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m146-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 35,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    35
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m147-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/web/package.json",
+  "line": 113,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    113
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m148-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/package.json",
+  "line": 35,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    35
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m149-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile",
+  "line": 56,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m150-delete-user",
+  "mutator": "delete-user",
+  "repo": "karakeep-app/karakeep",
+  "file": "docker/chrome/Dockerfile",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    65
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m151-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile-prebuilt",
+  "line": 15,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m152-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile-prebuilt-debian",
+  "line": 22,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m153-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/customRoute/customApp.js",
+  "line": 10,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    11
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m154-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/index.js",
+  "line": 172,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    172
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m155-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/customRoute/customApp.js",
+  "line": 13,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    13
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m156-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/index.js",
+  "line": 171,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    172
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ }
+]
