@@ -565,6 +565,58 @@ def test_python_sqli_through_variables():
         assert got == sorted(want), got
 
 
+GO_SQL_VAR = {
+    "catch_sprintf.go": 'func F(db *sql.DB, name string) {\n\tq := fmt.Sprintf("SELECT * FROM users WHERE name = \'%s\'", name)\n'
+                        '\tdb.Query(q)\n}\n',
+    "catch_concat_ctx.go": 'func F(ctx context.Context, db *sql.DB, id string) error {\n'
+                           '\tquery := "SELECT * FROM t WHERE id = " + id\n\trows, err := db.QueryContext(ctx, query)\n'
+                           '\tdefer rows.Close()\n\treturn err\n}\n',
+    "catch_two_steps.go": 'func F(db *sql.DB, name string) {\n\twhere := "name = \'" + name + "\'"\n'
+                          '\tq := "SELECT * FROM t WHERE " + where\n\tdb.Exec(q)\n}\n',
+    "catch_augmented.go": 'func F(db *sql.DB, owner string) {\n\tq := "SELECT * FROM t WHERE 1=1"\n'
+                          '\tq += " AND owner = \'" + owner + "\'"\n\tdb.Query(q)\n}\n',
+    "catch_gorm.go": 'func F(db *gorm.DB, name string) {\n\tcond := fmt.Sprintf("name = \'%s\'", name)\n'
+                     '\tdb.Where(cond).Find(&u)\n}\n',
+    "clean_bound.go": 'func F(db *sql.DB, id string) {\n\tq := "SELECT * FROM t WHERE id = $1"\n\tdb.Query(q, id)\n}\n',
+    "clean_sprintf_bound.go": 'func F(db *sql.DB, col, v string) {\n\tq := fmt.Sprintf("SELECT * FROM t WHERE %s = ?", col)\n'
+                              '\tdb.Query(q, v)\n}\n',
+    "clean_placeholders.go": 'func F(db *sql.DB, ph []string, args []any) {\n'
+                             '\tq := "SELECT * FROM t WHERE id IN (" + strings.Join(ph, ",") + ")"\n\tdb.Query(q, args...)\n}\n',
+    "clean_const.go": 'const tableName = "users"\n\nfunc F(db *sql.DB) {\n\tq := "SELECT * FROM " + tableName\n\tdb.Query(q)\n}\n',
+    "clean_reassigned.go": 'func F(db *sql.DB, x string) {\n\tq := fmt.Sprintf("SELECT %s", x)\n\tq = "SELECT 1"\n\tdb.Query(q)\n}\n',
+    "catch_then_limit.go": 'func F(db *sql.DB, name string, n int) {\n\tq := "SELECT * FROM t WHERE n = \'" + name + "\'"\n'
+                           '\tq = fmt.Sprintf("%s LIMIT %d", q, n)\n\tdb.Query(q)\n}\n',
+    "clean_limit_int.go": 'func F(db *sql.DB, n int) {\n\tq := "SELECT * FROM t"\n\tq = fmt.Sprintf("%s LIMIT %d", q, n)\n'
+                          '\tdb.Query(q)\n}\n',
+    "clean_shell_exec.go": 'func F(c *Cmd, host string) {\n\tcommand := fmt.Sprintf("sudo ping %s", host)\n\tc.Exec(command)\n}\n',
+    "clean_xorm_builder.go": 'func F(db *xorm.Engine, uid int64) {\n\tcond := builder.NewCond()\n'
+                             '\tcond = cond.And(builder.Eq{"owner_id": uid})\n\tdb.Where(cond).Find(&r)\n}\n',
+    "clean_raw_string.go": 'func F(db *sql.DB, args []any) {\n\tq := `SELECT a\n\t\tFROM t\n\t\tWHERE id = ?`\n\tdb.Query(q, args...)\n}\n',
+    "catch_delete.go": 'func F(db *sql.DB, tok string) {\n\tq := fmt.Sprintf("DELETE FROM sessions WHERE token = \'%s\'", tok)\n'
+                       '\tdb.Exec(q)\n}\n',
+    "catch_rebind.go": 'func F(db *sqlx.DB, name string) {\n\tq := "SELECT * FROM t WHERE name = \'" + name + "\'"\n'
+                       '\tq = db.Rebind(q)\n\tdb.Queryx(q)\n}\n',
+    "clean_nested_builder.go": 'func F(db *xorm.Engine, status int, owner string) {\n\tcond := builder.Expr("status = ?", status)\n'
+                               '\tcond = cond.And(builder.In("owner_id", builder.Select("id").From("user").Where(builder.Eq{"name": owner})))\n'
+                               '\tdb.Where(cond).Find(&r)\n}\n',
+    "clean_shell_delete.go": 'func F(c *Cmd, branch string) error {\n\tcommand := fmt.Sprintf("git branch --delete %s", branch)\n'
+                             '\t_, err := c.Exec(command)\n\treturn err\n}\n',
+    "clean_strconv.go": 'func F(db *sql.DB, id int) {\n\tq := "SELECT * FROM t WHERE id = " + strconv.Itoa(id)\n\tdb.Query(q)\n}\n',
+    "migrations/clean_v12.go": 'func F(db *sql.DB, table string) {\n\tq := fmt.Sprintf("SELECT * FROM %s WHERE x = \'a\'", table)\n'
+                               '\tdb.Query(q)\n}\n',
+}
+
+
+def test_go_sqli_through_variables():
+    """Go SQL built in a variable (Sprintf, +, two steps, +=, GORM Where, through db.Rebind) reaches the call: caught.
+    Placeholders, a placeholder list, a const, a safe reassignment, %d, shell commands, query builders whose
+    arguments hold literals, and migrations: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"svc/{k}": "package svc\n\n" + v for k, v in GO_SQL_VAR.items()})
+        got = sorted(f["file"][4:] for f in findings_of(d) if f["rule"] == "GO-SQLI")
+        assert got == sorted(k for k in GO_SQL_VAR if k.startswith("catch_")), got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

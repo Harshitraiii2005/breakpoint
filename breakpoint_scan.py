@@ -323,6 +323,75 @@ def go_bound_sql(seg):
     return not re.search(r"\+\s*[\w(]", rest)
 
 
+GO_KEYWORDS = {"if", "for", "switch", "case", "return", "go", "defer", "else", "func", "var", "const", "type", "range",
+               "select", "true", "false", "nil", "iota", "make", "new", "len", "string", "int", "int64", "byte"}
+GO_ASSIGN = re.compile(r"^\s*(?:var\s+)?(\w+)(?:\s+[\w.\[\]*]+)?\s*(:=|\+=|=)(?!=)\s*(.+)$")
+# the SQL argument of a query call (after ctx for *Context), and what follows it: "," means more (bound) arguments
+GO_SQL_SINK = re.compile(r"\.(Query|QueryRow|Exec|Prepare|Raw|Where|Having|Order|Joins)"
+                         r"(?:x?Context\(\s*\w+\s*,|x?\()\s*(\w+)\s*([,)])")
+GO_PURE = {"append", "make", "len", "cap", "copy"}      # builtins: only their arguments can carry input
+# the literal text a variable was built from must look like SQL for the call it reaches: a statement for
+# Query/Exec/Prepare/Raw (not `cmd.Exec("sudo cat ...")`), a condition for Where/Order (not builder.Eq{"col": v})
+SQL_STATEMENT = re.compile(r"(?is)\bselect\b.+?\bfrom\b|\b(?:insert|replace|merge)\s+(?:ignore\s+)?into\b|"
+                           r"\bupdate\b.{1,80}?\bset\b|\bdelete\s+from\b|\bwith\s+\w+\s+as\s*\(")
+SQL_FRAGMENT = re.compile(r"(?i)[=<>]|\b(?:like|in|and|or|is|between|asc|desc|join|on|not)\b")
+
+
+def go_drop_numeric_args(rhs):
+    """fmt.Sprintf("%s LIMIT %d", q, n): an argument formatted as a number can't carry SQL, so drop it."""
+    m = re.search(r'\bfmt\.Sprintf\(\s*("(?:[^"\\]|\\.)*")', rhs)
+    if not m:
+        return rhs
+    verbs = [v for v in re.findall(r"%[-+# 0-9.*\[\]]*([a-zA-Z%])", m.group(1)) if v != "%"]
+    args, cur, depth, j = [], "", 0, m.end()
+    while j < len(rhs) and not (rhs[j] in ")]}" and depth == 0):
+        depth += (rhs[j] in "([{") - (rhs[j] in ")]}")
+        if rhs[j] == "," and depth == 0:
+            args.append(cur)
+            cur = ""
+        else:
+            cur += rhs[j]
+        j += 1
+    args = [a for a in args + [cur] if a.strip()]
+    kept = [a for v, a in zip(verbs, args) if v not in "dboxXeEfFgGt"] + args[len(verbs):]
+    return rhs[:m.start()] + "fmt.Sprintf(" + m.group(1) + ", " + ", ".join(kept) + rhs[j:]
+
+
+GO_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"?|`[^`]*`?|\'(?:[^\'\\\n]|\\.)*\'?')
+
+
+GO_TOKEN = re.compile(GO_LITERAL.pattern + r"|[()\[\]{}]")
+
+
+def go_top_level(rhs):
+    """The literals that become a Go expression's text: those in call arguments and composite literals are blanked
+    (builder.Select("COUNT(*)").Where(c) is not SQL text), except fmt.Sprintf's, wherever it sits: they are spliced in."""
+    out, stack, last = [], [], 0
+    for t in GO_TOKEN.finditer(rhs):
+        keep, tok = not stack or stack[-1], t.group(0)
+        out.append(rhs[last:t.end()] if keep else " " * (t.end() - last))
+        if tok in ("(", "[", "{"):
+            stack.append(tok == "(" and rhs[max(0, t.start() - 24):t.start()].rstrip().endswith("fmt.Sprintf"))
+        elif tok in (")", "]", "}") and stack:
+            stack.pop()
+        last = t.end()
+    out.append(rhs[last:] if not stack or stack[-1] else " " * (len(rhs) - last))
+    return "".join(out)
+
+
+def go_dynamic(rhs, state, consts):
+    """Could this Go expression carry input? Literals, consts, safe locals, placeholder helpers and a Sprintf
+    whose format is already parameterized ("%s = ?") can't; a parameter, call result or field can."""
+    if re.search(r"\bfmt\.Sprintf\(", rhs) and go_bound_sql(rhs):
+        return False
+    rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', go_drop_numeric_args(rhs))
+    rest = re.sub(r"\b(?:strings\.Join|\w*[Pp]laceholders?\w*)\((?:[^()]|\([^()]*\))*\)", '""', rest)
+    rest = re.sub(r"\bstrconv\.(?:Itoa|Format(?:Int|Uint|Float|Bool))\((?:[^()]|\([^()]*\))*\)", "0", rest)  # a number
+    rest = re.sub(r"\bfmt\.Sprintf\(", "(", rest)
+    return any(i not in consts and i not in GO_KEYWORDS and i not in GO_PURE and state.get(i, ("dyn",))[0] != "safe"
+               for i in re.findall(r"(?<![\w.])([A-Za-z_]\w*)", rest))
+
+
 def close_paren(code, i, cap=20000):
     """Index just past the ')' that closes the call whose '(' sits before i (code has strings blanked)."""
     depth, end = 1, min(len(code), i + cap)
@@ -1060,6 +1129,50 @@ class Scanner:
             if "Timeout" not in code[m.end():j] and not re.search(r"\.Timeout\s*=", code[j:j + 400]):
                 self.add("MEDIUM", "GO-NO-TIMEOUT", p, code.count("\n", 0, m.start()) + 1,
                          "http.Client without a Timeout can hang forever", "Set Timeout (e.g. 30 * time.Second)")
+        self.check_go_sql_vars(p, views(src, "go")[1])
+
+    def check_go_sql_vars(self, p, strs):
+        """SQL assembled in a variable and passed to a query call (q := fmt.Sprintf(...); db.Query(q)). Each function
+        is read top to bottom: a variable holds ("built" SQL formatted from input | "dyn" input | "safe", the
+        literal text it was built from). Migrations are skipped, as for PY-SQLI: they splice table names from code."""
+        if MIGRATION_DIR.search(self.rel(p)):
+            return
+        consts = {n for blk in re.findall(r"(?ms)^const\s*\((.*?)^\)", strs) for n in re.findall(r"(?m)^\s*(\w+)", blk)}
+        consts |= set(re.findall(r"(?m)^\s*const\s+(\w+)", strs))
+        lines, state, cont = strs.splitlines(), {}, 0
+        for i, line in enumerate(lines):
+            if line.startswith("func"):
+                state, cont = {}, 0
+            m = GO_SQL_SINK.search(line)
+            kind, text = state.get(m.group(2), ("dyn", "")) if m else ("dyn", "")
+            sqlish = m and (SQL_FRAGMENT if m.group(1) in ("Where", "Having", "Order", "Joins") else SQL_STATEMENT).search(text)
+            if kind == "built" and sqlish:
+                if m.group(3) == ",":   # values bound at the call: only the spliced pieces can carry input
+                    self.add("MEDIUM", "GO-SQLI", p, i + 1, "SQL text is spliced from variables while its values are bound: "
+                             "check that no spliced piece (column, clause) can carry input", "Bind values; allow-list identifiers")
+                else:
+                    self.add("CRITICAL", "GO-SQLI", p, i + 1, "SQL built via string formatting", "Use placeholders ($1 / ?)")
+            a = GO_ASSIGN.match(line)
+            if i < cont or not a or a.group(1) in GO_KEYWORDS:
+                continue
+            var, op, rhs = a.groups()
+            for nxt in lines[i + 1:i + 40]:     # a call or raw string split over lines: read to its end
+                code = GO_LITERAL.sub("", rhs)
+                if code.count("(") <= code.count(")") and rhs.count("`") % 2 == 0:
+                    break
+                rhs += "\n" + nxt
+            if "{" not in rhs:  # the lines read were this expression's (not a closure body): not statements
+                cont = i + 1 + rhs.count("\n")
+            dyn = go_dynamic(rhs, state, consts)
+            top = go_top_level(rhs)     # literals count only where they become the value's text; variables anywhere
+            refs = [state[w] for w in set(re.findall(r"(?<![\w.])\w+", rhs)) if w in state]  # incl. the old value
+            text = " ".join([a or b for a, b in re.findall(r'"((?:[^"\\]|\\.)*)"|`([^`]*)`', top)] + [t for _, t in refs])
+            stringy = bool(re.search(r'["`]|\bfmt\.Sprintf\(', top)) or any(k == "built" for k, _ in refs)
+            if op == "+=":
+                old = state.get(var, ("dyn", ""))
+                state[var] = ("built" if dyn or old[0] == "built" else old[0], old[1] + " " + text)
+            else:
+                state[var] = (("built" if stringy else "dyn") if dyn else "safe", text)
 
     def check_js_unawaited(self):
         """A call to an async function whose result is used as if it were the value: destructured, or read as an object."""
