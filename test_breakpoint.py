@@ -385,6 +385,26 @@ def test_byte_order_marks_are_decoded():
         assert got == [("PY-EVAL", n, 2) for n in ("a.py", "b.py", "c.py", "ok.py")], got
 
 
+def test_large_and_minified_files_still_get_secret_checks():
+    """Over 1 MB, code checks are skipped (bundles, data) but a committed key must still be caught, and the skip
+    must be reported. A file under the limit is scanned normally and reports nothing."""
+    key, filler = FAKE_AWS_KEY[:4] + "Q3XN7PLMZ2R4WT5K", "const a = 1;\n" * 90_000     # ~1.2 MB
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "web/big.js": filler + f"const k = '{key}';\nel.innerHTML = location.hash;\n",
+            "data/big.json": '{"rows": [\n' + "1,\n" * 400_000 + f'1],\n"aws": "{key}"}}\n',
+            "web/small.js": "const a = 1;\n" * 60_000 + "el.innerHTML = location.hash;\n",
+            "web/vendor.min.js": "var a=1;",
+        })
+        got = sorted((f["sev"], f["rule"], f["file"]) for f in findings_of(d)
+                     if f["rule"] in ("SECRET", "JS-XSS-SINK") or f["rule"].startswith("BREAKPOINT-"))
+        assert got == [("CRITICAL", "SECRET", "data/big.json"), ("CRITICAL", "SECRET", "web/big.js"),
+                       ("HIGH", "JS-XSS-SINK", "web/small.js"), ("INFO", "BREAKPOINT-SKIPPED", "-"),
+                       ("LOW", "BREAKPOINT-SKIPPED", "web/big.js")], got
+        summary = next(f["msg"] for f in findings_of(d) if f["rule"] == "BREAKPOINT-SKIPPED" and f["file"] == "-")
+        assert "data/big.json" in summary and "web/vendor.min.js" in summary, summary
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

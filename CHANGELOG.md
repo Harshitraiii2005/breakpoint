@@ -4,6 +4,7 @@
 
 - Files that are not valid UTF-8 are scanned with the bad bytes replaced and reported as `BREAKPOINT-ENCODING`, instead of being skipped silently. Unreadable files, and binary content in a source file, are reported as `BREAKPOINT-SKIPPED`.
 - A UTF-8 byte-order mark no longer causes a false `PY-SYNTAX`, and UTF-16 files with a BOM are decoded and scanned instead of being treated as binary.
+- Files over 1 MB still get the secrets check (code checks stay off), and the skip is reported. Files over 20 MB and minified bundles are reported as not scanned instead of being skipped silently.
 
 ## 1.0.6
 

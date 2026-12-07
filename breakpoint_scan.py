@@ -473,24 +473,31 @@ def list_files(root: Path, exclude=()):
             if not SKIP_DIRS.intersection(r.split("/")[:-1]) and not any(fnmatch.fnmatch(r, g) for g in exclude)]
 
 
+CODE_LIMIT = 1_000_000      # bytes; past this a file is a bundle or data, so only the secrets check runs on it
+READ_LIMIT = 20_000_000
+
+
 def read_source(p: Path):
     """(text or None, problem or None). A known non-text file is (None, None): nothing applies to it, so nothing is
     lost. Every other file that can't be read in full says why, so "didn't run" never looks like "clean"."""
-    if p.suffix.lower() in BINARY_EXT or p.name.endswith(".min.js") or p.name in LOCK_NAMES:
+    if p.suffix.lower() in BINARY_EXT or p.name in LOCK_NAMES:     # lockfiles: the dependency checks parse those
         return None, None
+    if p.name.endswith(".min.js"):
+        return None, "is minified"
     try:
-        if p.stat().st_size > 1_000_000:    # generated bundles/data; not hand-written code
-            return None, None
+        size = p.stat().st_size
+        if size > READ_LIMIT:
+            return None, f"is {size / 1e6:.0f} MB, over the {READ_LIMIT // 10**6} MB read limit; no checks ran on it"
         data = p.read_bytes()
     except OSError as e:
-        return None, f"could not be read ({type(e).__name__}: {e.strerror or e})"
+        return None, f"could not be read ({type(e).__name__}: {e.strerror or e}); no checks ran on it"
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):     # UTF-16 with a BOM (Windows editors): text, though it has NULs
         try:
             return data.decode("utf-16"), None
         except UnicodeDecodeError:
             pass
     if b"\0" in data[:8192]:
-        return None, "is binary, not text"
+        return None, "is binary, not text; no checks ran on it"
     try:
         return data.decode("utf-8-sig"), None      # -sig: a UTF-8 BOM is not code (ast.parse rejects U+FEFF)
     except UnicodeDecodeError:
@@ -586,18 +593,27 @@ class Scanner:
         self.text, other = {}, []
         for p in self.files:
             s, problem = read_source(p)
-            if s is not None:
+            if s is not None and len(s) <= CODE_LIMIT:
                 self.text[p] = s
-            if problem and s is not None:
-                self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
-            elif problem and p.suffix in CODE_EXT:
-                self.add("LOW", "BREAKPOINT-SKIPPED", p, 0, f"Source file {problem}; no checks ran on it",
-                         "Fix or remove the file, or exclude it in .breakpoint.toml")
-            elif problem:
+                if problem:
+                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
+                continue
+            if s is not None:     # too big for code checks; a committed key in a bundle or dump still counts
+                self.text[p] = s
+                self.check_secrets(p, s)
+                del self.text[p]
+                self.lines.pop(p, None)
+                problem = f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; only the secrets check ran"
+            if not problem:
+                continue
+            if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
+                self.add("LOW", "BREAKPOINT-SKIPPED", p, 0, f"Source file {problem}",
+                         "Split the file, or exclude it in .breakpoint.toml if it is generated")
+            else:
                 other.append(self.rel(p))
-        if other:   # data/assets: one summary, not one finding per image or archive
-            self.add("INFO", "BREAKPOINT-SKIPPED", None, 0, f"{len(other)} non-source files could not be read as text and "
-                     f"were not scanned, e.g. {', '.join(other[:3])}")
+        if other:   # data, assets, minified bundles: one summary, not one finding per image or archive
+            self.add("INFO", "BREAKPOINT-SKIPPED", None, 0, f"{len(other)} non-source, binary or minified files were not "
+                     f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}")
         self.stats["files"] = len(self.text)
 
         items = [(self.root, p, s) for p, s in self.text.items()]
