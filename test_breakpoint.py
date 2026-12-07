@@ -444,6 +444,26 @@ def test_config_rule_typos_exit_2():
         assert code == 0 and not [f for f in json.loads(out)["findings"] if f["rule"].startswith("PY-")], (code, err)
 
 
+def test_config_smells_need_real_code():
+    """ALLOWED_HOSTS / DEBUG / wildcard CORS fire on settings code, not on the same text in a comment, a message
+    string or a docstring (breakpoint's own self-scan blocked on two of these)."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "site/settings.py": "import os\nALLOWED_HOSTS = ['*']\nDEBUG = True\n",
+            "site/prod.py": "import os\nif os.environ.get('X'):\n    ALLOWED_HOSTS = [\"*\"]\n    DEBUG = True\n",
+            "api/main.py": "app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True)\n",
+            "api/multi.py": "app.add_middleware(\n    CORSMiddleware,\n    allow_origins=[\"*\"],\n    allow_credentials=True,\n)\n",
+            "tool/rules.py": "# 12. allow_origins=[\"*\"] with credentials\n"
+                             "add('MEDIUM', 'CFG-ALLOWED-HOSTS', 'ALLOWED_HOSTS = [\\'*\\']')\n"
+                             "DOC = \"\"\"Example:\nDEBUG = True\nALLOWED_HOSTS = ['*']\n\"\"\"\n",
+            "web/cfg.js": "// allow_origins = ['*'] is what the Python side used to do\nconst ok = 1;\n",
+        })
+        got = sorted((f["rule"], f["file"], f["line"]) for f in findings_of(d) if f["rule"].startswith("CFG-"))
+        assert got == [("CFG-ALLOWED-HOSTS", "site/prod.py", 3), ("CFG-ALLOWED-HOSTS", "site/settings.py", 2),
+                       ("CFG-CORS-WILDCARD", "api/main.py", 1), ("CFG-CORS-WILDCARD", "api/multi.py", 3),
+                       ("CFG-DEBUG-TRUE", "site/prod.py", 4), ("CFG-DEBUG-TRUE", "site/settings.py", 3)], got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

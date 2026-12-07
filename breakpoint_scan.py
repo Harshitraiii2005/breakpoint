@@ -159,6 +159,7 @@ TOKEN_RX = {
     "js": re.compile(_CMT + _Q + r"`(?:\\.|[^`\\])*`?"),
     "go": re.compile(_CMT + _Q + r"`[^`]*`?"),
     "rs": re.compile(_CMT + r'"(?:\\.|[^"\\])*"?'),   # no '...': lifetimes
+    "py": re.compile(r"#[^\n]*|" + r'''"""[\s\S]*?(?:"""|$)|\'\'\'[\s\S]*?(?:\'\'\'|$)|''' + _Q[:-1]),
 }
 
 
@@ -168,7 +169,7 @@ def views(src: str, lang):
     if rx is None:
         return src, src
     blank = lambda m: re.sub(r"\S", " ", m[0])    # noqa: E731 - whitespace kept, so lines never shift
-    return rx.sub(blank, src), rx.sub(lambda m: blank(m) if m[0][0] == "/" else m[0], src)
+    return rx.sub(blank, src), rx.sub(lambda m: blank(m) if m[0][0] in "/#" else m[0], src)
 
 
 # ---------------------------------------------------------------- rule tables
@@ -1277,15 +1278,20 @@ class Scanner:
         for p, src in self.text.items():
             if p.suffix not in {".py", ".js", ".ts", ".mjs"} or self.is_test(p):
                 continue
-            m = re.search(r"""allow_origins\s*=\s*\[\s*["']\*["']""", src)
+            code, no_comments = views(src, "py" if p.suffix == ".py" else "js")
+
+            def setting(rx):    # real code: not in a comment, and not text inside a string (a message, a docstring)
+                return next((m for m in re.finditer(rx, no_comments)
+                             if not code[m.start() + len(m[0]) - len(m[0].lstrip())].isspace()), None)
+            m = setting(r"""allow_origins\s*=\s*\[\s*["']\*["']""")
             if m:
-                creds = re.search(r"allow_credentials\s*=\s*True", src)
+                creds = setting(r"allow_credentials\s*=\s*True")
                 self.add("HIGH" if creds else "MEDIUM", "CFG-CORS-WILDCARD", p, src.count("\n", 0, m.start()) + 1,
                          "Wildcard CORS" + (" with credentials enabled" if creds else ""), "Whitelist exact origins")
-            m = re.search(r"(?m)^\s*DEBUG\s*=\s*True\b", src)
+            m = setting(r"(?m)^\s*DEBUG\s*=\s*True\b")
             if m:
                 self.add("HIGH", "CFG-DEBUG-TRUE", p, src.count("\n", 0, m.start()) + 1, "DEBUG = True hardcoded", "Read from env, default False")
-            m = re.search(r"""ALLOWED_HOSTS\s*=\s*\[\s*["']\*["']""", src)
+            m = setting(r"""ALLOWED_HOSTS\s*=\s*\[\s*["']\*["']""")
             if m:
                 self.add("MEDIUM", "CFG-ALLOWED-HOSTS", p, src.count("\n", 0, m.start()) + 1, "ALLOWED_HOSTS = ['*']", "List real hostnames")
 
