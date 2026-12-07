@@ -24,6 +24,7 @@ import bisect
 import difflib
 import fnmatch
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -285,6 +286,21 @@ GHA_UNTRUSTED = re.compile(
 GHA_HEAD_CHECKOUT = re.compile(r"\bref:\s*['\"]?\$\{\{\s*(?:github\.event\.pull_request\.head\.(?:sha|ref)|github\.head_ref|"
                                r"github\.event\.workflow_run\.head_(?:sha|branch))\s*\}\}|refs/pull/\$\{\{[^}]*\}\}/(?:merge|head)")
 GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
+
+
+K8S_WORKLOAD = re.compile(r"(?m)^kind:\s*['\"]?(?:Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Job|CronJob)\b")
+K8S_KEY = r"(?:^\s*|[{,]\s*)"     # a key in block style, or inside a flow mapping {privileged: true}
+K8S_RULES = [   # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
+    (K8S_KEY + r"privileged:\s*(?i:true)\b", "MEDIUM", "K8S-PRIVILEGED", "Privileged container: root on the node if it is compromised",
+     "Drop privileged; add only the capabilities it needs"),
+    (K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b", "MEDIUM", "K8S-HOST-NAMESPACE", "Pod shares the node's network/PID/IPC namespace",
+     "Remove hostNetwork/hostPID/hostIPC unless this is a node agent"),
+    (r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock", "MEDIUM", "K8S-RUNTIME-SOCK",
+     "Container runtime socket mounted: container escape = node root", "Avoid it, or use a restricted proxy"),
+    (K8S_KEY + r"runAsUser:\s*0\b", "MEDIUM", "K8S-RUN-AS-ROOT", "Container runs as UID 0", "runAsNonRoot: true with a non-zero runAsUser"),
+    (K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b", "LOW", "K8S-PRIV-ESCALATION", "allowPrivilegeEscalation: true lets a process "
+     "gain more privileges than its parent", "Set allowPrivilegeEscalation: false"),
+]
 
 
 def compose_services(src):
@@ -1629,6 +1645,8 @@ class Scanner:
                 self.check_dockerfile(p, src)
             elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
                 self.check_compose(p, src)
+            elif p.suffix in (".yml", ".yaml") and K8S_WORKLOAD.search(src):
+                self.check_k8s(p, src)
             elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
                 rel = self.rel(p)
                 if rel in git_tracked:
@@ -1778,6 +1796,25 @@ class Scanner:
         if triggers and not re.search(r"(?m)^\s*permissions:", yaml_text):
             self.add("LOW", "GHA-NO-PERMISSIONS", p, 1, f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
                      "default token permissions, which can be write-all", "Add permissions: (e.g. contents: read) at the top")
+
+    def check_k8s(self, p, src):
+        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
+        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
+        lines, agent = src.splitlines(), False
+        for i, line in enumerate(lines, 1):
+            if i == 1 or line.startswith("---"):     # a new YAML document: find its kind
+                doc = itertools.takewhile(lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0:])
+                agent = any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
+            if line.lstrip().startswith("#"):
+                continue
+            for rx, sev, rule, msg, fix in K8S_RULES:
+                if re.search(rx, line):
+                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
+            m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
+            if m and not re.search(r"[{$]", m.group(1)) and "@sha256:" not in m.group(1) and \
+                    (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
+                self.add("LOW", "K8S-UNPINNED", p, i, f"Image '{m.group(1)}' has no tag or uses latest: a redeploy can pull "
+                         "different code", "Pin a version tag or digest")
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database

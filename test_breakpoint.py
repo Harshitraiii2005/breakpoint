@@ -818,6 +818,48 @@ def test_github_actions():
         got = sorted((f["file"].split("/")[-1], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("GHA-"))
         assert got == sorted((k, *e) for k, (_, es) in GHA.items() for e in es), got
 
+
+DEPLOY = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  template:\n    spec:\n"
+K8S = {     # manifest: (text, [(rule, severity), ...] expected)
+    "catch_privileged.yaml": (DEPLOY + "      containers:\n        - name: web\n          image: web:1.2\n"
+                              "          securityContext:\n            privileged: true\n", [("K8S-PRIVILEGED", "MEDIUM")]),
+    "catch_host_sock.yaml": ("apiVersion: v1\nkind: Pod\nmetadata:\n  name: builder\nspec:\n  hostNetwork: true\n"
+                             "  containers:\n    - name: b\n      image: docker:27.1\n  volumes:\n    - name: sock\n"
+                             "      hostPath:\n        path: /var/run/docker.sock\n",
+                             [("K8S-HOST-NAMESPACE", "MEDIUM"), ("K8S-RUNTIME-SOCK", "MEDIUM")]),
+    "catch_root.yaml": ("apiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: db\nspec:\n  template:\n    spec:\n"
+                        "      containers:\n        - name: db\n          image: \"postgres:latest\"\n          securityContext:\n"
+                        "            runAsUser: 0\n            allowPrivilegeEscalation: true\n",
+                        [("K8S-UNPINNED", "LOW"), ("K8S-RUN-AS-ROOT", "MEDIUM"), ("K8S-PRIV-ESCALATION", "LOW")]),
+    "catch_helm.yaml": (DEPLOY.replace("web", "{{ .Release.Name }}") + "      hostPID: true\n      containers:\n"
+                        "        - name: app\n          image: \"{{ .Values.image }}\"\n", [("K8S-HOST-NAMESPACE", "MEDIUM")]),
+    "catch_multidoc.yaml": ("apiVersion: v1\nkind: Service\nmetadata:\n  name: cache\n---\n" + DEPLOY +
+                            "      containers:\n        - name: cache\n          image: redis\n---\n"
+                            "apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: agent\nspec:\n  template:\n    spec:\n"
+                            "      containers:\n        - name: agent\n          image: agent:3.1\n          securityContext:\n"
+                            "            privileged: true\n", [("K8S-UNPINNED", "LOW"), ("K8S-PRIVILEGED", "LOW")]),
+    "catch_flow_style.yaml": ("apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  hostIPC: True\n  containers:\n"
+                              "    - name: a\n      image: app:1\n      securityContext: {privileged: true, runAsUser: 0}\n",
+                              [("K8S-HOST-NAMESPACE", "MEDIUM"), ("K8S-PRIVILEGED", "MEDIUM"), ("K8S-RUN-AS-ROOT", "MEDIUM")]),
+    "clean_hardened.yaml": (DEPLOY + "      hostNetwork: false\n      containers:\n        - name: web\n          image: nginx:1.27\n"
+                            "          securityContext:\n            privileged: false\n            runAsUser: 1000\n"
+                            "            allowPrivilegeEscalation: false\n        - name: side\n"
+                            "          image: ghcr.io/org/side@sha256:" + "ab" * 32 + "\n", []),
+    "clean_commented.yaml": (DEPLOY + "      containers:\n        - name: web\n          image: web:2\n"
+                             "          # privileged: true\n", []),
+    "clean_app_config.yaml": ("server:\n  privileged: true\n  hostNetwork: true\n  image: logo.png\n", []),
+}
+
+
+def test_kubernetes():
+    """Workload manifests and Helm templates: privileged, host namespaces, runtime socket, UID 0 (MEDIUM), privilege
+    escalation and untagged/latest images (LOW); in a DaemonSet the findings are LOW. Hardened specs, digests,
+    comments, templated values and non-workload YAML: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"deploy/{k}": v for k, (v, _) in K8S.items()})
+        got = sorted((f["file"][7:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("K8S-"))
+        assert got == sorted((k, *e) for k, (_, es) in K8S.items() for e in es), got
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
