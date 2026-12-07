@@ -64,7 +64,7 @@ def make_repo(d, files):
     for name, text in files.items():
         p = Path(d, name)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_bytes(text) if isinstance(text, bytes) else p.write_text(text)
 
 
 def run(*args):
@@ -352,6 +352,26 @@ def test_osv_cache_second_run_is_offline():
                 os.environ.pop("XDG_CACHE_HOME")
             else:
                 os.environ["XDG_CACHE_HOME"] = old_env
+
+
+def findings_of(d, *args):
+    return json.loads(run(d, "--format", "json", *args)[1])["findings"]
+
+
+def test_non_utf8_and_binary_files_are_reported():
+    """A stray Latin-1/CP1252 byte must not hide the file's bugs, and a binary blob with a source extension says it
+    was skipped instead of looking clean."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "app/a.py": b"# caf\xe9 (latin-1)\nimport os\nresult = eval(os.environ['X'])\n",
+            "web/b.js": b"const t = '\x93quoted\x94';\nel.innerHTML = location.hash;\n",
+            "app/ok.py": "# caf\u00e9 in UTF-8 is fine\nx = 1\n".encode(),
+            "lib/blob.py": b"\x00\x01\x02 not text",
+        })
+        got = sorted((f["rule"], f["file"]) for f in findings_of(d)
+                     if f["rule"] in ("PY-EVAL", "JS-XSS-SINK") or f["rule"].startswith("BREAKPOINT-"))
+        assert got == [("BREAKPOINT-ENCODING", "app/a.py"), ("BREAKPOINT-ENCODING", "web/b.js"),
+                       ("BREAKPOINT-SKIPPED", "lib/blob.py"), ("JS-XSS-SINK", "web/b.js"), ("PY-EVAL", "app/a.py")], got
 
 
 if __name__ == "__main__":

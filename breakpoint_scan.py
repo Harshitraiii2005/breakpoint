@@ -39,7 +39,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.6"
+__version__ = "1.0.7"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -474,14 +474,23 @@ def list_files(root: Path, exclude=()):
 
 
 def read_source(p: Path):
+    """(text or None, problem or None). A known non-text file is (None, None): nothing applies to it, so nothing is
+    lost. Every other file that can't be read in full says why, so "didn't run" never looks like "clean"."""
     if p.suffix.lower() in BINARY_EXT or p.name.endswith(".min.js") or p.name in LOCK_NAMES:
-        return None
+        return None, None
     try:
         if p.stat().st_size > 1_000_000:    # generated bundles/data; not hand-written code
-            return None
-        return p.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return None
+            return None, None
+        data = p.read_bytes()
+    except OSError as e:
+        return None, f"could not be read ({type(e).__name__}: {e.strerror or e})"
+    if b"\0" in data[:8192]:
+        return None, "is binary, not text"
+    try:
+        return data.decode("utf-8"), None
+    except UnicodeDecodeError:
+        text = data.decode("utf-8", errors="replace")
+        return text, f"is not valid UTF-8; {text.count(chr(0xFFFD))} undecodable bytes were replaced and the rest was scanned"
 
 
 def scan_one(args):
@@ -569,7 +578,21 @@ class Scanner:
         self.phase("indexing repository")
         self.files = list_files(self.root, self.exclude)
         self.names = {p.name for p in self.files}
-        self.text = {p: s for p in self.files if (s := read_source(p)) is not None}
+        self.text, other = {}, []
+        for p in self.files:
+            s, problem = read_source(p)
+            if s is not None:
+                self.text[p] = s
+            if problem and s is not None:
+                self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
+            elif problem and p.suffix in CODE_EXT:
+                self.add("LOW", "BREAKPOINT-SKIPPED", p, 0, f"Source file {problem}; no checks ran on it",
+                         "Fix or remove the file, or exclude it in .breakpoint.toml")
+            elif problem:
+                other.append(self.rel(p))
+        if other:   # data/assets: one summary, not one finding per image or archive
+            self.add("INFO", "BREAKPOINT-SKIPPED", None, 0, f"{len(other)} non-source files could not be read as text and "
+                     f"were not scanned, e.g. {', '.join(other[:3])}")
         self.stats["files"] = len(self.text)
 
         items = [(self.root, p, s) for p, s in self.text.items()]
