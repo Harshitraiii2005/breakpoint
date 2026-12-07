@@ -6,6 +6,7 @@
 - A UTF-8 byte-order mark no longer causes a false `PY-SYNTAX`, and UTF-16 files with a BOM are decoded and scanned instead of being treated as binary.
 - Files over 1 MB still get the secrets check (code checks stay off), and the skip is reported. Files over 20 MB and minified bundles are reported as not scanned instead of being skipped silently.
 - Line rules now run on lines up to 5,000 characters (was 500), and provider-format secret patterns run on lines of any length. Longer lines that the line rules skip are reported as `BREAKPOINT-SKIPPED` (INFO).
+- A rule ID or glob in `.breakpoint.toml` (`disable` or `[severity]`) that matches no rule is now a config error (exit 2) with a suggestion, instead of being ignored.
 
 ## 1.0.6
 

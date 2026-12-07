@@ -428,6 +428,22 @@ def test_long_lines_get_provider_secret_checks_and_report_skipped_rules():
                        ("SECRET", "svc/pay.py", 1), ("SECRET", "web/app.js", 1)], got
 
 
+def test_config_rule_typos_exit_2():
+    """A misspelled rule in disable/severity must not silently leave the rule on (or the override off)."""
+    bad = {'disable = ["PY-PRINTT"]': "PY-PRINT", 'disable = ["PY-NOPE-*"]': None,
+           '[severity]\n"JS-CONSOL" = "LOW"': "JS-CONSOLE"}
+    for cfg, hint in bad.items():
+        with tempfile.TemporaryDirectory() as d:
+            make_repo(d, {"a.py": "print(1)\n", ".breakpoint.toml": cfg + "\n"})
+            code, _, err = run(d)
+            assert code == 2 and "matches no rule" in err and (hint is None or hint in err), (cfg, code, err)
+    with tempfile.TemporaryDirectory() as d:     # valid IDs and globs still work
+        make_repo(d, {"a.py": "print(1)\n", ".breakpoint.toml":
+                      'disable = ["PY-*", "SECRET", "QA-NO-*", "DEPLOY-*", "AI"]\n[severity]\n"DYN-*" = "LOW"\n'})
+        code, out, err = run(d, "--format", "json")
+        assert code == 0 and not [f for f in json.loads(out)["findings"] if f["rule"].startswith("PY-")], (code, err)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

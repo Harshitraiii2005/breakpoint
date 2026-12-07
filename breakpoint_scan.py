@@ -20,6 +20,7 @@ Stdlib only, Python 3.11+. Install with `pipx install breakpoint-scan`, or run t
 """
 import argparse
 import ast
+import difflib
 import fnmatch
 import hashlib
 import json
@@ -1791,6 +1792,16 @@ def http(method, url, body=None, headers=None, timeout=8, limit=30000, retries=0
 
 # ---------------------------------------------------------------- config, diff, baseline
 CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
+RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
+
+
+def rule_ids():
+    """Every rule ID this file can report, read from its own source so the list can't drift from the code.
+    None if the source isn't there (a bytecode-only install): config patterns then go unchecked."""
+    try:
+        return set(RULE_ID.findall(Path(__file__).read_text(encoding="utf-8")))
+    except OSError:
+        return None
 
 
 def load_config(root: Path, path=None):
@@ -1807,6 +1818,12 @@ def load_config(root: Path, path=None):
             raise ValueError(f"{k} must be a list of strings")
     if not isinstance(cfg.get("severity", {}), dict):
         raise ValueError('severity must be a table, e.g. [severity] "PY-PRINT" = "LOW"')
+    ids = rule_ids()
+    for key, pats in (("disable", cfg.get("disable", [])), ("severity", cfg.get("severity", {}))):
+        for pat in pats if ids else ():     # a typo would leave the rule on, or the override off, with no sign
+            if not any(fnmatch.fnmatch(r, pat) for r in ids):     # same matching as when the config is applied
+                near = difflib.get_close_matches(pat.upper(), sorted(ids), n=1)
+                raise ValueError(f"{key}: {pat!r} matches no rule" + (f"; did you mean {near[0]!r}?" if near else ""))
     return cfg
 
 
