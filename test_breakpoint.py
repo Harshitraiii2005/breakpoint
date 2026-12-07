@@ -762,6 +762,62 @@ def test_ml_rules():
         got = sorted((f["file"][3:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("ML-"))
         assert got == sorted((k, *e) for k, (_, e) in ML.items() if e), got
 
+
+SHA = "8f4b7f84864484a7bf31766abe9204da3cbe65b3"
+GHA = {     # workflow: (text, [(rule, severity), ...] expected)
+    "catch_issue_title.yml": ("on:\n  issues:\n    types: [opened]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
+                              "      - run: |\n          echo \"New: ${{ github.event.issue.title }}\"\n",
+                              [("GHA-SCRIPT-INJECTION", "MEDIUM"), ("GHA-NO-PERMISSIONS", "LOW")]),
+    "catch_github_script.yml": ("on: pull_request\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+                                "    steps:\n      - uses: actions/github-script@v7\n        with:\n          script: |\n"
+                                "            const t = \"${{ github.event.pull_request.title }}\";\n",
+                                [("GHA-SCRIPT-INJECTION", "MEDIUM")]),
+    "catch_head_ref_inline.yml": ("on: [pull_request]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
+                                  "      - run: git push origin HEAD:${{ github.head_ref }}\n", [("GHA-SCRIPT-INJECTION", "MEDIUM")]),
+    "catch_tojson.yml": ("on: issue_comment\npermissions:\n  issues: write\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+                         "    steps:\n      - run: echo '${{ toJSON(github.event.comment) }}' | jq .\n",
+                         [("GHA-SCRIPT-INJECTION", "MEDIUM")]),
+    "catch_pr_target.yml": ("on:\n  pull_request_target:\npermissions:\n  contents: read\njobs:\n  b:\n    runs-on: ubuntu-latest\n"
+                            "    steps:\n      - uses: actions/checkout@v4\n        with:\n"
+                            "          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm ci && npm test\n",
+                            [("GHA-PR-TARGET-CHECKOUT", "MEDIUM")]),
+    "catch_workflow_run.yml": ("'on':\n  workflow_run:\n    workflows: [CI]\npermissions:\n  contents: read\njobs:\n  b:\n"
+                               "    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n"
+                               "          ref: '${{ github.event.workflow_run.head_sha }}'\n", [("GHA-PR-TARGET-CHECKOUT", "MEDIUM")]),
+    "catch_unpinned.yml": ("on: push\njobs:\n  d:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: someorg/deploy-action@v2\n"
+                           "      - uses: other/tool@main\n", [("GHA-UNPINNED-ACTION", "LOW")]),
+    "catch_unpinned_quoted.yml": ("on: push\njobs:\n  d:\n    runs-on: ubuntu-latest\n    steps:\n"
+                                  "      - uses: \"org/action/sub@v1.2.3\"\n", [("GHA-UNPINNED-ACTION", "LOW")]),
+    "catch_comment_trigger.yml": ("on:\n  issue_comment:\n    types: [created]\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+                                  "    steps:\n      - run: echo hi\n", [("GHA-NO-PERMISSIONS", "LOW")]),
+    "clean_env.yml": ("on:\n  issues:\npermissions:\n  issues: write\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
+                      "      - env:\n          TITLE: ${{ github.event.issue.title }}\n        run: echo \"$TITLE\"\n", []),
+    "clean_pr_target_base.yml": ("on:\n  pull_request_target:\npermissions:\n  pull-requests: write\njobs:\n  l:\n"
+                                 "    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"
+                                 "      - run: echo \"PR ${{ github.event.pull_request.number }}\"\n", []),
+    "clean_pull_request_head.yml": ("on: pull_request\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+                                    "      - uses: actions/checkout@v4\n        with:\n"
+                                    "          ref: ${{ github.event.pull_request.head.sha }}\n      - run: echo ${{ github.sha }}\n", []),
+    "clean_pinned.yml": (f"on: push\njobs:\n  d:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: someorg/deploy-action@{SHA} # v2\n"
+                         "      - uses: actions/setup-node@v4\n      - uses: ./.github/actions/local\n", []),
+    "clean_commented_trigger.yml": ("on:\n  push:\n  # pull_request_target:\njobs:\n  b:\n    runs-on: ubuntu-latest\n"
+                                    "    steps:\n      - uses: actions/checkout@v4\n        with:\n"
+                                    "          ref: ${{ github.head_ref }}\n", []),
+}
+
+
+def test_github_actions():
+    """Workflows: untrusted event text in run:/script: (block or inline), pull_request_target / workflow_run checking
+    out the PR head, third-party actions on a tag (one finding per file), and untrusted triggers with no permissions:.
+    env: indirection, base checkouts, pull_request, numbers and SHAs, SHA pins, actions/*, local actions, commented
+    triggers, and the same text outside .github/workflows: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        files = {f".github/workflows/{k}": v for k, (v, _) in GHA.items()}
+        files["docs/example.yml"] = GHA["catch_issue_title.yml"][0]
+        make_repo(d, files)
+        got = sorted((f["file"].split("/")[-1], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("GHA-"))
+        assert got == sorted((k, *e) for k, (_, es) in GHA.items() for e in es), got
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

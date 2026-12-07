@@ -275,6 +275,18 @@ def narrowing_assert(node):
         (isinstance(t, (ast.Name, ast.Attribute)) and node.msg is None)
 
 
+# workflow values an outside contributor writes: in run:/script: they are pasted into the script before it runs
+GHA_UNTRUSTED = re.compile(
+    r"\$\{\{\s*(?:github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.ref|head\.label)|comment\.body|"
+    r"review\.body|review_comment\.body|discussion\.(?:title|body)|pages\.[^}]*\.page_name|"
+    r"(?:commits\.[^}]*|head_commit)\.(?:message|author\.(?:email|name))|workflow_run\.(?:head_branch|display_title|"
+    r"head_commit\.message))|github\.head_ref|toJSON\(\s*github\.event(?:\.(?:issue|pull_request|comment|review|"
+    r"review_comment|discussion|head_commit|commits|workflow_run))?\s*\))\s*\}\}")
+GHA_HEAD_CHECKOUT = re.compile(r"\bref:\s*['\"]?\$\{\{\s*(?:github\.event\.pull_request\.head\.(?:sha|ref)|github\.head_ref|"
+                               r"github\.event\.workflow_run\.head_(?:sha|branch))\s*\}\}|refs/pull/\$\{\{[^}]*\}\}/(?:merge|head)")
+GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
+
+
 def compose_services(src):
     """(first line, text) of each service under services:, by indentation."""
     lines, out, start, ind = src.splitlines(), [], None, None
@@ -1611,7 +1623,9 @@ class Scanner:
         gi = self.text.get(root / ".gitignore")
         for p, src in self.text.items():
             n = p.name
-            if n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
+            if self.rel(p).startswith(".github/workflows/") and p.suffix in (".yml", ".yaml"):
+                self.check_workflow(p, src)
+            elif n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
                 self.check_dockerfile(p, src)
             elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
                 self.check_compose(p, src)
@@ -1722,6 +1736,48 @@ class Scanner:
             self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
         if not ((p.parent / ".dockerignore").exists() or (self.root / ".dockerignore").exists() or p.with_name(p.name + ".dockerignore").exists()):
             self.add("LOW", "DOCKER-NO-DOCKERIGNORE", p, 1, "No .dockerignore: .env/.git/node_modules may leak into the image", "Add .dockerignore")
+
+    def check_workflow(self, p, src):
+        """GitHub Actions (1.0.7, MEDIUM or lower): untrusted event text in a script, pull_request_target running the
+        PR's code, third-party actions not pinned to a commit, and untrusted triggers with default token permissions."""
+        lines = src.splitlines()
+        yaml_text = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in lines)
+        on = re.search(r"(?ms)^['\"]?on['\"]?:(.*?)(?=^\S)", yaml_text + "\nend:")
+        triggers = set(GHA_UNTRUSTED_TRIGGER.findall(on.group(0))) if on else set()
+        i = 0
+        while i < len(lines):
+            key = re.match(r"^(\s*)(-\s+)?(?:run|script):\s*(.*)$", lines[i])
+            if not key:
+                i += 1
+                continue
+            indent, j = len(key.group(1)) + len(key.group(2) or ""), i + 1
+            if re.fullmatch(r"[|>][-+0-9]*\s*", key.group(3)):     # a block scalar: the more-indented lines below
+                while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > indent):
+                    j += 1
+            for k in range(i, j):
+                m = GHA_UNTRUSTED.search(lines[k])
+                if m:
+                    self.add("MEDIUM", "GHA-SCRIPT-INJECTION", p, k + 1, f"{m.group(0)} is written by whoever opens the "
+                             "issue/PR and is pasted into the script before it runs: command injection",
+                             "Pass it through env: (TITLE: ${{ ... }}) and use \"$TITLE\" in the script")
+            i = j
+        if triggers & {"pull_request_target", "workflow_run"}:
+            for k, line in enumerate(lines):
+                if not line.lstrip().startswith("#") and GHA_HEAD_CHECKOUT.search(line):
+                    self.add("MEDIUM", "GHA-PR-TARGET-CHECKOUT", p, k + 1, "Checks out the pull request's code in a "
+                             f"{'/'.join(sorted(triggers & {'pull_request_target', 'workflow_run'}))} workflow, which has "
+                             "the repository's secrets and a write token", "Use pull_request, or never build/run the checked-out code")
+        loose = [(k, m.group(1)) for k, line in enumerate(lines)
+                 for m in [re.match(r"^\s*(?:-\s+)?uses:\s*['\"]?(([\w.-]+)/[\w./-]+@([\w./-]+))", line)]
+                 if m and m.group(2) not in ("actions", "github") and not re.fullmatch(r"[0-9a-f]{40}", m.group(3))]
+        if loose:       # one finding per workflow: it is one decision (pin by SHA), not one bug per step
+            names = sorted({a for _, a in loose})
+            self.add("LOW", "GHA-UNPINNED-ACTION", p, loose[0][0] + 1, f"{len(names)} third-party action(s) use a tag or branch their owner "
+                     f"can move: {', '.join(names[:5])}{' ...' if len(names) > 5 else ''}",
+                     "Pin each to its full commit SHA (with the tag in a comment)")
+        if triggers and not re.search(r"(?m)^\s*permissions:", yaml_text):
+            self.add("LOW", "GHA-NO-PERMISSIONS", p, 1, f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
+                     "default token permissions, which can be write-all", "Add permissions: (e.g. contents: read) at the top")
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database
