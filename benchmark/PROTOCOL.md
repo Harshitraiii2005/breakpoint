@@ -166,3 +166,30 @@ Both earlier holdouts are used up. 1.0.7 is measured on new repos, in two strand
     - The infra strand is measured only this way. The mutators target web code, so there is no infra mutation recall.
 - **Labeller:** the same AI model as before, under the same label rules, with the same caveat. A random 20% (seed 42), plus every UNCLEAR, is flagged for a person to check.
 - **No severity change from this measurement:** whatever the per-rule precision, new rules stay MEDIUM or lower in 1.0.7.
+
+### What 1.0.7 changes (frozen as `holdout3-freeze`, sha256 in `env.json`)
+
+1.0.7 is the 19 commits listed in `CHANGELOG.md` (1.0.7) plus the coverage round, commit e3351cb.
+
+- **The 19 commits:**
+  - Non-UTF-8 and oversized files are reported, not skipped silently.
+  - Config rule-ID typos are errors.
+  - `CONTRACT-*`/`API-NO-AUTH` drop to MEDIUM.
+  - `PY-SQLI`/`GO-SQLI` follow SQL built in variables.
+  - New `SECRET` formats.
+  - New Express, ML, GitHub Actions, Kubernetes and Terraform rules.
+- **The coverage round:** Jenkins and GitLab CI rules, `CI-CURL-PIPE`, `TEST-*` rules for Python and JS test code, `ML-LLM-*`, `ML-NO-EVAL-MODE`, `JS-LLM-KEY-IN-BROWSER`, `TF-IAM-WILDCARD`, more `TF-PUBLIC-BUCKET` forms, and `TF-IMDSV1`.
+
+Every new rule is MEDIUM or LOW.
+
+No holdout repo, at any number, was read or scanned while these rules were written.
+
+Real-code checks used repos outside every benchmark set. Like the 11 in `holdout3_select.py`, they are excluded from future holdouts:
+- getredash/redash, lnbits/lnbits, knadh/listmonk
+- parse-community/parse-dashboard, ether/etherpad-lite, lukevella/rallly, usesend/useSend
+- jenkinsci/kubernetes-plugin, jenkinsci/configuration-as-code-plugin, jenkins-infra/pipeline-library, jenkinsci/docker
+- GNOME/gtk, GNOME/glib, wireshark/wireshark, inkscape/inkscape
+- ultralytics/yolov5, Lightning-AI/litgpt, facebookresearch/dinov2
+- terraform-aws-modules/terraform-aws-eks, terraform-google-modules/terraform-google-network, grafana/helm-charts
+
+Acme Shop: 97 of 97.

@@ -1,5 +1,8 @@
 """Holdout: 1.0.3 (bench-freeze) vs 1.0.4 (holdout-freeze) on the 4 DEV repos, measured once (PROTOCOL.md).
 Holdout 2: the same procedure for 1.0.4 vs 1.0.5 (holdout2-freeze) on holdout2_repos.json: add "2" after the command.
+Holdout 3: 1.0.6 (v1.0.6) vs 1.0.7 (holdout3-freeze) on holdout3_repos.json's web strand: add "3". Then
+       python3 benchmark/holdout.py newrules 3   labels_holdout3_newrules_private.csv: up to 10 findings per rule new in
+                                              1.0.7, from 1.0.7's scans of both strands (infra repos are scanned here)
 
 usage: python3 benchmark/holdout.py scan      raw/<repo>.holdout.<v103|v104>.deps.json (local, sha256 in raw/SHA256SUMS)
        python3 benchmark/holdout.py sample    labels_holdout_private.csv (pooled, shuffled, no version) +
@@ -11,6 +14,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import subprocess
 import sys
 from collections import defaultdict
@@ -23,17 +27,19 @@ from sample import sample_repo  # noqa: E402
 
 V103 = ("bench-freeze", "c3152300d962140092779b6239755c3d9f2e55f0f5b5c79d9823b9ca0a5fa599")
 V104 = ("holdout-freeze", "1971b6cb5bb20ad760407942703f884477f175a835d4e1a7edba05e74e5bb2db")
-V105 = ("holdout2-freeze", None)    # sha256 recorded in env.json at the freeze
-SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2
-VERSIONS = {"v104": V104, "v105": V105} if SET else {"v103": V103, "v104": V104}
+V105 = ("holdout2-freeze", "holdout2_scanner_sha256")    # sha256 recorded in env.json at the freeze
+V106 = ("v1.0.6", "715c41b19c2525c5909fbbfa6b258be5af9cf6e9d4ba80c9260608327f917238")
+V107 = ("holdout3-freeze", "holdout3_scanner_sha256")
+SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2, "3" = holdout 3
+VERSIONS = {"": {"v103": V103, "v104": V104}, "2": {"v104": V104, "v105": V105}, "3": {"v106": V106, "v107": V107}}[SET]
 BUDGET, CRIT_CAP = 25, 8
 NAME = f"holdout{SET}"
 LABELS, KEY = B / f"labels_{NAME}_private.csv", B / f"{NAME}_key_private.json"
 
 
-def dev():
+def dev(strand="HOLDOUT3"):
     if SET:
-        return json.loads((B / "holdout2_repos.json").read_text())["repos"]
+        return [r for r in json.loads((B / f"holdout{SET}_repos.json").read_text())["repos"] if r["set"] in ("HOLDOUT2", strand)]
     return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == "DEV"]
 
 
@@ -44,7 +50,8 @@ def slug(name):
 def scanner(v):
     """The tagged build, extracted from git and checked against its recorded sha256."""
     tag, sha = VERSIONS[v]
-    sha = sha or json.loads((B / "env.json").read_text())["holdout2_scanner_sha256"]
+    if len(sha) != 64:      # a key in env.json, written at the freeze
+        sha = json.loads((B / "env.json").read_text())[sha]
     p = B / "work" / f"breakpoint_scan.{v}.py"
     if not p.exists():
         p.write_bytes(subprocess.run(["git", "show", f"{tag}:breakpoint_scan.py"], cwd=B, check=True, capture_output=True).stdout)
@@ -60,11 +67,11 @@ def findings(name, v):
     return [f for f in json.loads(raw(name, v).read_text())["findings"] if f["sev"] != "INFO"]
 
 
-def scan():
+def scan(repos=None, versions=None):
     from run_scans import checkout
-    for r in dev():
+    for r in repos or dev():
         d = checkout(r)     # clones at the pinned sha if missing; exits if a checkout is elsewhere
-        for v in VERSIONS:
+        for v in versions or VERSIONS:
             out = raw(r["name"], v)
             if out.exists():
                 continue
@@ -128,5 +135,48 @@ def estimate():
         print(v, out[v]["strict"]["overall"], out[v]["sample"]["strict"])
 
 
+NEW_LABELS = B / "labels_holdout3_newrules_private.csv"
+
+
+def rules_of(v):
+    src = subprocess.run(["git", "show", f"{VERSIONS[v][0]}:breakpoint_scan.py"], cwd=B, check=True, capture_output=True, text=True).stdout
+    return set(re.findall(r'"((?:[A-Z]{2,}[A-Z0-9]*-)+[A-Z0-9]+)"', src))
+
+
+def newrules():
+    """1.0.7 only: every non-INFO finding of a rule 1.0.6 lacks, in both strands; up to 10 per rule (seed 42)."""
+    assert SET == "3" and not NEW_LABELS.exists(), "drawn once, for holdout 3"
+    infra = dev("HOLDOUT3-INFRA")
+    scan(infra, ["v107"])
+    new = rules_of("v107") - rules_of("v106")
+    pop = defaultdict(list)
+    for r in dev() + infra:
+        for f in findings(r["name"], "v107"):
+            if f["rule"] in new:
+                pop[f["rule"]].append({**f, "repo": r["name"]})
+    rows = []
+    for rule in sorted(pop):
+        fs = sorted(pop[rule], key=lambda f: (f["repo"], f["file"], f["line"]))
+        rows += random.Random(42).sample(fs, min(10, len(fs)))
+    with open(NEW_LABELS, "w", newline="") as fh:
+        w = csv.DictWriter(fh, ["id", "repo", "rule", "severity", "file", "line", "message", "label", "reason"])
+        w.writeheader()
+        w.writerows({"id": i, "repo": f["repo"], "rule": f["rule"], "severity": f["sev"], "file": f["file"], "line": f["line"],
+                     "message": f["msg"], "label": "", "reason": ""} for i, f in enumerate(rows))
+    print(len(rows), "rows;", {k: len(v) for k, v in sorted(pop.items())})
+
+
+def newrules_estimate():
+    labels = list(csv.DictReader(open(NEW_LABELS)))
+    assert all(x["label"] in ("TP", "FP", "UNCLEAR") for x in labels), "label every row first"
+    by_rule = defaultdict(list)
+    for x in labels:
+        by_rule[x["rule"]].append(x)
+    out = {"all": sample_stat(labels), "by_rule": {k: sample_stat(v) for k, v in sorted(by_rule.items())}}
+    (B / "holdout3_newrules_precision.json").write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps(out["all"]))
+
+
 if __name__ == "__main__":
-    {"scan": scan, "sample": sample, "estimate": estimate}[sys.argv[1]]()
+    {"scan": scan, "sample": sample, "estimate": estimate, "newrules": newrules,
+     "newrules_estimate": newrules_estimate}[sys.argv[1]]()
