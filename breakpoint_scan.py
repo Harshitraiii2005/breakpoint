@@ -484,12 +484,17 @@ def read_source(p: Path):
         data = p.read_bytes()
     except OSError as e:
         return None, f"could not be read ({type(e).__name__}: {e.strerror or e})"
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):     # UTF-16 with a BOM (Windows editors): text, though it has NULs
+        try:
+            return data.decode("utf-16"), None
+        except UnicodeDecodeError:
+            pass
     if b"\0" in data[:8192]:
         return None, "is binary, not text"
     try:
-        return data.decode("utf-8"), None
+        return data.decode("utf-8-sig"), None      # -sig: a UTF-8 BOM is not code (ast.parse rejects U+FEFF)
     except UnicodeDecodeError:
-        text = data.decode("utf-8", errors="replace")
+        text = data.decode("utf-8-sig", errors="replace")
         return text, f"is not valid UTF-8; {text.count(chr(0xFFFD))} undecodable bytes were replaced and the rest was scanned"
 
 

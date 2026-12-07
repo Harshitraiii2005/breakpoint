@@ -374,6 +374,17 @@ def test_non_utf8_and_binary_files_are_reported():
                        ("BREAKPOINT-SKIPPED", "lib/blob.py"), ("JS-XSS-SINK", "web/b.js"), ("PY-EVAL", "app/a.py")], got
 
 
+def test_byte_order_marks_are_decoded():
+    """Editors on Windows save UTF-8 with a BOM, or UTF-16: those are text, not syntax errors or binary."""
+    code = "import os\nresult = eval(os.environ['X'])\n"
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": b"\xef\xbb\xbf" + code.encode(), "b.py": code.encode("utf-16"),
+                      "c.py": code.encode("utf-16-be").join([b"\xfe\xff", b""]), "ok.py": code})
+        got = sorted((f["rule"], f["file"], f["line"]) for f in findings_of(d)
+                     if f["rule"] in ("PY-EVAL", "PY-SYNTAX") or f["rule"].startswith("BREAKPOINT-"))
+        assert got == [("PY-EVAL", n, 2) for n in ("a.py", "b.py", "c.py", "ok.py")], got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
