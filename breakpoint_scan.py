@@ -183,7 +183,33 @@ SECRET_RX = [
     ("Hardcoded credential", re.compile(   # not after ':' / '[' / '/': Vue :secret=, Angular [secret]=, 'POST /x/password'
         r"""(?i)(?<![:\[/])\b(?:password|passwd|secret|api_?key|auth_?token|access_?token)["']?\s*[:=]\s*["']([^"'\s]{6,})["']"""),
      "HIGH"),
+    # 1.0.7, MEDIUM until measured on real code: no hits on 13 open-source repos, so no precision evidence yet
+    ("Possible hardcoded credential", re.compile(   # DB_PASSWORD = "...", dbPassword: "...": the word ends a longer name
+        r"""(?i)(?:(?<=[A-Za-z0-9]_)|(?-i:(?<=[a-z0-9])(?=[A-Z]))|\b(?=secret_?key))"""   # or SECRET_KEY (Django, Flask)
+        r"""(?:secret_?key|password|passwd|secret|api_?key|auth_?token|access_?token)"""
+        r"""["']?\s*[:=]\s*["']([^"'\s]{6,})["']"""), "MEDIUM"),
+    ("Database URL with a password", re.compile(
+        r"""\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver)://[^\s:/@"'`]*:([^\s/@"'`]+)@"""),
+     "MEDIUM"),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"), "MEDIUM"),
+    ("GitLab token", re.compile(r"\bgl(?:pat|dt|rt|ptt|soat)-[0-9A-Za-z_-]{20,}"), "MEDIUM"),
+    ("Hugging Face token", re.compile(r"\bhf_([A-Za-z0-9]{34})(?![A-Za-z0-9])"), "MEDIUM"),
+    ("SendGrid API key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])"), "MEDIUM"),
+    ("Azure storage account key", re.compile(r"AccountKey=[A-Za-z0-9+/]{86}=="), "MEDIUM"),
+    ("Azure AD client secret", re.compile(r"(?<![\w~.-])[\w~.-]{3}\dQ~[\w~.-]{31,34}(?![\w~.-])"), "MEDIUM"),
 ]
+DOC_EXT = {".mdx", ".rst", ".txt", ".adoc"}
+
+
+def looks_random(v):
+    """A value a person or machine generated as a secret, not a word, name, URL or template: letters and digits,
+    or long and mixed-case without being CamelCase words."""
+    if re.search(r"://|^[/.~]|[{}$%<>]", v):
+        return False
+    return bool(re.search(r"\d", v) and re.search(r"[A-Za-z]", v)) or \
+        len(v) >= 16 and bool(re.search(r"[a-z]", v) and re.search(r"[A-Z]", v)) and not re.fullmatch(r"(?:[A-Z][a-z]+)+", v)
+
+
 PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder", "<", "dummy", "todo", "***",
                "here", "${", "{{", "process.env", "replace", "sample")
 
@@ -724,7 +750,7 @@ class Scanner:
         for i, line in enumerate(lines, 1):
             long = len(line) > 600     # minified code or data: provider formats are exact, the generic pattern is noise
             for label, rx, sev in SECRET_RX:
-                if long and label == "Hardcoded credential":
+                if long and label in ("Hardcoded credential", "Possible hardcoded credential", "Database URL with a password"):
                     continue
                 m = rx.search(line)
                 if not m:
@@ -741,7 +767,22 @@ class Scanner:
                     continue        # sk_live_AAAAAAAA in a unit test: a made-up fixture
                 if label == "API secret key" and not re.search(r"\d", m.group(0)):
                     continue        # real keys are random; "sk-myApiKeyToAccessMyInstance" is a hint text
-                if label == "Hardcoded credential":
+                if label in ("Possible hardcoded credential", "Database URL with a password"):
+                    v = m.group(1)
+                    if test or p.suffix in DOC_EXT or not looks_random(v):
+                        continue    # docs, fixtures, dev defaults ("postgres:postgres"), env-var names, labels
+                    if label.endswith("credential"):
+                        kw = re.match(r"[A-Za-z_]+", m.group(0)).group(0).lower().replace("_", "")
+                        name = re.search(r"\w*$", line[:m.start()]).group(0)
+                        if kw in re.sub(r"[_-]", "", v.lower()) or "hash" in name.lower():
+                            continue    # a value naming its own key (a cookie name); a hashed_secret is a hash
+                        if not name.endswith("_") and name[:1].isupper() and p.suffix != ".go":
+                            continue    # OnePassword: "<uuid>" names a brand; Go fields are PascalCase (DbPassword)
+                if label == "Hugging Face token" and re.fullmatch(r"(?:[A-Z][a-z]+)+", m.group(1)):
+                    continue        # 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: an identifier
+                if label == "Azure storage account key" and "devstoreaccount1" in ctx:
+                    continue        # the storage emulator's published development key
+                if label in ("Hardcoded credential", "Possible hardcoded credential"):
                     if test or locale or re.search(r"environ|getenv|process\.env", line):
                         continue    # test fixtures and translations are not credentials
                     if re.fullmatch(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+", m.group(1)):

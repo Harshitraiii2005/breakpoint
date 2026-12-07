@@ -626,6 +626,57 @@ def test_go_sqli_through_variables():
         assert got == sorted(k for k in GO_SQL_VAR if k.startswith("catch_")), got
 
 
+
+def test_more_secret_providers():
+    """1.0.7 secret formats report at MEDIUM, each caught in two forms. Placeholders, identifiers, the storage
+    emulator key, env-var names, hashes, URLs, PascalCase names, dev-default DB passwords, templates, docs and
+    tests are not flagged. Values are built at runtime so this file holds no key-shaped literal."""
+    r = "Zk3q9Lm2Xp7Rt4Vw8Yb1Nc5Hd6Jf0GsT"
+    assert len(r) == 32
+    google, gitlab = "AI" + "za" + "Sy" + (r + r)[:33], "gl" + "pat-" + r[:20]
+    hf, sendgrid = "hf" + "_" + r + "Qw", "SG" + "." + r[:22] + "." + (r + r)[:43]
+    az_key, az_ad = "Account" + "Key=" + (r * 3)[:86] + "==", "abc" + "8Q~" + r + "xy"
+    pw = "Xk29dLq8"
+    catch = {
+        "app/maps.js": f'const geo = loadMaps("{google}");\n',
+        "app/geo.yaml": f"geocoder:\n  token: {google}\n",
+        "ci/release.sh": f'curl -H "PRIVATE-TOKEN: {gitlab}" https://gitlab.com/api/v4/projects\n',
+        "app/gl.py": f'GL = Gitlab("https://gitlab.com", "{gitlab}")\n',
+        "ml/hub.py": f'login("{hf}")\n',
+        "ml/hub.yaml": f"hub:\n  token: {hf}\n",
+        "mail/send.js": f'sg.setApiKey("{sendgrid}");\n',
+        "mail/conf.toml": f'[mail]\nkey = "{sendgrid}"\n',
+        "store/conn.py": f'CONN = "DefaultEndpointsProtocol=https;AccountName=prod;{az_key};EndpointSuffix=core.windows.net"\n',
+        "store/conn.json": f'{{"storage": "AccountName=prod;{az_key}"}}\n',
+        "auth/msal.py": f'app = ConfidentialClientApplication("id", client_credential="{az_ad}")\n',
+        "auth/msal.ts": f'const cca = new Msal({{ auth: {{ clientId: "id", credential: "{az_ad}" }} }});\n',
+        "db/settings.py": f'DB_PASSWORD = "{pw}!"\n',
+        "db/client.js": f'const dbPassword = "{pw}";\n',
+        "db/url.py": f'DATABASE_URL = "postgres://app:{pw}@db.internal:5432/app"\n',
+        "db/mongo.ts": f'connect("mongodb+srv://svc:{pw}@cluster0.example.net/prod");\n',
+        "web/settings.py": f'SECRET_KEY = "django-insecure-{pw}abc"\n',
+        "svc/config.go": f'var cfg = Config{{DbPassword: "{pw}"}}\n',
+    }
+    clean = {
+        "app/hint.js": 'const hint = "' + "gl" + 'pat-XXXXXXXXXXXXXXXXXXXX";\n',
+        "ml/model.py": "cls = hf" + "_AutoModelForSequenceClassification\n",
+        "store/dev.py": f'DEV = "AccountName=devstoreaccount1;{az_key}"\n',
+        "cfg/map.py": 'ENV = {"jupyter.auth_password": "CODE_EXECUTION_JUPYTER_AUTH_PASSWORD"}\n',
+        "cfg/cookie.ts": 'export const LANGFLOW_ACCESS_TOKEN = "access_token_lf";\n',
+        "cfg/baseline.json": '{"hashed_secret": "' + "3f786850e387550fdab836ed7e6dc881de23001b" + '"}\n',
+        "cfg/routes.py": 'RESET_PASSWORD = "/reset-password-2"\n',
+        "cfg/passkeys.ts": 'export const aaguids = { OnePassword: "bada5566-a7aa-401f-bd96-45619a55120d" };\n',
+        "docker/compose.yml": "services:\n  app:\n    environment:\n      DATABASE_URL: postgres://postgres:postgres@db:5432/app\n",
+        "cfg/tmpl.py": 'URL = "postgres://app:${DB_PASS}@db:5432/app"\n',
+        "docs/setup.mdx": f'DATABASE_URL="postgres://app:{pw}@db:5432/app"\n',
+        "web/env.py": 'SECRET_KEY = os.environ["SECRET_KEY"]\nJWT_SECRET_KEY = "change-me-later"\n',
+        "tests/test_db.py": f'URL = "postgres://app:{pw}@db:5432/app"\nDB_PASSWORD = "{pw}"\n',
+    }
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {**catch, **clean})
+        got = {(f["file"], f["sev"]) for f in findings_of(d) if f["rule"] == "SECRET"}
+        assert got == {(k, "MEDIUM") for k in catch}, sorted(got ^ {(k, "MEDIUM") for k in catch})
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

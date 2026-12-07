@@ -15,6 +15,7 @@
 - `PY-SQLI` follows SQL built in local variables (`q = f"...{x}"`, `q += ...`, several steps) to `execute()`. Constants, placeholder lists (`",".join("?" * n)`) and a safe reassignment are not flagged. When the call also binds parameters, the finding is MEDIUM, since only the spliced pieces could carry input. Locally assigned constants in inline f-strings no longer count as input.
 - `GO-SQLI` follows SQL built in local variables (`q := fmt.Sprintf(...)`, `+`, `+=`, several steps, across lines) to `Query`/`Exec`/`Prepare`/`Raw` and GORM `Where`/`Order`. Constants, placeholders, `%d` and `strconv` numbers, shell commands, query-builder arguments and migrations are not flagged. When the call also binds arguments, the finding is MEDIUM.
 - `GO-SQLI` reads a `fmt.Sprintf` format written as a raw string (`` `...` ``): such a format with `%s` and no placeholder was treated as parameterized and missed. A format whose only verbs are numbers (`LIMIT %d`) is no longer flagged.
+- `SECRET` recognizes Google API keys, GitLab tokens, Hugging Face tokens, SendGrid keys, Azure storage keys and Azure AD client secrets, database URLs with an inline password, and credentials whose name only ends in the word (`DB_PASSWORD`, `dbPassword`, `client_secret`, Django `SECRET_KEY`). These report at MEDIUM: they have no hits on 13 open-source repos yet, so their precision is unmeasured. Dev-default passwords, env-var names, hashes, docs and tests are not flagged.
 
 ## 1.0.6
 
