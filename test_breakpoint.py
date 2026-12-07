@@ -860,6 +860,56 @@ def test_kubernetes():
         got = sorted((f["file"][7:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("K8S-"))
         assert got == sorted((k, *e) for k, (_, es) in K8S.items() for e in es), got
 
+
+TF = {      # file: (text, [(rule, severity), ...] expected)
+    "catch_aws_inline.tf": ('resource "aws_security_group" "web" {\n  ingress {\n    from_port = 443\n    to_port   = 443\n'
+                            '    protocol  = "tcp"\n    cidr_blocks = ["0.0.0.0/0"]\n  }\n  ingress {\n    from_port = 22\n'
+                            '    to_port   = 22\n    protocol  = "tcp"\n    cidr_blocks = [\n    "0.0.0.0/0"]\n  }\n}\n',
+                            [("TF-OPEN-INGRESS", "MEDIUM")]),
+    "catch_aws_second_cidr.tf": ('resource "aws_security_group" "db" {\n  ingress {\n    from_port = 5432\n    to_port = 5432\n'
+                                 '    protocol = "tcp"\n    cidr_blocks = ["10.0.0.0/8", "0.0.0.0/0"]\n  }\n}\n',
+                                 [("TF-OPEN-INGRESS", "MEDIUM")]),
+    "catch_aws_rule.tf": ('resource "aws_security_group_rule" "all" {\n  type        = "ingress"\n  from_port   = 0\n  to_port     = 65535\n'
+                          '  protocol    = "-1"\n  cidr_blocks = ["0.0.0.0/0"]\n}\n', [("TF-OPEN-INGRESS", "MEDIUM")]),
+    "catch_gcp.tf": ('resource "google_compute_firewall" "ssh" {\n  network       = "default"\n  source_ranges = ["0.0.0.0/0"]\n'
+                     '  allow {\n    protocol = "tcp"\n    ports    = ["22", "80"]\n  }\n}\n', [("TF-OPEN-INGRESS", "MEDIUM")]),
+    "catch_azure.tf": ('resource "azurerm_network_security_rule" "rdp" {\n  direction                  = "Inbound"\n'
+                       '  access                     = "Allow"\n  source_address_prefix      = "Internet"\n'
+                       '  destination_port_ranges    = ["443", "3389"]\n}\n', [("TF-OPEN-INGRESS", "MEDIUM")]),
+    "catch_public.tf": ('resource "aws_s3_bucket_acl" "a" {\n  acl = "public-read"\n}\nresource "aws_db_instance" "db" {\n'
+                        '  publicly_accessible = true\n  storage_encrypted   = false\n}\n',
+                        [("TF-PUBLIC-BUCKET", "MEDIUM"), ("TF-PUBLIC-DB", "MEDIUM"), ("TF-UNENCRYPTED", "LOW")]),
+    "catch_public2.tf": ('resource "alicloud_oss_bucket" "b" {\n  acl = "public-read-write"\n}\n'
+                         'resource "aws_rds_cluster_instance" "i" {\n  publicly_accessible = true\n}\n'
+                         'resource "aws_ebs_volume" "v" {\n  encrypted = false\n}\n',
+                         [("TF-PUBLIC-BUCKET", "MEDIUM"), ("TF-PUBLIC-DB", "MEDIUM"), ("TF-UNENCRYPTED", "LOW")]),
+    "clean_web.tf": ('resource "aws_security_group" "web" {\n  ingress {\n    from_port = 443\n    to_port = 443\n'
+                     '    protocol = "tcp"\n    cidr_blocks = ["0.0.0.0/0"]\n  }\n  ingress {\n    from_port = 22\n    to_port = 22\n'
+                     '    protocol = "tcp"\n    cidr_blocks = ["10.0.0.0/8"]\n  }\n  egress {\n    from_port = 0\n    to_port = 0\n'
+                     '    protocol = "-1"\n    cidr_blocks = ["0.0.0.0/0"]\n  }\n}\n', []),
+    "clean_vars.tf": ('resource "aws_security_group_rule" "x" {\n  type = "ingress"\n  from_port = var.port\n  to_port = var.port\n'
+                      '  protocol = "tcp"\n  cidr_blocks = ["0.0.0.0/0"]\n}\nresource "aws_db_instance" "db" {\n'
+                      '  publicly_accessible = false\n  storage_encrypted = true\n}\nresource "aws_s3_bucket_acl" "a" {\n'
+                      '  acl = var.acl\n}\n', []),
+    "clean_comments.tf": ('resource "aws_s3_bucket_acl" "a" {\n  # acl = "public-read"\n  acl = "private"\n}\n'
+                          'resource "aws_db_instance" "db" {\n  // publicly_accessible = true\n}\n', []),
+    "clean_gcp.tf": ('resource "google_compute_firewall" "out" {\n  direction = "EGRESS"\n  source_ranges = ["0.0.0.0/0"]\n'
+                     '  allow {\n    protocol = "all"\n  }\n}\nresource "google_compute_firewall" "int" {\n'
+                     '  source_ranges = ["10.0.0.0/8"]\n  allow {\n    protocol = "tcp"\n    ports = ["22"]\n  }\n}\n', []),
+    "clean_azure_deny.tf": ('resource "azurerm_network_security_group" "g" {\n  security_rule {\n    direction = "Inbound"\n'
+                            '    access = "Deny"\n    source_address_prefix = "*"\n    destination_port_range = "22"\n  }\n}\n', []),
+}
+
+
+def test_terraform():
+    """Terraform: admin/database ports or every port open to 0.0.0.0/0 (AWS inline and rule, GCP firewall, Azure NSG),
+    public bucket ACLs and databases (MEDIUM), encryption off (LOW). Web ports, private CIDRs, egress, variables,
+    comments, Deny rules and EGRESS firewalls: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"infra/{k}": v for k, (v, _) in TF.items()})
+        got = sorted((f["file"][6:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("TF-"))
+        assert got == sorted((k, *e) for k, (_, es) in TF.items() for e in es), got
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

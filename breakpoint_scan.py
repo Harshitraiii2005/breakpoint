@@ -303,6 +303,38 @@ K8S_RULES = [   # 1.0.7, MEDIUM or lower until measured; the compose equivalents
 ]
 
 
+ADMIN_PORTS = {22: "SSH", 3389: "RDP", 3306: "MySQL", 5432: "PostgreSQL", 1433: "SQL Server", 27017: "MongoDB",
+               6379: "Redis", 9200: "Elasticsearch", 5601: "Kibana", 2375: "Docker API"}
+
+
+def exposed_ports(ranges):
+    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
+    hit = set()
+    for r in ranges:
+        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
+            return "every port"
+        lo, _, hi = r.strip().partition("-")
+        if lo.isdigit() and (hi or lo).isdigit():
+            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
+    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
+
+
+def hcl_blocks(src, head):
+    """(line, body) of each HCL block whose header matches `head` (a regex ending before its '{'). Braces are matched
+    once with a stack, so the pass is linear; an unclosed block (malformed HCL) is skipped."""
+    close, stack, out, ln, at = {}, [], [], 1, 0
+    for m in re.finditer(r"[{}]", src):
+        if m.group(0) == "{":
+            stack.append(m.start())
+        elif stack:
+            close[stack.pop()] = m.start()
+    for m in re.finditer(head + r"[^{\n]*\{", src):
+        ln, at = ln + src.count("\n", at, m.start()), m.start()
+        if m.end() - 1 in close:
+            out.append((ln, src[m.end():close[m.end() - 1]]))
+    return out
+
+
 def compose_services(src):
     """(first line, text) of each service under services:, by indentation."""
     lines, out, start, ind = src.splitlines(), [], None, None
@@ -1645,6 +1677,8 @@ class Scanner:
                 self.check_dockerfile(p, src)
             elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
                 self.check_compose(p, src)
+            elif p.suffix == ".tf":
+                self.check_terraform(p, src)
             elif p.suffix in (".yml", ".yaml") and K8S_WORKLOAD.search(src):
                 self.check_k8s(p, src)
             elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
@@ -1815,6 +1849,56 @@ class Scanner:
                     (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
                 self.add("LOW", "K8S-UNPINNED", p, i, f"Image '{m.group(1)}' has no tag or uses latest: a redeploy can pull "
                          "different code", "Pin a version tag or digest")
+
+    def check_terraform(self, p, src):
+        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
+        and databases, storage encryption turned off."""
+        code = re.sub(r"(?m)(?:#|//).*$", "", src)     # comments; a '#' inside a string is rare in these attributes
+        rules = hcl_blocks(code, r"(?m)^\s*ingress\s*") + [
+            (ln, b) for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
+            if re.search(r'\btype\s*=\s*"ingress"', b)] + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
+        for ln, body in rules:
+            if not re.search(r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]*)?"(?:0\.0\.0\.0/0|::/0)"', body):
+                continue
+            ports = [re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port")]
+            proto = re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body)
+            if proto and not all(ports) or all(ports) and int(ports[0].group(1)) <= 0 and int(ports[1].group(1)) in (0, -1, 65535):
+                exposed = "every port"
+            elif all(ports):
+                exposed = exposed_ports([f"{ports[0].group(1)}-{ports[1].group(1)}"])
+            else:
+                continue        # ports from variables: can't tell
+            if exposed:
+                self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Ingress from the whole internet to {exposed}",
+                         "Restrict the CIDR to known ranges, or reach it through a bastion/VPN")
+        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
+            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(r'source_ranges\s*=\s*\[[^\]]*"0\.0\.0\.0/0"', body):
+                continue
+            for _, allow in hcl_blocks(body, r"\ballow\s*"):
+                ports = re.search(r"\bports\s*=\s*\[([^\]]*)\]", allow)
+                exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
+                if exposed:
+                    self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Firewall allows the whole internet to {exposed}",
+                             "Restrict source_ranges to known ranges, or use IAP / a bastion")
+                    break
+        nsg = hcl_blocks(code, r"(?m)^\s*security_rule\s*") + hcl_blocks(code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*')
+        for ln, body in nsg:
+            if re.search(r'\bdirection\s*=\s*"Inbound"', body) and re.search(r'\baccess\s*=\s*"Allow"', body) and \
+                    re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body):
+                one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
+                many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]*)\]", body)
+                exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
+                if exposed:
+                    self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Network security rule allows the whole internet to {exposed}",
+                             "Restrict source_address_prefix, or use Bastion / a VPN")
+        for i, line in enumerate(code.splitlines(), 1):
+            if re.search(r'^\s*acl\s*=\s*"public-read(?:-write)?"', line):
+                self.add("MEDIUM", "TF-PUBLIC-BUCKET", p, i, "Bucket ACL makes every object readable by anyone",
+                         "Use private ACLs and serve public files through a CDN with an origin identity")
+            if re.search(r"^\s*publicly_accessible\s*=\s*true\b", line):
+                self.add("MEDIUM", "TF-PUBLIC-DB", p, i, "Database gets a public endpoint", "publicly_accessible = false")
+            if re.search(r"^\s*(?:storage_)?encrypted\s*=\s*false\b", line):
+                self.add("LOW", "TF-UNENCRYPTED", p, i, "Storage encryption turned off", "Set it to true (and pick a KMS key)")
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database
