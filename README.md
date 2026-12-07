@@ -26,7 +26,7 @@ Rules can still be wrong: false positives happen. When one fires wrongly, the ru
 
 It caught only 3 of 51 real published vulnerabilities, because authorization and business-logic bugs are out of reach for a rule set. The labels were made by an AI model reading the code, and a human spot-check is pending; the scanner itself uses no AI. The method, every label, a comparison with Semgrep, Bandit and ESLint, a correction to an earlier recall figure, and a one-command reproduce script are in [benchmark/REPORT.md](benchmark/REPORT.md).
 
-**Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4 and 1.0.5 catch all 97. Clone it and run `python prove.py` to check.
+**Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4 and 1.0.6 catch all 97. Clone it and run `python prove.py` to check.
 
 ## What it checks
 

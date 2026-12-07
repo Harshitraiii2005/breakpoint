@@ -130,3 +130,7 @@ These are real, widely deployed projects, so the following rules apply to securi
 - **Withheld locations:** until the issue is fixed, or 90 days have passed, the public `labels.csv` withholds its file and line. Rule, severity and label stay, so the precision numbers can still be checked.
 - **Raw output stays local:** raw scan output is not committed until disclosure is finished. Its sha256 is committed at scan time, so it can't be quietly changed later. `reproduce.sh` regenerates it from the pinned commits.
 - **Known dependency CVEs (`DEP-VULN`)** are public already and are not withheld.
+
+### 1.0.6 (post-hoc only)
+
+The 1.0.5 historical run showed that its XSS sanitizer skip applied to the whole file, hiding a real sink in open-webui. 1.0.6 narrows that skip to the sink's own lines and to variables assigned from a sanitizer, and changes nothing else. Both holdouts are used up, so 1.0.6 has no blind measurement. A further rule change would need a third holdout before any blind claim. 1.0.5 was never published; 1.0.6 went to PyPI with the owner's approval.

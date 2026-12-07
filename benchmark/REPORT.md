@@ -26,7 +26,7 @@ Two sets of 4 popular open-source repos were held out:
 
 1.0.4's precision held up on a second set of repos it had never seen: about 7 in 10 findings point at a real defect or condition.
 - **By severity:** MEDIUM and LOW findings were right 8 to 9 times in 10. HIGH findings were mostly wrong (7–13%), nearly all of them API-contract checks on frameworks breakpoint can't fully read.
-- **1.0.5:** its fixes made no measurable difference on new repos. It is on main, and PyPI still ships 1.0.4.
+- **1.0.5:** its fixes made no measurable difference on new repos, and it had one regression. It was never released. 1.0.6 is 1.0.5 with that regression fixed, and is what PyPI ships now (post-hoc results only, see [1.0.6](#106)).
 
 The repos:
 - **Holdout 1:** fastapi/full-stack-fastapi-template, apache/answer, louislam/uptime-kuma and linkwarden/linkwarden.
@@ -165,7 +165,7 @@ The 4 DEV repos were held out:
 - 48 of 64 labelled FPs are gone, and 167 of 169 labelled TPs are kept.
 - The 2 lost TPs are a labelling inconsistency (see Limitations).
 - Strict mutation recall: 87/178 on SEALED (1.0.4: 86) and 56/139 on holdout 1 (1.0.4: 46).
-- Historical: HISTORICAL_V105.
+- Historical: 3/51 strict, 7/51 lenient (1.0.4: 3 and 8). The lost lenient hit is the regression described under 1.0.6.
 - Acme Shop: 97/97.
 
 The new rules also found a real bug in uptime-kuma: `server/notification-providers/smsir.js` builds its requests in a `.map()` callback with no `return`. So `Promise.all` receives an array of `undefined`, the provider reports success before any SMS is sent, and send failures go unhandled.
@@ -196,7 +196,19 @@ Mutation recall was 58/140 strict for both versions:
 **Verdict on 1.0.5:**
 - **Blind result:** no change. The fixes removed false-positive shapes that these 4 repos happen not to contain. The new promise and timeout rules caught no planted bug here that 1.0.4 missed.
 - **CRITICAL** went from 6 of 11 to 6 of 8, because test-fixture keys are no longer reported. The sample is too small to count as an improvement.
-- **Release:** 1.0.5 is not on PyPI yet.
+- **Release:** 1.0.5 was never published. It went out as 1.0.6, with the regression below fixed.
+
+## 1.0.6
+
+The 1.0.5 historical run found a regression. 1.0.5 skipped XSS sinks in any file that used a sanitizer anywhere. In open-webui's `FilePreview.svelte`, that hid an unsanitized `wrapper.innerHTML = svg` a few lines from the fix of a published XSS advisory (GHSA-3xpf-xq7r-v8c5). 1.0.4 had flagged it.
+
+1.0.6 skips a sink only when a sanitizer is on the sink's own lines, or the sink renders a variable assigned from a sanitizer. That is the only change from 1.0.5. Everything here is post-hoc, because both holdouts are used up:
+- **open-webui:** the sink is flagged again.
+- **Labels on the 12 earlier repos:** 46 of 64 FPs removed (1.0.5: 48) and 167 of 169 TPs kept.
+- **Two FPs are back.** Both are in linkwarden, where the sanitized value passes through React state and a helper function before it reaches the sink. Following that would take data-flow tracking. On an XSS sink, a false alarm costs less than a hidden one.
+- **Acme Shop:** 97/97.
+
+There is no blind measurement of 1.0.6. It differs from 1.0.5 only in this skip, so its precision on new repos should be close to the 69–73% measured for 1.0.4 and 1.0.5, but that is an expectation, not a result.
 
 ## What breakpoint still misses or gets wrong
 

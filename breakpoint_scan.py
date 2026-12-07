@@ -39,7 +39,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.5"
+__version__ = "1.0.6"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -283,6 +283,28 @@ def safe_html(rhs):
     """innerHTML = "" / a constant / sanitized output / another element's HTML: no new input reaches the sink."""
     return bool(re.match(r"""\s*(?:(["'])[^"'$]*\1|``)\s*;?\s*$""", rhs) or
                 re.search(r"(?i)sanitiz|dompurify|purify|escapehtml", rhs) or re.search(r"\.(?:inner|outer)HTML\b", rhs))
+
+
+ASSIGNED = re.compile(r"(?<![.\w])(\w+)\s*(?::[^=\n]*)?=(?![=>])")
+
+
+def sanitized_vars(raw):
+    """Variables assigned from a sanitizer: `const html = DOMPurify.sanitize(x)`, also when the call sits
+    one or two lines below the assignment (useMemo(() => ...))."""
+    out = set()
+    for j, ln in enumerate(raw):
+        if SANITIZER.search(ln):
+            m = next((m for k in range(j, max(-1, j - 3), -1) if (m := ASSIGNED.search(raw[k]))), None)
+            if m:
+                out.add(m.group(1))
+    return out
+
+
+def sanitized_sink(raw, i, rhs, clean_vars):
+    """A sanitizer on the sink's own lines, or the sink renders a variable assigned from one. A sanitizer
+    elsewhere in the file says nothing about this sink (1.0.5 skipped the whole file)."""
+    return bool(SANITIZER.search("\n".join(raw[max(0, i - 4):i + 2])) or
+                clean_vars & set(re.findall(r"\w+", "\n".join([rhs] + raw[i:i + 2]))))
 
 
 def go_bound_sql(seg):
@@ -806,6 +828,7 @@ class Scanner:
         # console is the logger in Node services (stdout -> log collector); only browser code should drop it
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
             bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
+        clean_vars = sanitized_vars(raw) if lang == "js" else set()
         for i, line in enumerate(raw, 1):
             if len(line) > 500:
                 continue
@@ -826,8 +849,8 @@ class Scanner:
                         continue
                     if rule == "JS-XSS-SINK" and safe_html(line[m.end():]) or rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
                         continue
-                    if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and SANITIZER.search(src):
-                        continue    # the file sanitizes (DOMPurify, an escape helper) before rendering
+                    if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and sanitized_sink(raw, i, line[m.end():], clean_vars):
+                        continue    # the value is sanitized (DOMPurify, an escape helper) before it is rendered
                     if rule == "JS-KEY-INDEX" and (w := "\n".join(raw[max(0, i - 4):i])).rfind(".map(") >= 0 and \
                             STATIC_LIST.search(w[:w.rfind(".map(") + 5]):
                         continue    # Array.from({length: n}) skeletons never reorder

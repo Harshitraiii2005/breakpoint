@@ -311,6 +311,17 @@ def test_105_fixes():
                        ("TS-ANY", "web/src/lib/provider-test.ts", 1)], got
 
 
+def test_sanitizer_is_per_sink():
+    """1.0.6: DOMPurify elsewhere in a file no longer hides an unsanitized sink in it."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"ui/src/view.js": 'import DOMPurify from "dompurify";\n'
+                                        "const clean = DOMPurify.sanitize(md);\n"
+                                        "a.innerHTML = clean;\n\n\n\n\n"
+                                        "b.innerHTML = svg;\n"})
+        found = json.loads(run(d, "--format", "json", "--min-severity", "low")[1])["findings"]
+        assert [(f["rule"], f["line"]) for f in found if f["rule"] == "JS-XSS-SINK"] == [("JS-XSS-SINK", 8)], found
+
+
 def test_osv_cache_second_run_is_offline():
     import os
     calls = []
