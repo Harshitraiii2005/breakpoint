@@ -19,7 +19,13 @@ Rules can still be wrong: false positives happen. When one fires wrongly, the ru
 
 ## Proof
 
-[breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. 1.0.3 fixes those misses and false positives, so the demo is now a regression test rather than a blind one. Clone it and run `python prove.py` to check.
+**Real repos.** The benchmark ran on 12 well-known open-source repos, with the method fixed before each measurement. On 4 of them, repos the rules were never tuned on:
+- 72.7% of 1.0.4's findings were real (95% CI 61–85%), up from 48.5% for 1.0.3.
+- It caught 75 of 139 bugs planted in their code.
+
+It is weakest on HIGH-severity findings (7% real, mostly API-contract checks). It caught only 3 of 51 real published vulnerabilities, because authorization and business-logic bugs are out of reach for a rule set. The labels were made by an AI model reading the code, and a human spot-check is pending; the scanner itself uses no AI. The method, every label, a comparison with Semgrep, Bandit and ESLint, and a one-command reproduce script are in [benchmark/REPORT.md](benchmark/REPORT.md).
+
+**Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4 catches all 97. Clone it and run `python prove.py` to check.
 
 ## What it checks
 

@@ -68,7 +68,7 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 <div id="pin"><div class="stick" id="stage">
   <canvas id="cv"></canvas>
   <div class="chap" id="chap">
-    <div class="on"><span class="no">BREAKPOINT · v1.0.3 · NO AI · PURE LOGIC</span><h1>Most bugs hide in the <em>noise.</em></h1><p>Plain, readable rules turn your repo into signal: parsed, cross-examined and probed before production ever sees it. No AI, no API key, no cost.</p></div>
+    <div class="on"><span class="no">BREAKPOINT · v1.0.4 · NO AI · PURE LOGIC</span><h1>Most bugs hide in the <em>noise.</em></h1><p>Plain, readable rules turn your repo into signal: parsed, cross-examined and probed before production ever sees it. No AI, no API key, no cost.</p></div>
     <div><span class="no">01 — PARSE</span><h2>Structure out of <em>chaos.</em></h2><p>Python, TypeScript, Go and Rust get read as code. Every route, service and dependency becomes a node.</p></div>
     <div><span class="no">02 — CROSS-CHECK</span><h2>Every call meets its <em>route.</em></h2><p>Frontend calls are matched to real backend endpoints and methods. Docker, compose and config get audited on the way.</p></div>
     <div><span class="no">03 — PROBE</span><h2>Bugs <em>ignite.</em></h2><p>Injection, leaked secrets, missing auth, vulnerable packages, graded from critical down to the smallest nit.</p></div>
@@ -108,14 +108,14 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 
 <section class="s" id="proof">
   <h3 class="t">Proof, not promises.</h3>
-  <p class="lead">First blind run of breakpoint 1.0.2 against Acme Shop, a four-service demo with 97 planted bugs. Every miss and false positive is published.</p>
+  <p class="lead">Benchmarked on 12 well-known open-source repos, with the method fixed before each measurement. These figures come from 4 repos the rules were never tuned on, labelled without knowing which version produced each finding.</p>
   <div class="stats" id="stats">
-    <div class="stat"><div class="v" data-n="96.9" data-s="%">0</div><div class="k">recall on planted bugs (94 of 97)</div><div class="bar"><span style="--w:96.9%"></span></div></div>
-    <div class="stat"><div class="v" data-n="98" data-s="%">0</div><div class="k">precision (2 false positives in 101 findings)</div><div class="bar"><span style="--w:98%"></span></div></div>
-    <div class="stat"><div class="v" data-n="5" data-s="">0</div><div class="k">real bugs found that were never planted</div><div class="bar"><span style="--w:50%"></span></div></div>
-    <div class="stat"><div class="v" data-n="9.3" data-s="s">0</div><div class="k">full scan incl. CVE lookups, 19 files</div><div class="bar"><span style="--w:30%"></span></div></div>
+    <div class="stat"><div class="v" data-n="72.7" data-s="%">0</div><div class="k">of 1.0.4's findings were real (95% CI 61–85%; 1.0.3 was 48.5%)</div><div class="bar"><span style="--w:72.7%"></span></div></div>
+    <div class="stat"><div class="v" data-n="75" data-s="/139">0</div><div class="k">bugs planted in those repos caught (1.0.3: 34)</div><div class="bar"><span style="--w:54%"></span></div></div>
+    <div class="stat"><div class="v" data-n="4.5" data-s="s">0</div><div class="k">static scan of a 12,000-file repo</div><div class="bar"><span style="--w:30%"></span></div></div>
+    <div class="stat"><div class="v" data-n="3" data-s="/51">0</div><div class="k">real published vulnerabilities caught</div><div class="bar"><span style="--w:6%"></span></div></div>
   </div>
-  <p class="note">Honest caveat: we planted these bugs ourselves, so this measures rule coverage. 1.0.3 fixes the 3 misses and 2 false positives, which makes Acme Shop a regression test from now on, not a blind one. Blind tests on eight well-known open-source repos are running now, and every miss will be published there too.</p>
+  <p class="note">Honest caveats: HIGH-severity findings are still mostly wrong (7%), and authorization or business-logic bugs are beyond any rule set. The labels were made by an AI model reading the code, and a human spot-check is pending. The scanner itself uses no AI. Acme Shop, the demo with 97 planted bugs, is now a regression test, and 1.0.4 catches all 97. <a href="https://github.com/Harshitraiii2005/breakpoint/blob/main/benchmark/REPORT.md">Full report: method, every label, Semgrep/Bandit/ESLint comparison, and what it misses</a>.</p>
 </section>
 
 <section class="s" id="get">
@@ -126,7 +126,7 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
     <a class="link" target="_blank" rel="noopener" href="https://pypi.org/project/breakpoint-scan/"><span class="arr">↗</span><b>PyPI package</b><small>breakpoint-scan on pypi.org</small></a>
   </div>
   <div class="install"><span class="g">$</span><span>pipx install breakpoint-scan &amp;&amp; breakpoint scan .</span><button>Copy</button></div>
-  <div class="install"><span class="g">$</span><span>curl -O https://raw.githubusercontent.com/Harshitraiii2005/breakpoint/v1.0.3/breakpoint_scan.py &amp;&amp; python3 breakpoint_scan.py scan .</span><button>Copy</button></div>
+  <div class="install"><span class="g">$</span><span>curl -O https://raw.githubusercontent.com/Harshitraiii2005/breakpoint/v1.0.4/breakpoint_scan.py &amp;&amp; python3 breakpoint_scan.py scan .</span><button>Copy</button></div>
 </section>
 <footer>breakpoint · no AI, pure logic · break it before production does</footer>
 
