@@ -20,6 +20,7 @@ Stdlib only, Python 3.11+. Install with `pipx install breakpoint-scan`, or run t
 """
 import argparse
 import ast
+import bisect
 import difflib
 import fnmatch
 import hashlib
@@ -417,6 +418,39 @@ def go_dynamic(rhs, state, consts):
     rest = re.sub(r"\bfmt\.Sprintf\(", "(", rest)
     return any(i not in consts and i not in GO_KEYWORDS and i not in GO_PURE and state.get(i, ("dyn",))[0] != "safe"
                for i in re.findall(r"(?<![\w.])([A-Za-z_]\w*)", rest))
+
+
+REQ_INPUT = r"\b(?:req|request)\s*\.\s*(?:query|params|body|headers|cookies)\b"
+JS_TAINT = re.compile(r"\b(?:const|let|var)\s+(?:(\w+)|\{([^}]*)\})\s*=\s*(?:await\s+)?" + REQ_INPUT)
+EXPRESS_SINK = re.compile(r"\b(?:res|response)\s*(?:\.\s*(?:status|set|type|header|cookie)\s*\([^()]*\)\s*)*\.\s*"
+                          r"(send|write|end|redirect|sendFile|download)\s*\(|\bfs(?:\.promises)?\s*\.\s*(readFile|readFileSync|"
+                          r"createReadStream|writeFile|writeFileSync|appendFile|unlink|unlinkSync|rm|rmSync)\s*\(")
+
+
+def js_taint_index(strs):
+    """Names bound from request input (const x = req.query.x; const { a, b: c } = request.params), as sorted
+    (end of binding, name), and every later assignment's position per name: built once per file."""
+    binds = []
+    for m in JS_TAINT.finditer(strs):
+        parts = [m.group(1)] if m.group(1) else [x.split("=")[0].split(":")[-1].strip(" .\n\t") for x in m.group(2).split(",")]
+        binds += [(m.end(), n) for n in parts if re.fullmatch(r"[A-Za-z_$][\w$]*", n or "")]
+    bound, assigns = {n for _, n in binds}, defaultdict(list)
+    for m in re.finditer(r"(?<![\w.$])([A-Za-z_$][\w$]*)\s*=(?!=)", strs):
+        if m.group(1) in bound:
+            assigns[m.group(1)].append(m.start())
+    return binds, assigns
+
+
+def js_tainted(index, start):
+    """The names bound from request input in the ~60 lines before `start` and not reassigned since: a regex
+    stand-in for per-handler data flow."""
+    binds, assigns = index
+    names = set()
+    for end, n in binds[bisect.bisect_left(binds, (start - 3000,)):bisect.bisect_left(binds, (start,))]:
+        later = assigns.get(n, [])
+        if bisect.bisect_left(later, end) == bisect.bisect_left(later, start):     # no assignment in between
+            names.add(n)
+    return names
 
 
 def close_paren(code, i, cap=20000):
@@ -1105,6 +1139,8 @@ class Scanner:
     def check_js_multiline(self, p, src):
         if self.is_test(p):
             return
+        if p.suffix not in {".jsx", ".tsx", ".vue", ".svelte"}:
+            self.check_js_express(p, src)
         for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):   # raw: a comment explaining the swallow counts
             t = None
             for t in re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600):m.start()]):
@@ -1156,6 +1192,49 @@ class Scanner:
                 self.add("MEDIUM", "JS-XSS-TEMPLATE", p, src.count("\n", 0, m.start()) + 1,
                          f"{'v-html' if m.group(1) is not None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
                          "Sanitize (DOMPurify) or render it as text")
+
+    def check_js_express(self, p, src):
+        """Express/Node handlers: request input reaching an HTML response (res.send of a string is text/html), a redirect
+        target, or a file path. MEDIUM: the input is followed by name only, within ~60 lines."""
+        code, strs = views(src, "js")
+        index, ln, at = None, 1, 0
+        for m in EXPRESS_SINK.finditer(strs):
+            sink, end = m.group(1) or m.group(2), close_paren(code, m.end())
+            arg, depth, j = strs[m.end():end].strip(), 0, m.end()
+            while j < end - 1 and not (code[j] == "," and depth == 0):      # the first argument: the body / the path
+                depth += (code[j] in "([{") - (code[j] in ")]}")
+                j += 1
+            first = strs[m.end():j].strip()
+            index = index or js_taint_index(strs)
+            names = js_tainted(index, m.start())
+            target = re.sub(r"^\d+\s*,\s*", "", arg) if sink == "redirect" else first
+            if not (re.search(REQ_INPUT, target) or names & set(re.findall(r"(?<![\w.$])[A-Za-z_$][\w$]*", target))):
+                continue
+            lead = re.match(REQ_INPUT + r"|[A-Za-z_$][\w$]*", target)     # the expression the value starts with
+            lead_input = bool(lead) and (lead.group(0) in names or bool(re.match(REQ_INPUT, lead.group(0))))
+            ln, at = ln + strs.count("\n", at, m.end()), m.end()      # the call's line, counted incrementally
+            before = strs[max(0, m.start() - 800):m.start()]
+            if sink in ("send", "write", "end"):
+                built = re.match(r"[`\"']", first) and re.search(r"\$\{|\+", first) or \
+                    lead_input and re.match(r"[\w.$\[\]]*\s*\+", first[lead.end():]) or first in names or \
+                    re.fullmatch(REQ_INPUT + r"(?:\s*\.\s*[\w$]+)+", first)     # a string field sent bare is HTML too
+                if not built or re.search(r"(?i)escape|sanitiz|encode|purify|xss|stringify", first) or \
+                        re.search(r"text/plain|application/json", before[-300:] + strs[m.start():m.end()]):
+                    continue
+                self.add("MEDIUM", "JS-EXPRESS-XSS", p, ln, "Request input built into a response body: res.send() of a string "
+                         "is sent as text/html, so this is reflected XSS", "Escape it (escape-html), or send JSON / text/plain")
+            elif sink == "redirect":
+                v = re.escape(lead.group(0)) if lead_input else ""
+                if not v or re.search(rf"(?:startsWith|new URL|\.test|\.match|includes|[Ss]afe|[Vv]alid|[Aa]llow)\W[^\n]*{v}|"
+                                      rf"{v}[^\n]*(?:startsWith|\.test|\.match|includes)\(", before):
+                    continue        # only the whole target is a redirect risk; a checked one is the fix
+                self.add("MEDIUM", "JS-OPEN-REDIRECT", p, ln, "Redirect target taken from the request: open redirect",
+                         "Allow-list the targets, or accept only relative paths")
+            else:
+                if re.search(r"basename\(", first) or re.search(r"\broot\s*:", arg) or re.search(r"basename\(|\.\.|normalize\(", before[-400:]):
+                    continue        # a basename, a root option, or a ../ check before the call
+                self.add("MEDIUM", "JS-PATH-TRAVERSAL", p, ln, "File path built from request input: ../ can reach any file",
+                         "Use path.basename, or resolve the path and check it stays inside the base directory")
 
     def check_go_multiline(self, p, src):
         if self.is_test(p):

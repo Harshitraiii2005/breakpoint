@@ -677,6 +677,46 @@ def test_more_secret_providers():
         got = {(f["file"], f["sev"]) for f in findings_of(d) if f["rule"] == "SECRET"}
         assert got == {(k, "MEDIUM") for k in catch}, sorted(got ^ {(k, "MEDIUM") for k in catch})
 
+
+EXPRESS = {
+    "catch_xss_direct.js": 'app.get("/hello", (req, res) => {\n  res.send(`<h1>Hello ${req.query.name}</h1>`);\n});\n',
+    "catch_xss_destructured.js": 'router.get("/kind/:kind", (request, response) => {\n  const { kind } = request.params;\n'
+                                 '  return response\n    .status(400)\n    .send("Unknown kind: " + kind);\n});\n',
+    "catch_redirect_direct.js": 'app.get("/out", (req, res) => res.redirect(req.query.url));\n',
+    "catch_redirect_var.ts": 'router.post("/login", async (req, res) => {\n  const { returnTo } = req.body;\n  await login(req);\n'
+                             '  res.redirect(302, returnTo || "/");\n});\n',
+    "catch_path_direct.js": 'app.get("/f/:name", (req, res) => res.sendFile(path.join(__dirname, "files", req.params.name)));\n',
+    "catch_path_var.js": 'app.get("/dl", (req, res) => {\n  const file = req.query.file;\n'
+                         '  fs.createReadStream(path.join(UPLOADS, file)).pipe(res);\n});\n',
+    "catch_xss_bare.js": 'app.get("/echo", (req, res) => {\n  const { msg } = req.query;\n  res.send(msg);\n});\n',
+    "clean_path_content.js": 'app.post("/s", (req, res) => {\n'
+                             '  fs.writeFile(path.join(DATA, `${Date.now()}.json`), JSON.stringify(req.body), () => res.end());\n});\n',
+    "clean_xss_body_object.js": 'app.post("/e", (req, res) => res.send(req.body));\n',
+    "clean_xss_escaped.js": 'app.get("/a", (req, res) => res.send(`<h1>${escapeHtml(req.query.name)}</h1>`));\n',
+    "clean_xss_json.js": 'app.get("/a", (req, res) => {\n  res.send({ name: req.query.name });\n  res.json({ q: req.query });\n});\n',
+    "clean_xss_text.js": 'app.get("/a", (req, res) => {\n  res.type("text/plain");\n  res.send("Hello " + req.query.name);\n});\n',
+    "clean_xss_const.js": 'app.get("/a", (req, res) => {\n  const name = "world";\n  res.send(`<h1>${name}</h1>`);\n});\n',
+    "clean_socket.js": 'io.on("x", (req) => socket.send(`hi ${req.query.name}`));\n',
+    "clean_redirect_checked.js": 'app.get("/r", (req, res) => {\n  const { next } = req.query;\n'
+                                 '  if (!next.startsWith("/") || next.startsWith("//")) return res.redirect("/");\n  res.redirect(next);\n});\n',
+    "clean_redirect_prefix.js": 'app.get("/r", (req, res) => res.redirect("/login?next=" + encodeURIComponent(req.query.next)));\n',
+    "clean_path_basename.js": 'app.get("/f", (req, res) => res.sendFile(path.join(DIR, path.basename(req.params.name))));\n',
+    "clean_path_root.js": 'app.get("/f", (req, res) => res.sendFile(req.params.name, { root: PUBLIC }));\n',
+    "clean_path_reassigned.js": 'app.get("/f", (req, res) => {\n  let name = req.query.f;\n  name = safeName(name);\n'
+                                '  fs.readFile(path.join(D, name), (e, b) => res.end(b));\n});\n',
+}
+
+
+def test_express_sinks():
+    """Request input reaching res.send (as HTML), res.redirect, or a file path: caught directly and through a
+    destructured or assigned name, at MEDIUM. Escaped, JSON, text/plain, constants, other objects, checked redirects,
+    prefixed redirects, basename, root, and reassigned names: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"server/{k}": v for k, v in EXPRESS.items()})
+        rules = ("JS-EXPRESS-XSS", "JS-OPEN-REDIRECT", "JS-PATH-TRAVERSAL")
+        got = sorted((f["file"][7:], f["sev"]) for f in findings_of(d) if f["rule"] in rules)
+        assert got == sorted((k, "MEDIUM") for k in EXPRESS if k.startswith("catch_")), got
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

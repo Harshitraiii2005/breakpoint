@@ -34,7 +34,7 @@ It caught only 3 of 51 real published vulnerabilities, because authorization and
 |---|---|
 | Secrets | AWS/GitHub/Slack/Stripe/API keys, private keys, hardcoded passwords. At MEDIUM until measured: Google, GitLab, Hugging Face, SendGrid and Azure keys, database URLs with a password, `DB_PASSWORD` / `dbPassword` / `SECRET_KEY` values |
 | Python (AST) | SQL injection, `eval`, `shell=True`, unsafe pickle/yaml, missing timeouts, `verify=False`, bare/swallowed excepts, blocking calls in `async def`, **unawaited coroutines**, **always-true tuple asserts**, **return in finally**, **duplicate dict keys**, **discarded `str.strip()`/`sorted()` results** |
-| JS/TS, Go, Rust | XSS sinks, SQL/command injection, TLS off, tokens in localStorage, `async` forEach/useEffect/Promise executors, `=== NaN`, unhandled promises, ignored Go errors, `unwrap()` |
+| JS/TS, Go, Rust | XSS sinks, SQL/command injection, request input reaching an Express response, redirect or file path (MEDIUM), TLS off, tokens in localStorage, `async` forEach/useEffect/Promise executors, `=== NaN`, unhandled promises, ignored Go errors, `unwrap()` |
 | API contract | Frontend `fetch`/`axios` calls with no matching backend route or the wrong HTTP method (FastAPI, Flask, Express, Next.js, Go gin/echo/fiber/chi/gorilla/net/http), and write routes with no visible auth |
 | Deployment | Dockerfile (root user, unpinned base image, `curl \| sh`, baked secrets), compose (privileged, docker.sock, exposed DB ports), `.env` tracked or not gitignored, wildcard CORS, `DEBUG=True` |
 | `--deps` | Known CVEs in npm/yarn/pnpm, pip/poetry/uv/Pipfile, Cargo, Go, Composer and Bundler lockfiles via [OSV](https://osv.dev), with the minimum version that clears them all |
