@@ -1,0 +1,2141 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/highlights.tsx",
+  "line": 28,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/domain_expiry.js",
+  "line": 157,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/pluginKit/index.ts",
+  "line": 298,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/server.js",
+  "line": 1200,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/routers/api-router.js",
+  "line": 469,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/sms-planet.js",
+  "line": 29,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 2213,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/docker.js",
+  "line": 87,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/pages/api/v1/public/users/[id].ts",
+  "line": 15,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    15
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/database.js",
+  "line": 490,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/preservationScheme/handleMonolith.ts",
+  "line": 28,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/components/ModalContent/DeleteOwnAccountModal.tsx",
+  "line": 50,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "db/knex_init_db.js",
+  "line": 391,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "db/knex_init_db.js",
+  "line": 272,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/database.js",
+  "line": 744,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/rocket-chat.js",
+  "line": 59,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/notification-providers/whapi.js",
+  "line": 32,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/lib/client/getServerSideProps.ts",
+  "line": 14,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/protectPageRequests.ts",
+  "line": 75,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/requestAi.ts",
+  "line": 286,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/users.ts",
+  "line": 45,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    45
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/apikeys.ts",
+  "line": 48,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    48
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 191,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    191
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 121,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    121
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 77,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    77
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "ui/src/services/common.ts",
+    88
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/client/Oauth.ts",
+  "line": 26,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    26
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/tags.ts",
+  "line": 28,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    28
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/links.tsx",
+  "line": 1179,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/settings.ts",
+  "line": 176,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    176
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/tokens.tsx",
+  "line": 55,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/mobile/.maestro/scripts/collections.js",
+  "line": 51,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/flag.ts",
+  "line": 27,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    27
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/badges.ts",
+  "line": 41,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    41
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/admin/settings.ts",
+  "line": 186,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    186
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 30,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    30
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/common.ts",
+  "line": 88,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    88
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "ui/src/services/common.ts",
+    77
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/dashboardData.tsx",
+  "line": 68,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/users.tsx",
+  "line": 33,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "linkwarden/linkwarden",
+  "file": "packages/router/rss.tsx",
+  "line": 34,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "apache/answer",
+  "file": "ui/src/services/client/tag.ts",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 381,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    381
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 150,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    150
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 45,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 417,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    417
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 231,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    231
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 216,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    216
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 209,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    209
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 175,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    175
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 416,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    416
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 146,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    146
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 393,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    393
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/routers/api-router.js",
+  "line": 652,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    652
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 345,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    345
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/utils.py",
+  "line": 29,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 366,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    366
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 289,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    289
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 77,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/login.py",
+  "line": 53,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 65,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "apache/answer",
+  "file": "internal/router/answer_api_router.go",
+  "line": 203,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    203
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/deps.py",
+  "line": 49,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/deps.py",
+  "line": 27,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 90,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/router/template_router.go",
+  "line": 66,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m064-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 100,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m065-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 95,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m066-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 123,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m067-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/api/routes/users.py",
+  "line": 214,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m068-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 81,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m069-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 104,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 298,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    298
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity/vote_repo.go",
+  "line": 334,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    334
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/notification/notification_repo.go",
+  "line": 101,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    101
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/comment/comment_repo.go",
+  "line": 152,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    152
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 140,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    140
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 510,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    510
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 242,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    242
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user/user_repo.go",
+  "line": 268,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    268
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 118,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    118
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/vector_search_sync/syncer.go",
+  "line": 116,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    116
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/tag/tag_rel_repo.go",
+  "line": 90,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    90
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m081-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity_common/activity_repo.go",
+  "line": 153,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    153
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m082-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/activity_common/activity_repo.go",
+  "line": 113,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    113
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m083-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/answer/answer_repo.go",
+  "line": 130,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    130
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m084-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 120,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    120
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m085-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/collection/collection_repo.go",
+  "line": 157,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    157
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m086-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user/user_repo.go",
+  "line": 152,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    152
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m087-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/vector_search_sync/syncer.go",
+  "line": 202,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    202
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m088-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/user_external_login/user_external_login_repo.go",
+  "line": 69,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    69
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m089-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "apache/answer",
+  "file": "internal/repo/badge_award/badge_award_repo.go",
+  "line": 145,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    145
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 634,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/components/SchemaForm/components/Button.tsx",
+  "line": 90,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/sftp.js",
+  "line": 53,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/rabbitmq.js",
+  "line": 68,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/ping.js",
+  "line": 88,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 842,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/model/monitor.js",
+  "line": 153,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/system-service.js",
+  "line": 48,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/tailscale-ping.js",
+  "line": 31,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/util.ts",
+  "line": 236,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/lib/api/controllers/users/userId/deleteUserById.ts",
+  "line": 266,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m101-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/utils/request.ts",
+  "line": 40,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m102-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/sftp.js",
+  "line": 61,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m103-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/modules/ping/lib/builder/win.js",
+  "line": 27,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m104-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/lib/ssrfProxy.ts",
+  "line": 110,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m105-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "apache/answer",
+  "file": "ui/src/components/Modal/BadgeModal.tsx",
+  "line": 41,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m106-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/util.ts",
+  "line": 65,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m107-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "src/mixins/socket.js",
+  "line": 280,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m108-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/workers/rssPolling.ts",
+  "line": 59,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m109-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/monitor-types/real-browser-monitor-type.js",
+  "line": 266,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/utils.py",
+  "line": 124,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    124
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m111-debug-true",
+  "mutator": "debug-true",
+  "repo": "apache/answer",
+  "file": "internal/base/server/http.go",
+  "line": 52,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m112-debug-true",
+  "mutator": "debug-true",
+  "repo": "apache/answer",
+  "file": "internal/install/install_server.go",
+  "line": 51,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m113-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 71,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    71
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m114-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m115-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 222,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    222
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m116-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 191,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    191
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m117-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 169,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    169
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m118-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 81,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    81
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m119-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 61,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    61
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m120-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m121-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m122-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 39,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    39
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m123-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    37
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m124-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "apache/answer",
+  "file": "ui/package.json",
+  "line": 50,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    50
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 162,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    162
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 179,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    179
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/worker/package.json",
+  "line": 30,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    30
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "frontend/package.json",
+  "line": 34,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 142,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    142
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 41,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    41
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "louislam/uptime-kuma",
+  "file": "package.json",
+  "line": 166,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    166
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "linkwarden/linkwarden",
+  "file": "apps/web/package.json",
+  "line": 71,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    71
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m133-delete-user",
+  "mutator": "delete-user",
+  "repo": "louislam/uptime-kuma",
+  "file": "extra/uptime-kuma-push/Dockerfile",
+  "line": 3,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0
+ },
+ {
+  "id": "m134-delete-user",
+  "mutator": "delete-user",
+  "repo": "louislam/uptime-kuma",
+  "file": "extra/uptime-kuma-push/Dockerfile",
+  "line": 12,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "extra/uptime-kuma-push/Dockerfile",
+    16
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m135-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "compose.yml",
+  "line": 21,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    23
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m136-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "linkwarden/linkwarden",
+  "file": "docker-compose.yml",
+  "line": 3,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    5
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m137-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "fastapi/full-stack-fastapi-template",
+  "file": "backend/app/main.py",
+  "line": 29,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CFG-CORS-WILDCARD",
+    29
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ },
+ {
+  "id": "m138-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "louislam/uptime-kuma",
+  "file": "server/setup-database.js",
+  "line": 138,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    139
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0
+ }
+]

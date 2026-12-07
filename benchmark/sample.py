@@ -13,12 +13,12 @@ BUDGET, CRIT_CAP, SPOT = 50, 15, 0.20
 COLS = ["repo", "rule", "severity", "file", "line", "message", "label", "reason", "spot_check", "withhold"]
 
 
-def sample_repo(findings):
+def sample_repo(findings, budget=BUDGET, crit_cap=CRIT_CAP):
     rng = random.Random(42)  # fresh per repo, so one repo's sample never depends on another's
     pop = {s: sorted((f for f in findings if f["sev"] == s), key=lambda f: (f["rule"], f["file"], f["line"]))
            for s in ("CRITICAL", "HIGH", "MEDIUM", "LOW")}
-    crit = pop["CRITICAL"] if len(pop["CRITICAL"]) <= CRIT_CAP else rng.sample(pop["CRITICAL"], CRIT_CAP)
-    budget, alloc = BUDGET - len(crit), {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
+    crit = pop["CRITICAL"] if len(pop["CRITICAL"]) <= crit_cap else rng.sample(pop["CRITICAL"], crit_cap)
+    budget, alloc = budget - len(crit), {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
     while budget and any(alloc[s] < len(pop[s]) for s in alloc):  # equal split; unused share moves on
         for s in alloc:
             if budget and alloc[s] < len(pop[s]):

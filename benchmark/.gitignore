@@ -6,3 +6,5 @@ labels_competitors_private.csv
 labels_posthoc_private.csv
 labels_posthoc_r1_private.csv
 labels_posthoc_r2_private.csv
+labels_holdout_private.csv
+holdout_key_private.json

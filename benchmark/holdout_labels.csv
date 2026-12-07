@@ -1,0 +1,161 @@
+id,repo,rule,severity,file,line,message,label,reason,versions
+0,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Questions/Ask/index.tsx,233,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch; a failed request is an unhandled rejection,v104
+1,louislam/uptime-kuma,JS-EMPTY-CATCH,MEDIUM,server/model/monitor.js,1359,Empty catch block swallows errors,TP,empty catch around a DB delete; a failure leaves no trace,v103
+2,louislam/uptime-kuma,API-ASYNC-NO-CATCH,MEDIUM,server/routers/status-page-router.js,33,Express async handler GET /status-page has no try/catch: a rejection hangs the request,TP,Express 4 async handler awaits with no try/catch,v104
+3,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/admin/settings.ts,200,Frontend calls GET /answer/admin/api/siteinfo/security but no backend route matches,FP,route exists: GET /siteinfo/security in the /answer/admin/api group,v103 v104
+4,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,21906,"tar 7.5.21 (npm) has known vulnerabilities: GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-7c32-79xj-j3jp, GHSA-9239-v992-p74f (+13 more)",TP,pointer on the package entry; OSV confirms the version is affected,v104
+5,louislam/uptime-kuma,API-ASYNC-NO-CATCH,MEDIUM,server/routers/status-page-router.js,28,Express async handler GET /status has no try/catch: a rejection hangs the request,TP,Express 4 async handler awaits with no try/catch,v103 v104
+6,linkwarden/linkwarden,TS-ANY,LOW,apps/web/lib/api/controllers/tags/getTags.ts,51,'any' defeats type safety,TP,any[] annotation,v103
+7,fastapi/full-stack-fastapi-template,COMPOSE-UNPINNED,MEDIUM,compose.yml,35,Image 'adminer' unpinned/latest,TP,adminer image has no tag,v103 v104
+8,linkwarden/linkwarden,TS-ANY,LOW,apps/web/pages/api/v1/billing/verify-store-purchase.ts,78,'any' defeats type safety,TP,catch (error: any),v103
+9,apache/answer,TS-ANY,LOW,ui/src/common/interface.ts,149,'any' defeats type safety,TP,avatar: any,v104
+10,fastapi/full-stack-fastapi-template,PY-ASSERT,LOW,backend/app/utils.py,41,assert is stripped under python -O; not validation,FP,assert only narrows the type; validation is the assert above,v104
+11,linkwarden/linkwarden,JS-XSS-SINK,HIGH,apps/web/components/Preservation/ReadableView.tsx,208,"Raw HTML sink, XSS if any input is user-controlled",FP,"htmlContent is linkContent, already DOMPurify.sanitize'd",v104
+12,linkwarden/linkwarden,DEP-WILDCARD,MEDIUM,apps/worker/package.json,16,@linkwarden/filesystem: '*' accepts any version,FP,'*' on an internal workspace package resolves to the local workspace,v104
+13,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/client/client/utils.gen.ts,88,'any' defeats type safety,TP,"Record<any, unknown> (generated client)",v103
+14,louislam/uptime-kuma,SECRET,CRITICAL,test/manual-test-radius-tls/certs/redis.key,1,Private key in source,FP,"test fixture key for a manual TLS test, protects nothing",v104
+15,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,11112,"decode-uri-component 0.2.2 (npm) has known vulnerabilities: GHSA-qr28-fpjm-wq7f, GHSA-vcc3-ghjq-m6fr",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+16,fastapi/full-stack-fastapi-template,DEPLOY-ENV-TRACKED,CRITICAL,.env,1,.env is tracked by git: secrets are in history,TP,.env is tracked (template ships it with placeholder secrets),v103 v104
+17,fastapi/full-stack-fastapi-template,JS-KEY-INDEX,LOW,frontend/src/components/Pending/PendingUsers.tsx,26,Array index used as React key causes state bugs on reorder,FP,static skeleton list never reorders,v103 v104
+18,apache/answer,GO-PANIC,LOW,cmd/main.go,78,panic in library/service code,FP,"panic in main on startup config error, not library or service code",v103
+19,linkwarden/linkwarden,JS-PUBLIC-SECRET,HIGH,apps/web/lib/api/passwordRetryRoutes.integration.test.ts,538,Secret exposed to the browser bundle via public env prefix,FP,test stubs a demo-account env var,v103
+20,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/admin/apikeys.ts,44,Frontend calls PUT /answer/admin/api/api-key but no backend route matches,FP,route exists: PUT /api-key in the /answer/admin/api group,v103 v104
+21,louislam/uptime-kuma,DEP-VULN,CRITICAL,package-lock.json,6393,"cross-spawn 7.0.6 (npm) has known vulnerabilities: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+22,linkwarden/linkwarden,JS-XSS-REACT,MEDIUM,apps/web/components/Preservation/ReadableView.tsx,480,dangerouslySetInnerHTML bypasses React escaping,FP,highlightedHtml is built from DOMPurify-sanitized content,v103
+23,louislam/uptime-kuma,JS-PARSEINT,LOW,server/routers/api-router.js,536,parseInt without radix,TP,parseInt without radix,v103
+24,fastapi/full-stack-fastapi-template,COMPOSE-DOCKER-SOCK,HIGH,compose.yml,7,Docker socket mounted: container escape = host root,TP,"docker.sock mounted into traefik (read-only, still host-level access)",v103 v104
+25,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/client/client/utils.gen.ts,182,'any' defeats type safety,TP,"Record<any, unknown> (generated client)",v103
+26,louislam/uptime-kuma,JS-SQLI,CRITICAL,server/database.js,370,SQL built with string interpolation: SQL injection,FP,identifier is escaped before concatenation; USE takes no placeholder,v103
+27,linkwarden/linkwarden,SECRET,HIGH,apps/web/public/locales/it/common.json,20,Hardcoded credential in source,FP,"locale label 'Password', not a credential",v103
+28,apache/answer,TS-ANY,LOW,ui/src/common/interface.ts,243,'any' defeats type safety,TP,tags: any[],v104
+29,linkwarden/linkwarden,TS-ANY,LOW,apps/web/components/DragNDrop.tsx,175,'any' defeats type safety,TP,(l: any),v104
+30,linkwarden/linkwarden,TS-ANY,LOW,apps/mobile/store/auth.ts,590,'any' defeats type safety,TP,catch (err: any),v104
+31,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,23331,ws 7.5.11 (npm) has known vulnerabilities: GHSA-37g9-w4hg-h9qr,TP,pointer on the package entry; OSV confirms the version is affected,v104
+32,louislam/uptime-kuma,DEPLOY-NO-HEALTH-ROUTE,LOW,-,0,No health/readiness endpoint: orchestrators cannot detect a dead app,FP,image has a HEALTHCHECK (extra/healthcheck probes the app),v104
+33,fastapi/full-stack-fastapi-template,DOCKER-CURL-PIPE,HIGH,frontend/Dockerfile.playwright,8,curl | sh executes unverified remote code at build,TP,curl | bash at build,v103 v104
+34,louislam/uptime-kuma,CONTRACT-MISSING-ROUTE,HIGH,server/notification-providers/telegram.js,104,Frontend calls POST /bot{}/sendMessage but no backend route matches,FP,"server-side call to the Telegram API, not a frontend call to this backend",v104
+35,apache/answer,TS-ANY,LOW,ui/src/components/DiffContent/index.tsx,29,'any' defeats type safety,TP,"Record<string, any>",v103
+36,fastapi/full-stack-fastapi-template,PY-ASSERT,LOW,backend/app/alembic/env.py,13,assert is stripped under python -O; not validation,FP,assert only narrows the type for alembic config,v104
+37,louislam/uptime-kuma,SECRET,CRITICAL,src/lang/zh-CN.json,1751,Private key in source,FP,"placeholder text in a locale file, not a key",v103
+38,fastapi/full-stack-fastapi-template,COMPOSE-NO-HEALTHCHECK,LOW,compose.override.yml,1,No healthcheck on any service,FP,override file; the base compose.yml defines healthchecks,v103 v104
+39,linkwarden/linkwarden,DEP-WILDCARD,MEDIUM,packages/types/package.json,1,@linkwarden/prisma: '*' accepts any version,FP,'*' on an internal workspace package; line 1 is the file start,v103
+40,apache/answer,JS-BLANK-REL,LOW,ui/src/pages/Admin/Dashboard/components/AnswerLinks/index.tsx,50,target=_blank without rel=noopener,FP,rel=noreferrer on the next line (implies noopener),v103
+41,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/admin/settings.ts,158,Frontend calls PUT /answer/admin/api/siteinfo/custom-css-html but no backend route matches,FP,route exists: PUT /siteinfo/custom-css-html in the admin group,v103 v104
+42,apache/answer,DEP-VULN,MEDIUM,ui/pnpm-lock.yaml,2583,"qs 6.13.1 (npm) has known vulnerabilities: GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw, GHSA-6rw7-vpxm-498p, GHSA-q8mj-m7cp-5q26 (+1 more)",TP,pointer on the package entry; OSV confirms the version is affected,v104
+43,louislam/uptime-kuma,CONTRACT-MISSING-ROUTE,HIGH,server/notification-providers/bale.js,15,Frontend calls POST /bot{}/sendMessage but no backend route matches,FP,"server-side call to the Bale API, not a frontend call to this backend",v104
+44,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Admin/Users/components/Action/index.tsx,93,Promise chain without .catch(): unhandled rejection,FP,.catch(reject) follows the then(),v103
+45,apache/answer,GO-PANIC,LOW,internal/base/pager/pagination.go,42,panic in library/service code,TP,panic in library code (pager) on a non-slice argument,v104
+46,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/settings/ReverseProxy.vue,52,target=_blank without rel=noopener,TP,target=_blank with no rel,v103
+47,linkwarden/linkwarden,TS-ANY,LOW,packages/router/collections.tsx,187,'any' defeats type safety,TP,Alert?: any,v103
+48,apache/answer,DEP-VULN,LOW,ui/pnpm-lock.yaml,1363,diff 4.0.2 (npm) has known vulnerabilities: GHSA-73rr-hh4g-fpgx,TP,pointer on the package entry; OSV confirms the version is affected,v104
+49,fastapi/full-stack-fastapi-template,JS-KEY-INDEX,LOW,frontend/src/components/Pending/PendingItems.tsx,25,Array index used as React key causes state bugs on reorder,FP,static skeleton list never reorders,v103 v104
+50,louislam/uptime-kuma,SECRET,HIGH,src/lang/ja.json,1015,Hardcoded credential in source,FP,"locale label, not a credential",v103
+51,apache/answer,TS-ANY,LOW,ui/src/pages/Users/OauthBindEmail/index.tsx,125,'any' defeats type safety,TP,(event: any),v104
+52,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,8344,"minimatch 10.2.6 (npm) has known vulnerabilities: GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249",FP,"points at @types/minimatch 5.1.2, not minimatch 10.2.6",v103
+53,fastapi/full-stack-fastapi-template,DOCKER-ROOT,MEDIUM,backend/Dockerfile,65,Container runs as root,TP,final stage python:3.14 has no USER: runs as root,v104
+54,louislam/uptime-kuma,DEP-VULN,CRITICAL,package-lock.json,10203,"jsonata 2.2.0 (npm) has known vulnerabilities: GHSA-2943-5xfg-gq5f, GHSA-663r-x48j-fg8p, GHSA-66mm-25pp-rfff",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+55,louislam/uptime-kuma,JS-LOCALHOST,MEDIUM,src/components/notifications/SMSGateway.vue,9,Hardcoded localhost URL breaks in production,FP,"placeholder attribute, not a URL the app uses",v104
+56,fastapi/full-stack-fastapi-template,DOCKER-ROOT,MEDIUM,backend/Dockerfile,1,Container runs as root,TP,final stage has no USER: runs as root (reported at file start),v103
+57,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,16064,ws 8.21.0 (npm) has known vulnerabilities: GHSA-37g9-w4hg-h9qr,FP,"points at jws 4.0.1, not ws 8.21.0",v103 v103
+58,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,23346,ws 8.21.0 (npm) has known vulnerabilities: GHSA-37g9-w4hg-h9qr,TP,pointer on the package entry; OSV confirms the version is affected,v104
+59,linkwarden/linkwarden,DEP-VULN,HIGH,yarn.lock,11459,"dompurify 3.4.17 (npm) has known vulnerabilities: GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q",TP,pointer on the package entry; OSV confirms the version is affected,v104
+60,apache/answer,DEPLOY-ENV-TRACKED,CRITICAL,ui/.env.production,1,ui/.env.production is tracked by git: secrets are in history,FP,"only public REACT_APP_ build URLs, no secrets",v103 v104
+61,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Admin/Security/index.tsx,136,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch,v104
+62,louislam/uptime-kuma,COMPOSE-NO-RESTART,LOW,test/manual-test-radius/compose.yaml,1,No restart policy on any service,FP,manual-test compose file; a restart policy is irrelevant,v103
+63,fastapi/full-stack-fastapi-template,PY-ASSERT,LOW,scripts/prepare_release.py,59,assert is stripped under python -O; not validation,FP,assert only narrows a regex match in a release script,v104
+64,louislam/uptime-kuma,CONTRACT-MISSING-ROUTE,HIGH,server/notification-providers/goalert.js,28,Frontend calls POST /api/v2/generic/incoming but no backend route matches,FP,"server-side call to the GoAlert API, not a frontend call to this backend",v104
+65,louislam/uptime-kuma,SECRET,CRITICAL,src/lang/en.json,1411,Private key in source,FP,"placeholder text in a locale file, not a key",v103
+66,apache/answer,GO-PANIC,LOW,cmd/main.go,83,panic in library/service code,FP,"panic in main on startup error, not library or service code",v103
+67,linkwarden/linkwarden,JS-BLANK-REL,LOW,apps/web/components/LinkViews/LinkComponents/LinkFormats.tsx,64,target=_blank without rel=noopener,TP,target=_blank with no rel,v103
+68,fastapi/full-stack-fastapi-template,DEP-NO-LOCKFILE,MEDIUM,frontend/package.json,1,No lockfile: installs differ between machines and prod,FP,bun.lock at the workspace root covers frontend/,v103 v104
+69,louislam/uptime-kuma,SECRET,CRITICAL,test/backend-test/test-monitor-beat.ts,34,Private key in source,FP,test fixture key in a backend test,v104
+70,linkwarden/linkwarden,DEP-WILDCARD,MEDIUM,packages/router/package.json,7,@linkwarden/lib: '*' accepts any version,FP,'*' on an internal workspace package resolves to the local workspace,v104
+71,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/client/review.ts,31,Frontend calls GET /answer/api/v1/reviewing/type but no backend route matches,FP,route exists: GET /reviewing/type,v103 v104
+72,linkwarden/linkwarden,TS-ANY,LOW,packages/router/collections.tsx,112,'any' defeats type safety,TP,(body: any),v104
+73,linkwarden/linkwarden,SECRET,LOW,apps/web/pages/api/v1/auth/reset-password.test.ts,49,Hardcoded credential in source,FP,test fixture password,v103
+74,louislam/uptime-kuma,CONTRACT-MISSING-ROUTE,HIGH,server/notification-providers/vkteams.js,36,Frontend calls GET /bot/v1/messages/sendText but no backend route matches,FP,"server-side call to the VK Teams API, not a frontend call to this backend",v104
+75,linkwarden/linkwarden,DEP-VULN,CRITICAL,yarn.lock,10778,"cross-spawn 7.0.6 (npm) has known vulnerabilities: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+76,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,13937,glob 7.2.3 (npm) has known vulnerabilities: GHSA-c6wh-w8c3-cv3g,TP,pointer on the package entry; OSV confirms the version is affected,v104
+77,louislam/uptime-kuma,DEP-VULN,MEDIUM,package-lock.json,1153,"minimatch 10.2.6 (npm) has known vulnerabilities: GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249",FP,"points at minimatch 3.1.5 under @eslint/eslintrc, not 10.2.6",v103 v103
+78,fastapi/full-stack-fastapi-template,DOCKER-NO-HEALTHCHECK,LOW,frontend/Dockerfile.playwright,1,No HEALTHCHECK,FP,"Playwright test-runner image, not a long-running service",v104
+79,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/notifications/ZohoCliq.vue,12,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+80,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/client/client/utils.gen.ts,167,'any' defeats type safety,TP,"Record<any, unknown> (generated client)",v103
+81,linkwarden/linkwarden,JS-PUBLIC-SECRET,HIGH,apps/web/lib/api/passwordRetryRoutes.integration.test.ts,544,Secret exposed to the browser bundle via public env prefix,FP,test stubs a demo-account env var to empty,v103 v104
+82,fastapi/full-stack-fastapi-template,COMPOSE-DB-EXPOSED,MEDIUM,compose.override.yml,28,Database port published on all interfaces,TP,dev override publishes Postgres 5432 on all interfaces,v103 v104
+83,louislam/uptime-kuma,CONTRACT-MISSING-ROUTE,HIGH,server/notification-providers/matrix.js,40,Frontend calls PUT /_matrix/client/r0/rooms/{}/send/m.room.message/{} but no backend route matches,FP,"server-side call to a Matrix homeserver, not a frontend call to this backend",v103
+84,apache/answer,DEP-VULN,CRITICAL,ui/pnpm-lock.yaml,1726,"form-data 4.0.1 (npm) has known vulnerabilities: GHSA-fjxv-7rqg-78g4, GHSA-hmw2-7cc7-3qxx",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+85,linkwarden/linkwarden,DEP-WILDCARD,MEDIUM,apps/worker/package.json,1,@linkwarden/filesystem: '*' accepts any version,FP,'*' on an internal workspace package; line 1 is the file start,v103
+86,linkwarden/linkwarden,SECRET,HIGH,apps/mobile/.maestro/login-too-many-attempts.yaml,11,Hardcoded credential in source,FP,E2E test fixture password,v103 v104
+87,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Admin/Privileges/index.tsx,147,Promise chain without .catch(): unhandled rejection,FP,.catch follows this then(),v103
+88,fastapi/full-stack-fastapi-template,COMPOSE-NO-HEALTHCHECK,LOW,compose.deploy.yml,1,No healthcheck on any service,FP,"deploy overlay used with compose.yml, which defines healthchecks",v103 v104
+89,louislam/uptime-kuma,JS-ASYNC-FOREACH,MEDIUM,src/components/TagEditDialog.vue,357,async callback in forEach is never awaited,TP,async forEach callback: deletions are not awaited,v104
+90,louislam/uptime-kuma,SECRET,HIGH,src/lang/ja.json,81,Hardcoded credential in source,FP,"locale label, not a credential",v103
+91,louislam/uptime-kuma,JS-PARSEINT,LOW,server/jobs/clear-old-data.js,26,parseInt without radix,TP,parseInt without radix,v104
+92,linkwarden/linkwarden,JS-LOOSE-EQ,LOW,apps/web/components/ModalContent/UploadFileModal.tsx,56,Loose equality (==/!=) coerces types,TP,loose == between id and Number(),v104
+93,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/notifications/HeiiOnCall.vue,28,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+94,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,18823,"postcss-selector-parser 6.1.2 (npm) has known vulnerabilities: GHSA-rj75-hqrm-r3gf, GHSA-w9m9-85wc-3x92",TP,pointer on the package entry; OSV confirms the version is affected,v103
+95,louislam/uptime-kuma,DEP-VULN,HIGH,package-lock.json,7034,dompurify 3.4.18 (npm) has known vulnerabilities: GHSA-hrxw-jjj6-2g2j,TP,pointer on the package entry; OSV confirms the version is affected,v104
+96,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/notifications/46elks.vue,40,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+97,louislam/uptime-kuma,DOCKER-NO-DOCKERIGNORE,LOW,docker/builder-go.dockerfile,1,No .dockerignore: .env/.git/node_modules may leak into the image,FP,.dockerignore exists at the build context root,v104
+98,louislam/uptime-kuma,API-NO-AUTH,HIGH,server/setup-database.js,170,POST /setup-database has no visible auth middleware,FP,"first-run database setup server, intentionally open before setup",v104
+99,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/utils.ts,5,'any' defeats type safety,TP,as any,v104
+100,louislam/uptime-kuma,SECRET,HIGH,src/lang/es-ES.json,99,Hardcoded credential in source,FP,"locale label, not a credential",v103
+101,linkwarden/linkwarden,SECRET,HIGH,apps/web/public/locales/uk/common.json,20,Hardcoded credential in source,FP,"locale label, not a credential",v103
+102,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,13926,"glob 13.0.0 (npm) has known vulnerabilities: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g",TP,pointer on the package entry; OSV confirms the version is affected,v104
+103,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/pages/EditMonitor.vue,2011,target=_blank without rel=noopener,FP,rel=noopener noreferrer on the next line,v103
+104,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/client/core/serverSentEvents.gen.ts,214,'any' defeats type safety,TP,as any (generated client),v103
+105,louislam/uptime-kuma,SECRET,CRITICAL,src/lang/en_GB.json,1618,Private key in source,FP,"placeholder text in a locale file, not a key",v103
+106,apache/answer,JS-XSS-REACT,MEDIUM,ui/src/pages/Review/components/QueuedContent/index.tsx,193,dangerouslySetInnerHTML bypasses React escaping,FP,parsed_text is rendered server-side through bluemonday,v103
+107,louislam/uptime-kuma,SECRET,HIGH,src/lang/nb-NO.json,1076,Hardcoded credential in source,FP,"locale label, not a credential",v103
+108,louislam/uptime-kuma,SECRET,HIGH,src/lang/sq.json,103,Hardcoded credential in source,FP,"locale label, not a credential",v103
+109,louislam/uptime-kuma,JS-LOCALHOST,MEDIUM,src/util.ts,21,Hardcoded localhost URL breaks in production,FP,"list of dev origins for allowDevAllOrigin, intended",v104
+110,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/admin/settings.ts,168,Frontend calls PUT /answer/admin/api/siteinfo/login but no backend route matches,FP,route exists: PUT /siteinfo/login,v103 v104
+111,linkwarden/linkwarden,TS-ANY,LOW,packages/router/links.tsx,176,'any' defeats type safety,TP,oldData: any,v104
+112,fastapi/full-stack-fastapi-template,JS-TOKEN-STORAGE,MEDIUM,frontend/src/hooks/useAuth.ts,45,Auth token in localStorage is readable by any XSS,TP,access token stored in localStorage,v103 v104
+113,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,17807,"node-forge 1.4.2 (npm) has known vulnerabilities: GHSA-6889-vf6x-f3g5, GHSA-6cv4-p8m7-4r25, GHSA-j8rw-jp99-435v, GHSA-w4xr-hqv8-ch44 (+1 more)",TP,pointer on the package entry; OSV confirms the version is affected,v103
+114,fastapi/full-stack-fastapi-template,JS-BLANK-REL,LOW,frontend/src/components/Common/Footer.tsx,32,target=_blank without rel=noopener,FP,rel=noopener noreferrer on the next line,v103
+115,apache/answer,TS-ANY,LOW,ui/src/pages/Questions/Detail/components/InviteToAnswer/index.tsx,66,'any' defeats type safety,TP,userList: any,v104
+116,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Users/OauthBindEmail/index.tsx,103,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch,v104
+117,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/notifications/Evolution.vue,33,target=_blank without rel=noopener,TP,target=_blank with no rel,v103
+118,fastapi/full-stack-fastapi-template,COMPOSE-UNPINNED,MEDIUM,compose.yml,50,Image 'backend:latest' unpinned/latest,FP,tag for the locally built image (build: in the same service),v103 v104
+119,louislam/uptime-kuma,JS-CMD-INJECTION,HIGH,extra/rebase-pr.js,15,Shell command built from interpolated input,FP,PR id comes from gh's own output in a maintainer script,v104
+120,apache/answer,DEP-VULN,CRITICAL,ui/pnpm-lock.yaml,1278,"cross-spawn 7.0.6 (npm) has known vulnerabilities: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f",TP,pointer on the package entry; OSV confirms the version is affected,v103 v104
+121,louislam/uptime-kuma,SECRET,CRITICAL,src/lang/hr-HR.json,1715,Private key in source,FP,"placeholder text in a locale file, not a key",v103
+122,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Review/components/ApproveDropdown/index.tsx,161,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch,v103
+123,linkwarden/linkwarden,TS-ANY,LOW,apps/web/pages/dashboard.tsx,226,'any' defeats type safety,TP,dashboardData: any,v103
+124,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/pages/Users/Login/index.tsx,132,Promise chain without .catch(): unhandled rejection,FP,.catch follows the then(),v103
+125,fastapi/full-stack-fastapi-template,DEP-NO-LOCKFILE,MEDIUM,packages/react-email/package.json,1,No lockfile: installs differ between machines and prod,FP,bun workspace: root bun.lock covers packages/*,v103 v104
+126,apache/answer,GO-IGNORED-ERR,MEDIUM,internal/cli/build.go,102,Error value discarded,TP,os.MkdirTemp error discarded; tmpDir stays empty,v103 v104
+127,linkwarden/linkwarden,JS-UNHANDLED-PROMISE,MEDIUM,apps/web/layouts/AuthRedirect.tsx,87,Promise chain without .catch(): unhandled rejection,TP,router.push().then with no catch,v104
+128,linkwarden/linkwarden,JS-BLANK-REL,LOW,apps/web/components/ModalContent/SearchModal.tsx,162,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+129,louislam/uptime-kuma,API-ASYNC-NO-CATCH,MEDIUM,server/routers/status-page-router.js,22,Express async handler GET /status/:slug/rss has no try/catch: a rejection hangs the request,TP,Express 4 async handler awaits with no try/catch,v103
+130,linkwarden/linkwarden,JS-EMPTY-CATCH,MEDIUM,apps/worker/workers/linkProcessing.ts,83,Empty catch block swallows errors,FP,closing a possibly dead browser before relaunch; failure is expected,v104
+131,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/client/tag.ts,106,Frontend calls POST /answer/api/v1/tag/recover but no backend route matches,FP,route exists: POST /tag/recover,v103 v104
+132,linkwarden/linkwarden,SECRET,LOW,apps/web/lib/api/usageAnalytics.integration.test.ts,45,Hardcoded credential in source,FP,integration-test secret,v103
+133,louislam/uptime-kuma,API-ASYNC-NO-CATCH,MEDIUM,server/server.js,304,Express async handler POST /test-x-www-form-urlencoded has no try/catch: a rejection hangs the request,FP,async handler never awaits; dev-only test endpoint,v103
+134,linkwarden/linkwarden,DEP-WILDCARD,MEDIUM,packages/types/package.json,7,@linkwarden/prisma: '*' accepts any version,FP,'*' on an internal workspace package resolves to the local workspace,v104
+135,apache/answer,CONTRACT-MISSING-ROUTE,HIGH,ui/src/services/client/settings.ts,40,Frontend calls PUT /answer/api/v1/user/interface but no backend route matches,FP,route exists: PUT /user/interface,v103 v104
+136,fastapi/full-stack-fastapi-template,DEPLOY-ENV-TRACKED,CRITICAL,frontend/.env,1,frontend/.env is tracked by git: secrets are in history,FP,"only localhost URLs, no secrets",v103 v104
+137,louislam/uptime-kuma,JS-SQLI,CRITICAL,server/database.js,375,SQL built with string interpolation: SQL injection,FP,identifier is escaped before concatenation; CREATE DATABASE takes no placeholder,v103
+138,louislam/uptime-kuma,JS-BLANK-REL,LOW,src/components/notifications/Kook.vue,33,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+139,apache/answer,TS-IGNORE,LOW,ui/src/components/ImgViewer/index.tsx,52,Type checking suppressed,TP,@ts-ignore,v103
+140,louislam/uptime-kuma,JS-EMPTY-CATCH,MEDIUM,server/monitor-types/globalping.js,478,Empty catch block swallows errors,TP,empty catch around a DB delete; a failure leaves no trace,v104
+141,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,13378,file-type 16.5.4 (npm) has known vulnerabilities: GHSA-5v7r-6r5c-r473,TP,pointer on the package entry; OSV confirms the version is affected,v104
+142,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/components/Editor/ToolBars/image.tsx,284,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch,v103
+143,linkwarden/linkwarden,JS-BLANK-REL,LOW,apps/web/components/ModalContent/InviteModal.tsx,126,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+144,linkwarden/linkwarden,DEP-VULN,MEDIUM,yarn.lock,8213,"glob 13.0.0 (npm) has known vulnerabilities: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g",FP,"points at @types/glob 7.2.0, not glob 13.0.0",v103 v103
+145,apache/answer,JS-XSS-REACT,MEDIUM,ui/src/components/DiffContent/index.tsx,132,dangerouslySetInnerHTML bypasses React escaping,FP,diffText escapes both texts before diffing,v104
+146,apache/answer,TS-ANY,LOW,ui/src/components/Editor/types.ts,105,'any' defeats type safety,TP,display: any,v103
+147,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/routeTree.gen.ts,25,'any' defeats type safety,TP,as any (generated route tree),v103
+148,fastapi/full-stack-fastapi-template,COMPOSE-UNPINNED,MEDIUM,compose.override.yml,72,Image 'axllent/mailpit' unpinned/latest,TP,mailpit image has no tag,v103 v104
+149,fastapi/full-stack-fastapi-template,DEP-NO-LOCKFILE,MEDIUM,package.json,1,No lockfile: installs differ between machines and prod,FP,root bun.lock is the lockfile,v103 v104
+150,louislam/uptime-kuma,JS-EMPTY-CATCH,MEDIUM,server/socket-handlers/general-socket-handler.js,143,Empty catch block swallows errors,FP,fallback: the callback after the catch reports not-found,v104
+151,fastapi/full-stack-fastapi-template,TS-ANY,LOW,frontend/src/routeTree.gen.ts,65,'any' defeats type safety,TP,as any (generated route tree),v103
+152,linkwarden/linkwarden,TS-ANY,LOW,apps/web/pages/settings/preference.tsx,430,'any' defeats type safety,TP,(e: any),v103 v104
+153,fastapi/full-stack-fastapi-template,DOCKER-NO-HEALTHCHECK,LOW,backend/Dockerfile,1,No HEALTHCHECK,FP,compose defines the backend healthcheck,v104
+154,apache/answer,DEPLOY-ENV-TRACKED,CRITICAL,ui/.env.development,1,ui/.env.development is tracked by git: secrets are in history,FP,"only a dev API URL, no secrets",v103 v104
+155,apache/answer,DOCKER-NO-HEALTHCHECK,LOW,Dockerfile,1,No HEALTHCHECK,TP,no HEALTHCHECK in the Dockerfile or docker-compose.yaml,v103
+156,apache/answer,JS-UNHANDLED-PROMISE,MEDIUM,ui/src/components/Operate/index.tsx,198,Promise chain without .catch(): unhandled rejection,TP,then() chain with no catch,v104
+157,apache/answer,TS-ANY,LOW,ui/src/pages/Users/AccountForgot/components/sendEmail.tsx,73,'any' defeats type safety,TP,(e?: any),v104
+158,fastapi/full-stack-fastapi-template,DOCKER-ROOT,MEDIUM,frontend/Dockerfile.playwright,1,Container runs as root,TP,no USER: the image runs as root,v103 v104
+159,fastapi/full-stack-fastapi-template,PY-ASSERT,LOW,backend/app/alembic/env.py,66,assert is stripped under python -O; not validation,FP,assert only narrows the type for alembic config,v104
