@@ -108,14 +108,14 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 
 <section class="s" id="proof">
   <h3 class="t">Proof, not promises.</h3>
-  <p class="lead">Benchmarked on 12 well-known open-source repos, with the method fixed before each measurement. These figures come from 4 repos the rules were never tuned on, labelled without knowing which version produced each finding.</p>
+  <p class="lead">Benchmarked on 16 well-known open-source repos, with the method fixed before each measurement. These figures come from two sets of 4 repos no version had ever scanned, labelled without knowing which version produced each finding.</p>
   <div class="stats" id="stats">
-    <div class="stat"><div class="v" data-n="72.7" data-s="%">0</div><div class="k">of 1.0.4's findings were real (95% CI 61–85%; 1.0.3 was 48.5%)</div><div class="bar"><span style="--w:72.7%"></span></div></div>
-    <div class="stat"><div class="v" data-n="75" data-s="/139">0</div><div class="k">bugs planted in those repos caught (1.0.3: 34)</div><div class="bar"><span style="--w:54%"></span></div></div>
+    <div class="stat"><div class="v" data-n="68.6" data-s="%">0</div><div class="k">of 1.0.4's findings were real on the second holdout (95% CI 58–80%), and 72.7% on the first</div><div class="bar"><span style="--w:68.6%"></span></div></div>
+    <div class="stat"><div class="v" data-n="58" data-s="/140">0</div><div class="k">bugs planted in those repos caught (46/139 on the first set)</div><div class="bar"><span style="--w:41%"></span></div></div>
     <div class="stat"><div class="v" data-n="4.5" data-s="s">0</div><div class="k">static scan of a 12,000-file repo</div><div class="bar"><span style="--w:30%"></span></div></div>
     <div class="stat"><div class="v" data-n="3" data-s="/51">0</div><div class="k">real published vulnerabilities caught</div><div class="bar"><span style="--w:6%"></span></div></div>
   </div>
-  <p class="note">Honest caveats: HIGH-severity findings are still mostly wrong (7%), and authorization or business-logic bugs are beyond any rule set. The labels were made by an AI model reading the code, and a human spot-check is pending. The scanner itself uses no AI. Acme Shop, the demo with 97 planted bugs, is now a regression test, and 1.0.4 catches all 97. <a href="https://github.com/Harshitraiii2005/breakpoint/blob/main/benchmark/REPORT.md">Full report: method, every label, Semgrep/Bandit/ESLint comparison, and what it misses</a>.</p>
+  <p class="note">Honest caveats: MEDIUM and LOW findings are right 8 to 9 times in 10, but HIGH-severity findings are still mostly wrong (7–13%), and authorization or business-logic bugs are beyond any rule set. The labels were made by an AI model reading the code, and a human spot-check is pending. The scanner itself uses no AI. Acme Shop, the demo with 97 planted bugs, is now a regression test, and 1.0.4 catches all 97. An earlier "75 of 139" planted-bug figure was over-counted; the report explains the correction. <a href="https://github.com/Harshitraiii2005/breakpoint/blob/main/benchmark/REPORT.md">Full report: method, every label, Semgrep/Bandit/ESLint comparison, and what it misses</a>.</p>
 </section>
 
 <section class="s" id="get">

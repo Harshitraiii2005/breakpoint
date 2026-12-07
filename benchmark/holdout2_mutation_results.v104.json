@@ -1,0 +1,2369 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/ManageBilling.page.tsx",
+  "line": 140,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/settings.js",
+  "line": 41,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/app/api/chats/[id]/route.ts",
+  "line": 20,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/utils/InitServiceWorker.js",
+  "line": 29,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Configuration/JsonEditor.vue",
+  "line": 428,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/ShowPost/components/ShowComment.tsx",
+  "line": 101,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/ContentModeration.page.tsx",
+  "line": 148,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/components/TagForm.tsx",
+  "line": 44,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/agents/search/widgets/weatherWidget.ts",
+  "line": 118,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/setup.js",
+  "line": 107,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/setup.js",
+  "line": 88,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    88
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/AdvancedSettings.page.tsx",
+  "line": 42,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/auth-oidc.js",
+  "line": 128,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    128
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/GlCompactMetrics.vue",
+  "line": 287,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 80,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/settings.js",
+  "line": 91,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/config-files.js",
+  "line": 81,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/agents/search/widgets/weatherWidget.ts",
+  "line": 91,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/update-checker.js",
+  "line": 40,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/models/providers/lemonade/index.ts",
+  "line": 45,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    45
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/SynologyDownload.vue",
+  "line": 82,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/next/NextChallenge.vue",
+  "line": 86,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    85
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/compat/helpers.js",
+  "line": 110,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/WeatherWidget.tsx",
+  "line": 67,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    66
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/pages.js",
+  "line": 20,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/configs.js",
+  "line": 176,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    175
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenges.js",
+  "line": 21,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/statistics/ScoreboardMatrix.vue",
+  "line": 477,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    476
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/WeatherWidget.tsx",
+  "line": 38,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintsList.vue",
+  "line": 139,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/MessageInputActions/Attach.tsx",
+  "line": 58,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    57
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/tenant.ts",
+  "line": 95,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    95
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintCreationForm.vue",
+  "line": 153,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    152
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/webhook.ts",
+  "line": 9,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/infra.ts",
+  "line": 25,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    25
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/configs/brackets/BracketList.vue",
+  "line": 42,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    41
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/configs/brackets/Bracket.vue",
+  "line": 128,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintEditForm.vue",
+  "line": 153,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    152
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenge.js",
+  "line": 261,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    260
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenges.js",
+  "line": 95,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CONTRACT-METHOD-MISMATCH",
+    94
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 175,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    175
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 86,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    86
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 119,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    119
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 113,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 112,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    112
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 87,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 85,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    85
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "public/services/actions/tenant.ts",
+    56
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 139,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    139
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 84,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    84
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "public/services/actions/tenant.ts",
+    23
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 129,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    129
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "public/services/actions/tenant.ts",
+    77
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 64,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    64
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "public/services/actions/infra.ts",
+    25
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 202,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    202
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 158,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    158
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 111,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    111
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "HIGH",
+    "CONTRACT-MISSING-ROUTE",
+    "public/services/actions/tenant.ts",
+    142
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 180,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    180
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 114,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 121,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    121
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 19,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 194,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    194
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 189,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 61,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 139,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    139
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 249,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m064-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 208,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    208
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m065-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 175,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    175
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m066-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 164,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m067-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 148,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m068-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 300,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m069-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 158,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    158
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m070-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 135,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    135
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m071-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 188,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    188
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m072-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 273,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m073-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 264,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m074-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 301,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m075-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 274,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m076-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/gitlab.py",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m077-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 571,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    571
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m078-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/request.js",
+  "line": 73,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m079-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 76,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m080-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/utils/request.js",
+  "line": 174,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m081-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/github.py",
+  "line": 52,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    52
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m082-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/InteractiveEditor/EditWidget.vue",
+  "line": 147,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 585,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-NO-TIMEOUT",
+    585
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/views/Login.vue",
+  "line": 111,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/InteractiveEditor/EditWidget.vue",
+  "line": 95,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/status-check.js",
+  "line": 42,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 72,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/serverless-functions/netlify-cors.js",
+  "line": 38,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/ping-check.js",
+  "line": 44,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/request.js",
+  "line": 268,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/cors-proxy.js",
+  "line": 97,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/GlCompactMetrics.vue",
+  "line": 195,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/mixins/WidgetMixin.js",
+  "line": 129,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m094-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/initialization/__init__.py",
+  "line": 383,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    383
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m095-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/schemas/__init__.py",
+  "line": 97,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    97
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    97
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m096-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/admin/challenges.py",
+  "line": 53,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    53
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m097-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/views.py",
+  "line": 299,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    299
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m098-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/plugins/challenges/logic.py",
+  "line": 17,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    17
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m099-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/plugins/challenges/__init__.py",
+  "line": 78,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    78
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m100-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/git.py",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m101-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 133,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    133
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m102-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/schemas/__init__.py",
+  "line": 52,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    52
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    52
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/updates/__init__.py",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    63
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/databases.py",
+  "line": 10,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    10
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/helpers/request.py",
+  "line": 85,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    85
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/gitlab.py",
+  "line": 150,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    150
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    150
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/email/providers/smtp.py",
+  "line": 70,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    70
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/challenges.py",
+  "line": 254,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    254
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/errors.py",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/models/__init__.py",
+  "line": 780,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    780
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/__init__.py",
+  "line": 333,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    333
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/initialization/__init__.py",
+  "line": 299,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    299
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/serializers.py",
+  "line": 53,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    53
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    53
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m114-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 60,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    60
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m115-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 26,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m116-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 28,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    28
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m117-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 143,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    143
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m118-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 102,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    102
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m119-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 73,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    73
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m120-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 40,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m121-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 21,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m122-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "Lissy93/dashy",
+  "file": "package.json",
+  "line": 80,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    80
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m123-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 13,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m124-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 33,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    33
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "getfider/fider",
+  "file": "package.json",
+  "line": 67,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    67
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 31,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    31
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 16,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 65,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    65
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 85,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    85
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "Lissy93/dashy",
+  "file": "package.json",
+  "line": 57,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    57
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 39,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    39
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 29,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    29
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m134-delete-user",
+  "mutator": "delete-user",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "Dockerfile",
+  "line": 54,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m135-delete-user",
+  "mutator": "delete-user",
+  "repo": "CTFd/CTFd",
+  "file": "Dockerfile",
+  "line": 62,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    64
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m136-delete-user",
+  "mutator": "delete-user",
+  "repo": "Lissy93/dashy",
+  "file": "Dockerfile",
+  "line": 59,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "Dockerfile",
+    67
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m137-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "CTFd/CTFd",
+  "file": "docker-compose.yml",
+  "line": 51,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    53
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m138-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "CTFd/CTFd",
+  "file": "docker-compose.yml",
+  "line": 67,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    69
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m139-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "Lissy93/dashy",
+  "file": "services/app.js",
+  "line": 243,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    244
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ }
+]

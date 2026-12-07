@@ -1,38 +1,69 @@
 # breakpoint benchmark report
 
-How often is a breakpoint finding real, how much does it catch, and how does it compare with Semgrep, Bandit and eslint-plugin-security? The method was fixed in [PROTOCOL.md](PROTOCOL.md) before each measurement. Every number below comes from a committed file in this folder, and [reproduce.sh](reproduce.sh) rebuilds them from the pinned commits.
+This report answers three questions about breakpoint:
+- How often is a finding real?
+- How many bugs does it catch?
+- How does it compare with Semgrep, Bandit and eslint-plugin-security?
+
+The method was fixed in [PROTOCOL.md](PROTOCOL.md) before each measurement. Every number below comes from a committed file in this folder, and [reproduce.sh](reproduce.sh) rebuilds them from the pinned commits.
 
 **Read this first:**
 - **Who labelled:** every TP/FP label was made by an AI model (Claude) reading the code, not by a person. The protocol flags a random 20% of the labels, plus every UNCLEAR, for a person to check. That check hasn't been done yet, so treat every precision figure here as unverified until it is.
 - **The scanner itself uses no AI.** breakpoint's scan is rule-based, and the AI only labelled the results afterwards. The optional `--llm` flag was never used here.
+- **A correction:** an earlier version of this report said 1.0.4 caught 75 of 139 planted bugs on the holdout. That over-counted. The right figure is 46. See [the correction](#correction-planted-bug-recall-was-over-counted).
 
 ## Headline
 
-On 4 popular open-source repos no scan had touched before, measured once and labelled without showing which version produced each finding:
+Two sets of 4 popular open-source repos were held out:
+- **Never scanned:** no breakpoint version had scanned them before its measurement.
+- **Labelled blind:** findings were labelled without showing which version produced each one.
 
-| | 1.0.3 | 1.0.4 |
+| | Holdout 1: 1.0.3 → 1.0.4 | Holdout 2: 1.0.4 → 1.0.5 |
 |---|---|---|
-| Precision, population-weighted (95% CI) | 48.5% (34.5–62.4) | **72.7% (60.6–84.7)** |
-| Labelled findings | 100 | 100 |
-| Findings reported (non-INFO) | 1,579 | 1,293 |
-| Planted bugs caught (mutation recall) | 34 / 139 | 75 / 139 |
+| Precision, population-weighted (95% CI) | 48.5% (34.5–62.4) → **72.7% (60.6–84.7)** | **68.6% (57.6–79.6)** → 69.2% (58.3–80.1) |
+| Planted bugs caught | 5 → **46** of 139 | **58** → 58 of 140 |
+| Labelled findings per version | 100 | 100 |
 
-So in 1.0.4, roughly 7 in 10 findings point at a real defect or condition, but HIGH severity is still mostly wrong (see below).
+1.0.4's precision held up on a second set of repos it had never seen: about 7 in 10 findings point at a real defect or condition.
+- **By severity:** MEDIUM and LOW findings were right 8 to 9 times in 10. HIGH findings were mostly wrong (7–13%), nearly all of them API-contract checks on frameworks breakpoint can't fully read.
+- **1.0.5:** its fixes made no measurable difference on new repos. It is on main, and PyPI still ships 1.0.4.
 
-The holdout repos are fastapi/full-stack-fastapi-template, apache/answer, louislam/uptime-kuma and linkwarden/linkwarden. Files: [holdout_precision.json](holdout_precision.json), [holdout_labels.csv](holdout_labels.csv), [holdout_mutation_results.v103.json](holdout_mutation_results.v103.json), [holdout_mutation_results.v104.json](holdout_mutation_results.v104.json).
+The repos:
+- **Holdout 1:** fastapi/full-stack-fastapi-template, apache/answer, louislam/uptime-kuma and linkwarden/linkwarden.
+- **Holdout 2:** CTFd/CTFd, getfider/fider, Lissy93/dashy and ItzCrazyKns/Perplexica.
+
+Files: [holdout_precision.json](holdout_precision.json), [holdout2_precision.json](holdout2_precision.json), [holdout_labels.csv](holdout_labels.csv), [holdout2_labels.csv](holdout2_labels.csv), and the `holdout*_mutation_results.*.json` files.
 
 ## What was measured
 
 | Test | What it answers | Set |
 |---|---|---|
-| Precision | When it flags something, is it real? | 8 SEALED repos (1.0.3), 4 holdout repos (1.0.3 vs 1.0.4) |
-| Mutation recall | Does it catch a bug planted in real code? | 178 SEALED + 139 holdout mutations, 12 mutators |
+| Precision | When it flags something, is it real? | 8 SEALED repos (1.0.3); holdout 1 (1.0.3 vs 1.0.4); holdout 2 (1.0.4 vs 1.0.5) |
+| Mutation recall | Does it catch a bug planted in real code? | 178 SEALED, 139 holdout-1 and 140 holdout-2 mutations, 12 mutators |
 | Historical recall | Would it have caught real, published vulnerabilities? | 51 advisories with fix commits (census) |
 | Competitors | Same repos, same labelling rules | Semgrep 1.188.0 (`p/default`), Bandit 1.9.4, eslint-plugin-security 4.2.1 |
 | Acme Shop | Does it still catch the 97 bugs planted in the demo? | Regression only: tuned on, never in the headline |
 | Performance | Speed, scaling, cache | See below |
 
-The 12 repos were chosen by a fixed rule from 30 well-known candidates. The DEV/SEALED split came from a seeded random draw (PROTOCOL.md).
+How the repos were chosen:
+- **The first 12:** a fixed rule picked them from 30 well-known candidates, and a seeded random draw split them into DEV and SEALED.
+- **Holdout 2:** the same rule, applied to a new candidate list committed before any candidate was checked (PROTOCOL.md).
+
+## Correction: planted-bug recall was over-counted
+
+A mutation counts as detected when the mutated repo has a finding the clean repo lacked, in the mutated file, within 3 lines of the change. Findings are compared by fingerprint, and the fingerprint includes the message.
+
+Some messages name what the mutation changed. For example, a CONTRACT-MISSING-ROUTE message names the HTTP method. So when a scanner already wrongly flagged a call as a missing route, flipping that call's method from PUT to POST changed only the message. The old finding counted as a new detection, though the scanner had noticed nothing new.
+
+The strict score keeps a detection only if the clean scan had no finding of the same rule on the same file and line (`mutators/strict.py`). Every recall figure in this report is now strict. The old figures, in brackets, are kept in the result files.
+
+| Set | 1.0.3 | 1.0.4 | 1.0.5 |
+|---|---|---|---|
+| SEALED (178) | 28 (51) | 86 (98) | 87 (99) |
+| Holdout 1 (139) | 5 (34) | 46 (75) | 56 (72) |
+| Holdout 2 (140) | | 58 (80) | 58 (80) |
+
+The rename-route mutator is nearly always 0 under the strict score, because its real detection lands in another file. Renaming a backend route makes the frontend call to it a CONTRACT-MISSING-ROUTE in the frontend file, and the detection rule only looks in the mutated file. That limit was pre-registered and is kept.
 
 ## 1.0.3, frozen (pre-registered)
 
@@ -48,9 +79,9 @@ The 12 repos were chosen by a fixed rule from 30 well-known candidates. The DEV/
 
 By repo it ranged from 2% (memos) to 93% (NextChat).
 
-**Mutation recall on SEALED:** 51 / 178. Two Go mutations turned out invalid. On the 176 valid ones it's still 51.
-- Caught: bare-except 20/20, cors-wildcard 5/5, frontend-method 12/20, rename-route 7/20, delete-auth 5/20.
-- Missed every planted SQL string concatenation (0/20), dropped timeout (0/20), removed await (0/20) and unpinned dependency (0/20).
+**Mutation recall on SEALED:** 28 / 178, strict. Two Go mutations turned out invalid.
+- Caught: bare-except 20/20, cors-wildcard 5/5, expose-db-port 2/2, rename-route 1/20.
+- Missed every planted SQL string concatenation (0/20), dropped timeout (0/20), removed await (0/20), unpinned dependency (0/20), frontend method change (0/20) and deleted auth (0/20).
 
 **Historical recall:** 3 / 51 real advisories caught strict, 7 / 51 lenient.
 - Strict means a mapped rule fires within 5 lines of the fix. Lenient means a mapped rule fires anywhere in a file the fix changed.
@@ -79,7 +110,7 @@ These rules failed on SEALED (sample TP / n):
 | On SEALED | 1.0.3 | 1.0.4 |
 |---|---|---|
 | Precision (estimate) | 64.8% (57.2–72.4) | 97.1% (88.1–100), an upper bound |
-| Mutation recall | 51 / 178 | 98 / 178 (96 / 176 valid) |
+| Mutation recall, strict | 28 / 178 | 86 / 178 |
 | Historical, strict / lenient | 3 / 51, 7 / 51 | 3 / 51, 8 / 51 |
 | Acme Shop | 97 / 97 | 97 / 97 |
 
@@ -92,7 +123,7 @@ These rules failed on SEALED (sample TP / n):
 
 Files: [posthoc_precision.json](posthoc_precision.json), [posthoc_diff.json](posthoc_diff.json), [labels_posthoc.csv](labels_posthoc.csv), [sealed_mutation_results.v104.json](sealed_mutation_results.v104.json), [historical_results.v104.json](historical_results.v104.json).
 
-## The holdout: did the fixes generalize?
+## Holdout 1: did the 1.0.4 fixes generalize?
 
 The 4 DEV repos were held out:
 - **Before any 1.0.4 change:** the 139 holdout mutations were drawn and committed, and none of these repos had been scanned.
@@ -107,46 +138,93 @@ The 4 DEV repos were held out:
 | MEDIUM | 41.4% (16.9–65.9), N=375 | 74.6% (52.2–97.0), N=336 |
 | LOW | 67.4% (45.7–89.0), N=885 | 90.3% (72.8–100), N=739 |
 
-| Mutator (holdout) | 1.0.3 | 1.0.4 |
+| Mutator (holdout 1, strict) | 1.0.3 | 1.0.4 |
 |---|---|---|
 | param-to-fstring (SQL concatenation, Go ORM) | 0 / 20 | 20 / 20 |
 | unpin-dependency | 0 / 20 | 20 / 20 |
-| frontend-method | 14 / 20 | 14 / 20 |
-| rename-route | 15 / 20 | 15 / 20 |
 | remove-await | 0 / 20 | 1 / 20 |
+| frontend-method | 0 / 20 | 0 / 20 |
+| rename-route | 0 / 20 | 0 / 20 |
 | drop-timeout | 0 / 20 | 0 / 20 |
 | delete-auth | 0 / 10 | 0 / 10 |
 | others (bare-except, cors, debug, db port, delete-user) | 5 / 9 | 5 / 9 |
 
-- **Not all of the 41-mutation gain is new detection.** 1.0.3 already flagged `"*"` versions, but at line 1 of package.json, outside the location window. 1.0.4 reports the real line.
 - **The SQL gain is real.** 1.0.4 inspects `.Where()`, `.Order()` and `.Joins()`, not only `Query` and `Exec`.
+- **The dependency gain is partly a location fix.** 1.0.3 already flagged `"*"` versions, but at line 1 of package.json, outside the location window. 1.0.4 reports the real line.
+- **frontend-method:** both versions' 14 detections were artifacts. Both already flagged every apache/answer call as a missing route.
 
-## What breakpoint 1.0.4 still misses or gets wrong
+## 1.0.5 and holdout 2
+
+1.0.5 fixes what the holdout-1 labels and mutations exposed. The table of changes is in PROTOCOL.md; the main ones:
+- **Contract checks:** Go routes mounted under a prefix built in another file now resolve, and calls made from server-side code are no longer treated as frontend calls.
+- **New detections:** unawaited `fetch()` / `axios` calls, and `axios.create()` without a timeout.
+- **Fewer false positives** on test fixtures, type-narrowing asserts, workspace packages, compose overlays, sanitized HTML and placeholder text.
+- **The `provider-test.ts` regression is fixed.**
+
+**Post-hoc check, on the 12 repos it was fixed with:**
+- 48 of 64 labelled FPs are gone, and 167 of 169 labelled TPs are kept.
+- The 2 lost TPs are a labelling inconsistency (see Limitations).
+- Strict mutation recall: 87/178 on SEALED (1.0.4: 86) and 56/139 on holdout 1 (1.0.4: 46).
+- Historical: HISTORICAL_V105.
+- Acme Shop: 97/97.
+
+The new rules also found a real bug in uptime-kuma: `server/notification-providers/smsir.js` builds its requests in a `.map()` callback with no `return`. So `Promise.all` receives an array of `undefined`, the provider reports success before any SMS is sent, and send failures go unhandled.
+
+**Holdout 2, blind:** 4 new repos and 140 mutations were drawn and committed before any 1.0.5 change (tag `holdout2-select`). 1.0.5 was frozen and pushed as `holdout2-freeze` before any scan. Both versions were then measured once, exactly as for holdout 1.
+
+| Severity | 1.0.4 | 1.0.5 |
+|---|---|---|
+| All | **68.6% (57.6–79.6)**, N=1,115 | 69.2% (58.3–80.1), N=1,105 |
+| CRITICAL | 54.5%, N=11, every one labelled | 75.0%, N=8, every one labelled |
+| HIGH | 13.1% (0–34.2), N=285 | 13.4% (0–34.5), N=284 |
+| MEDIUM | 81.2% (62.4–100), N=379 | 82.0% (63.2–100), N=377 |
+| LOW | 93.9% (75.8–100), N=440 | 94.4% (76.7–100), N=436 |
+
+By repo (1.0.5), CTFd was the outlier:
+
+| Repo | Precision |
+|---|---|
+| CTFd | 47% |
+| dashy | 80% |
+| fider | 81% |
+| Perplexica | 97% |
+
+Mutation recall was 58/140 strict for both versions:
+- **Caught:** bare-except 20/20, unpin-dependency 15/20, frontend-method 8/20, rename-route 5/20, drop-timeout 4/18, remove-await 2/20, expose-db-port 2/2, cors-wildcard 1/1, delete-user 1/3.
+- **Missed:** delete-auth, 0 of 16.
+
+**Verdict on 1.0.5:**
+- **Blind result:** no change. The fixes removed false-positive shapes that these 4 repos happen not to contain. The new promise and timeout rules caught no planted bug here that 1.0.4 missed.
+- **CRITICAL** went from 6 of 11 to 6 of 8, because test-fixture keys are no longer reported. The sample is too small to count as an improvement.
+- **Release:** 1.0.5 is not on PyPI yet.
+
+## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:
-- **HIGH findings are mostly wrong (7.4%).** CONTRACT-MISSING-ROUTE was 0/11:
-  - apache/answer mounts its Go routes under a group prefix (`/answer/api/v1`) that breakpoint doesn't resolve.
-  - uptime-kuma's server-side calls to Telegram, Matrix and other external APIs are treated as frontend calls to its own backend.
-- **Rules that were 0 for n on the holdout:**
-  - PY-ASSERT, 0/4: asserts that only narrow a type.
-  - SECRET, 0/3: locale strings and test keys still get through.
-  - DEP-WILDCARD, 0/3: `"*"` on internal workspace packages.
-  - DEP-NO-LOCKFILE, 0/3: misses a lockfile at the workspace root.
-  - Also COMPOSE-NO-HEALTHCHECK, DOCKER-NO-HEALTHCHECK, JS-KEY-INDEX and JS-LOCALHOST, each 0/2.
-- **Regression found after the freeze:** 1.0.4 treats `*-test.ts` as a test file. casdoor's `web/src/lib/provider-test.ts` is app code, and it is now skipped entirely. That cost one SEALED mutation (frontend-method 12 → 11).
+- **HIGH findings are mostly wrong (7–13%):**
+  - Contract checks don't understand Flask-RESTX class routes. CTFd's `@namespace.route("/<id>")` classes with `post()`/`patch()` methods led to "missing route" and "method mismatch" findings for routes that exist. Contract findings were 2 of 10 on holdout 2.
+  - API-NO-AUTH misses decorators it doesn't know, such as CTFd's `@admins_only` (0/3).
+  - On holdout 1, before 1.0.5: answer's route-group prefixes, and uptime-kuma's server-side calls to external APIs.
+- **Smaller misses on holdout 2:**
+  - SECRET on development keys outside test folders (`etc/dev-*.key`).
+  - COMPOSE-LITERAL-PASSWORD in development-only compose files (0/2).
+  - GO-IGNORED-ERR on the `ok` value of a type assertion.
+  - Findings in minified build output that is committed to the repo (CTFd's `static/assets`).
+  - JS-LOCALHOST on a `placeholder:` written on the line above the URL.
 - **Recall on real vulnerabilities is low and stays low** (3/51 strict). Auth logic, IDOR, sandboxing and business rules are out of reach for a scanner like this, with or without AI.
-- **Mutators that are still 0 on the holdout:** dropped timeouts (Node/Python clients), deleted auth middleware and removed `await`.
+- **Mutators that are still near 0:** deleted auth middleware, removed `await` on the project's own async functions, and dropped timeouts on non-HTTP clients.
 
 ## Competitors (SEALED, same labelling rules)
 
 | Tool | Findings on the 8 repos | Precision, random 30 (95% CI) | Mutation recall (176 valid) | Time on the 8 repos |
 |---|---|---|---|---|
-| breakpoint 1.0.3 (static) | 8,960 | 64.8% (57.2–72.4)¹ | 51 | 17 s |
+| breakpoint 1.0.3 (static) | 8,960 | 64.8% (57.2–72.4)¹ | 28, strict² | 17 s |
 | Semgrep `p/default` | 943 | 10 / 30 = 33% (19–51) | 2 | 482 s |
 | Bandit (default config) | 5,384 (mealie only) | 0 / 30 (0–11) | 3 | 7 s |
 | eslint-plugin-security (recommended) | 10,042 | 0 / 30 (0–11) | 0 | 60 s |
 
 ¹ Stratified estimate from 400 labels. The competitor figures are simple random samples of 30. Both use the same TP rule.
+² The competitors' mutation counts were not re-scored. Their few detections come from rules whose messages don't name the mutated code.
 
 This comparison is not fair to the other tools, and here is how:
 - **The tools target different things.** The mutators plant the bug classes breakpoint was built for: contract drift, missing timeouts, unpinned dependencies. Semgrep's `p/default` and Bandit target other classes, so a low mutation score here isn't a verdict on those tools.
@@ -182,10 +260,13 @@ The machine was an Apple M5 (10 cores, 16 GB) with Python 3.15.2. Each timing is
 
 ## Limitations
 
-- **AI labels with no human check yet.** See the top. The labeller also wrote the 1.0.4 fixes, so the holdout's version hiding is partial: some findings give their version away, such as 1.0.3's dependency CVEs pointing at the wrong line.
-- **Small samples.** 100 labels per version on the holdout and 30 per competitor. The CIs are wide, especially per severity and per repo.
-- **The CRITICAL figure for 1.0.4 on the holdout has no interval.** All 11 CRITICAL findings were labelled, so it's a census.
+- **AI labels with no human check yet.** See the top. The labeller also wrote the 1.0.4 and 1.0.5 fixes, so the version hiding is partial: some findings give their version away, such as 1.0.3's dependency CVEs pointing at the wrong line.
+- **The labeller was inconsistent once.** Index keys on static skeleton lists (`[...Array(n)].map((_, i) => <X key={i}/>)`) were labelled TP on SEALED and FP on holdout 1. 1.0.5 follows the later, stricter reading, which cost 2 SEALED TPs in its post-hoc check. Holdout 2 followed the stricter reading too.
+- **Small samples.** 100 labels per version on each holdout and 30 per competitor. The CIs are wide, especially per severity and per repo.
+- **Some figures have no interval.** CRITICAL on both holdouts was a census: every finding was labelled.
 - **TP means the condition is present.** "TP" means the defect or condition the finding describes exists at that location. It doesn't mean the issue is exploitable or important; LOW rules such as TS-ANY are TP whenever `any` is there.
-- **Mutations are synthetic.** They test whether a rule fires on its own bug class in real code, not whether the scanner finds the bugs that matter most.
-- **Twelve repos and four stacks** (Python, Go, Node/TS, Next.js) are a small slice of real code.
-- **Disclosure.** Security TPs on SEALED were handled under the disclosure rules in PROTOCOL.md. No holdout or competitor TP was a code-level weakness that needed withholding.
+- **Mutations are synthetic.** They test whether a rule fires on its own bug class in real code, not whether the scanner finds the bugs that matter most. The strict score can't credit a detection that lands in a different file (see the correction).
+- **Sixteen repos and four stacks** (Python, Go, Node/TS, Next.js) are a small slice of real code.
+- **Disclosure.** Security TPs on SEALED were handled under the disclosure rules in PROTOCOL.md. No holdout or competitor TP was a code-level weakness that needed withholding:
+  - The holdout-2 TLS-off findings are local self-checks or a documented opt-in.
+  - dashy's raw-HTML embed is its documented embed feature.

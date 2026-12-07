@@ -19,13 +19,14 @@ Rules can still be wrong: false positives happen. When one fires wrongly, the ru
 
 ## Proof
 
-**Real repos.** The benchmark ran on 12 well-known open-source repos, with the method fixed before each measurement. On 4 of them, repos the rules were never tuned on:
-- 72.7% of 1.0.4's findings were real (95% CI 61–85%), up from 48.5% for 1.0.3.
-- It caught 75 of 139 bugs planted in their code.
+**Real repos.** The benchmark ran on 16 well-known open-source repos, with the method fixed before each measurement. Two sets of 4 were held out: no breakpoint version had scanned them, and findings were labelled without knowing which version produced them.
+- About 7 in 10 of 1.0.4's findings were real: 72.7% on the first holdout (95% CI 61–85%; 1.0.3 was 48.5%) and 68.6% on the second (95% CI 58–80%).
+- MEDIUM and LOW findings were right 8 to 9 times in 10. HIGH findings were mostly wrong (7–13% real), nearly all of them API-contract checks on frameworks it can't fully read.
+- It caught 46 of 139 and 58 of 140 bugs planted in those repos' code.
 
-It is weakest on HIGH-severity findings (7% real, mostly API-contract checks). It caught only 3 of 51 real published vulnerabilities, because authorization and business-logic bugs are out of reach for a rule set. The labels were made by an AI model reading the code, and a human spot-check is pending; the scanner itself uses no AI. The method, every label, a comparison with Semgrep, Bandit and ESLint, and a one-command reproduce script are in [benchmark/REPORT.md](benchmark/REPORT.md).
+It caught only 3 of 51 real published vulnerabilities, because authorization and business-logic bugs are out of reach for a rule set. The labels were made by an AI model reading the code, and a human spot-check is pending; the scanner itself uses no AI. The method, every label, a comparison with Semgrep, Bandit and ESLint, a correction to an earlier recall figure, and a one-command reproduce script are in [benchmark/REPORT.md](benchmark/REPORT.md).
 
-**Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4 catches all 97. Clone it and run `python prove.py` to check.
+**Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4 and 1.0.5 catch all 97. Clone it and run `python prove.py` to check.
 
 ## What it checks
 

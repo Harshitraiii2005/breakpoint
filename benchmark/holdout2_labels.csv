@@ -1,0 +1,131 @@
+id,repo,rule,severity,file,line,message,label,reason,versions
+0,CTFd/CTFd,API-NO-AUTH,HIGH,CTFd/views.py,583,Sensitive-looking GET /debug has no visible auth,FP,/debug answers only in SAFE_MODE and echoes the caller's own headers (cookies removed),v104 v105
+1,CTFd/CTFd,CONTRACT-METHOD-MISMATCH,HIGH,CTFd/themes/admin/assets/js/pages/audience.js,98,Frontend sends POST /api/v1/audiences but backend only allows GET,FP,route exists: AudienceMemberList.post on /api/v1/audiences/<id>/members (Flask-RESTX class route),v104 v105
+2,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/NextcloudUser.vue,6,target=_blank without rel=noopener,TP,target=_blank with no rel,v105
+3,getfider/fider,GO-PANIC,LOW,app/cmd/server.go,93,panic in library/service code,FP,"panic in cmd start-up (copyEtcFiles from RunServer), not library or service code",v104 v105
+4,Lissy93/dashy,DEPLOY-ENV-TRACKED,CRITICAL,.env,1,.env is tracked by git: secrets are in history,FP,".env holds only comments, no values",v104
+5,Lissy93/dashy,JS-XSS-SINK,HIGH,src/utils/config/schemaHover.js,77,"Raw HTML sink, XSS if any input is user-controlled",FP,"body is rendered from dashy's bundled config schema, not user input",v104
+6,getfider/fider,COMPOSE-LITERAL-PASSWORD,HIGH,docker-compose.yml,19,Password hardcoded in compose file,FP,"development compose: local dev/test Postgres (pgdev, pgtest, mailhog)",v104 v105
+7,CTFd/CTFd,JS-LOOSE-EQ,LOW,CTFd/themes/admin/assets/js/components/next/NextChallenge.vue,52,Loose equality (==/!=) coerces types,TP,loose != between ids,v104 v105
+8,Lissy93/dashy,DEP-VULN,MEDIUM,yarn.lock,3387,"glob 13.0.6 (npm) has known vulnerabilities: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c",TP,glob 13.0.6 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+9,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/user.js,320,Promise chain without .catch(): unhandled rejection,TP,Promise.all(...).then with no catch,v104
+10,getfider/fider,GO-PANIC,LOW,app/pkg/web/request.go,48,panic in library/service code,TP,panic in request-handling code (web package) on a body read error,v104
+11,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/GitHubProfile.vue,19,target=_blank without rel=noopener,TP,target=_blank with no rel,v105
+12,Lissy93/dashy,DEP-VULN,LOW,yarn.lock,4100,minimatch 11.0.9 (npm) has known vulnerabilities: GHSA-3924-r96c-gp9w,TP,minimatch 11.0.9 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+13,getfider/fider,SECRET,CRITICAL,app/pkg/web/testdata/all-test-fider-io.key,1,Private key in source,FP,test fixture key under testdata/,v104
+14,getfider/fider,GO-PANIC,LOW,app/pkg/web/engine.go,148,panic in library/service code,TP,panic in the web engine (service code) when the metrics server fails,v105
+15,ItzCrazyKns/Perplexica,DEP-VULN,CRITICAL,yarn.lock,5630,"tar 7.5.13 (npm) has known vulnerabilities: GHSA-23hp-3jrh-7fpw, GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-7c32-79xj-j3jp (+19 more)",TP,tar 7.5.13 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+16,Lissy93/dashy,JS-UNHANDLED-PROMISE,MEDIUM,src/components/Widgets/DomainMonitor.vue,93,Promise chain without .catch(): unhandled rejection,TP,makeRequest rejects on failure and nothing catches this chain,v104 v105
+17,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/db/migrate.ts,79,'any' defeats type safety,TP,any in a callback parameter,v105
+18,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/user.js,291,Promise chain without .catch(): unhandled rejection,TP,Promise.all(...).then with no catch,v105
+19,getfider/fider,JS-XSS-REACT,MEDIUM,public/components/common/Markdown.tsx,24,dangerouslySetInnerHTML bypasses React escaping,FP,markdown service output is DOMPurify-sanitized (public/services/markdown.ts),v104 v105
+20,getfider/fider,JS-KEY-INDEX,LOW,public/components/common/form/MentionList.tsx,65,Array index used as React key causes state bugs on reorder,TP,index key on a filtered mention list that changes as you type,v104
+21,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/CveVulnerabilities.vue,4,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+22,CTFd/CTFd,DEP-VULN,LOW,requirements.txt,162,setuptools 83.0.0 (PyPI) has known vulnerabilities: GHSA-xmj3-9gf7-h52w,TP,setuptools 83.0.0 pinned here; OSV lists an advisory for it,v104 v105
+23,getfider/fider,GO-PANIC,LOW,app/services/email/mailgun/sendmail.go,86,panic in library/service code,TP,panic in the mailgun email service on a marshal error,v105
+24,CTFd/CTFd,CONTRACT-METHOD-MISMATCH,HIGH,CTFd/themes/core/assets/js/components/language.js,12,Frontend sends PATCH /api/v1/users/me but backend only allows GET,FP,route exists: UserPrivate.patch on /api/v1/users/me (Flask-RESTX class route),v104 v105
+25,Lissy93/dashy,JS-XSS-TEMPLATE,MEDIUM,src/components/Widgets/NextcloudStats.vue,43,v-html renders raw HTML: XSS if any part is user-controlled,FP,v-html gets only formatted digits from safeHtmlFormatNumber,v104 v105
+26,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,1837,"browserslist 4.28.2 (npm) has known vulnerabilities: GHSA-73wf-gq98-2v4g, GHSA-c83g-rgw3-j3cx",TP,browserslist 4.28.2 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+27,getfider/fider,GO-TLS-OFF,HIGH,app/cmd/ping.go,22,TLS verification disabled,TP,"InsecureSkipVerify on the health-ping client (local self-check, so low risk, but verification is off)",v104 v105
+28,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,6187,"ws 8.20.0 (npm) has known vulnerabilities: GHSA-37g9-w4hg-h9qr, GHSA-58qx-3vcg-4xpx, GHSA-96hv-2xvq-fx4p",TP,ws 8.20.0 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+29,CTFd/CTFd,PY-SQLI,CRITICAL,CTFd/utils/exports/__init__.py,247,SQL built with string formatting: SQL injection,FP,KILL takes an integer id read from the server's own PROCESSLIST; no input reaches it and KILL can't be parameterized,v104 v105
+30,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/challenges/tags.js,29,Promise chain without .catch(): unhandled rejection,TP,CTFd.api.post_tag_list(...).then with no catch,v105
+31,Lissy93/dashy,JS-XSS-SINK,HIGH,src/components/Widgets/EmbedWidget.vue,62,"Raw HTML sink, XSS if any input is user-controlled",TP,Embed widget writes HTML fetched from a configured URL into innerHTML unescaped (intended feature; whoever controls that URL or the config runs script),v104 v105
+32,ItzCrazyKns/Perplexica,DEP-VULN,MEDIUM,yarn.lock,2628,esbuild 0.15.18 (npm) has known vulnerabilities: GHSA-67mh-4wv8-2f99,TP,esbuild 0.15.18 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+33,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/app/api/search/route.ts,76,'any' defeats type safety,TP,any[] for sources,v104
+34,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/user.js,46,Promise chain without .catch(): unhandled rejection,TP,fetch(...).then chain with no catch,v104
+35,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/Filebrowser.vue,60,target=_blank without rel=noopener,TP,target=_blank with no rel in a multi-line tag,v104 v105
+36,getfider/fider,DEP-VULN,MEDIUM,package-lock.json,19759,uuid 9.0.0 (npm) has known vulnerabilities: GHSA-w5hq-g745-h8pq,TP,uuid 9.0.0 at this package-lock entry; OSV lists an advisory for it,v104 v105
+37,getfider/fider,TS-ANY,LOW,public/pages/MySettings/components/APIKeyForm.tsx,11,'any' defeats type safety,TP,props typed any,v105
+38,Lissy93/dashy,DEP-VULN,MEDIUM,yarn.lock,3375,"glob 11.1.0 (npm) has known vulnerabilities: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g",TP,glob 11.1.0 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+39,getfider/fider,TS-ANY,LOW,public/ssr.tsx,78,'any' defeats type safety,TP,globalThis as any,v104
+40,ItzCrazyKns/Perplexica,DEP-VULN,CRITICAL,yarn.lock,4330,"next 16.2.2 (npm) has known vulnerabilities: GHSA-2464-fhr4-w9xw, GHSA-267c-6grr-h53f, GHSA-26hh-7cqf-hhc6, GHSA-2xp9-vwfh-vxw4 (+35 more)",TP,next 16.2.2 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+41,getfider/fider,SECRET,CRITICAL,etc/dev-fider-io.key,1,Private key in source,FP,"self-signed key for local dev HTTPS (etc/dev-fider-io.crt/.key), protects nothing",v104 v105
+42,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/Proxmox.vue,15,target=_blank without rel=noopener,TP,target=_blank with no rel,v105
+43,ItzCrazyKns/Perplexica,DEP-VULN,CRITICAL,yarn.lock,4868,"protobufjs 7.5.4 (npm) has known vulnerabilities: GHSA-2pr8-phx7-x9h3, GHSA-66ff-xgx4-vchm, GHSA-685m-2w69-288q, GHSA-75px-5xx7-5xc7 (+8 more)",TP,protobufjs 7.5.4 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+44,getfider/fider,CONTRACT-MISSING-ROUTE,HIGH,public/services/actions/post.ts,46,Frontend calls GET /api/v1/posts{} but no backend route matches,FP,"route exists: publicApi.Get(""/api/v1/posts""); ${qsParams} is a query string",v104 v105
+45,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/agents/suggestions/index.ts,19,'any' defeats type safety,TP,BaseLLM<any>,v104
+46,getfider/fider,CONTRACT-MISSING-ROUTE,HIGH,public/services/actions/image.ts,13,Frontend calls POST /api/v1/images but no backend route matches,TP,no backend route registers POST /api/v1/images (uploadImage is an unused client helper),v104 v105
+47,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/Linkding.vue,10,target=_blank without rel=noopener,TP,target=_blank with no rel,v104
+48,Lissy93/dashy,JS-XSS-TEMPLATE,MEDIUM,src/components/Widgets/NextcloudUser.vue,31,v-html renders raw HTML: XSS if any part is user-controlled,FP,v-html gets only a formatted percentage from safeHtmlFormatPercent,v104 v105
+49,getfider/fider,GO-PANIC,LOW,app/pkg/web/ssl.go,272,panic in library/service code,TP,panic in the certificate manager's HTTP server (service code),v105
+50,getfider/fider,COMPOSE-LITERAL-PASSWORD,HIGH,docker-compose.yml,28,Password hardcoded in compose file,FP,development compose: throwaway test Postgres (pgtest),v104 v105
+51,ItzCrazyKns/Perplexica,DEP-VULN,MEDIUM,yarn.lock,3017,fflate 0.8.2 (npm) has known vulnerabilities: GHSA-px8p-9vwx-vf98,TP,fflate 0.8.2 resolved at this yarn.lock entry; OSV lists an advisory for it,v105
+52,CTFd/CTFd,JS-LOOSE-EQ,LOW,CTFd/themes/admin/assets/js/components/next/NextChallenge.vue,111,Loose equality (==/!=) coerces types,TP,"loose != against ""null""",v104 v105
+53,getfider/fider,TS-ANY,LOW,public/services/fider.ts,57,'any' defeats type safety,TP,initData typed any,v105
+54,ItzCrazyKns/Perplexica,DEP-VULN,MEDIUM,yarn.lock,1747,baseline-browser-mapping 2.10.16 (npm) has known vulnerabilities: GHSA-w5vr-8v7q-w6rv,TP,baseline-browser-mapping 2.10.16 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+55,CTFd/CTFd,JS-LOOSE-EQ,LOW,CTFd/themes/core-deprecated/assets/js/pages/setup.js,24,Loose equality (==/!=) coerces types,TP,loose == false,v104 v105
+56,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,6256,zod 3.25.76 (npm) has known vulnerabilities: GHSA-mrhx-c7xc-m3w5,TP,zod 3.25.76 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+57,getfider/fider,DEP-VULN,HIGH,package-lock.json,18408,braces 2.3.2 (npm) has known vulnerabilities: GHSA-grv7-fg5c-xmjg,TP,braces 2.3.2 nested under svg-baker at this package-lock entry; OSV lists an advisory for it,v104 v105
+58,getfider/fider,JS-KEY-INDEX,LOW,public/pages/Administration/components/webhook/WebhookProperties.tsx,25,Array index used as React key causes state bugs on reorder,TP,index key on a props-driven list,v105
+59,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/components/MessageInputActions/Attach.tsx,75,'any' defeats type safety,TP,any in a map callback,v105
+60,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,1500,"@xmldom/xmldom 0.8.12 (npm) has known vulnerabilities: GHSA-27p8-2357-5qqv, GHSA-2v35-w6hq-6mfw, GHSA-4w3w-2rp5-g8jm, GHSA-6gmq-8vp8-gcm6 (+10 more)",TP,@xmldom/xmldom 0.8.12 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+61,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/app/api/search/route.ts,120,'any' defeats type safety,TP,any[] for sources,v105
+62,getfider/fider,TS-ANY,LOW,public/services/fider.ts,36,'any' defeats type safety,TP,props typed { [key]: any },v104
+63,Lissy93/dashy,DEP-VULN,CRITICAL,yarn.lock,2561,"cross-spawn 7.0.6 (npm) has known vulnerabilities: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f",TP,cross-spawn 7.0.6 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+64,Lissy93/dashy,JS-TLS-OFF,HIGH,services/healthcheck.js,31,TLS verification disabled,TP,"https.Agent with rejectUnauthorized: false when SSL is on (local self-check, so low risk, but verification is off)",v104 v105
+65,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,1713,"axios 1.14.0 (npm) has known vulnerabilities: GHSA-35jp-ww65-95wh, GHSA-3g43-6gmg-66jw, GHSA-3p68-rc4w-qgx5, GHSA-3pq3-5fj3-cg6v (+30 more)",TP,axios 1.14.0 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+66,ItzCrazyKns/Perplexica,DOCKER-ROOT,MEDIUM,Dockerfile.slim,38,Container runs as root,TP,final stage has no USER; node server.js runs as root,v104
+67,Lissy93/dashy,JS-UNHANDLED-PROMISE,MEDIUM,src/components/Widgets/Weather.vue,82,Promise chain without .catch(): unhandled rejection,TP,makeRequest rejects on failure and nothing catches this chain,v104 v105
+68,CTFd/CTFd,CONTRACT-METHOD-MISMATCH,HIGH,CTFd/themes/admin/assets/js/components/topics/TopicsList.vue,121,Frontend sends POST /api/v1/topics but backend only allows GET,FP,route exists: TopicList.post on /api/v1/topics (Flask-RESTX class route),v104 v105
+69,CTFd/CTFd,JS-LOOSE-EQ,LOW,CTFd/themes/core-deprecated/static/js/pages/challenges.dev.js,122,Loose equality (==/!=) coerces types,FP,"webpack runtime inside a compiled bundle (static/js/*.dev.js), not authored code",v104 v105
+70,getfider/fider,DEP-VULN,MEDIUM,package-lock.json,4104,esbuild 0.21.5 (npm) has known vulnerabilities: GHSA-67mh-4wv8-2f99,TP,esbuild 0.21.5 nested under @lingui/cli at this package-lock entry; OSV lists an advisory for it,v104 v105
+71,getfider/fider,DEP-VULN,HIGH,package-lock.json,10034,"tmp 0.0.33 (npm) has known vulnerabilities: GHSA-52f5-9888-hmc6, GHSA-ph9p-34f9-6g65",TP,tmp 0.0.33 nested under external-editor at this package-lock entry; OSV lists advisories for it,v104 v105
+72,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/config/index.ts,240,'any' defeats type safety,TP,defaultValue and return typed any,v105
+73,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/core-deprecated/assets/js/pages/scoreboard.js,12,Promise chain without .catch(): unhandled rejection,TP,get_scoreboard_list().then with no catch,v104 v105
+74,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/Proxmox.vue,4,target=_blank without rel=noopener,TP,target=_blank with no rel,v104 v105
+75,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/challenges/challenge.js,191,Promise chain without .catch(): unhandled rejection,TP,fetch(...).then with no catch,v104
+76,Lissy93/dashy,DEP-VULN,HIGH,yarn.lock,5397,vue-i18n 11.4.23 (npm) has known vulnerabilities: GHSA-mp7h-j8pr-w35w,TP,vue-i18n 11.4.23 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+77,getfider/fider,GO-IGNORED-ERR,MEDIUM,app/pkg/jsonq/jsonq.go,206,Error value discarded,TP,MarshalJSON error discarded,v105
+78,CTFd/CTFd,CONTRACT-MISSING-ROUTE,HIGH,CTFd/themes/admin/static/assets/pages/configs-BYbmEHix.js,2,Frontend calls PATCH /api/v1/configs/ctf_logo but no backend route matches,FP,compiled bundle; route exists anyway: ConfigItem.patch on /api/v1/configs/<config_key>,v104 v105
+79,getfider/fider,SECRET,CRITICAL,app/pkg/web/testdata/test-fider-io.key,1,Private key in source,FP,test fixture key under testdata/,v104
+80,ItzCrazyKns/Perplexica,JS-LOCALHOST,MEDIUM,src/lib/models/providers/ollama/index.ts,23,Hardcoded localhost URL breaks in production,FP,"placeholder hint for the Ollama URL field (placeholder: on the line above), not a URL the app calls",v104 v105
+81,getfider/fider,GO-IGNORED-ERR,MEDIUM,app/services/sqlstore/postgres/postgres.go,177,Error value discarded,FP,"discarded value is the ok bool of a type assertion, not an error",v104 v105
+82,getfider/fider,DEP-VULN,MEDIUM,package-lock.json,4143,"glob 11.1.0 (npm) has known vulnerabilities: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g",TP,glob 11.1.0 nested under @lingui/cli at this package-lock entry; OSV lists advisories for it,v104 v105
+83,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/static/assets/pages/team-BrcrH16J.js,6,Promise chain without .catch(): unhandled rejection,FP,"minified build output (static/assets/pages/*.js), not authored code",v104
+84,getfider/fider,GO-IGNORED-ERR,MEDIUM,app/pkg/dbx/dbx.go,238,Error value discarded,TP,rows.Columns() error discarded,v104 v105
+85,ItzCrazyKns/Perplexica,COMPOSE-UNPINNED,MEDIUM,docker-compose.yaml,3,Image 'itzcrazykns1337/vane:latest' unpinned/latest,TP,published Docker Hub image pulled as :latest; build: is only the fallback when the pull fails,v104
+86,ItzCrazyKns/Perplexica,JS-EMPTY-CATCH,MEDIUM,src/app/api/search/route.ts,136,Empty catch block swallows errors,FP,closing a stream that may already be closed; failure is expected,v105
+87,ItzCrazyKns/Perplexica,DEP-VULN,HIGH,yarn.lock,1823,"brace-expansion 5.0.5 (npm) has known vulnerabilities: GHSA-3jxr-9vmj-r5cp, GHSA-6j4f-fj2g-mc7p, GHSA-jxxr-4gwj-5jf2, GHSA-mh99-v99m-4gvg (+3 more)",TP,brace-expansion 5.0.5 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+88,ItzCrazyKns/Perplexica,DEP-VULN,MEDIUM,yarn.lock,878,@protobufjs/utf8 1.1.0 (npm) has known vulnerabilities: GHSA-q6x5-8v7m-xcrf,TP,@protobufjs/utf8 1.1.0 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+89,CTFd/CTFd,DEP-VULN,LOW,requirements.txt,50,"flask 2.2.5 (PyPI) has known vulnerabilities: GHSA-68rp-wp8r-4726, PYSEC-2026-2151",TP,flask 2.2.5 pinned here; OSV lists advisories for it,v104 v105
+90,ItzCrazyKns/Perplexica,DEP-VULN,CRITICAL,yarn.lock,2074,"cross-spawn 7.0.6 (npm) has known vulnerabilities: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f",TP,cross-spawn 7.0.6 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+91,getfider/fider,DEP-VULN,MEDIUM,package-lock.json,10996,"minimatch 9.0.9 (npm) has known vulnerabilities: GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249",TP,minimatch 9.0.9 nested under google-gax at this package-lock entry; OSV lists advisories for it,v104 v105
+92,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/components/DeleteChat.tsx,50,'any' defeats type safety,TP,catch (err: any),v104
+93,ItzCrazyKns/Perplexica,CONTRACT-MISSING-ROUTE,HIGH,src/lib/models/providers/lemonade/index.ts,45,Frontend calls GET /models but no backend route matches,FP,"server-side provider code calling an external LM server's /models, not this app's backend",v104 v105
+94,CTFd/CTFd,JS-BLANK-REL,LOW,CTFd/themes/admin/assets/js/components/statistics/ScoreboardMatrix.vue,300,target=_blank without rel=noopener,TP,target=_blank with no rel in a multi-line tag,v104 v105
+95,CTFd/CTFd,DEP-VULN,CRITICAL,CTFd/themes/admin/yarn.lock,706,"cross-spawn 7.0.3 (npm) has known vulnerabilities: GHSA-3xgq-45jj-v275, GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f",TP,cross-spawn 7.0.3 resolved at this yarn.lock entry; OSV lists advisories for it,v104 v105
+96,getfider/fider,CONTRACT-MISSING-ROUTE,HIGH,public/services/actions/image.ts,17,Frontend calls DELETE /api/v1/images/{} but no backend route matches,TP,no backend route serves DELETE /api/v1/images/<bkey> (unused client helper),v104
+97,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/agents/search/widgets/stockWidget.ts,351,'any' defeats type safety,TP,any in a map callback,v104
+98,getfider/fider,CONTRACT-METHOD-MISMATCH,HIGH,public/services/actions/image.ts,17,"Frontend sends DELETE /api/v1/images/{} but backend only allows GET, POST",TP,no backend handler serves DELETE on this path (the GET/POST it matched belong to other routes),v105
+99,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/agents/search/widgets/stockWidget.ts,359,'any' defeats type safety,TP,any in a map callback,v105
+100,getfider/fider,TS-ANY,LOW,public/pages/MySettings/components/APIKeyForm.tsx,10,'any' defeats type safety,TP,"React.Component<any, ...>",v104
+101,ItzCrazyKns/Perplexica,JS-BLANK-REL,LOW,src/components/Discover/MajorNewsCard.tsx,14,target=_blank without rel=noopener,TP,Link target=_blank with no rel,v104 v105
+102,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/DroneCi.vue,41,target=_blank without rel=noopener,TP,target=_blank with no rel in a multi-line tag,v104 v105
+103,Lissy93/dashy,JS-UNHANDLED-PROMISE,MEDIUM,src/components/Widgets/EthGasPrices.vue,81,Promise chain without .catch(): unhandled rejection,TP,makeRequest rejects on failure and nothing catches this chain,v104 v105
+104,Lissy93/dashy,JS-XSS-SINK,HIGH,src/components/Widgets/EmbedWidget.vue,68,"Raw HTML sink, XSS if any input is user-controlled",TP,Embed widget writes configured HTML into innerHTML unescaped (intended feature; whoever edits the config runs script),v105
+105,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/core-deprecated/assets/js/pages/challenges.js,439,Promise chain without .catch(): unhandled rejection,TP,get_hint(...).then with no catch,v105
+106,Lissy93/dashy,SECRET,HIGH,src/utils/config/defaults.js,157,Hardcoded credential in source,FP,"AUTH_TOKEN is the cookie's key name, not a secret",v104 v105
+107,ItzCrazyKns/Perplexica,JS-LOCALHOST,MEDIUM,src/lib/models/providers/lmstudio/index.ts,21,Hardcoded localhost URL breaks in production,FP,"placeholder hint for the LM Studio URL field, not a URL the app calls",v104
+108,Lissy93/dashy,JS-UNHANDLED-PROMISE,MEDIUM,src/components/Widgets/AdGuardDnsInfo.vue,69,Promise chain without .catch(): unhandled rejection,TP,makeRequest rejects on failure and nothing catches this chain,v104 v105
+109,getfider/fider,DEP-VULN,LOW,package-lock.json,8430,diff 4.0.2 (npm) has known vulnerabilities: GHSA-73rr-hh4g-fpgx,TP,diff 4.0.2 at this package-lock entry; OSV lists an advisory for it,v105
+110,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/challenges/challenge.js,170,Promise chain without .catch(): unhandled rejection,TP,fetch(...).then with no catch,v105
+111,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/static/assets/pages/team-BrcrH16J.js,1,Promise chain without .catch(): unhandled rejection,FP,"minified build output (static/assets/pages/*.js), not authored code",v105
+112,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/config/types.ts,70,'any' defeats type safety,TP,index signature typed any,v104
+113,CTFd/CTFd,API-NO-AUTH,HIGH,CTFd/admin/teams.py,41,Sensitive-looking GET /admin/teams/new has no visible auth,FP,@admins_only decorator on the line below the route,v104 v105
+114,CTFd/CTFd,API-NO-AUTH,HIGH,CTFd/admin/__init__.py,194,Sensitive-looking GET /admin/config has no visible auth,FP,@admins_only decorator on the line below the route,v104 v105
+115,getfider/fider,GO-PANIC,LOW,app/services/email/awsses/awsses.go,122,panic in library/service code,TP,panic in the AWS SES email service on a send error,v104
+116,Lissy93/dashy,DEP-VULN,HIGH,yarn.lock,5713,ws 8.21.1 (npm) has known vulnerabilities: GHSA-37g9-w4hg-h9qr,TP,ws 8.21.1 resolved at this yarn.lock entry; OSV lists an advisory for it,v104 v105
+117,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/compat/helpers.js,98,Promise chain without .catch(): unhandled rejection,TP,fetch(...).then chain with no catch,v104
+118,Lissy93/dashy,CONTRACT-MISSING-ROUTE,HIGH,src/utils/InitServiceWorker.js,16,Frontend calls GET /conf.yml but no backend route matches,FP,"/conf.yml is served by the serve-config middleware (YAML files in user-data), not a missing route",v104 v105
+119,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/app/api/suggestions/route.ts,6,'any' defeats type safety,TP,chatHistory typed any[],v104
+120,ItzCrazyKns/Perplexica,QA-NO-TESTS,MEDIUM,-,0,No test files found,TP,the repo has no test files at all,v105
+121,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/DroneCi.vue,34,target=_blank without rel=noopener,TP,target=_blank with no rel in a multi-line tag,v104
+122,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/core-deprecated/assets/js/pages/scoreboard.js,141,Promise chain without .catch(): unhandled rejection,TP,buildGraphData().then with no catch,v104
+123,Lissy93/dashy,JS-BLANK-REL,LOW,src/components/Widgets/GitHubProfile.vue,4,target=_blank without rel=noopener,TP,target=_blank with no rel,v105
+124,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/scoreboard.js,53,Promise chain without .catch(): unhandled rejection,TP,Promise.all(...).then with no catch,v104
+125,ItzCrazyKns/Perplexica,TS-ANY,LOW,src/lib/models/providers/lemonade/index.ts,129,'any' defeats type safety,TP,raw typed any,v105
+126,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/scoreboard.js,27,Promise chain without .catch(): unhandled rejection,TP,api call .then with no catch,v105
+127,Lissy93/dashy,JS-TLS-OFF,HIGH,services/endpoints/cors-proxy.js,104,TLS verification disabled,TP,TLS verification disabled when a request sends Allow-Insecure: true (documented opt-in),v104 v105
+128,CTFd/CTFd,CONTRACT-METHOD-MISMATCH,HIGH,CTFd/themes/admin/assets/js/pages/challenge.js,273,Frontend sends PATCH /api/v1/challenges but backend only allows GET,FP,route exists: Challenge.patch on /api/v1/challenges/<id> (the id is concatenated),v104 v105
+129,CTFd/CTFd,JS-UNHANDLED-PROMISE,MEDIUM,CTFd/themes/admin/assets/js/pages/teams.js,71,Promise chain without .catch(): unhandled rejection,TP,Promise.all(...).then with no catch,v105

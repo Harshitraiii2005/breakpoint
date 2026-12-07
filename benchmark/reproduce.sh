@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild every number in REPORT.md from the pinned commits.
 #
-#   benchmark/reproduce.sh            scans, precision, mutations, historical, Acme, post-hoc, holdout
+#   benchmark/reproduce.sh            scans, precision, mutations, historical, Acme, post-hoc, both holdouts
 #   benchmark/reproduce.sh --all      also competitors (needs semgrep, bandit, eslint in work/tools) and perf
 #
 # Needs git, python3 >= 3.11, network (GitHub clones, api.osv.dev), and gh (logged in) for the historical census.
@@ -34,6 +34,21 @@ python3 mutators/run.py run HOLDOUT work/breakpoint_scan.v104.py v104
 python3 mutators/run.py run SEALED work/breakpoint_scan.v104.py v104
 python3 historical.py run work/breakpoint_scan.v104.py v104
 python3 acme.py work/breakpoint_scan.v104.py v1.0.4
+
+echo "== 1.0.5 (holdout2-freeze): holdout 2, then post-hoc"
+python3 holdout.py scan 2        # extracts work/breakpoint_scan.v105.py from its tag
+python3 holdout.py estimate 2
+for v in v104 v105; do python3 mutators/run.py run HOLDOUT2 work/breakpoint_scan.$v.py $v; done
+python3 mutators/run.py run HOLDOUT work/breakpoint_scan.v105.py v105
+python3 mutators/run.py run SEALED work/breakpoint_scan.v105.py v105
+python3 historical.py run work/breakpoint_scan.v105.py v105
+python3 acme.py work/breakpoint_scan.v105.py v1.0.5
+
+echo "== strict mutation scoring (REPORT.md, Correction)"
+python3 mutators/strict.py SEALED work/breakpoint_scan.v103.py frozen
+for v in v104 v105; do python3 mutators/strict.py SEALED work/breakpoint_scan.$v.py $v; done
+for v in v103 v104 v105; do python3 mutators/strict.py HOLDOUT work/breakpoint_scan.$v.py $v; done
+for v in v104 v105; do python3 mutators/strict.py HOLDOUT2 work/breakpoint_scan.$v.py $v; done
 
 if [[ "${1:-}" == "--all" ]]; then
   echo "== competitors and performance"

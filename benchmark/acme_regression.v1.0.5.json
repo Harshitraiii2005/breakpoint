@@ -1,0 +1,43 @@
+{
+ "repo": "https://github.com/Harshitraiii2005/breakpoint-demo",
+ "sha": "79495d2f3444957d13ef1c909d6930315bcc23a0",
+ "breakpoint": "1.0.5",
+ "seconds_with_deps": 0.2,
+ "exit": 1,
+ "planted": 97,
+ "caught": 97,
+ "missed": [],
+ "not_planted": [
+  [
+   "API-UNUSED-ROUTE",
+   "notifications/server.js"
+  ],
+  [
+   "API-UNUSED-ROUTE",
+   "notifications/server.js"
+  ],
+  [
+   "DEP-VULN",
+   "backend/requirements.txt"
+  ],
+  [
+   "DOCKER-NO-DOCKERIGNORE",
+   "gateway/Dockerfile"
+  ],
+  [
+   "DOCKER-NO-HEALTHCHECK",
+   "gateway/Dockerfile"
+  ],
+  [
+   "GO-NO-TIMEOUT",
+   "gateway/main.go"
+  ]
+ ],
+ "by_severity": {
+  "CRITICAL": 5,
+  "HIGH": 38,
+  "MEDIUM": 33,
+  "LOW": 21,
+  "INFO": 6
+ }
+}

@@ -1,0 +1,1262 @@
+{
+ "v104": {
+  "strict": {
+   "overall": {
+    "precision": 0.6855,
+    "ci95": [
+     0.5755,
+     0.7956
+    ],
+    "population": 1115
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.5455,
+     "ci95": [
+      0.5455,
+      0.5455
+     ],
+     "population": 11
+    },
+    "HIGH": {
+     "precision": 0.1314,
+     "ci95": [
+      0,
+      0.3417
+     ],
+     "population": 285
+    },
+    "MEDIUM": {
+     "precision": 0.8124,
+     "ci95": [
+      0.6238,
+      1
+     ],
+     "population": 379
+    },
+    "LOW": {
+     "precision": 0.9386,
+     "ci95": [
+      0.7575,
+      1
+     ],
+     "population": 440
+    }
+   },
+   "by_repo": {
+    "CTFd/CTFd": {
+     "precision": 0.47,
+     "ci95": [
+      0.2961,
+      0.6439
+     ],
+     "population": 510
+    },
+    "getfider/fider": {
+     "precision": 0.7824,
+     "ci95": [
+      0.5633,
+      1
+     ],
+     "population": 219
+    },
+    "Lissy93/dashy": {
+     "precision": 0.7786,
+     "ci95": [
+      0.5568,
+      1
+     ],
+     "population": 105
+    },
+    "ItzCrazyKns/Perplexica": {
+     "precision": 0.9664,
+     "ci95": [
+      0.7319,
+      1
+     ],
+     "population": 281
+    }
+   }
+  },
+  "lenient": {
+   "overall": {
+    "precision": 0.6855,
+    "ci95": [
+     0.5755,
+     0.7956
+    ],
+    "population": 1115
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.5455,
+     "ci95": [
+      0.5455,
+      0.5455
+     ],
+     "population": 11
+    },
+    "HIGH": {
+     "precision": 0.1314,
+     "ci95": [
+      0,
+      0.3417
+     ],
+     "population": 285
+    },
+    "MEDIUM": {
+     "precision": 0.8124,
+     "ci95": [
+      0.6238,
+      1
+     ],
+     "population": 379
+    },
+    "LOW": {
+     "precision": 0.9386,
+     "ci95": [
+      0.7575,
+      1
+     ],
+     "population": 440
+    }
+   },
+   "by_repo": {
+    "CTFd/CTFd": {
+     "precision": 0.47,
+     "ci95": [
+      0.2961,
+      0.6439
+     ],
+     "population": 510
+    },
+    "getfider/fider": {
+     "precision": 0.7824,
+     "ci95": [
+      0.5633,
+      1
+     ],
+     "population": 219
+    },
+    "Lissy93/dashy": {
+     "precision": 0.7786,
+     "ci95": [
+      0.5568,
+      1
+     ],
+     "population": 105
+    },
+    "ItzCrazyKns/Perplexica": {
+     "precision": 0.9664,
+     "ci95": [
+      0.7319,
+      1
+     ],
+     "population": 281
+    }
+   }
+  },
+  "sample": {
+   "strict": {
+    "tp": 71,
+    "n": 100,
+    "precision": 0.71,
+    "ci95": [
+     0.6146,
+     0.7899
+    ]
+   },
+   "lenient": {
+    "tp": 71,
+    "n": 100,
+    "precision": 0.71,
+    "ci95": [
+     0.6146,
+     0.7899
+    ]
+   }
+  },
+  "by_rule": {
+   "API-NO-AUTH": {
+    "strict": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "COMPOSE-LITERAL-PASSWORD": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "COMPOSE-UNPINNED": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "CONTRACT-METHOD-MISMATCH": {
+    "strict": {
+     "tp": 0,
+     "n": 4,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 4,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    }
+   },
+   "CONTRACT-MISSING-ROUTE": {
+    "strict": {
+     "tp": 2,
+     "n": 6,
+     "precision": 0.3333,
+     "ci95": [
+      0.0968,
+      0.7
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 6,
+     "precision": 0.3333,
+     "ci95": [
+      0.0968,
+      0.7
+     ]
+    }
+   },
+   "DEP-VULN": {
+    "strict": {
+     "tp": 28,
+     "n": 28,
+     "precision": 1.0,
+     "ci95": [
+      0.8794,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 28,
+     "n": 28,
+     "precision": 1.0,
+     "ci95": [
+      0.8794,
+      1.0
+     ]
+    }
+   },
+   "DEPLOY-ENV-TRACKED": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "DOCKER-ROOT": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "GO-IGNORED-ERR": {
+    "strict": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    }
+   },
+   "GO-PANIC": {
+    "strict": {
+     "tp": 2,
+     "n": 3,
+     "precision": 0.6667,
+     "ci95": [
+      0.2077,
+      0.9385
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 3,
+     "precision": 0.6667,
+     "ci95": [
+      0.2077,
+      0.9385
+     ]
+    }
+   },
+   "GO-TLS-OFF": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-BLANK-REL": {
+    "strict": {
+     "tp": 8,
+     "n": 8,
+     "precision": 1.0,
+     "ci95": [
+      0.6756,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 8,
+     "n": 8,
+     "precision": 1.0,
+     "ci95": [
+      0.6756,
+      1.0
+     ]
+    }
+   },
+   "JS-KEY-INDEX": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-LOCALHOST": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "JS-LOOSE-EQ": {
+    "strict": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    }
+   },
+   "JS-TLS-OFF": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-UNHANDLED-PROMISE": {
+    "strict": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    },
+    "lenient": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    }
+   },
+   "JS-XSS-REACT": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-XSS-SINK": {
+    "strict": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 2,
+     "precision": 0.5,
+     "ci95": [
+      0.0945,
+      0.9055
+     ]
+    }
+   },
+   "JS-XSS-TEMPLATE": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "PY-SQLI": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "SECRET": {
+    "strict": {
+     "tp": 0,
+     "n": 4,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 4,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    }
+   },
+   "TS-ANY": {
+    "strict": {
+     "tp": 9,
+     "n": 9,
+     "precision": 1.0,
+     "ci95": [
+      0.7008,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 9,
+     "n": 9,
+     "precision": 1.0,
+     "ci95": [
+      0.7008,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "v105": {
+  "strict": {
+   "overall": {
+    "precision": 0.6919,
+    "ci95": [
+     0.5826,
+     0.8011
+    ],
+    "population": 1105
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.75,
+     "ci95": [
+      0.75,
+      0.75
+     ],
+     "population": 8
+    },
+    "HIGH": {
+     "precision": 0.1336,
+     "ci95": [
+      0,
+      0.3446
+     ],
+     "population": 284
+    },
+    "MEDIUM": {
+     "precision": 0.8199,
+     "ci95": [
+      0.6316,
+      1
+     ],
+     "population": 377
+    },
+    "LOW": {
+     "precision": 0.9437,
+     "ci95": [
+      0.7669,
+      1
+     ],
+     "population": 436
+    }
+   },
+   "by_repo": {
+    "CTFd/CTFd": {
+     "precision": 0.4708,
+     "ci95": [
+      0.2968,
+      0.6448
+     ],
+     "population": 511
+    },
+    "getfider/fider": {
+     "precision": 0.8113,
+     "ci95": [
+      0.611,
+      1
+     ],
+     "population": 216
+    },
+    "Lissy93/dashy": {
+     "precision": 0.7966,
+     "ci95": [
+      0.57,
+      1
+     ],
+     "population": 102
+    },
+    "ItzCrazyKns/Perplexica": {
+     "precision": 0.9689,
+     "ci95": [
+      0.7326,
+      1
+     ],
+     "population": 276
+    }
+   }
+  },
+  "lenient": {
+   "overall": {
+    "precision": 0.6919,
+    "ci95": [
+     0.5826,
+     0.8011
+    ],
+    "population": 1105
+   },
+   "by_severity": {
+    "CRITICAL": {
+     "precision": 0.75,
+     "ci95": [
+      0.75,
+      0.75
+     ],
+     "population": 8
+    },
+    "HIGH": {
+     "precision": 0.1336,
+     "ci95": [
+      0,
+      0.3446
+     ],
+     "population": 284
+    },
+    "MEDIUM": {
+     "precision": 0.8199,
+     "ci95": [
+      0.6316,
+      1
+     ],
+     "population": 377
+    },
+    "LOW": {
+     "precision": 0.9437,
+     "ci95": [
+      0.7669,
+      1
+     ],
+     "population": 436
+    }
+   },
+   "by_repo": {
+    "CTFd/CTFd": {
+     "precision": 0.4708,
+     "ci95": [
+      0.2968,
+      0.6448
+     ],
+     "population": 511
+    },
+    "getfider/fider": {
+     "precision": 0.8113,
+     "ci95": [
+      0.611,
+      1
+     ],
+     "population": 216
+    },
+    "Lissy93/dashy": {
+     "precision": 0.7966,
+     "ci95": [
+      0.57,
+      1
+     ],
+     "population": 102
+    },
+    "ItzCrazyKns/Perplexica": {
+     "precision": 0.9689,
+     "ci95": [
+      0.7326,
+      1
+     ],
+     "population": 276
+    }
+   }
+  },
+  "sample": {
+   "strict": {
+    "tp": 75,
+    "n": 100,
+    "precision": 0.75,
+    "ci95": [
+     0.657,
+     0.8245
+    ]
+   },
+   "lenient": {
+    "tp": 75,
+    "n": 100,
+    "precision": 0.75,
+    "ci95": [
+     0.657,
+     0.8245
+    ]
+   }
+  },
+  "by_rule": {
+   "API-NO-AUTH": {
+    "strict": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 3,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "COMPOSE-LITERAL-PASSWORD": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "CONTRACT-METHOD-MISMATCH": {
+    "strict": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    }
+   },
+   "CONTRACT-MISSING-ROUTE": {
+    "strict": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 5,
+     "precision": 0.2,
+     "ci95": [
+      0.0362,
+      0.6245
+     ]
+    }
+   },
+   "DEP-VULN": {
+    "strict": {
+     "tp": 30,
+     "n": 30,
+     "precision": 1.0,
+     "ci95": [
+      0.8865,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 30,
+     "n": 30,
+     "precision": 1.0,
+     "ci95": [
+      0.8865,
+      1.0
+     ]
+    }
+   },
+   "GO-IGNORED-ERR": {
+    "strict": {
+     "tp": 2,
+     "n": 3,
+     "precision": 0.6667,
+     "ci95": [
+      0.2077,
+      0.9385
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 3,
+     "precision": 0.6667,
+     "ci95": [
+      0.2077,
+      0.9385
+     ]
+    }
+   },
+   "GO-PANIC": {
+    "strict": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    }
+   },
+   "GO-TLS-OFF": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-BLANK-REL": {
+    "strict": {
+     "tp": 9,
+     "n": 9,
+     "precision": 1.0,
+     "ci95": [
+      0.7008,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 9,
+     "n": 9,
+     "precision": 1.0,
+     "ci95": [
+      0.7008,
+      1.0
+     ]
+    }
+   },
+   "JS-EMPTY-CATCH": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-KEY-INDEX": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "JS-LOCALHOST": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-LOOSE-EQ": {
+    "strict": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    },
+    "lenient": {
+     "tp": 3,
+     "n": 4,
+     "precision": 0.75,
+     "ci95": [
+      0.3006,
+      0.9544
+     ]
+    }
+   },
+   "JS-TLS-OFF": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-UNHANDLED-PROMISE": {
+    "strict": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    },
+    "lenient": {
+     "tp": 11,
+     "n": 12,
+     "precision": 0.9167,
+     "ci95": [
+      0.6461,
+      0.9851
+     ]
+    }
+   },
+   "JS-XSS-REACT": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "JS-XSS-SINK": {
+    "strict": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 2,
+     "n": 2,
+     "precision": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    }
+   },
+   "JS-XSS-TEMPLATE": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "PY-SQLI": {
+    "strict": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 1,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   },
+   "QA-NO-TESTS": {
+    "strict": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 1,
+     "n": 1,
+     "precision": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    }
+   },
+   "SECRET": {
+    "strict": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "lenient": {
+     "tp": 0,
+     "n": 2,
+     "precision": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    }
+   },
+   "TS-ANY": {
+    "strict": {
+     "tp": 8,
+     "n": 8,
+     "precision": 1.0,
+     "ci95": [
+      0.6756,
+      1.0
+     ]
+    },
+    "lenient": {
+     "tp": 8,
+     "n": 8,
+     "precision": 1.0,
+     "ci95": [
+      0.6756,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}
