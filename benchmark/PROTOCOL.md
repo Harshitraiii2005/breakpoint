@@ -103,6 +103,25 @@ The 4 DEV repos aren't a holdout any more: their labels are public and 1.0.5 is 
 - **Labeller:** the same AI model as before, under the same label rules, with the same caveat. A random 20% (seed 42), plus every UNCLEAR, is flagged for a person to check.
 - **Release:** 1.0.5 goes to PyPI only with the owner's approval.
 
+### What 1.0.5 changes (frozen as `holdout2-freeze`, sha256 in `env.json`)
+
+Every change comes from a labelled FP or a missed mutation on SEALED or holdout 1:
+
+| Rule | Change | From |
+|---|---|---|
+| CONTRACT-* | A Go route registered on a router this file didn't create (a function parameter) sits under a prefix built elsewhere, so it matches a call by suffix. Calls made from server-side code (`server/`, `pages/api/`, `app/api/`, or files importing Node built-ins) are not frontend calls. | answer's route groups (0/11 on holdout 1); uptime-kuma's notification providers |
+| JS-UNAWAITED | Also `fetch()` / `axios.*()` whose result is used as the response, or that stands alone as a statement with no `.then`/`.catch` | remove-await, 1/20 on holdout 1 |
+| JS-NO-TIMEOUT (new, LOW) | `axios.create({...})` with no timeout | drop-timeout, 0/20 on holdout 1 |
+| SECRET | Private keys and obviously fake tokens (`sk_live_AAAA…`) in test files | holdout 1, SEALED |
+| PY-ASSERT | `assert x is not None`, `isinstance`, a bare name: type narrowing | 0/4 on holdout 1 |
+| DEP-WILDCARD, DEP-NO-LOCKFILE | `*` on a package that lives in the repo; `bun.lock` | 0/3, 0/3 on holdout 1 |
+| Docker / compose | Healthchecks defined in compose or a base compose file; test-runner images; root `.dockerignore`; `image:` naming a local `build:`; test compose files; lowercase `dockerfile` names | holdout 1 |
+| DEPLOY-ENV-TRACKED | Only when the file holds a secret-shaped key | 0/3 on holdout 1 |
+| JS-XSS-REACT / SINK, JS-KEY-INDEX, JS-LOCALHOST, GO-PANIC, JS-PUBLIC-SECRET | Files that sanitize (DOMPurify, escape helpers); `Array.from({length})` skeletons; `placeholder=` hints; panics in `main()`/`init()`; test files | holdout 1, SEALED |
+| is_test | `provider-test.ts` is app code again (the 1.0.4 regression); `.maestro/`, `playwright/` are tests | holdout 1 |
+
+Post-hoc check before the freeze, against the 1.0.4 labels on all 12 old repos: 48 of 64 labelled FPs are gone and 167 of 169 labelled TPs are kept. The 2 lost are skeleton lists (`[...Array(n)].map((_, i) => <X key={i}/>)`) that SEALED labelled TP and holdout 1 labelled FP. The labeller was inconsistent; 1.0.5 follows the later, stricter reading. Acme Shop: 97 of 97.
+
 ## Disclosure
 
 These are real, widely deployed projects, so the following rules apply to security findings labelled TP:

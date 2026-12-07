@@ -39,7 +39,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.0.4"
+__version__ = "1.0.5"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -91,9 +91,11 @@ class Route:
     path: str
     file: Path
     line: int
+    floating: bool = False      # mounted under a prefix built elsewhere: match a call by suffix
 
 
-TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures", "testutil", "testutils", "testdata", "__mocks__"}
+TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures", "testutil", "testutils", "testdata", "__mocks__",
+             ".maestro", "playwright"}
 LOCALE_DIR = re.compile(r"(?i)(?:^|/)(?:locales?|langs?|i18n|l10n|translations?|messages)/")
 MIGRATION_DIR = re.compile(r"(?:^|/)(?:alembic|migrations?)/")
 TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: never handles attacker input
@@ -106,7 +108,7 @@ def is_test(p: Path) -> bool:
     """p must be relative to the scan root (Scanner.is_test), or a repo under ~/tests/ would be all tests."""
     n = p.name.lower()
     return bool({x.lower() for x in p.parts[:-1]} & TEST_DIRS) or n.startswith(("test_", "test-")) or \
-        n.split(".")[0].endswith(("_test", "-test")) or ".test." in n or ".spec." in n or n == "conftest.py"
+        n.split(".")[0].endswith("_test") or ".test." in n or ".spec." in n or n == "conftest.py"
 
 
 def is_generated(p: Path, src: str) -> bool:
@@ -194,7 +196,7 @@ JS_RULES = [
     (r"@ts-ignore|@ts-nocheck", "LOW", "TS-IGNORE", "Type checking suppressed", "Fix the type error instead", None, True),
     (r"""["'`]https?://(?:localhost|127\.0\.0\.1)(?::\d+)?""", "MEDIUM", "JS-LOCALHOST", "Hardcoded localhost URL breaks in production", "Read the base URL from environment config", r"process\.env|import\.meta\.env", True),
     (r"""localStorage\.setItem\(\s*["'](?:token|jwt|access_?token|auth)""", "MEDIUM", "JS-TOKEN-STORAGE", "Auth token in localStorage is readable by any XSS", "Use httpOnly, Secure, SameSite cookies", None, True),
-    (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w*(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, False),
+    (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w*(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, True),
     (r"""target\s*=\s*["']_blank["']""", "LOW", "JS-BLANK-REL", "target=_blank without rel=noopener", "Add rel=\"noopener noreferrer\"", r"noopener|noreferrer", True),
     (r"key=\{\s*(?:i|idx|index)\s*\}", "LOW", "JS-KEY-INDEX", "Array index used as React key causes state bugs on reorder", "Use a stable unique id", None, True),
     (r"parseInt\(\s*[^,()]+\)", "LOW", "JS-PARSEINT", "parseInt without radix", "parseInt(x, 10)", None, True),
@@ -234,10 +236,47 @@ INJECTION_RULES = {"JS-SQLI", "GO-SQLI", "JS-CMD-INJECTION", "GO-SHELL"}
 ADMIN_SQL = re.compile(r"(?i)\s*(?:CREATE|DROP|ALTER|SET|SHOW|USE|GRANT|REVOKE|TRUNCATE|PRAGMA|VACUUM|ANALYZE|COMMENT|RESET|ATTACH|DETACH)\b")
 
 
+def narrowing_assert(node):
+    """assert x is not None / isinstance(x, T) / assert x, with no message: type narrowing for the checker."""
+    t = node.test
+    return (isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.ops[0], ast.IsNot)
+            and isinstance(t.comparators[0], ast.Constant) and t.comparators[0].value is None) or \
+        (isinstance(t, ast.Call) and dotted(t.func) == "isinstance") or \
+        (isinstance(t, (ast.Name, ast.Attribute)) and node.msg is None)
+
+
+def compose_services(src):
+    """(first line, text) of each service under services:, by indentation."""
+    lines, out, start, ind = src.splitlines(), [], None, None
+    inside = False
+    for i, l in enumerate(lines, 1):
+        if not l.strip() or l.lstrip().startswith("#"):
+            continue
+        n = len(l) - len(l.lstrip())
+        if n == 0:
+            inside = l.startswith("services:")
+            if start:
+                out.append((start, "\n".join(lines[start - 1:i - 1])))
+            start = None
+            continue
+        if inside and (ind is None or n == ind) and re.match(r"\s*[\w.-]+\s*:\s*$", l):
+            ind = n
+            if start:
+                out.append((start, "\n".join(lines[start - 1:i - 1])))
+            start = i
+    if start:
+        out.append((start, "\n".join(lines[start - 1:])))
+    return out
+
+
 def admin_sql(seg):
     """The first string literal in seg is an admin/DDL statement (no placeholders possible there)."""
     q = re.search(r"[\"'`]", seg)
     return bool(q and ADMIN_SQL.match(seg[q.end():]))
+
+
+SANITIZER = re.compile(r"(?i)dompurify|\bsanitiz\w*\(|\bescape(?:html|_?text)?\(|\bxss\(|\bbluemonday\b")
+STATIC_LIST = re.compile(r"(?:Array\.from\(\s*\{\s*length|\[\s*\.\.\.\s*(?:new\s+)?Array\(|\bnew Array\(|\bArray\(\s*\w+\s*\)\.fill|\[\s*\d+(?:\s*,\s*\d+)+\s*\])[^\n]*\.map\($")
 
 
 def safe_html(rhs):
@@ -311,6 +350,11 @@ UNAWAITED_DESTRUCT = re.compile(r"\b(?:const|let|var)\s*(\{[^{}]*\}|\[[^\[\]]*\]
 UNAWAITED_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + _CALLEE)
 
 
+PROMISE_API = r"(fetch|axios(?:\s*\.\s*(?:get|post|put|patch|delete|head|request))?)"
+PROMISE_API_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + PROMISE_API + r"\s*\(")
+PROMISE_API_STMT = re.compile(r"(?m)(?:^|[;{}])[ \t]*" + PROMISE_API + r"\s*\(")
+
+
 def floating_then(code, pos):
     """True when the .then( at pos starts a fire-and-forget statement with no rejection handler.
     code has strings and comments blanked, so brackets inside them never count."""
@@ -367,10 +411,15 @@ BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run 
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
 RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
                          r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
+# a router made in this file; routes on anything else (a func parameter) sit under a prefix built elsewhere
+RE_GO_ROOT = re.compile(r"\b(\w+)\s*:?=\s*&?(?:gin|chi|mux|echo|fiber|http|web|beego)\.(?:New\w*|Default)\(")
 GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux|beego/beego|astaxie/beego)|"net/http"')
 RE_BEEGO = re.compile(r'\b(?:web|beego)\.(?:NS)?Router\(\s*"([^"]*)"\s*,[^\n]*?(?:,\s*"([^"]*)")?\s*\)')    # "GET:Fn", "get,post:Fn"
 RE_NEST_CTRL = re.compile(r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]*?path\s*:\s*["'`]([^"'`]*)["'`][^}]*\})?""")
 RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*(?:["'`]([^"'`]*)["'`])?\s*\)""")
+ENV_SECRET = re.compile(r"(?im)^\s*(?:export\s+)?\w*(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|DATABASE_URL)\w*\s*=\s*['\"]?[^\s'\"#]")
+SERVER_PATH = re.compile(r"(?:^|/)(?:server|pages/api|app/api)/|^backend/|\.server\.\w+$")   # casdoor's web/src/backend/ is a client
+NODE_ONLY = re.compile(r"""(?:require\(|from\s+)["'](?:node:\w+|fs|child_process|express|https?|net|crypto|os)["']""")
 STATIC_ASSET = re.compile(r"\.(?:json|txt|xml|svg|png|jpe?g|gif|ico|css|js|webmanifest|md|csv|pdf|wasm|woff2?)$")
 AUTH_RX = re.compile(r"(?i)depends\(|security\(|auth|jwt|bearer|session|login_required|permission|guard|protect|"
                      r"token|passport|getserversession|currentuser|verify|middleware")
@@ -540,10 +589,14 @@ class Scanner:
                 if not m:
                     continue
                 if label == "Private key":
+                    if test:
+                        continue    # a fixture key for a TLS/JWT test protects nothing
                     if not re.search(r"[A-Za-z0-9+/]{40,}", line[m.end():] + " " + (lines[i] if i < len(lines) else "")):
                         continue    # a bare header: PEM prefix checks, formatting code, editor placeholders
                 elif any(w in m.group(0).lower() for w in PLACEHOLDER) or re.search(r"(?i)placeholder", line):
                     continue
+                if test and re.search(r"([A-Za-z0-9])\1{5,}", m.group(0)):
+                    continue        # sk_live_AAAAAAAA in a unit test: a made-up fixture
                 if label == "API secret key" and not re.search(r"\d", m.group(0)):
                     continue        # real keys are random; "sk-myApiKeyToAccessMyInstance" is a hint text
                 if label == "Hardcoded credential":
@@ -679,7 +732,7 @@ class Scanner:
                 if isinstance(node.test, ast.Tuple) and node.test.elts:
                     self.add("HIGH", "PY-ASSERT-TUPLE", p, ln, "assert on a tuple is always true: this check can never fail",
                              'assert cond, "message"  (no parentheses)')
-                elif not test:
+                elif not test and not narrowing_assert(node):
                     self.add("LOW", "PY-ASSERT", p, ln, "assert is stripped under python -O; not validation", "Raise a real exception")
             elif isinstance(node, (ast.Try, ast.TryStar)):
                 for s in node.finalbody:
@@ -748,6 +801,8 @@ class Scanner:
         raw, code, strs = src.splitlines(), code_src.splitlines(), strs_src.splitlines()
         tooling = bool(TOOLING_DIR.match(self.rel(p)))
         dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
+        go_funcs = [(src.count("\n", 0, m.start()) + 1, m.group(1)) for m in re.finditer(r"(?m)^func\s+(?:\([^)]*\)\s*)?(\w+)", src)] \
+            if lang == "go" else []
         # console is the logger in Node services (stdout -> log collector); only browser code should drop it
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
             bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
@@ -762,13 +817,22 @@ class Scanner:
                 if m:
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
-                    if rule == "JS-LOCALHOST" and dev_config or rule == "JS-CONSOLE" and not browser:
+                    if rule == "JS-LOCALHOST" and dev_config or rule == "JS-CONSOLE" and not browser or \
+                            rule == "GO-PANIC" and next((f for ln, f in reversed(go_funcs) if ln <= i), "") in ("main", "init"):
+                        # a failed start-up in main()/init() is not library or service code
                         continue
                     if rule in INJECTION_RULES and (tooling or rule.endswith("SQLI") and admin_sql(text[m.start():])
                                                     or rule == "GO-SQLI" and go_bound_sql(line[m.start():])):
                         continue
                     if rule == "JS-XSS-SINK" and safe_html(line[m.end():]) or rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
                         continue
+                    if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and SANITIZER.search(src):
+                        continue    # the file sanitizes (DOMPurify, an escape helper) before rendering
+                    if rule == "JS-KEY-INDEX" and (w := "\n".join(raw[max(0, i - 4):i])).rfind(".map(") >= 0 and \
+                            STATIC_LIST.search(w[:w.rfind(".map(") + 5]):
+                        continue    # Array.from({length: n}) skeletons never reorder
+                    if rule == "JS-LOCALHOST" and re.search(r"""\bplaceholder\s*[=:]\s*["'`]https?://(?:localhost|127)""", line):
+                        continue    # hint text in an input, not a URL the app calls
                     self.add(sev, rule, p, i, msg, fix)
 
     def check_js_multiline(self, p, src):
@@ -783,6 +847,34 @@ class Scanner:
                 continue    # parse-or-fallback: the empty catch is the fallback
             self.add("MEDIUM", "JS-EMPTY-CATCH", p, src.count("\n", 0, m.start()) + 1, "Empty catch block swallows errors", "Handle or log the error")
         code = views(src, "js")[0]
+        if "axios" in src and not re.search(r"\.defaults\.timeout\s*=", src):
+            for m in re.finditer(r"\baxios\s*\.\s*create\s*\(\s*(?=[{)])", code):     # a config variable: can't see inside
+                args = src[m.end():close_paren(code, m.end())]     # src: the key may be quoted
+                if "timeout" not in args and not ("..." in args and "timeout" in src):     # a spread config may carry it
+                    self.add("LOW", "JS-NO-TIMEOUT", p, code.count("\n", 0, m.start()) + 1,
+                             "axios instance has no timeout: a stalled server hangs every request on it",
+                             "axios.create({ timeout: 10_000, ... })")
+        for m in PROMISE_API_VAR.finditer(code):     # const res = fetch(...); res.json()
+            var, name = m.groups()
+            tail = code[m.end():m.end() + 1500]
+            if re.search(rf"\bawait\s+{re.escape(var)}\b|\b{re.escape(var)}\s*\.\s*(?:then|catch|finally)\b|Promise\.\w+\(|\breturn\s+{re.escape(var)}\s*[;)}}\n]", tail):
+                continue
+            if re.search(rf"\b{re.escape(var)}\s*(?:\?\.|\.)\s*[A-Za-z_$]|\b{re.escape(var)}\s*\[", tail):
+                self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
+                         f"{name}() returns a Promise, but {var} is used without await: it is a Promise, not the response",
+                         "await the call")
+        own_fetch = re.search(r"\bfunction\s+fetch\b|\bfetch\s*[:=]\s*(?:async\b|function\b|\()|^\s*(?:async\s+)?fetch\s*\([^)]*\)\s*\{", code, re.M)
+        for m in PROMISE_API_STMT.finditer(code):     # axios.post(...);  on its own: nobody sees the rejection
+            before = code[max(0, m.start(1) - 40):m.start(1)].rstrip()
+            if re.search(r"[=>,(?:&|+\-*/!<\[]$|\b(?:await|return|yield|void|throw|typeof|new|in|of)$", before):
+                continue    # an operand (arrow body, argument, returned value), not a statement of its own
+            end = close_paren(code, m.end())
+            if m.group(1) == "fetch" and (own_fetch or re.match(r"\s*\)", code[m.end():])):
+                continue    # the component's own fetch() method, not the global
+            if not re.match(r"\s*[.?]", code[end:end + 200]):
+                self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
+                         f"{m.group(1)}() returns a Promise that is never awaited or handled: a failure goes unnoticed",
+                         "await it, or add .catch()")
         for m in re.finditer(r"\.then\(", code):
             if floating_then(code, m.start()):
                 self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, code.count("\n", 0, m.start()) + 1,
@@ -910,16 +1002,20 @@ class Scanner:
             elif p.suffix == ".go" and GO_ROUTER_PKG.search(src):
                 code = views(src, "go")[1]
                 parent = {m[1]: (m[2], m[3]) for m in RE_GO_GROUP.finditer(code)}
+                roots = set(RE_GO_ROOT.findall(code))
 
                 def prefix(var, depth=0):
-                    if var not in parent or depth > 20:    # unknown root, or a cycle
-                        return ""
+                    if var not in parent or depth > 20:    # the root, or a cycle
+                        return "", var
                     up, part = parent[var]
-                    return prefix(up, depth + 1) + part
+                    pre, root = prefix(up, depth + 1)
+                    return pre + part, root
                 for m in RE_GO_ROUTE.finditer(code):
                     var, verb, inline, path, gorilla = m.groups()
                     method = inline or gorilla or ("ANY" if verb.startswith("Handle") else verb)
-                    self.routes.append(Route(method.upper(), norm_path(prefix(var) + path), p, code.count("\n", 0, m.start()) + 1))
+                    pre, root = prefix(var)
+                    self.routes.append(Route(method.upper(), norm_path(pre + path), p, code.count("\n", 0, m.start()) + 1,
+                                             floating=root not in roots))
                 for m in RE_BEEGO.finditer(code):
                     path, mapping = m.groups()
                     methods = {"ANY" if x.strip() == "*" else x.strip().upper() for part in mapping.split(";")
@@ -991,7 +1087,7 @@ class Scanner:
 
     def extract_calls(self):
         for p, src in self.text.items():
-            if p.suffix not in JS_EXT or self.is_test(p):
+            if p.suffix not in JS_EXT or self.is_test(p) or SERVER_PATH.search(self.rel(p)) or NODE_ONLY.search(src):
                 continue
             ms, code = list(RE_CALL.finditer(src)), views(src, "js")[0]
             for k, m in enumerate(ms):
@@ -1020,9 +1116,13 @@ class Scanner:
         for c in self.calls:
             k = api_key(c[1])
             calls_by_n[nseg(k)].append(k)
+        floating = [(api_key(r.path).strip("/").split("/"), r) for r in self.routes if r.floating]
         for method, path, p, line in self.calls:
             k = api_key(path)
             matched = [r for rk, r in routes_by_n[nseg(k)] if route_match(k, rk)]
+            segs = path.strip("/").split("/")
+            matched += [r for fs, r in floating if any(x != "{}" for x in fs) and len(fs) < len(segs)
+                        and route_match("/".join(segs[-len(fs):]), "/".join(fs))]
             if not matched and STATIC_ASSET.search(path):
                 continue    # /masks.json, /logo.svg: a static file, not an API route
             if not matched:
@@ -1045,6 +1145,16 @@ class Scanner:
     # ------------------------------------------------------------ deployment
     def check_deploy(self):
         root = self.root
+        self.compose_health = self.compose_health_targets()
+        self.workspace_pkgs = set()     # names of the packages that live in this repo
+        for q, t in self.text.items():
+            if q.name == "package.json":
+                try:
+                    name = json.loads(t).get("name")
+                except (ValueError, AttributeError):
+                    name = None
+                if isinstance(name, str):
+                    self.workspace_pkgs.add(name)
         git_tracked = set()
         if (root / ".git").exists():
             try:
@@ -1055,14 +1165,15 @@ class Scanner:
         gi = self.text.get(root / ".gitignore")
         for p, src in self.text.items():
             n = p.name
-            if n == "Dockerfile" or n.startswith("Dockerfile.") or n.endswith(".dockerfile"):
+            if n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
                 self.check_dockerfile(p, src)
             elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
                 self.check_compose(p, src)
             elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
                 rel = self.rel(p)
                 if rel in git_tracked:
-                    self.add("CRITICAL", "DEPLOY-ENV-TRACKED", p, 1, f"{rel} is tracked by git: secrets are in history", "git rm --cached, rotate every secret in it")
+                    if ENV_SECRET.search(src):     # only public build URLs: nothing to rotate
+                        self.add("CRITICAL", "DEPLOY-ENV-TRACKED", p, 1, f"{rel} is tracked by git: secrets are in history", "git rm --cached, rotate every secret in it")
                 elif gi is None or not re.search(r"(?m)^\s*/?\.env", gi):
                     self.add("HIGH", "DEPLOY-ENV-NOT-IGNORED", p, 1, f"{rel} exists but .gitignore does not exclude .env", "Add .env* to .gitignore before the first commit")
             elif n.startswith("requirements") and n.endswith(".txt"):
@@ -1081,7 +1192,9 @@ class Scanner:
             self.add("MEDIUM", "QA-NO-TESTS", None, 0, "No test files found", "Add tests; start with the API contract and auth paths")
         if not (root / ".github" / "workflows").exists() and ".gitlab-ci.yml" not in self.names:
             self.add("INFO", "QA-NO-CI", None, 0, "No CI pipeline config found")
-        if self.routes and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes):
+        if self.routes and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes) and \
+                not any(re.search(r"(?m)^\s*(?:HEALTHCHECK\s+(?!NONE)|healthcheck:)", t) for q, t in self.text.items()
+                        if q.name.lower().startswith("dockerfile") or q.name.lower().endswith(".dockerfile") or re.match(r"(docker-)?compose.*\.ya?ml$", q.name)):
             self.add("LOW", "DEPLOY-NO-HEALTH-ROUTE", None, 0, "No health/readiness endpoint: orchestrators cannot detect a dead app", "Add GET /health")
         # config smells in code
         for p, src in self.text.items():
@@ -1150,24 +1263,26 @@ class Scanner:
                 self.add("MEDIUM", "DOCKER-DEV-SERVER", p, i, "Dev server/reload mode in a deployable image", "Use a production server (gunicorn/uvicorn workers, next start)")
         if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
             self.add("MEDIUM", "DOCKER-ROOT", p, run_line or last_from or 1, "Container runs as root", "Add a non-root USER")
-        if not has_health:
+        if not has_health and p.resolve() not in self.compose_health and not re.search(r"(?i)playwright|cypress|test|e2e", p.name):
             self.add("LOW", "DOCKER-NO-HEALTHCHECK", p, 1, "No HEALTHCHECK", "Add HEALTHCHECK so the platform can restart a hung app")
         if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
             self.add("LOW", "DOCKER-APT-CACHE", p, 1, "apt lists not cleaned: bloated image", "rm -rf /var/lib/apt/lists/* in the same RUN")
         if re.search(r"pip install", src) and "--no-cache-dir" not in src:
             self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
-        if not (p.parent / ".dockerignore").exists():
+        if not ((p.parent / ".dockerignore").exists() or (self.root / ".dockerignore").exists() or p.with_name(p.name + ".dockerignore").exists()):
             self.add("LOW", "DOCKER-NO-DOCKERIGNORE", p, 1, "No .dockerignore: .env/.git/node_modules may leak into the image", "Add .dockerignore")
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database
+        built = {i for start, block in compose_services(src) if re.search(r"(?m)^\s*build\s*:", block)
+                 for i in range(start, start + block.count("\n") + 1)}     # image: there names the local build
         for i, l in enumerate(src.splitlines(), 1):
             if re.search(r"privileged:\s*true", l):
                 self.add("HIGH", "COMPOSE-PRIVILEGED", p, i, "Privileged container", "Drop privileged; add only needed capabilities")
             if "/var/run/docker.sock" in l:
                 self.add("HIGH", "COMPOSE-DOCKER-SOCK", p, i, "Docker socket mounted: container escape = host root", "Avoid or use a socket proxy")
             m = re.search(r"image:\s*(\S+)", l)
-            if m and "$" not in m.group(1) and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
+            if m and "$" not in m.group(1) and i not in built and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
                 self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
             if re.search(r"(?i)\b\w*PASSWORD\w*\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#") and not test:
                 self.add("HIGH", "COMPOSE-LITERAL-PASSWORD", p, i, "Password hardcoded in compose file", "Use env_file / secrets")
@@ -1175,13 +1290,28 @@ class Scanner:
                 self.add("MEDIUM", "COMPOSE-DB-EXPOSED", p, i, "Database port published on all interfaces", "Bind 127.0.0.1 or keep it on the internal network")
             if re.search(r"network_mode:\s*[\"']?host", l):
                 self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
-        if "restart:" not in src:
+        if "restart:" not in src and not test:
             self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
-        if "healthcheck:" not in src:
-            ctx = {(p.parent / c).resolve() for c in re.findall(r"(?m)^\s*(?:build|context):\s*['\"]?([.\w/-]+)", src)}
+        base = next((t for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
+                     if n != p.name and (t := self.text.get(p.parent / n)) is not None), None)
+        if "healthcheck:" not in src and not (base and "healthcheck:" in base) and not test:     # an override/deploy overlay of a base that has them
+            ctx = {(p.parent / c).resolve() for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)}
             dirs = {p.parent.resolve()} | ctx
             if not any(q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs for q, t in self.text.items()):
                 self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
+
+    def compose_health_targets(self):
+        """Dockerfiles that a compose service builds and health-checks."""
+        out = set()
+        for q, t in self.text.items():
+            if not re.match(r"(docker-)?compose.*\.ya?ml$", q.name):
+                continue
+            for _, block in compose_services(t):
+                c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+                if c and "healthcheck:" in block:
+                    d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+                    out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
+        return out
 
     def check_package_json(self, p, src):
         try:
@@ -1189,11 +1319,11 @@ class Scanner:
         except ValueError:
             self.add("HIGH", "PKG-INVALID-JSON", p, 1, "package.json is not valid JSON")
             return
-        if not {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb"} & self.names:
+        if not {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "bun.lock"} & self.names:
             self.add("MEDIUM", "DEP-NO-LOCKFILE", p, 1, "No lockfile: installs differ between machines and prod", "Commit your lockfile")
         for sect in ("dependencies", "devDependencies"):
             for k, v in (pkg.get(sect) or {}).items():
-                if v in ("*", "latest", ""):
+                if v in ("*", "latest", "") and k not in self.workspace_pkgs:
                     m = re.search(r'"%s"\s*:\s*"%s"' % (re.escape(k), re.escape(v)), src)
                     self.add("MEDIUM", "DEP-WILDCARD", p, src.count("\n", 0, m.start()) + 1 if m else 1,
                              f"{k}: '{v}' accepts any version", "Pin a range")

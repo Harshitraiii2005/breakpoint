@@ -1,4 +1,5 @@
 """Holdout: 1.0.3 (bench-freeze) vs 1.0.4 (holdout-freeze) on the 4 DEV repos, measured once (PROTOCOL.md).
+Holdout 2: the same procedure for 1.0.4 vs 1.0.5 (holdout2-freeze) on holdout2_repos.json: add "2" after the command.
 
 usage: python3 benchmark/holdout.py scan      raw/<repo>.holdout.<v103|v104>.deps.json (local, sha256 in raw/SHA256SUMS)
        python3 benchmark/holdout.py sample    labels_holdout_private.csv (pooled, shuffled, no version) +
@@ -20,13 +21,19 @@ sys.path.insert(0, str(B))
 from precision import SEVS, sample_stat, stratified  # noqa: E402
 from sample import sample_repo  # noqa: E402
 
-VERSIONS = {"v103": ("bench-freeze", "c3152300d962140092779b6239755c3d9f2e55f0f5b5c79d9823b9ca0a5fa599"),
-            "v104": ("holdout-freeze", "1971b6cb5bb20ad760407942703f884477f175a835d4e1a7edba05e74e5bb2db")}
+V103 = ("bench-freeze", "c3152300d962140092779b6239755c3d9f2e55f0f5b5c79d9823b9ca0a5fa599")
+V104 = ("holdout-freeze", "1971b6cb5bb20ad760407942703f884477f175a835d4e1a7edba05e74e5bb2db")
+V105 = ("holdout2-freeze", None)    # sha256 recorded in env.json at the freeze
+SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2
+VERSIONS = {"v104": V104, "v105": V105} if SET else {"v103": V103, "v104": V104}
 BUDGET, CRIT_CAP = 25, 8
-LABELS, KEY = B / "labels_holdout_private.csv", B / "holdout_key_private.json"
+NAME = f"holdout{SET}"
+LABELS, KEY = B / f"labels_{NAME}_private.csv", B / f"{NAME}_key_private.json"
 
 
 def dev():
+    if SET:
+        return json.loads((B / "holdout2_repos.json").read_text())["repos"]
     return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == "DEV"]
 
 
@@ -37,6 +44,7 @@ def slug(name):
 def scanner(v):
     """The tagged build, extracted from git and checked against its recorded sha256."""
     tag, sha = VERSIONS[v]
+    sha = sha or json.loads((B / "env.json").read_text())["holdout2_scanner_sha256"]
     p = B / "work" / f"breakpoint_scan.{v}.py"
     if not p.exists():
         p.write_bytes(subprocess.run(["git", "show", f"{tag}:breakpoint_scan.py"], cwd=B, check=True, capture_output=True).stdout)
@@ -45,7 +53,7 @@ def scanner(v):
 
 
 def raw(name, v):
-    return B / "raw" / f"{slug(name)}.holdout.{v}.deps.json"
+    return B / "raw" / f"{slug(name)}.{NAME}.{v}.deps.json"
 
 
 def findings(name, v):
@@ -111,8 +119,8 @@ def estimate():
                   for mode in ("strict", "lenient")}
         out[v]["sample"] = sample_stat(mine)
         out[v]["by_rule"] = {k: sample_stat(x) for k, x in sorted(by_rule.items())}
-    (B / "holdout_precision.json").write_text(json.dumps(out, indent=1) + "\n")
-    with open(B / "holdout_labels.csv", "w", newline="") as fh:     # public: no holdout TP is a code-level weakness to withhold
+    (B / f"{NAME}_precision.json").write_text(json.dumps(out, indent=1) + "\n")
+    with open(B / f"{NAME}_labels.csv", "w", newline="") as fh:     # public: no holdout TP is a code-level weakness to withhold
         w = csv.DictWriter(fh, [*labels[0], "versions"])
         w.writeheader()
         w.writerows({**x, "versions": " ".join(key[x["id"]])} for x in labels)

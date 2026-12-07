@@ -277,6 +277,40 @@ def test_new_rules_skip_safe_shapes():
                        ("JS-UNAWAITED", "web/a.js", 4), ("JS-XSS-TEMPLATE", "web/Raw.vue", 1)], got
 
 
+def test_105_fixes():
+    """1.0.5: floating Go route groups, server-side calls, unawaited fetch/axios, and the holdout-1 FP shapes."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "go.mod": "module x\n",
+            "srv/http.go": 'package srv\nimport "github.com/gin-gonic/gin"\nfunc New() { r := gin.New(); g := r.Group(base + "/v1"); Register(g) }\n',
+            "srv/router.go": 'package srv\nimport "github.com/gin-gonic/gin"\nfunc Register(r *gin.RouterGroup) {\n'
+                             '\tr.GET("/tags/page", list)\n\tr.PUT("/user/interface", set)\n}\n',
+            "ui/src/api.ts": 'export const a = () => request.get("/x/api/v1/tags/page");\n'
+                             'export const b = () => request.put("/x/api/v1/user/interface", {});\n'
+                             'export const c = () => request.get("/x/api/v1/nope/here");\n',
+            "server/notify.js": 'const axios = require("axios");\nasync function send(url) {\n'
+                                '  const r = await axios.post(`${url}/bot/sendMessage`, {});\n  axios.post(url, {});\n'
+                                '  const res = fetch(url);\n  return res.status;\n}\n',
+            "ui/src/List.tsx": "export const L = () => Array.from({ length: 5 }).map((_, i) => <Row key={i} />);\n"
+                               "export const M = ({ xs }) => xs.map((x, i) => <Row key={i} />);\n"
+                               'export const I = () => <input placeholder="http://localhost:8080" />;\n',
+            "app/util.py": "def f(m):\n    assert m is not None\n    assert m.name != ''\n    return m\n",
+            "packages/a/package.json": '{"name": "@x/a", "dependencies": {"@x/b": "*", "left-pad": "*"}}\n',
+            "packages/b/package.json": '{"name": "@x/b"}\n',
+            "bun.lock": "{}\n",
+            "test/certs/k.key": "-----BEGIN PRIVATE KEY-----\n" + "A" * 64 + "\n",
+            "web/src/lib/provider-test.ts": "export function t(p: any) { return p }\n",
+        })
+        found = json.loads(run(d, "--format", "json", "--min-severity", "low")[1])["findings"]
+        got = sorted((f["rule"], f["file"], f["line"]) for f in found if f["rule"] in (
+            "CONTRACT-MISSING-ROUTE", "JS-UNAWAITED", "JS-KEY-INDEX", "JS-LOCALHOST", "PY-ASSERT", "DEP-WILDCARD",
+            "DEP-NO-LOCKFILE", "SECRET", "TS-ANY"))
+        assert got == [("CONTRACT-MISSING-ROUTE", "ui/src/api.ts", 3), ("DEP-WILDCARD", "packages/a/package.json", 1),
+                       ("JS-KEY-INDEX", "ui/src/List.tsx", 2), ("JS-UNAWAITED", "server/notify.js", 4),
+                       ("JS-UNAWAITED", "server/notify.js", 5), ("PY-ASSERT", "app/util.py", 3),
+                       ("TS-ANY", "web/src/lib/provider-test.ts", 1)], got
+
+
 def test_osv_cache_second_run_is_offline():
     import os
     calls = []
