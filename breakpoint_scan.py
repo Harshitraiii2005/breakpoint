@@ -675,6 +675,9 @@ class Scanner:
                         continue    # test fixtures and translations are not credentials
                     if re.fullmatch(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+", m.group(1)):
                         continue    # a dotted expression (tab.isSecret, config.password), not a value
+                    v = m.group(1)
+                    if v[0].isupper() and v.lower() == re.match(r"\w+", m.group(0)).group(0).lower().replace("_", ""):
+                        continue    # {password: "Password"}: a UI label naming the field ("password" stays a default credential)
                 self.add(sev, "SECRET", p, i, f"{label} in source", "Move to env / secret manager and rotate it")
                 break
 

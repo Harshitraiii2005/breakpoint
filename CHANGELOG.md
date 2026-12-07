@@ -8,6 +8,7 @@
 - Line rules now run on lines up to 5,000 characters (was 500), and provider-format secret patterns run on lines of any length. Longer lines that the line rules skip are reported as `BREAKPOINT-SKIPPED` (INFO).
 - A rule ID or glob in `.breakpoint.toml` (`disable` or `[severity]`) that matches no rule is now a config error (exit 2) with a suggestion, instead of being ignored.
 - `CFG-ALLOWED-HOSTS`, `CFG-DEBUG-TRUE` and `CFG-CORS-WILDCARD` no longer fire on the same text in a comment, a message string or a docstring.
+- `SECRET` (hardcoded credential) skips UI labels that name the field (`password: "Password"`); the literal default `"password"` is still flagged.
 
 ## 1.0.6
 

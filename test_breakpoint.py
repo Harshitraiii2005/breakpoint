@@ -464,6 +464,21 @@ def test_config_smells_need_real_code():
                        ("CFG-DEBUG-TRUE", "site/prod.py", 4), ("CFG-DEBUG-TRUE", "site/settings.py", 3)], got
 
 
+def test_credential_labels_are_not_credentials():
+    """{password: "Password"} is a UI label naming the field. A real value, or the literal default "password",
+    is still a hardcoded credential."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "app/conf.py": 'DB = {"password": "Tr0ub4dor&3"}\n',
+            "app/settings.json": '{"secret": "Kx9vQ2mZ7pLw"}\n',
+            "app/default.py": 'password = "password"\n',
+            "web/labels.js": 'export const labels = { password: "Password", secret: "Secret", apiKey: "ApiKey" };\n',
+            "app/notes.py": 'x = 1  # "password": "Password" is a UI label\n',
+        })
+        got = sorted((f["rule"], f["file"]) for f in findings_of(d) if f["rule"] == "SECRET")
+        assert got == [("SECRET", "app/conf.py"), ("SECRET", "app/default.py"), ("SECRET", "app/settings.json")], got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
