@@ -479,6 +479,17 @@ def test_credential_labels_are_not_credentials():
         assert got == [("SECRET", "app/conf.py"), ("SECRET", "app/default.py"), ("SECRET", "app/settings.json")], got
 
 
+def test_diff_errors_are_one_line():
+    """--diff outside a repo, or with a ref that doesn't exist, says so in one line (git's help page is not an error)."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": "x = 1\n"})
+        code, _, err = run(d, "--diff", "main")
+        assert code == 2 and len(err.strip().splitlines()) == 1 and "not a git repository" in err, err
+        subprocess.run(["git", "init", "-q", d], check=True)
+        code, _, err = run(d, "--diff", "no-such-ref")
+        assert code == 2 and len(err.strip().splitlines()) == 1 and "no-such-ref" in err, err
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

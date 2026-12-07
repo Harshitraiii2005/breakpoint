@@ -1842,6 +1842,14 @@ def changed_lines(root: Path, ref: str):
         return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
                               encoding="utf-8", errors="replace", timeout=120, check=True).stdout
     try:
+        git("rev-parse", "--is-inside-work-tree")
+    except subprocess.CalledProcessError:
+        raise ValueError(f"{root} is not a git repository") from None
+    try:
+        git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    except subprocess.CalledProcessError:
+        raise ValueError(f"unknown git ref {ref!r}") from None
+    try:
         base = git("merge-base", ref, "HEAD").strip()
     except subprocess.CalledProcessError:
         base = ref      # unrelated history or shallow clone: diff against the ref itself
@@ -1975,8 +1983,9 @@ def main(argv=None):
     if a.diff:      # resolve before the scan so a bad ref fails fast
         try:
             changed = changed_lines(root, a.diff)
-        except (OSError, subprocess.SubprocessError) as e:
-            ap.exit(2, f"breakpoint: --diff {a.diff} failed: {(getattr(e, 'stderr', '') or str(e)).strip()}\n")
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            detail = ((getattr(e, "stderr", "") or str(e)).strip().splitlines() or ["git failed"])[0]
+            ap.exit(2, f"breakpoint: --diff {a.diff} failed: {detail}\n")
     if a.fuzz and not a.url:
         ap.exit(2, "breakpoint: --fuzz needs --url\n")
     if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
