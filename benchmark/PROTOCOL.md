@@ -134,3 +134,35 @@ These are real, widely deployed projects, so the following rules apply to securi
 ### 1.0.6 (post-hoc only)
 
 The 1.0.5 historical run showed that its XSS sanitizer skip applied to the whole file, hiding a real sink in open-webui. 1.0.6 narrows that skip to the sink's own lines and to variables assigned from a sanitizer, and changes nothing else. Both holdouts are used up, so 1.0.6 has no blind measurement. A further rule change would need a third holdout before any blind claim. 1.0.5 was never published; 1.0.6 went to PyPI with the owner's approval.
+
+## 1.0.7 and holdout 3
+
+Written and committed on 2026-12-08. At this point no holdout-3 candidate has been checked, cloned or scanned. 1.0.7 has 19 commits on `qa/backlog-1.0.7`. Its coverage round (Jenkins and GitLab CI, test-code checks, more ML and Terraform rules) has not started, and none of that round's rule changes exist yet. The commit that adds this section is tagged `holdout3-select`.
+
+Both earlier holdouts are used up. 1.0.7 is measured on new repos, in two strands. `holdout3_select.py` writes `holdout3_repos.json`.
+
+- **Web strand:** the same rule and stacks as `repos.json`.
+  - The candidates are holdout 2's list minus its 4 picks. That list was committed (a5d42bd) before any 1.0.7 work existed, and none of these repos has been scanned.
+  - Each candidate is checked again today. One repo per stack is drawn with `random.Random(42)` from the sorted passers.
+- **Infra strand:** one repo per stack (ML, Terraform, Kubernetes, CI/CD).
+  - The candidate lists are in `holdout3_select.py`, written before any candidate was checked.
+  - Rule:
+    - not archived;
+    - pushed in the last 2 years;
+    - 50-3,000 tracked files;
+    - has the stack's files: a dependency file naming `torch`; at least 10 `.tf` files; a `Chart.yaml`/`kustomization.yaml` or a `k8s`/`kubernetes`/`manifests` folder of YAML; or a `Jenkinsfile`, `.gitlab-ci.yml`, `.circleci/config.yml` or `azure-pipelines.yml`;
+    - not a deliberately vulnerable training repo;
+    - not used anywhere in the benchmark or in 1.0.7 rule development (this excludes the 11 public repos cloned for that).
+  - The draw is the same: one per stack, `random.Random(42)`.
+- **Mutations:** `holdout3_mutations.json` is drawn for the web strand with the same 12 mutators and seed. It is committed before any coverage-round rule change.
+- **No scan before the freeze:** no breakpoint version scans a holdout-3 repo until 1.0.7 is frozen and tagged `holdout3-freeze`. Cloning a repo to draw mutations reads no scanner output.
+- **Measurement, done once,** comparing 1.0.6 (`v1.0.6`) with 1.0.7 (`holdout3-freeze`):
+  - **Web strand mutation recall:** the same detection rule as before.
+  - **Web strand precision:** the `--deps` run, a 25-finding budget per repo and version (CRITICAL up to 8). Both versions' samples are pooled, deduplicated by (rule, file, line), shuffled with seed 42, and labelled with the version hidden.
+  - **New-rule precision, both strands:**
+    - The population is every non-INFO finding, in 1.0.7's `--deps` scans of all 8 repos, from a rule ID that 1.0.6 does not have.
+    - Up to 10 per rule are sampled (seed 42, sorted by repo, file and line).
+    - Labels follow the same rules. Results are reported per rule with Wilson 95% intervals.
+    - The infra strand is measured only this way. The mutators target web code, so there is no infra mutation recall.
+- **Labeller:** the same AI model as before, under the same label rules, with the same caveat. A random 20% (seed 42), plus every UNCLEAR, is flagged for a person to check.
+- **No severity change from this measurement:** whatever the per-rule precision, new rules stay MEDIUM or lower in 1.0.7.
