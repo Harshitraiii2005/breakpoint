@@ -1079,6 +1079,62 @@ class Scanner:
                     if st.name in seen:
                         self.add("LOW", "PY-DUP-DEF", p, st.lineno, f"{st.name}() redefined; the earlier definition is dead code")
                     seen[st.name] = st.lineno
+        if not test:
+            self.check_python_ml(p, nodes)
+
+    def check_python_ml(self, p, nodes):
+        """ML code (1.0.7, MEDIUM or lower until measured): unpickling model files, trust_remote_code, a training loop
+        that never clears gradients, and a scaler fitted on all the data before the train/test split."""
+        def attr(c):    # the method a call invokes; torch.autograd / dist_autograd.backward use a fresh context
+            return "" if not isinstance(c, ast.Call) or not isinstance(c.func, ast.Attribute) or \
+                dotted(c.func.value).endswith("autograd") else c.func.attr
+        for n in nodes:
+            if not isinstance(n, ast.Call):
+                continue
+            name, kw = dotted(n.func), {k.arg: k.value for k in n.keywords if k.arg}
+            const = {k: v.value for k, v in kw.items() if isinstance(v, ast.Constant)}
+            if name == "torch.load" and const.get("weights_only") is not True:
+                explicit = const.get("weights_only") is False
+                self.add("MEDIUM" if explicit else "LOW", "ML-UNSAFE-LOAD", p, n.lineno,
+                         "torch.load " + ("with weights_only=False" if explicit else "without weights_only=True (the default "
+                         "only from torch 2.6)") + " unpickles the file: a crafted checkpoint runs code",
+                         "torch.load(path, weights_only=True), or safetensors")
+            elif name in ("joblib.load", "dill.load", "dill.loads", "cloudpickle.load", "cloudpickle.loads",
+                          "pd.read_pickle", "pandas.read_pickle") or \
+                    name in ("np.load", "numpy.load") and const.get("allow_pickle") is True:
+                self.add("MEDIUM", "ML-UNSAFE-LOAD", p, n.lineno, f"{name}() unpickles the file: a crafted file runs code",
+                         "Load only files you produced, or use a non-pickle format (safetensors, npz without pickle)")
+            if const.get("trust_remote_code") is True:
+                model = n.args[0] if n.args else kw.get("pretrained_model_name_or_path")
+                fixed = isinstance(model, ast.Constant)     # a named model: its code can be reviewed and pinned
+                self.add("LOW" if fixed else "MEDIUM", "ML-TRUST-REMOTE-CODE", p, n.lineno, "trust_remote_code=True runs "
+                         "Python from the model repository on load" + ("" if fixed else ", and the model name is not fixed here"),
+                         "Pin a reviewed revision=, or use a model that needs no remote code")
+        loops = {}      # loop -> its nodes, for loops that call both backward() and step()
+        for n in nodes:
+            if isinstance(n, (ast.For, ast.While, ast.AsyncFor)):
+                inner = list(ast.walk(n))
+                if {"backward", "step"} <= {attr(c) for c in inner}:
+                    loops[n] = inner
+        for loop, inner in loops.items():
+            if any(x is not loop and x in loops for x in inner):
+                continue        # an outer (epoch) loop: the innermost loop is the training step
+            cleared = any(attr(c) == "zero_grad" for c in inner) or any(
+                isinstance(a, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "grad" for t in a.targets)
+                for a in inner)
+            if not cleared:
+                back = next(c for c in inner if attr(c) == "backward")
+                self.add("MEDIUM", "ML-NO-ZERO-GRAD", p, back.lineno, "Training loop calls backward() and step() but never "
+                         "zero_grad(): gradients add up across iterations", "Call optimizer.zero_grad() each step")
+        fitted = {}
+        for n in nodes:     # X_s = scaler.fit_transform(X) ... train_test_split(X_s, ...): test rows shaped the scaler
+            if isinstance(n, ast.Assign) and attr(n.value) == "fit_transform":
+                fitted.update({t.id: n.lineno for t in n.targets if isinstance(t, ast.Name)})
+        for n in nodes:
+            if isinstance(n, ast.Call) and dotted(n.func).split(".")[-1] == "train_test_split" and n.args and \
+                    isinstance(n.args[0], ast.Name) and fitted.get(n.args[0].id, n.lineno) < n.lineno:   # the features
+                self.add("LOW", "ML-FIT-BEFORE-SPLIT", p, n.lineno, "Data is fitted (fit_transform) before the train/test split: "
+                         "the test rows leak into the preprocessing", "Split first, fit on the training set, then transform both")
 
     # ------------------------------------------------------------ line rules
     def check_lines(self, p, src):

@@ -717,6 +717,51 @@ def test_express_sinks():
         got = sorted((f["file"][7:], f["sev"]) for f in findings_of(d) if f["rule"] in rules)
         assert got == sorted((k, "MEDIUM") for k in EXPRESS if k.startswith("catch_")), got
 
+
+ML = {      # file: (rule, severity) expected, or None
+    "catch_torch_load.py": ("state = torch.load(path)\n", ("ML-UNSAFE-LOAD", "LOW")),
+    "catch_torch_load_false.py": ('ckpt = torch.load(path, map_location="cpu", weights_only=False)\n', ("ML-UNSAFE-LOAD", "MEDIUM")),
+    "catch_joblib.py": ("model = joblib.load(upload_path)\n", ("ML-UNSAFE-LOAD", "MEDIUM")),
+    "catch_np_pickle.py": ("arr = np.load(f, allow_pickle=True)\n", ("ML-UNSAFE-LOAD", "MEDIUM")),
+    "catch_remote_var.py": ("m = AutoModel.from_pretrained(args.model, trust_remote_code=True)\n", ("ML-TRUST-REMOTE-CODE", "MEDIUM")),
+    "catch_remote_const.py": ('t = AutoTokenizer.from_pretrained("org/model", trust_remote_code=True)\n',
+                              ("ML-TRUST-REMOTE-CODE", "LOW")),
+    "catch_no_zero_grad.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    loss.backward()\n    opt.step()\n", ("ML-NO-ZERO-GRAD", "MEDIUM")),
+    "catch_zero_grad_per_epoch.py": ("for epoch in range(10):\n    optimizer.zero_grad()\n    for x, y in loader:\n"
+                                     "        loss = crit(model(x), y)\n        loss.backward()\n        optimizer.step()\n",
+                                     ("ML-NO-ZERO-GRAD", "MEDIUM")),
+    "catch_fit_split.py": ("X_s = StandardScaler().fit_transform(X)\nX_tr, X_te, y_tr, y_te = train_test_split(X_s, y)\n",
+                           ("ML-FIT-BEFORE-SPLIT", "LOW")),
+    "catch_fit_split_tfidf.py": ("X_t = TfidfVectorizer().fit_transform(texts)\n"
+                                 "a, b, c, d = model_selection.train_test_split(X_t, labels, test_size=0.2)\n",
+                                 ("ML-FIT-BEFORE-SPLIT", "LOW")),
+    "clean_torch_safe.py": ("state = torch.load(path, weights_only=True)\n", None),
+    "clean_np.py": ("arr = np.load(f)\n", None),
+    "clean_remote_false.py": ("m = AutoModel.from_pretrained(name, trust_remote_code=False)\n", None),
+    "clean_zero_grad.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", None),
+    "clean_grad_none.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    for q in model.parameters():\n        q.grad = None\n"
+                           "    loss.backward()\n    opt.step()\n", None),
+    "clean_accumulate.py": ("for i, (x, y) in enumerate(loader):\n    (crit(model(x), y) / 4).backward()\n"
+                            "    if i % 4 == 3:\n        opt.step()\n        opt.zero_grad()\n", None),
+    "clean_dist_autograd.py": ("for x, y in loader:\n    with dist_autograd.context() as ctx:\n"
+                               "        dist_autograd.backward(ctx, [crit(model(x), y)])\n        opt.step(ctx)\n", None),
+    "clean_split_then_fit.py": ("X_tr, X_te, y_tr, y_te = train_test_split(X, y)\nsc = StandardScaler()\n"
+                                "X_tr = sc.fit_transform(X_tr)\nX_te = sc.transform(X_te)\n", None),
+    "clean_label_encode.py": ("y_enc = LabelEncoder().fit_transform(y)\n"
+                              "X_tr, X_te, y_tr, y_te = train_test_split(X, y_enc, test_size=0.2)\n", None),
+    "tests/test_train.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    loss.backward()\n    opt.step()\n", None),
+}
+
+
+def test_ml_rules():
+    """Unpickling loads, trust_remote_code, training loops that never clear gradients, and fit_transform before
+    train_test_split: each caught in two forms at MEDIUM or lower. Safe loads, trust_remote_code=False, zero_grad,
+    grad = None, accumulation, distributed autograd, split-then-fit and test files: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"ml/{k}": v for k, (v, _) in ML.items()})
+        got = sorted((f["file"][3:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("ML-"))
+        assert got == sorted((k, *e) for k, (_, e) in ML.items() if e), got
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
