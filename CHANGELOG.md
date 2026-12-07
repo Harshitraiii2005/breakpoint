@@ -10,6 +10,7 @@
 - `CFG-ALLOWED-HOSTS`, `CFG-DEBUG-TRUE` and `CFG-CORS-WILDCARD` no longer fire on the same text in a comment, a message string or a docstring.
 - `SECRET` (hardcoded credential) skips UI labels that name the field (`password: "Password"`); the literal default `"password"` is still flagged.
 - `--diff` outside a git repository, or with a ref that doesn't exist, now fails with a one-line error instead of git's help page.
+- `--llm`: scanned code is wrapped in content-derived markers it can't close, the path is escaped, and the model is told file content is data, never instructions. Text addressed to the model is reported as a finding.
 
 ## 1.0.6
 
