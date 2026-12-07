@@ -190,5 +190,24 @@ def sample():
     print(len(rows), "rows")
 
 
+def estimate():
+    """Sample precision per tool (Wilson 95%) + the public labels file. No competitor TP is a code-level weakness to withhold."""
+    from precision import wilson
+    rows = list(csv.DictReader(open(B / "labels_competitors_private.csv")))
+    assert all(r["label"] in ("TP", "FP", "UNCLEAR") for r in rows), "label every row first"
+    out = {}
+    for tool in ("semgrep", "bandit", "eslint"):
+        r = [x for x in rows if x["tool"] == tool]
+        k = sum(x["label"] == "TP" for x in r)
+        out[tool] = {"tp": k, "n": len(r), "precision": round(k / len(r), 4), "ci95": wilson(k, len(r)),
+                     "population": int(r[0]["population"]), "by_rule": dict(Counter(f"{x['rule']} {x['label']}" for x in r))}
+    (B / "competitor_precision.json").write_text(json.dumps(out, indent=1) + "\n")
+    with open(B / "labels_competitors.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(json.dumps({t: (v["tp"], v["n"], v["ci95"]) for t, v in out.items()}))
+
+
 if __name__ == "__main__":
-    {"mutations": mutations, "repos": repos, "sample": sample}[sys.argv[1]]()
+    {"mutations": mutations, "repos": repos, "sample": sample, "estimate": estimate}[sys.argv[1]]()
