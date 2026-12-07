@@ -509,6 +509,27 @@ def test_llm_prompt_fences_file_content():
         breakpoint_scan.ai_request("a.py", "x = 2\n", "m")[0]["messages"]     # the marker follows the content
 
 
+def test_inferred_api_findings_report_but_do_not_block():
+    """CONTRACT-* and API-NO-AUTH infer a bug from cross-file route resolution, and were right 0 of 21 and 0 of 8 times
+    on the SEALED labels. They are reported at MEDIUM, so they don't block the release gate unless a team opts in."""
+    files = {
+        "api/main.py": "from fastapi import FastAPI\napp = FastAPI()\n\n\n@app.get('/users/{uid}')\n"
+                       "def get_user(uid):\n    return {}\n\n\n@app.post('/admin/purge')\ndef purge():\n    return {}\n",
+        "web/client.js": 'fetch("/api/missing").then(r => r.json()).catch(() => {})\n'
+                         'fetch("/users/42", { method: "DELETE" }).catch(() => {})\n',
+        ".gitignore": ".env\n",
+    }
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files)
+        code, out, _ = run(d, "--format", "json")
+        sev = {(f["rule"], f["sev"]) for f in json.loads(out)["findings"] if f["rule"].startswith(("CONTRACT", "API-NO"))}
+        assert sev == {("CONTRACT-MISSING-ROUTE", "MEDIUM"), ("CONTRACT-METHOD-MISMATCH", "MEDIUM"),
+                       ("API-NO-AUTH", "MEDIUM")}, sev
+        assert code == 0, out
+        Path(d, ".breakpoint.toml").write_text('[severity]\n"CONTRACT-*" = "HIGH"\n')     # opt back in
+        assert run(d)[0] == 1
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

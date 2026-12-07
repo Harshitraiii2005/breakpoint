@@ -64,10 +64,12 @@ baseline = "breakpoint-baseline.json"          # reviewed findings to accept; sa
 
 [severity]                                     # re-rank rules for your codebase
 PY-PRINT = "LOW"
-"API-NO-AUTH" = "CRITICAL"
+"CONTRACT-*" = "HIGH"                          # make API-contract findings block the release
 ```
 
-Any key not in this list is an error, so a misspelled `disable` can't quietly leave a check on. To silence one line, add a `breakpoint-ignore` comment on it.
+Any key not in this list is an error, and so is a rule ID or glob in `disable` or `[severity]` that matches no rule. A misspelling can't quietly leave a check on. To silence one line, add a `breakpoint-ignore` comment on it.
+
+The API-contract checks (`CONTRACT-*`) and `API-NO-AUTH` report at MEDIUM, so they don't block the default gate. They infer a bug by resolving routes across files and frameworks, and in the benchmark they were rarely right on frameworks breakpoint can't fully read. If your stack is one it reads well (FastAPI, Express, Next.js, gin), raise them to HIGH as above.
 
 ## CI
 

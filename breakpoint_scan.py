@@ -1135,7 +1135,7 @@ class Scanner:
                                  "Wrap in try/catch -> next(err), or use express-async-errors")
                     if method.lower() in ("post", "put", "patch", "delete") and not has_auth_use and \
                             not EXPRESS_AUTH.search(head) and not AUTH_EXEMPT.search(full):
-                        self.add("HIGH", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
+                        self.add("MEDIUM", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
                                  "Add authentication/authorization or confirm it is intentionally public")
 
     def express_major(self, p):
@@ -1161,10 +1161,10 @@ class Scanner:
             return      # route-level dependencies=[require(...)]
         window = "\n".join(lines[max(0, i - 4):i - 1] + lines[i:i + 10])
         if method in ("POST", "PUT", "PATCH", "DELETE") and not AUTH_RX.search(window) and not AUTH_EXEMPT.search(path):
-            self.add("HIGH", "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
+            self.add("MEDIUM", "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
                      "Add Depends(current_user) / login_required, or confirm it is intentionally public")
         elif method == "GET" and re.search(r"(?i)admin|internal|debug", path) and not AUTH_RX.search(window):
-            self.add("HIGH", "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
+            self.add("MEDIUM", "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
 
     def extract_calls(self):
         for p, src in self.text.items():
@@ -1207,12 +1207,12 @@ class Scanner:
             if not matched and STATIC_ASSET.search(path):
                 continue    # /masks.json, /logo.svg: a static file, not an API route
             if not matched:
-                self.add("HIGH", "CONTRACT-MISSING-ROUTE", p, line,
+                self.add("MEDIUM", "CONTRACT-MISSING-ROUTE", p, line,
                          f"Frontend calls {method} {path} but no backend route matches",
                          "Fix the URL, add the route, or ignore if a proxy/rewrite handles it")
             elif not any(r.method in (method, "ANY") for r in matched):
                 allowed = ", ".join(sorted({r.method for r in matched}))
-                self.add("HIGH", "CONTRACT-METHOD-MISMATCH", p, line,
+                self.add("MEDIUM", "CONTRACT-METHOD-MISMATCH", p, line,
                          f"Frontend sends {method} {path} but backend only allows {allowed}", "Align the HTTP method")
         if self.calls:
             for r in self.routes:
