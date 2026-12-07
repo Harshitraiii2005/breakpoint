@@ -1,0 +1,206 @@
+{
+ "modes": {
+  "static": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 0.14,
+   "p95_s": 0.15,
+   "peak_mib": 39.6,
+   "findings": [
+    94
+   ]
+  },
+  "deps": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 8.52,
+   "p95_s": 9.18,
+   "peak_mib": 45.1,
+   "findings": [
+    102
+   ]
+  },
+  "url": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 0.13,
+   "p95_s": 0.14,
+   "peak_mib": 36.3,
+   "findings": [
+    98
+   ]
+  }
+ },
+ "profile": {
+  "static, hoppscotch (2,525 files)": {
+   "total_s": 3.78,
+   "network_share": 0.0,
+   "top5_self_time": [
+    [
+     "~:0 <method 'search' of 're.Pattern' objects>",
+     1.35,
+     0.357
+    ],
+    [
+     "breakpoint_scan.frozen.py:563 check_lines",
+     0.63,
+     0.166
+    ],
+    [
+     "~:0 <method 'sub' of 're.Pattern' objects>",
+     0.5,
+     0.132
+    ],
+    [
+     "breakpoint_scan.frozen.py:731 extract_calls",
+     0.23,
+     0.062
+    ],
+    [
+     "breakpoint_scan.frozen.py:391 check_secrets",
+     0.21,
+     0.056
+    ]
+   ],
+   "what": "static, hoppscotch (2,525 files)"
+  },
+  "--deps, Acme Shop": {
+   "total_s": 8.06,
+   "network_share": 0.988,
+   "top5_self_time": [
+    [
+     "~:0 <method 'read' of '_ssl._SSLSocket' objects>",
+     3.78,
+     0.469
+    ],
+    [
+     "~:0 <method 'do_handshake' of '_ssl._SSLSocket' objects>",
+     2.18,
+     0.271
+    ],
+    [
+     "~:0 <method 'connect' of '_socket.socket' objects>",
+     1.69,
+     0.209
+    ],
+    [
+     "~:0 <built-in method _socket.getaddrinfo>",
+     0.16,
+     0.02
+    ],
+    [
+     "~:0 <method 'poll' of 'select.poll' objects>",
+     0.02,
+     0.002
+    ]
+   ],
+   "what": "--deps, Acme Shop"
+  }
+ },
+ "scale": {
+  "acme": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 0.13,
+   "p95_s": 0.13,
+   "peak_mib": 36.8,
+   "findings": [
+    94
+   ]
+  },
+  "full-stack-fastapi-template": {
+   "files": 254,
+   "runs": 5,
+   "median_s": 0.29,
+   "p95_s": 0.37,
+   "peak_mib": 347.5,
+   "findings": [
+    53
+   ]
+  },
+  "NextChat": {
+   "files": 423,
+   "runs": 5,
+   "median_s": 0.48,
+   "p95_s": 0.5,
+   "peak_mib": 391.8,
+   "findings": [
+    545
+   ]
+  },
+  "umami": {
+   "files": 2204,
+   "runs": 5,
+   "median_s": 0.88,
+   "p95_s": 0.93,
+   "peak_mib": 460.5,
+   "findings": [
+    685
+   ]
+  },
+  "hoppscotch": {
+   "files": 2525,
+   "runs": 5,
+   "median_s": 1.13,
+   "p95_s": 1.27,
+   "peak_mib": 495.3,
+   "findings": [
+    1252
+   ]
+  },
+  "langflow": {
+   "files": 11952,
+   "runs": 5,
+   "median_s": 4.46,
+   "p95_s": 5.57,
+   "peak_mib": 1799.3,
+   "findings": [
+    3970
+   ]
+  },
+  "langflow -j 1": {
+   "files": 11952,
+   "runs": 1,
+   "median_s": 14.52,
+   "p95_s": 14.52,
+   "peak_mib": 1097.1,
+   "findings": [
+    3970
+   ]
+  }
+ },
+ "cache": {
+  "frozen": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 9.03,
+   "p95_s": 10.6,
+   "peak_mib": 44.7,
+   "findings": [
+    102
+   ]
+  },
+  "cold": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 8.78,
+   "p95_s": 10.71,
+   "peak_mib": 46.7,
+   "findings": [
+    103
+   ]
+  },
+  "warm": {
+   "files": 19,
+   "runs": 5,
+   "median_s": 0.14,
+   "p95_s": 0.16,
+   "peak_mib": 43.7,
+   "findings": [
+    103
+   ]
+  },
+  "cold_equals_warm": true,
+  "dep_vulns_equal_frozen": true
+ }
+}

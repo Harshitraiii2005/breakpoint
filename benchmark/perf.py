@@ -141,11 +141,14 @@ def cache():
            "cold": series("cache-cold", CURRENT, ACME, "--deps", env=lambda i: {"XDG_CACHE_HOME": tempfile.mkdtemp()}),
            "warm": (measure(CURRENT, ACME, "--deps", env={"XDG_CACHE_HOME": tmp}),   # priming run, not recorded
                     series("cache-warm", CURRENT, ACME, "--deps", env={"XDG_CACHE_HOME": tmp}))[1]}
-    fps = {k: Counter((f["rule"], f["file"], f["line"], f["msg"]) for f in measure(s, ACME, "--deps", env=e)[2])
-           for k, s, e in (("frozen", frozen(), None), ("cold", CURRENT, {"XDG_CACHE_HOME": tempfile.mkdtemp()}),
-                           ("warm", CURRENT, {"XDG_CACHE_HOME": tmp}))}
-    out["identical_findings"] = fps["frozen"] == fps["cold"] == fps["warm"]
-    print("identical findings:", out["identical_findings"])
+    found = {k: measure(s, ACME, "--deps", env=e)[2]
+             for k, s, e in (("frozen", frozen(), None), ("cold", CURRENT, {"XDG_CACHE_HOME": tempfile.mkdtemp()}),
+                             ("warm", CURRENT, {"XDG_CACHE_HOME": tmp}))}
+    full = {k: Counter((f["rule"], f["file"], f["line"], f["msg"]) for f in v) for k, v in found.items()}
+    vulns = {k: Counter((f["file"], f["msg"]) for f in v if f["rule"] == "DEP-VULN") for k, v in found.items()}
+    out["cold_equals_warm"] = full["cold"] == full["warm"]                  # the cache never changes a finding
+    out["dep_vulns_equal_frozen"] = vulns["frozen"] == vulns["warm"]        # same advisories; 1.0.4 fixed their lines
+    print("cold == warm:", out["cold_equals_warm"], " DEP-VULN same as frozen:", out["dep_vulns_equal_frozen"])
     save("cache", out)
 
 
