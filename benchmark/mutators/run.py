@@ -4,6 +4,7 @@ usage: python3 benchmark/mutators/run.py select   ->  benchmark/mutations.json  
        python3 benchmark/mutators/run.py run      ->  benchmark/mutation_results.json
        python3 benchmark/mutators/run.py select HOLDOUT                ->  benchmark/holdout_mutations.json
        python3 benchmark/mutators/run.py select HOLDOUT2               ->  benchmark/holdout2_mutations.json
+       python3 benchmark/mutators/run.py select HOLDOUT3               ->  benchmark/holdout3_mutations.json
        python3 benchmark/mutators/run.py run SET SCANNER TAG           ->  benchmark/<set>_mutation_results.TAG.json
                  (SET is SEALED or HOLDOUT; the baseline is a scan of the clean repo by the same SCANNER)
 
@@ -28,11 +29,12 @@ PER_MUTATOR, NEAR = 20, 3
 
 
 SETS = {"SEALED": ("SEALED", "mutations.json"), "HOLDOUT": ("DEV", "holdout_mutations.json"),  # HOLDOUT is the never-scanned DEV set
-        "HOLDOUT2": ("HOLDOUT2", "holdout2_mutations.json")}                                    # holdout2_repos.json, for 1.0.5
+        "HOLDOUT2": ("HOLDOUT2", "holdout2_mutations.json"),                                    # holdout2_repos.json, for 1.0.5
+        "HOLDOUT3": ("HOLDOUT3", "holdout3_mutations.json")}                                    # holdout3_repos.json web strand, for 1.0.7
 
 
 def sealed(set_name="SEALED"):
-    src = "holdout2_repos.json" if set_name == "HOLDOUT2" else "repos.json"
+    src = {"HOLDOUT2": "holdout2_repos.json", "HOLDOUT3": "holdout3_repos.json"}.get(set_name, "repos.json")
     return [r for r in json.loads((B / src).read_text())["repos"] if r["set"] == SETS[set_name][0]]
 
 

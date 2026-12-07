@@ -1,0 +1,1572 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/components/preferences/tabs/Widgets.jsx",
+  "line": 94,
+  "before": "      const res = await Parse.Cloud.run(\"setwidgetpreferences\", {",
+  "after": "      const res = Parse.Cloud.run(\"setwidgetpreferences\", {",
+  "candidates": 4148
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/base.py",
+  "line": 248,
+  "before": "        plugin_choice = await self._plugin_fetcher_choice(prefer_fetch_backend, failed_fetch=None, tried=())",
+  "after": "        plugin_choice = self._plugin_fetcher_choice(prefer_fetch_backend, failed_fetch=None, tried=())",
+  "candidates": 4148
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/web/app/reset-password/page.tsx",
+  "line": 9,
+  "before": "  const session = await getServerAuthSession();",
+  "after": "  const session = getServerAuthSession();",
+  "candidates": 4148
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/cli/src/commands/lists.ts",
+  "line": 165,
+  "before": "    await api.lists.removeFromList",
+  "after": "    api.lists.removeFromList",
+  "candidates": 4148
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/browser-extension/src/SavePage.tsx",
+  "line": 84,
+  "before": "      const [currentTab] = await chrome.tabs.query({",
+  "after": "      const [currentTab] = chrome.tabs.query({",
+  "candidates": 4148
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/pages/PlaceHolderSign.jsx",
+  "line": 912,
+  "before": "        const pdfBase64 = await embedWidgetsToDoc(",
+  "after": "        const pdfBase64 = embedWidgetsToDoc(",
+  "candidates": 4148
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/components/pdf/PdfHeader.jsx",
+  "line": 104,
+  "before": "      let uploadedPdfBytes = await file.arrayBuffer();",
+  "after": "      let uploadedPdfBytes = file.arrayBuffer();",
+  "candidates": 4148
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/routes/settings/admin/users/+page.svelte",
+  "line": 173,
+  "before": "\t\tawait Promise.all(",
+  "after": "\t\tPromise.all(",
+  "candidates": 4148
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/auth.ts",
+  "line": 47,
+  "before": "  const res = await database",
+  "after": "  const res = database",
+  "candidates": 4148
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/worker.py",
+  "line": 720,
+  "before": "                        await update_handler.fetcher.quit(watch=watch)",
+  "after": "                        update_handler.fetcher.quit(watch=watch)",
+  "candidates": 4148
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/static/js/snippet-to-image.js",
+  "line": 560,
+  "before": "                                await navigator.share({",
+  "after": "                                navigator.share({",
+  "candidates": 4148
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/routes/signup/+page.svelte",
+  "line": 38,
+  "before": "\t\tawait goto('/');",
+  "after": "\t\tgoto('/');",
+  "candidates": 4148
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/migrationdb/createContactIndex.js",
+  "line": 11,
+  "before": "    await client.connect();",
+  "after": "    client.connect();",
+  "candidates": 4148
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/cli/src/commands/admin.ts",
+  "line": 582,
+  "before": "      await api.admin.reindexAllBookmarks.mutate({",
+  "after": "      api.admin.reindexAllBookmarks.mutate({",
+  "candidates": 4148
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "tools/seed-snapshot/src/index.ts",
+  "line": 1292,
+  "before": "  await fs.mkdir(dataDir, { recursive: true });",
+  "after": "  fs.mkdir(dataDir, { recursive: true });",
+  "candidates": 4148
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/image_ssim_diff/image_handler/isolated_opencv.py",
+  "line": 174,
+  "before": "        await asyncio.to_thread(p.join, 5)",
+  "after": "        asyncio.to_thread(p.join, 5)",
+  "candidates": 4148
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/parsefunction/resetPassword.js",
+  "line": 39,
+  "before": "    const targetUser = await targetUserQuery.first({ useMasterKey: true });",
+  "after": "    const targetUser = targetUserQuery.first({ useMasterKey: true });",
+  "candidates": 4148
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared/inference.ts",
+  "line": 389,
+  "before": "    const chatCompletion = await this.openAI.chat.completions.create(",
+  "after": "    const chatCompletion = this.openAI.chat.completions.create(",
+  "candidates": 4148
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/migrationdb/createNormalizedEmailUnqiue.js",
+  "line": 28,
+  "before": "    await collection.createIndex({ normalizedEmail: 1 }, { unique: true, sparse: true });",
+  "after": "    collection.createIndex({ normalizedEmail: 1 }, { unique: true, sparse: true });",
+  "candidates": 4148
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/models/lists.ts",
+  "line": 1249,
+  "before": "      const bookmark = await this.ctx.db.query.bookmarks.findFirst({",
+  "after": "      const bookmark = this.ctx.db.query.bookmarks.findFirst({",
+  "candidates": 4148
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/bookmarks.ts",
+  "line": 215,
+  "before": "  method: \"get\",",
+  "after": "  method: \"post\",",
+  "candidates": 210
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 116,
+  "before": "\t\tawait this.api.delete('/admin/application-assets/font');",
+  "after": "\t\tawait this.api.get('/admin/application-assets/font');",
+  "candidates": 210
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/api-key-service.ts",
+  "line": 32,
+  "before": "\t\tconst res = await this.api.post(`/api-keys/${pathSegment(id)}/renew`, {",
+  "after": "\t\tconst res = await this.api.put(`/api-keys/${pathSegment(id)}/renew`, {",
+  "candidates": 210
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/lists.ts",
+  "line": 135,
+  "before": "  method: \"delete\",",
+  "after": "  method: \"get\",",
+  "candidates": 210
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/user-group-service.ts",
+  "line": 8,
+  "before": "\t\tconst res = await this.api.get('/admin/user-groups', { params: options, signal });",
+  "after": "\t\tconst res = await this.api.post('/admin/user-groups', { params: options, signal });",
+  "candidates": 210
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/scim-service.ts",
+  "line": 13,
+  "before": "\t\treturn (await this.api.post('/admin/scim/service-provider', serviceProvider))",
+  "after": "\t\treturn (await this.api.put('/admin/scim/service-provider', serviceProvider))",
+  "candidates": 210
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 153,
+  "before": "\t\treturn await this.api.post('/oidc/device/verify', { scopes }, { params: { code: userCode } });",
+  "after": "\t\treturn await this.api.put('/oidc/device/verify', { scopes }, { params: { code: userCode } });",
+  "candidates": 210
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/device-login-service.ts",
+  "line": 13,
+  "before": "\t\tconst response = await this.api.post('/device-login/requests', undefined, { signal });",
+  "after": "\t\tconst response = await this.api.put('/device-login/requests', undefined, { signal });",
+  "candidates": 210
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/lists.ts",
+  "line": 103,
+  "before": "  method: \"get\",",
+  "after": "  method: \"post\",",
+  "candidates": 210
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 102,
+  "before": "\t\tawait this.api.delete('/admin/application-assets/default-profile-picture');",
+  "after": "\t\tawait this.api.get('/admin/application-assets/default-profile-picture');",
+  "candidates": 210
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/bookmarks.ts",
+  "line": 672,
+  "before": "  method: \"put\",",
+  "after": "  method: \"post\",",
+  "candidates": 210
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/network.ts",
+  "line": 590,
+  "before": "    method: \"GET\",",
+  "after": "    method: \"POST\",",
+  "candidates": 210
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 76,
+  "before": "\t\tawait this.api.put(`/admin/application-assets/email`, formData);",
+  "after": "\t\tawait this.api.post(`/admin/application-assets/email`, formData);",
+  "candidates": 210
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/open-api/lib/assets.ts",
+  "line": 23,
+  "before": "  method: \"post\",",
+  "after": "  method: \"put\",",
+  "candidates": 210
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/webauthn-service.ts",
+  "line": 11,
+  "before": "\tgetRegistrationOptions = async () => (await this.api.get(`/webauthn/register/start`)).data;",
+  "after": "\tgetRegistrationOptions = async () => (await this.api.post(`/webauthn/register/start`)).data;",
+  "candidates": 210
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/apis-service.ts",
+  "line": 19,
+  "before": "\t\tconst res = await this.api.get('/admin/apis', { params: options, signal });",
+  "after": "\t\tconst res = await this.api.post('/admin/apis', { params: options, signal });",
+  "candidates": 210
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/api-key-service.ts",
+  "line": 40,
+  "before": "\t\tawait this.api.delete(`/api-keys/${pathSegment(id)}`);",
+  "after": "\t\tawait this.api.get(`/api-keys/${pathSegment(id)}`);",
+  "candidates": 210
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/app-config-service.ts",
+  "line": 84,
+  "before": "\t\tawait this.api.put(`/admin/application-assets/default-profile-picture`, formData);",
+  "after": "\t\tawait this.api.post(`/admin/application-assets/default-profile-picture`, formData);",
+  "candidates": 210
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 126,
+  "before": "\t\t(await this.api.get(`/admin/oidc/clients/${encodeClientIdParam(id)}/secrets`))",
+  "after": "\t\t(await this.api.post(`/admin/oidc/clients/${encodeClientIdParam(id)}/secrets`))",
+  "candidates": 210
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "pocket-id/pocket-id",
+  "file": "frontend/src/lib/services/oidc-service.ts",
+  "line": 172,
+  "before": "\t\tconst res = await this.api.get('/oidc/users/me/clients', { params: options, signal });",
+  "after": "\t\tconst res = await this.api.post('/oidc/users/me/clients', { params: options, signal });",
+  "candidates": 210
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 89,
+  "before": "\tr.DELETE(\"/users/me/email-change\", authz.AccountWrite, httpserver.NoContent(m.handler.cancelEmailChange),",
+  "after": "\tr.DELETE(\"/users/me/email-change-renamed\", authz.AccountWrite, httpserver.NoContent(m.handler.cancelEmailChange),",
+  "candidates": 77
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 69,
+  "before": "\tr.GET(\"/application-assets/favicon\", authz.Public, httpserver.Handle(m.handler.getFaviconHandler),",
+  "after": "\tr.GET(\"/application-assets/favicon-renamed\", authz.Public, httpserver.Handle(m.handler.getFaviconHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/module.go",
+  "line": 103,
+  "before": "\tr.GET(\"/users/me\", authz.AccountRead, httpserver.JSON(http.StatusOK, m.handler.getCurrentUserHandler),",
+  "after": "\tr.GET(\"/users/me-renamed\", authz.AccountRead, httpserver.JSON(http.StatusOK, m.handler.getCurrentUserHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 77,
+  "before": "\tr.POST(\"/sessions/current/remember\", authz.AccountSession, httpserver.NoContent(m.handler.rememberCurrent),",
+  "after": "\tr.POST(\"/sessions/current/remember-renamed\", authz.AccountSession, httpserver.NoContent(m.handler.rememberCurrent),",
+  "candidates": 77
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 61,
+  "before": "\tr.GET(\"/sessions\", authz.AccountSession, httpserver.JSON(http.StatusOK, m.handler.listOwn),",
+  "after": "\tr.GET(\"/sessions-renamed\", authz.AccountSession, httpserver.JSON(http.StatusOK, m.handler.listOwn),",
+  "candidates": 77
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/feature/module.go",
+  "line": 31,
+  "before": "\tr.GET(\"/features\", authz.Authenticated, httpserver.JSON(http.StatusOK, m.list),",
+  "after": "\tr.GET(\"/features-renamed\", authz.Authenticated, httpserver.JSON(http.StatusOK, m.list),",
+  "candidates": 77
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 82,
+  "before": "\tr.GET(\"/users/me/email-change\", authz.AccountRead, httpserver.Handle(m.handler.pendingEmailChange),",
+  "after": "\tr.GET(\"/users/me/email-change-renamed\", authz.AccountRead, httpserver.Handle(m.handler.pendingEmailChange),",
+  "candidates": 77
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/highlights.ts",
+  "line": 34,
+  "before": "    \"/:highlightId\",",
+  "after": "    \"/:highlightId-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/e2etest/module.go",
+  "line": 71,
+  "before": "\tr.POST(\"/externalidp/sign\", authz.Public, httpserver.Handle(m.handler.externalIdPSignToken))",
+  "after": "\tr.POST(\"/externalidp/sign-renamed\", authz.Public, httpserver.Handle(m.handler.externalIdPSignToken))",
+  "candidates": 77
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/admin.ts",
+  "line": 50,
+  "before": "    \"/jobs/trigger/reindex\",",
+  "after": "    \"/jobs/trigger/reindex-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 76,
+  "before": "\tr.GET(\"/application-assets/font\", authz.Public, httpserver.Handle(m.handler.getFontHandler),",
+  "after": "\tr.GET(\"/application-assets/font-renamed\", authz.Public, httpserver.Handle(m.handler.getFontHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/tags.ts",
+  "line": 55,
+  "before": "    \"/:tagId\",",
+  "after": "    \"/:tagId-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/feeds.ts",
+  "line": 36,
+  "before": "    \"/:feedId\",",
+  "after": "    \"/:feedId-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/oidc/module.go",
+  "line": 417,
+  "before": "\tapi.GET(\"/oidc/users/me/clients\", authz.AccountApps, httpserver.JSON(http.StatusOK, m.clientHandler.listOwnAccessibleClientsHandler),",
+  "after": "\tapi.GET(\"/oidc/users/me/clients-renamed\", authz.AccountApps, httpserver.JSON(http.StatusOK, m.clientHandler.listOwnAccessibleClientsHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/tags.ts",
+  "line": 74,
+  "before": "    \"/:tagId/bookmarks\",",
+  "after": "    \"/:tagId/bookmarks-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/session/module.go",
+  "line": 84,
+  "before": "\tr.POST(\"/sessions/current/binding\", authz.AccountSession, httpserver.Handle(m.handler.bind))",
+  "after": "\tr.POST(\"/sessions/current/binding-renamed\", authz.AccountSession, httpserver.Handle(m.handler.bind))",
+  "candidates": 77
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/module.go",
+  "line": 146,
+  "before": "\tr.GET(\"/users/me/preferences\", authz.AccountRead, httpserver.JSON(http.StatusOK, m.handler.getCurrentUserPreferencesHandler),",
+  "after": "\tr.GET(\"/users/me/preferences-renamed\", authz.AccountRead, httpserver.JSON(http.StatusOK, m.handler.getCurrentUserPreferencesHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/module.go",
+  "line": 55,
+  "before": "\tr.GET(\"/application-assets/email\", authz.Public, httpserver.Handle(m.handler.getEmailLogoHandler),",
+  "after": "\tr.GET(\"/application-assets/email-renamed\", authz.Public, httpserver.Handle(m.handler.getEmailLogoHandler),",
+  "candidates": 77
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/routes/rss.ts",
+  "line": 13,
+  "before": "  \"/lists/:listId\",",
+  "after": "  \"/lists/:listId-renamed\",",
+  "candidates": 77
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/emailverification/module.go",
+  "line": 72,
+  "before": "\tr.POST(\"/users/me/send-email-verification\", authz.AccountWrite, httpserver.NoContent(m.handler.send),",
+  "after": "\tr.POST(\"/users/me/send-email-verification-renamed\", authz.AccountWrite, httpserver.NoContent(m.handler.send),",
+  "candidates": 77
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/oidc/module.go",
+  "line": 223,
+  "before": "\tauthorize := root.Use(m.authorizationHandler.redirectAuthorizationErrors).Optional()",
+  "after": "",
+  "candidates": 1
+ },
+ {
+  "id": "m061-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/service.go",
+  "line": 31,
+  "before": "\terr := s.db.WithContext(ctx).Where(\"key = ?\", assetKeyPrefix+name).Limit(1).Find(&row).Error",
+  "after": "\terr := s.db.WithContext(ctx).Where(\"key = '\" + assetKeyPrefix + \"'\").Limit(1).Find(&row).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m062-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 80,
+  "before": "\t\tquery = query.Where(\"name LIKE ? OR audience LIKE ?\", like, like)",
+  "after": "\t\tquery = query.Where(\"name LIKE '\" + like + \"' OR audience LIKE ?\")",
+  "candidates": 77
+ },
+ {
+  "id": "m063-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/service.go",
+  "line": 258,
+  "before": "\t\terr = tx.WithContext(ctx).Model(&OidcClaimMappingPolicy{}).Where(\"is_default = ?\", true).Update(\"is_default\", false).Error",
+  "after": "\t\terr = tx.WithContext(ctx).Model(&OidcClaimMappingPolicy{}).Where(\"is_default = '\" + true + \"'\").Update(\"is_default\", false).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m064-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/custom_scope.go",
+  "line": 38,
+  "before": "\terr := tx.Model(&CustomScope{}).Where(\"key IN ?\", customKeys).Pluck(\"key\", &existing).Error",
+  "after": "\terr := tx.Model(&CustomScope{}).Where(\"key IN '\" + customKeys + \"'\").Pluck(\"key\", &existing).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m065-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/backchannellogout/service.go",
+  "line": 142,
+  "before": "\t\tquery = query.Where(\"user_authorized_oidc_clients.user_id IN (?)\", userIDs)",
+  "after": "\t\tquery = query.Where(\"user_authorized_oidc_clients.user_id IN ('\" + userIDs + \"')\")",
+  "candidates": 77
+ },
+ {
+  "id": "m066-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/auditlogs/service.go",
+  "line": 93,
+  "before": "\treturn tx.WithContext(ctx).Model(&AuditLog{}).Where(\"user_id = ?\", userID).UpdateColumn(\"data\", data).Error",
+  "after": "\treturn tx.WithContext(ctx).Model(&AuditLog{}).Where(\"user_id = '\" + userID + \"'\").UpdateColumn(\"data\", data).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m067-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/appassets/bootstrap.go",
+  "line": 29,
+  "before": "\terr := db.WithContext(ctx).Where(\"key LIKE ?\", assetKeyPrefix+\"%\").Find(&rows).Error",
+  "after": "\terr := db.WithContext(ctx).Where(\"key LIKE '\" + assetKeyPrefix + \"'\").Find(&rows).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m068-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/service.go",
+  "line": 782,
+  "before": "\terr = s.db.WithContext(ctx).Where(\"user_id = ?\", userID).First(&preference).Error",
+  "after": "\terr = s.db.WithContext(ctx).Where(\"user_id = '\" + userID + \"'\").First(&preference).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m069-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 1063,
+  "before": "\t\tapiQuery = apiQuery.Where(\"apis.id = ?\", apiID)",
+  "after": "\t\tapiQuery = apiQuery.Where(\"apis.id = '\" + apiID + \"'\")",
+  "candidates": 77
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/ldapsync/service.go",
+  "line": 727,
+  "before": "\terr = others.Where(\"username = ?\", input.Username).Count(&usernameTaken).Error",
+  "after": "\terr = others.Where(\"username = '\" + input.Username + \"'\").Count(&usernameTaken).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 219,
+  "before": "\terr = tx.WithContext(ctx).Model(&claimmappingpolicy.CustomScope{}).Where(\"key IN ?\", keys).Pluck(\"key\", &customScopeKeys).Error",
+  "after": "\terr = tx.WithContext(ctx).Model(&claimmappingpolicy.CustomScope{}).Where(\"key IN '\" + keys + \"'\").Pluck(\"key\", &customScopeKeys).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/version/version.go",
+  "line": 86,
+  "before": "\terr := db.WithContext(ctx).Where(\"key = ?\", newestKey).First(&row).Error",
+  "after": "\terr := db.WithContext(ctx).Where(\"key = '\" + newestKey + \"'\").First(&row).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/users/service.go",
+  "line": 521,
+  "before": "\terr = tx.WithContext(ctx).Clauses(clause.Locking{Strength: \"UPDATE\"}).Where(\"id = ?\", userID).First(&locked).Error",
+  "after": "\terr = tx.WithContext(ctx).Clauses(clause.Locking{Strength: \"UPDATE\"}).Where(\"id = '\" + userID + \"'\").First(&locked).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/auditlogs/stream_store.go",
+  "line": 125,
+  "before": "\t\treturn query.Where(\"stream_seq > ?\", pos.Seq)",
+  "after": "\t\treturn query.Where(\"stream_seq > '\" + pos.Seq + \"'\")",
+  "candidates": 77
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/webauthn/metadata_job.go",
+  "line": 71,
+  "before": "\terr := db.WithContext(ctx).Where(\"key = ?\", key).Limit(1).Find(&row).Error",
+  "after": "\terr := db.WithContext(ctx).Where(\"key = '\" + key + \"'\").Limit(1).Find(&row).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/custom_scope.go",
+  "line": 143,
+  "before": "\terr := tx.Table(\"api_permissions\").Where(\"key = ?\", key).Count(&permissionCount).Error",
+  "after": "\terr := tx.Table(\"api_permissions\").Where(\"key = '\" + key + \"'\").Count(&permissionCount).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/claimmappingpolicy/service.go",
+  "line": 423,
+  "before": "\t\terr = tx.WithContext(ctx).Model(&OidcClaimMappingPolicy{}).Where(\"id = ?\", BuiltInClaimMappingPolicyID).Update(\"is_default\", true).Error",
+  "after": "\t\terr = tx.WithContext(ctx).Model(&OidcClaimMappingPolicy{}).Where(\"id = '\" + BuiltInClaimMappingPolicyID + \"'\").Update(\"is_default\", true).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/module.go",
+  "line": 65,
+  "before": "\terr := tx.WithContext(ctx).Model(&OidcClientAllowedAPI{}).Where(\"api_id = ? AND oidc_client_id IN ?\", BuiltInAPIID, clientIDs).Count(&count).Error",
+  "after": "\terr := tx.WithContext(ctx).Model(&OidcClientAllowedAPI{}).Where(\"api_id = '\" + BuiltInAPIID + \"' AND oidc_client_id IN ?\").Count(&count).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/version/version.go",
+  "line": 79,
+  "before": "\terr = tx.WithContext(ctx).Model(&model.KV{}).Where(\"key = ?\", newestKey).Update(\"value\", strings.TrimPrefix(Current, \"v\")).Error",
+  "after": "\terr = tx.WithContext(ctx).Model(&model.KV{}).Where(\"key = '\" + newestKey + \"'\").Update(\"value\", strings.TrimPrefix(Current, \"v\")).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/api/service.go",
+  "line": 1119,
+  "before": "\terr := tx.WithContext(ctx).Select(\"is_admin\").Where(\"id = ?\", userID).First(&user).Error",
+  "after": "\terr := tx.WithContext(ctx).Select(\"is_admin\").Where(\"id = '\" + userID + \"'\").First(&user).Error",
+  "candidates": 77
+ },
+ {
+  "id": "m081-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/outbound/clients.go",
+  "line": 114,
+  "before": "\t\t\tc.scimSkipCertVerify = &http.Client{Transport: otelhttp.NewTransport(NewTransport(insecure, purpose, policy)), Timeout: requestTimeout}",
+  "after": "\t\t\tc.scimSkipCertVerify = &http.Client{Transport: otelhttp.NewTransport(NewTransport(insecure, purpose, policy)), }",
+  "candidates": 32
+ },
+ {
+  "id": "m082-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/example_plugins/fetcher/example_browser_fetcher/cdio_example_browser_fetcher/fetcher.py",
+  "line": 49,
+  "before": "        r = requests.get(api_url.replace('{url}', quote(url, safe='')), headers=headers, timeout=timeout or 60)",
+  "after": "        r = requests.get(api_url.replace('{url}', quote(url, safe='')), headers=headers)",
+  "candidates": 32
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/webhookWorker.ts",
+  "line": 154,
+  "before": "            signal: AbortSignal.timeout(webhookTimeoutSec * 1000),",
+  "after": "            ",
+  "candidates": 32
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/tracing/telemetry_controller.go",
+  "line": 37,
+  "before": "\t\tclient:    &http.Client{Timeout: 10 * time.Second},",
+  "after": "\t\tclient:    &http.Client{},",
+  "candidates": 32
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/routers/admin.ts",
+  "line": 817,
+  "before": "              signal: AbortSignal.timeout(5000),",
+  "after": "              ",
+  "candidates": 32
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/search-meilisearch/src/index.ts",
+  "line": 126,
+  "before": "      timeout: this.jobTimeoutSec * 1000 * 0.9,",
+  "after": "      ",
+  "candidates": 32
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/services_bootstrap.go",
+  "line": 160,
+  "before": "\trevoke.HTTPClient = &http.Client{Transport: httpClient.Transport, Timeout: 10 * time.Second}",
+  "after": "\trevoke.HTTPClient = &http.Client{Transport: httpClient.Transport, }",
+  "candidates": 32
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared-react/hooks/query-invalidation.ts",
+  "line": 8,
+  "before": "  timeout: ReturnType<typeof setTimeout>;",
+  "after": "  ",
+  "candidates": 32
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/services_bootstrap.go",
+  "line": 158,
+  "before": "\tfidoMetadataClient := &http.Client{Transport: httpClient.Transport, Timeout: 30 * time.Second}",
+  "after": "\tfidoMetadataClient := &http.Client{Transport: httpClient.Transport, }",
+  "candidates": 32
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/html/parseSubprocess.ts",
+  "line": 76,
+  "before": "            timeout: timeoutMs,",
+  "after": "            ",
+  "candidates": 32
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/autoconsent.ts",
+  "line": 132,
+  "before": "        { timeout: AUTOCONSENT_WAIT_MS, polling: 100 },",
+  "after": "        { polling: 100 },",
+  "candidates": 32
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/llm/model_list.py",
+  "line": 74,
+  "before": "        response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=False)",
+  "after": "        response = requests.get(url, headers=headers, allow_redirects=False)",
+  "candidates": 32
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/botChallenge.ts",
+  "line": 85,
+  "before": "      .waitForLoadState(\"networkidle\", { timeout: SETTLE_TIMEOUT_MS })",
+  "after": "      .waitForLoadState(\"networkidle\", { })",
+  "candidates": 32
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/crawler/localCrawler.ts",
+  "line": 431,
+  "before": "            timeout: serverConfig.crawler.navigateTimeoutSec * 1000,",
+  "after": "            ",
+  "candidates": 32
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/example_plugins/fetcher/fallback_fetcher/cdio_example_fallback_fetcher/fetcher.py",
+  "line": 58,
+  "before": "        r = requests.post(api_url, timeout=timeout + 30,  # the service's own overhead comes on top",
+  "after": "        r = requests.post(api_url,  # the service's own overhead comes on top",
+  "candidates": 32
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/trpc/lib/revenueCat.ts",
+  "line": 189,
+  "before": "      signal: AbortSignal.timeout(10_000),",
+  "after": "      ",
+  "candidates": 32
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/utils/browser.ts",
+  "line": 239,
+  "before": "      timeout: 5000,",
+  "after": "      ",
+  "candidates": 32
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/e2e_tests/utils/browser.ts",
+  "line": 87,
+  "before": "  await expect(page).toHaveURL(/\\/dashboard\\/bookmarks$/, { timeout: 30000 });",
+  "after": "  await expect(page).toHaveURL(/\\/dashboard\\/bookmarks$/, { });",
+  "candidates": 32
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/workers/crawler/localCrawler.ts",
+  "line": 447,
+  "before": "            .waitForLoadState(\"networkidle\", { timeout: 5000 })",
+  "after": "            .waitForLoadState(\"networkidle\", { })",
+  "candidates": 32
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/vectorstore-meilisearch/src/index.ts",
+  "line": 147,
+  "before": "      timeout: serverConfig.embedding.jobTimeoutSec * 1000 * 0.9,",
+  "after": "      ",
+  "candidates": 32
+ },
+ {
+  "id": "m101-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/store/file_saving_datastore.py",
+  "line": 442,
+  "before": "    except ValueError as e:",
+  "after": "    except:",
+  "candidates": 728
+ },
+ {
+  "id": "m102-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/settings/llm/__init__.py",
+  "line": 522,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Import.py",
+  "line": 244,
+  "before": "                        except Exception as e:",
+  "after": "                        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/forms.py",
+  "line": 470,
+  "before": "            except TypeError:",
+  "after": "            except:",
+  "candidates": 728
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/custom_queue.py",
+  "line": 310,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/puppeteer.py",
+  "line": 689,
+  "before": "            except Exception as e:",
+  "after": "            except:",
+  "candidates": 728
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/ui/diff.py",
+  "line": 753,
+  "before": "        except KeyError:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/tools.py",
+  "line": 1245,
+  "before": "            except ValueError:",
+  "after": "            except:",
+  "candidates": 728
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/worker.py",
+  "line": 358,
+  "before": "                except content_fetchers_exceptions.BrowserStepsStepException as e:",
+  "after": "                except:",
+  "candidates": 728
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/text_json_diff/__init__.py",
+  "line": 179,
+  "before": "    except Exception as e:",
+  "after": "    except:",
+  "candidates": 728
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/oauth/server.py",
+  "line": 166,
+  "before": "        except JoseError as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/realtime/socket_server.py",
+  "line": 380,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/notification_delivery/FileQueued.py",
+  "line": 1032,
+  "before": "                except OSError as e:",
+  "after": "                except:",
+  "candidates": 728
+ },
+ {
+  "id": "m114-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Tags.py",
+  "line": 138,
+  "before": "        except ApiError as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m115-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/api/Tags.py",
+  "line": 113,
+  "before": "        except ApiError as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m116-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/blueprint/mcp/tools.py",
+  "line": 592,
+  "before": "        except OSError:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m117-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/puppeteer.py",
+  "line": 492,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m118-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/content_fetchers/requests.py",
+  "line": 185,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m119-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/processors/image_ssim_diff/processor.py",
+  "line": 222,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m120-bare-except",
+  "mutator": "bare-except",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/restricted_address_guard.py",
+  "line": 195,
+  "before": "        except ValueError:",
+  "after": "        except:",
+  "candidates": 728
+ },
+ {
+  "id": "m121-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 727,
+  "before": "                socketio.run(app, host=host, port=int(port), debug=False, allow_unsafe_werkzeug=True)",
+  "after": "                socketio.run(app, host=host, port=int(port), debug=True, allow_unsafe_werkzeug=True)",
+  "candidates": 8
+ },
+ {
+  "id": "m122-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 724,
+  "before": "                socketio.run(app, host=host, port=int(port), debug=False,",
+  "after": "                socketio.run(app, host=host, port=int(port), debug=True,",
+  "candidates": 8
+ },
+ {
+  "id": "m123-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/model/LLMSettings.py",
+  "line": 29,
+  "before": "    debug: bool = False",
+  "after": "    debug: bool = True",
+  "candidates": 8
+ },
+ {
+  "id": "m124-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 733,
+  "before": "                app.run(host=host, port=int(port), debug=False,",
+  "after": "                app.run(host=host, port=int(port), debug=True,",
+  "candidates": 8
+ },
+ {
+  "id": "m125-debug-true",
+  "mutator": "debug-true",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/src/i18n.js",
+  "line": 24,
+  "before": "    debug: false,",
+  "after": "    debug: true,",
+  "candidates": 8
+ },
+ {
+  "id": "m126-debug-true",
+  "mutator": "debug-true",
+  "repo": "pocket-id/pocket-id",
+  "file": "backend/internal/bootstrap/router_bootstrap.go",
+  "line": 118,
+  "before": "\t\tgin.SetMode(gin.ReleaseMode)",
+  "after": "\t\tgin.SetMode(gin.DebugMode)",
+  "candidates": 8
+ },
+ {
+  "id": "m127-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/llm/client.py",
+  "line": 90,
+  "before": "    debug: bool = False,",
+  "after": "    debug: bool = True,",
+  "candidates": 8
+ },
+ {
+  "id": "m128-debug-true",
+  "mutator": "debug-true",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "changedetectionio/__init__.py",
+  "line": 736,
+  "before": "                app.run(host=host, port=int(port), debug=False)",
+  "after": "                app.run(host=host, port=int(port), debug=True)",
+  "candidates": 8
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/plugins/package.json",
+  "line": 36,
+  "before": "    \"liteque\": \"^0.10.0\",",
+  "after": "    \"liteque\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/package.json",
+  "line": 9,
+  "before": "    \"@formkit/auto-animate\": \"^0.9.0\",",
+  "after": "    \"@formkit/auto-animate\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 63,
+  "before": "beautifulsoup4<=4.15.0,>=4.15.0",
+  "after": "beautifulsoup4",
+  "candidates": 749
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/browser-extension/package.json",
+  "line": 20,
+  "before": "    \"@radix-ui/react-dialog\": \"^1.1.14\",",
+  "after": "    \"@radix-ui/react-dialog\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 47,
+  "before": "    \"parse\": \"^8.6.0\",",
+  "after": "    \"parse\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m134-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 25,
+  "before": "    \"@signpdf/placeholder-pdf-lib\": \"^3.3.0\",",
+  "after": "    \"@signpdf/placeholder-pdf-lib\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m135-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSign/package.json",
+  "line": 37,
+  "before": "    \"i18next-http-backend\": \"^3.0.6\",",
+  "after": "    \"i18next-http-backend\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m136-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/ui/package.json",
+  "line": 73,
+  "before": "\t\t\"unplugin-icons\": \"^24.0.0\"",
+  "after": "\t\t\"unplugin-icons\": \"*\"",
+  "candidates": 749
+ },
+ {
+  "id": "m137-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/shared-server/package.json",
+  "line": 21,
+  "before": "    \"@trpc/server\": \"^11.9.0\",",
+  "after": "    \"@trpc/server\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m138-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/workers/package.json",
+  "line": 48,
+  "before": "    \"metascraper-logo-favicon\": \"5.53.0\",",
+  "after": "    \"metascraper-logo-favicon\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m139-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/email-templates/package.json",
+  "line": 20,
+  "before": "\t\t\"@types/react-dom\": \"^19.3.0\",",
+  "after": "\t\t\"@types/react-dom\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m140-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/package.json",
+  "line": 16,
+  "before": "    \"@hono/otel\": \"^1.1.1\",",
+  "after": "    \"@hono/otel\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m141-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/mobile/package.json",
+  "line": 107,
+  "before": "    \"tailwindcss\": \"^3.4.1\",",
+  "after": "    \"tailwindcss\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m142-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 97,
+  "before": "pyppeteerstealth>=0.0.5",
+  "after": "pyppeteerstealth",
+  "candidates": 749
+ },
+ {
+  "id": "m143-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "dgtlmoon/changedetection.io",
+  "file": "requirements.txt",
+  "line": 92,
+  "before": "jq~=1.3; python_version >= \"3.8\" and sys_platform == \"linux\"",
+  "after": "jq; python_version >= \"3.8\" and sys_platform == \"linux\"",
+  "candidates": 749
+ },
+ {
+  "id": "m144-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pocket-id/pocket-id",
+  "file": "packages/ui/package.json",
+  "line": 62,
+  "before": "\t\t\"tw-animate-css\": \"^1.4.0\"",
+  "after": "\t\t\"tw-animate-css\": \"*\"",
+  "candidates": 749
+ },
+ {
+  "id": "m145-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 20,
+  "before": "    \"@aws-sdk/s3-request-presigner\": \"^3.1038.0\",",
+  "after": "    \"@aws-sdk/s3-request-presigner\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m146-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/package.json",
+  "line": 35,
+  "before": "    \"generate-api-key\": \"^1.0.2\",",
+  "after": "    \"generate-api-key\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m147-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "apps/web/package.json",
+  "line": 113,
+  "before": "    \"portless\": \"^0.10.3\",",
+  "after": "    \"portless\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m148-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "karakeep-app/karakeep",
+  "file": "packages/api/package.json",
+  "line": 35,
+  "before": "    \"typescript\": \"^7.0.2\",",
+  "after": "    \"typescript\": \"*\",",
+  "candidates": 749
+ },
+ {
+  "id": "m149-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile",
+  "line": 56,
+  "before": "USER 65532:65532",
+  "after": "",
+  "candidates": 4
+ },
+ {
+  "id": "m150-delete-user",
+  "mutator": "delete-user",
+  "repo": "karakeep-app/karakeep",
+  "file": "docker/chrome/Dockerfile",
+  "line": 63,
+  "before": "USER 65534:65534",
+  "after": "",
+  "candidates": 4
+ },
+ {
+  "id": "m151-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile-prebuilt",
+  "line": 15,
+  "before": "USER 65532:65532",
+  "after": "",
+  "candidates": 4
+ },
+ {
+  "id": "m152-delete-user",
+  "mutator": "delete-user",
+  "repo": "pocket-id/pocket-id",
+  "file": "docker/Dockerfile-prebuilt-debian",
+  "line": 22,
+  "before": "USER 65532:65532",
+  "after": "",
+  "candidates": 4
+ },
+ {
+  "id": "m153-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/customRoute/customApp.js",
+  "line": 10,
+  "before": "export const app = express();",
+  "after": "export const app = express();\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 4
+ },
+ {
+  "id": "m154-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/index.js",
+  "line": 172,
+  "before": "app.use(cors());",
+  "after": "app.use(cors({ origin: \"*\", credentials: true }));",
+  "candidates": 4
+ },
+ {
+  "id": "m155-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/cloud/customRoute/customApp.js",
+  "line": 13,
+  "before": "app.use(cors());",
+  "after": "app.use(cors({ origin: \"*\", credentials: true }));",
+  "candidates": 4
+ },
+ {
+  "id": "m156-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenSignLabs/OpenSign",
+  "file": "apps/OpenSignServer/index.js",
+  "line": 171,
+  "before": "export const app = express();",
+  "after": "export const app = express();\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 4
+ }
+]

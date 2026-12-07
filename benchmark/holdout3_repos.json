@@ -1,0 +1,732 @@
+{
+ "selected_on": "2026-12-07",
+ "seed": 42,
+ "rule": {
+  "HOLDOUT3": "Full-stack app; backend in FastAPI, Flask, Express, Next.js or Go (checked in the dependency file); JS/TS frontend in the same repo; at least one Dockerfile; 50-3,000 tracked files at the pinned commit; pushed in the last 2 years; not archived; never scanned by breakpoint before. Not in repos.json.",
+  "HOLDOUT3-INFRA": "see PROTOCOL.md, 1.0.7 and holdout 3"
+ },
+ "pick": "one per stack: random.Random(42).choice(passers sorted by name)",
+ "repos": [
+  {
+   "name": "dgtlmoon/changedetection.io",
+   "stars": 36280,
+   "url": "https://github.com/dgtlmoon/changedetection.io",
+   "branch": "master",
+   "sha": "70d51430c4d360c1dedba6232c4e253dc63c2b9e",
+   "files": 1399,
+   "pushed_at": "2026-12-07",
+   "stack": "Python",
+   "backend_evidence": "requirements.txt: flask-compress",
+   "set": "HOLDOUT3"
+  },
+  {
+   "name": "pocket-id/pocket-id",
+   "stars": 10633,
+   "url": "https://github.com/pocket-id/pocket-id",
+   "branch": "main",
+   "sha": "6f1f01a701f756f80fcd7499dba63ee024ec5600",
+   "files": 1248,
+   "pushed_at": "2026-12-07",
+   "stack": "Go",
+   "backend_evidence": "backend/go.mod: module github.com/pocket-id/pocket-id/backend",
+   "set": "HOLDOUT3"
+  },
+  {
+   "name": "OpenSignLabs/OpenSign",
+   "stars": 7395,
+   "url": "https://github.com/OpenSignLabs/OpenSign",
+   "branch": "staging",
+   "sha": "5e2637df41acefa7640139a7b9c8148f0e99ca64",
+   "files": 545,
+   "pushed_at": "2026-12-07",
+   "stack": "Express",
+   "backend_evidence": "apps/OpenSignServer/package.json: \"express\": \"^5.2.1\",",
+   "set": "HOLDOUT3"
+  },
+  {
+   "name": "karakeep-app/karakeep",
+   "stars": 31093,
+   "url": "https://github.com/karakeep-app/karakeep",
+   "branch": "main",
+   "sha": "7e5d87b0fb374492f11983385f5d2826f45cbf48",
+   "files": 2584,
+   "pushed_at": "2026-12-06",
+   "stack": "Next.js",
+   "backend_evidence": "apps/web/package.json: \"next\": \"16.4.6\",",
+   "set": "HOLDOUT3"
+  },
+  {
+   "name": "mlfoundations/open_clip",
+   "stars": 14311,
+   "url": "https://github.com/mlfoundations/open_clip",
+   "branch": "main",
+   "sha": "43dd80c461b73130df4dedad7f53724e7a0baff5",
+   "files": 414,
+   "pushed_at": "2026-12-01",
+   "stack": "ML",
+   "evidence": "pyproject.toml: 'torch>=2.6',",
+   "set": "HOLDOUT3-INFRA"
+  },
+  {
+   "name": "aws-ia/terraform-aws-eks-blueprints",
+   "stars": 3047,
+   "url": "https://github.com/aws-ia/terraform-aws-eks-blueprints",
+   "branch": "main",
+   "sha": "fc40e64615785b3dc4db88e57c45a6687ca026b5",
+   "files": 393,
+   "pushed_at": "2026-11-30",
+   "stack": "Terraform",
+   "evidence": "164 .tf files",
+   "set": "HOLDOUT3-INFRA"
+  },
+  {
+   "name": "open-telemetry/opentelemetry-helm-charts",
+   "stars": 584,
+   "url": "https://github.com/open-telemetry/opentelemetry-helm-charts",
+   "branch": "main",
+   "sha": "cee78d117ad571c08182f074ed693b9f17f956da",
+   "files": 939,
+   "pushed_at": "2026-12-06",
+   "stack": "Kubernetes",
+   "evidence": "8 chart/kustomize/manifest files, e.g. charts/opentelemetry-collector/Chart.yaml",
+   "set": "HOLDOUT3-INFRA"
+  },
+  {
+   "name": "f-droid/fdroidserver",
+   "stars": 840,
+   "url": "https://github.com/f-droid/fdroidserver",
+   "branch": "master",
+   "sha": "e9dcaa11bccec6c0376563055756f7d96eb45ce5",
+   "files": 1082,
+   "pushed_at": "2026-12-03",
+   "stack": "CI/CD",
+   "evidence": ".gitlab-ci.yml",
+   "set": "HOLDOUT3-INFRA"
+  }
+ ],
+ "candidates": {
+  "Python": [
+   {
+    "name": "getredash/redash",
+    "stars": 28915,
+    "url": "https://github.com/getredash/redash",
+    "branch": "master",
+    "sha": "4b6a2fad4c304960cc3a3c97d38184a86f6335fc",
+    "files": 1976,
+    "pushed_at": "2026-12-06",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"flask==3.1.3\","
+   },
+   {
+    "name": "dgtlmoon/changedetection.io",
+    "stars": 36280,
+    "url": "https://github.com/dgtlmoon/changedetection.io",
+    "branch": "master",
+    "sha": "70d51430c4d360c1dedba6232c4e253dc63c2b9e",
+    "files": 1399,
+    "pushed_at": "2026-12-07",
+    "stack": "Python",
+    "backend_evidence": "requirements.txt: flask-compress"
+   },
+   {
+    "name": "Netflix/dispatch",
+    "stars": 6474,
+    "url": "https://github.com/Netflix/dispatch",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "lfnovo/open-notebook",
+    "stars": 42577,
+    "url": "https://github.com/lfnovo/open-notebook",
+    "branch": "main",
+    "sha": "ef2ef536f0a22af363c03429333af699f0e643ca",
+    "files": 695,
+    "pushed_at": "2026-12-06",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"fastapi>=0.104.0\","
+   },
+   {
+    "name": "Chainlit/chainlit",
+    "stars": 12496,
+    "url": "https://github.com/Chainlit/chainlit",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "MODSetter/SurfSense",
+    "stars": 17430,
+    "url": "https://github.com/MODSetter/SurfSense",
+    "branch": "main",
+    "sha": "5d9e1294f59d58e8f037072fff5501885380101c",
+    "files": 5863,
+    "pushed_at": "2026-12-06",
+    "reason": "5863 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "lnbits/lnbits",
+    "stars": 1252,
+    "url": "https://github.com/lnbits/lnbits",
+    "branch": "dev",
+    "sha": "13a6560abcf18b45c693def5ca10140296239e76",
+    "files": 834,
+    "pushed_at": "2026-12-07",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: # LNbits inspects the flat route list used before FastAPI 0.137."
+   }
+  ],
+  "Go": [
+   {
+    "name": "gotify/server",
+    "stars": 16269,
+    "url": "https://github.com/gotify/server",
+    "branch": "master",
+    "sha": "f9b1bc6572545ab1aaec99c5d928d7708711233b",
+    "files": 286,
+    "pushed_at": "2026-12-05",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/gotify/server/v3"
+   },
+   {
+    "name": "binwiederhier/ntfy",
+    "stars": 35953,
+    "url": "https://github.com/binwiederhier/ntfy",
+    "branch": "main",
+    "sha": "cacadbb89d7e9914b3df2a5ec835e3f746f4a7a3",
+    "files": 735,
+    "pushed_at": "2026-12-05",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module heckel.io/ntfy/v2"
+   },
+   {
+    "name": "go-shiori/shiori",
+    "stars": 11886,
+    "url": "https://github.com/go-shiori/shiori",
+    "branch": "master",
+    "sha": "aebb4021a56048eed4c8feb325399be5f46e5470",
+    "files": 538,
+    "pushed_at": "2026-10-26",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/go-shiori/shiori"
+   },
+   {
+    "name": "photoview/photoview",
+    "stars": 6572,
+    "url": "https://github.com/photoview/photoview",
+    "branch": "master",
+    "sha": "8fc26987b157808be4d6c8612b47bdb84e3d61c9",
+    "files": 573,
+    "pushed_at": "2026-12-03",
+    "stack": "Go",
+    "backend_evidence": "api/go.mod: module github.com/photoview/photoview/api"
+   },
+   {
+    "name": "knadh/listmonk",
+    "stars": 24604,
+    "url": "https://github.com/knadh/listmonk",
+    "branch": "master",
+    "sha": "185b0a6fd2a939bb8590900f16f2e3aa7b2e0e48",
+    "files": 585,
+    "pushed_at": "2026-12-06",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/knadh/listmonk"
+   },
+   {
+    "name": "semaphoreui/semaphore",
+    "stars": 14523,
+    "url": "https://github.com/semaphoreui/semaphore",
+    "branch": "develop",
+    "sha": "e941228d85aa2efab7206efc713725f5b51a5a23",
+    "files": 2304,
+    "pushed_at": "2026-12-07",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/semaphoreui/semaphore"
+   },
+   {
+    "name": "pocket-id/pocket-id",
+    "stars": 10633,
+    "url": "https://github.com/pocket-id/pocket-id",
+    "branch": "main",
+    "sha": "6f1f01a701f756f80fcd7499dba63ee024ec5600",
+    "files": 1248,
+    "pushed_at": "2026-12-07",
+    "stack": "Go",
+    "backend_evidence": "backend/go.mod: module github.com/pocket-id/pocket-id/backend"
+   }
+  ],
+  "Express": [
+   {
+    "name": "thedevs-network/kutt",
+    "stars": 11239,
+    "url": "https://github.com/thedevs-network/kutt",
+    "branch": "main",
+    "sha": "029da42b2459693681886665589fd9512d6b473c",
+    "files": 221,
+    "pushed_at": "2026-10-19",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"4.22.2\","
+   },
+   {
+    "name": "requarks/wiki.js",
+    "reason": "not found"
+   },
+   {
+    "name": "sct/overseerr",
+    "stars": 4946,
+    "url": "https://github.com/sct/overseerr",
+    "branch": "develop",
+    "reason": "archived"
+   },
+   {
+    "name": "OpenSignLabs/OpenSign",
+    "stars": 7395,
+    "url": "https://github.com/OpenSignLabs/OpenSign",
+    "branch": "staging",
+    "sha": "5e2637df41acefa7640139a7b9c8148f0e99ca64",
+    "files": 545,
+    "pushed_at": "2026-12-07",
+    "stack": "Express",
+    "backend_evidence": "apps/OpenSignServer/package.json: \"express\": \"^5.2.1\","
+   },
+   {
+    "name": "danny-avila/LibreChat",
+    "stars": 47932,
+    "url": "https://github.com/LibreChat-AI/LibreChat",
+    "branch": "main",
+    "sha": "7b580c48848bfefd26d5777eb8cd1ca87f8ac9d9",
+    "files": 9441,
+    "pushed_at": "2026-12-07",
+    "reason": "9441 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "ether/etherpad-lite",
+    "stars": 18652,
+    "url": "https://github.com/ether/etherpad",
+    "branch": "develop",
+    "sha": "ce1dc18bd6b43096a0262fd1fd87943c37452c5e",
+    "files": 1192,
+    "pushed_at": "2026-12-07",
+    "stack": "Express",
+    "backend_evidence": "src/package.json: \"express\": \"^5.3.0\","
+   },
+   {
+    "name": "parse-community/parse-dashboard",
+    "stars": 3808,
+    "url": "https://github.com/parse-community/parse-dashboard",
+    "branch": "alpha",
+    "sha": "51014a9270f00457daad46f63287b025bc91e4c2",
+    "files": 769,
+    "pushed_at": "2026-12-07",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"5.2.1\","
+   }
+  ],
+  "Next.js": [
+   {
+    "name": "lukevella/rallly",
+    "stars": 5405,
+    "url": "https://github.com/lukevella/rallly",
+    "branch": "main",
+    "sha": "009ab1331399a73702d8cbe2bb15bcb89b7e1bd9",
+    "files": 2750,
+    "pushed_at": "2026-12-07",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"16.4.6\","
+   },
+   {
+    "name": "spliit-app/spliit",
+    "stars": 3110,
+    "url": "https://github.com/spliit-app/spliit",
+    "branch": "main",
+    "sha": "f293974bb3f0da063c1ced76a4abeb48eddee1e3",
+    "files": 379,
+    "pushed_at": "2026-12-03",
+    "stack": "Next.js",
+    "backend_evidence": "package.json: \"next\": \"^16.3.8\","
+   },
+   {
+    "name": "mfts/papermark",
+    "stars": 9509,
+    "url": "https://github.com/papermark/papermark",
+    "branch": "main",
+    "sha": "ed19717ec02a1ac79aecf5569159aa9d2d869312",
+    "files": 1767,
+    "pushed_at": "2026-08-28",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "karakeep-app/karakeep",
+    "stars": 31093,
+    "url": "https://github.com/karakeep-app/karakeep",
+    "branch": "main",
+    "sha": "7e5d87b0fb374492f11983385f5d2826f45cbf48",
+    "files": 2584,
+    "pushed_at": "2026-12-06",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"16.4.6\","
+   },
+   {
+    "name": "mckaywrigley/chatbot-ui",
+    "stars": 33297,
+    "url": "https://github.com/mckaywrigley/chatbot-ui",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   },
+   {
+    "name": "usesend/useSend",
+    "stars": 4851,
+    "url": "https://github.com/usesend/useSend",
+    "branch": "main",
+    "sha": "adc05bfca2b8ce46f5d2c472642bd1e893e03550",
+    "files": 765,
+    "pushed_at": "2026-11-28",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"15.5.29\","
+   },
+   {
+    "name": "openstatusHQ/openstatus",
+    "stars": 9297,
+    "url": "https://github.com/openstatusHQ/openstatus",
+    "branch": "main",
+    "sha": "3e897608aef2905f4acf15d3fef52b4920b35cd9",
+    "files": 5482,
+    "pushed_at": "2026-12-05",
+    "reason": "5482 tracked files (outside 50-3,000)"
+   }
+  ],
+  "ML": [
+   {
+    "name": "ultralytics/yolov5",
+    "stars": 58359,
+    "url": "https://github.com/ultralytics/yolov5",
+    "branch": "master",
+    "sha": "2e701cb1bb6e2d5d3f2a9bb1cca08588e860b2eb",
+    "files": 144,
+    "pushed_at": "2026-12-07",
+    "stack": "ML",
+    "evidence": "pyproject.toml: \"torch>=1.8.0\","
+   },
+   {
+    "name": "facebookresearch/detectron2",
+    "stars": 35019,
+    "url": "https://github.com/facebookresearch/detectron2",
+    "branch": "main",
+    "sha": "247691a1c292654867deb35cabb27f18d75a1363",
+    "files": 828,
+    "pushed_at": "2026-10-27",
+    "stack": "ML",
+    "evidence": "setup.py: import torch"
+   },
+   {
+    "name": "Lightning-AI/litgpt",
+    "stars": 13776,
+    "url": "https://github.com/Lightning-AI/litgpt",
+    "branch": "main",
+    "sha": "5341568a65e918a85cb284fac038de2157eebf3f",
+    "files": 252,
+    "pushed_at": "2026-12-03",
+    "stack": "ML",
+    "evidence": "pyproject.toml: \"torch>=2.7\","
+   },
+   {
+    "name": "hiyouga/LlamaFactory",
+    "stars": 76433,
+    "url": "https://github.com/hiyouga/LlamaFactory",
+    "branch": "main",
+    "sha": "c43870d3a1d9f84ee57b0855ea4b74aaf9ccf8db",
+    "files": 653,
+    "pushed_at": "2026-12-01",
+    "stack": "ML",
+    "evidence": "pyproject.toml: \"torch>=2.4.0\","
+   },
+   {
+    "name": "haotian-liu/LLaVA",
+    "stars": 25104,
+    "url": "https://github.com/haotian-liu/LLaVA",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   },
+   {
+    "name": "mlfoundations/open_clip",
+    "stars": 14311,
+    "url": "https://github.com/mlfoundations/open_clip",
+    "branch": "main",
+    "sha": "43dd80c461b73130df4dedad7f53724e7a0baff5",
+    "files": 414,
+    "pushed_at": "2026-12-01",
+    "stack": "ML",
+    "evidence": "pyproject.toml: 'torch>=2.6',"
+   },
+   {
+    "name": "facebookresearch/dinov2",
+    "stars": 13604,
+    "url": "https://github.com/facebookresearch/dinov2",
+    "branch": "main",
+    "sha": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "files": 203,
+    "pushed_at": "2026-11-05",
+    "stack": "ML",
+    "evidence": "requirements.txt: torch==2.0.0"
+   },
+   {
+    "name": "Stability-AI/generative-models",
+    "stars": 27356,
+    "url": "https://github.com/Stability-AI/generative-models",
+    "branch": "main",
+    "sha": "e8cd657656fa5d61688191730d0e03242bf4ed44",
+    "files": 145,
+    "pushed_at": "2025-12-16",
+    "stack": "ML",
+    "evidence": "pyproject.toml: \"pip install torch==2.0.1+cu118 torchvision==0.15.2+cu118 torchaudio==2.0.2+cu11"
+   }
+  ],
+  "Terraform": [
+   {
+    "name": "terraform-aws-modules/terraform-aws-vpc",
+    "stars": 3288,
+    "url": "https://github.com/terraform-aws-modules/terraform-aws-vpc",
+    "branch": "master",
+    "sha": "de96717ffa9ef9315ea14687055c0d53f85db5c6",
+    "files": 111,
+    "pushed_at": "2026-11-25",
+    "stack": "Terraform",
+    "evidence": "77 .tf files"
+   },
+   {
+    "name": "terraform-aws-modules/terraform-aws-eks",
+    "stars": 5018,
+    "url": "https://github.com/terraform-aws-modules/terraform-aws-eks",
+    "branch": "master",
+    "sha": "aa6f440f915f8788e3f7ebdfa6a04ac163760b90",
+    "files": 185,
+    "pushed_at": "2026-12-05",
+    "stack": "Terraform",
+    "evidence": "87 .tf files"
+   },
+   {
+    "name": "aws-ia/terraform-aws-eks-blueprints",
+    "stars": 3047,
+    "url": "https://github.com/aws-ia/terraform-aws-eks-blueprints",
+    "branch": "main",
+    "sha": "fc40e64615785b3dc4db88e57c45a6687ca026b5",
+    "files": 393,
+    "pushed_at": "2026-11-30",
+    "stack": "Terraform",
+    "evidence": "164 .tf files"
+   },
+   {
+    "name": "terraform-google-modules/terraform-google-kubernetes-engine",
+    "stars": 1288,
+    "url": "https://github.com/terraform-google-modules/terraform-google-kubernetes-engine",
+    "branch": "main",
+    "sha": "5b11fc68e2c1708928cd2abc05c12ba65a6c4026",
+    "files": 842,
+    "pushed_at": "2026-12-05",
+    "stack": "Terraform",
+    "evidence": "536 .tf files"
+   },
+   {
+    "name": "Azure/terraform-azurerm-aks",
+    "stars": 389,
+    "url": "https://github.com/Azure/terraform-azurerm-aks",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "terraform-google-modules/terraform-google-network",
+    "stars": 502,
+    "url": "https://github.com/terraform-google-modules/terraform-google-network",
+    "branch": "main",
+    "sha": "91352bed3014ddbfb323d979b6413a90e7253acf",
+    "files": 393,
+    "pushed_at": "2026-12-03",
+    "stack": "Terraform",
+    "evidence": "255 .tf files"
+   },
+   {
+    "name": "philips-labs/terraform-aws-github-runner",
+    "stars": 15,
+    "url": "https://github.com/philips-labs/terraform-aws-github-runner",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "futurice/terraform-examples",
+    "stars": 887,
+    "url": "https://github.com/futurice/terraform-examples",
+    "branch": "master",
+    "reason": "not pushed in the last 2 years"
+   }
+  ],
+  "Kubernetes": [
+   {
+    "name": "prometheus-community/helm-charts",
+    "stars": 6239,
+    "url": "https://github.com/prometheus-community/helm-charts",
+    "branch": "main",
+    "sha": "924514fa308e89293cded3b58181ce1f42bd091c",
+    "files": 1280,
+    "pushed_at": "2026-12-07",
+    "stack": "Kubernetes",
+    "evidence": "46 chart/kustomize/manifest files, e.g. charts/alertmanager-snmp-notifier/Chart.yaml"
+   },
+   {
+    "name": "argoproj/argo-helm",
+    "stars": 2400,
+    "url": "https://github.com/argoproj/argo-helm",
+    "branch": "main",
+    "sha": "fcd44e5d5f391f735c5453ebad06ad97882d7ac8",
+    "files": 406,
+    "pushed_at": "2026-12-07",
+    "stack": "Kubernetes",
+    "evidence": "6 chart/kustomize/manifest files, e.g. charts/argo-cd/Chart.yaml"
+   },
+   {
+    "name": "grafana/helm-charts",
+    "stars": 2014,
+    "url": "https://github.com/grafana/helm-charts",
+    "branch": "main",
+    "sha": "29fb9c2a883bea6526684fdc1a3bb7e385fba790",
+    "files": 516,
+    "pushed_at": "2026-12-07",
+    "stack": "Kubernetes",
+    "evidence": "15 chart/kustomize/manifest files, e.g. charts/agent-operator/Chart.yaml"
+   },
+   {
+    "name": "open-telemetry/opentelemetry-helm-charts",
+    "stars": 584,
+    "url": "https://github.com/open-telemetry/opentelemetry-helm-charts",
+    "branch": "main",
+    "sha": "cee78d117ad571c08182f074ed693b9f17f956da",
+    "files": 939,
+    "pushed_at": "2026-12-06",
+    "stack": "Kubernetes",
+    "evidence": "8 chart/kustomize/manifest files, e.g. charts/opentelemetry-collector/Chart.yaml"
+   },
+   {
+    "name": "kubeflow/community-distribution",
+    "stars": 1050,
+    "url": "https://github.com/kubeflow/community-distribution",
+    "branch": "master",
+    "sha": "6ca563fa9f19ee08fadf24bfe1761803166113ca",
+    "files": 1754,
+    "pushed_at": "2026-12-07",
+    "stack": "Kubernetes",
+    "evidence": "354 chart/kustomize/manifest files, e.g. applications/dashboard/helm/Chart.yaml"
+   },
+   {
+    "name": "GoogleCloudPlatform/kubernetes-engine-samples",
+    "stars": 1364,
+    "url": "https://github.com/GoogleCloudPlatform/kubernetes-engine-samples",
+    "branch": "main",
+    "sha": "1747fb40cae84b962325f2e2ef63b6a9b7ecdd56",
+    "files": 1964,
+    "pushed_at": "2026-12-07",
+    "stack": "Kubernetes",
+    "evidence": "289 chart/kustomize/manifest files, e.g. ai-ml/anthropic-agent-sandbox/deploy/base/kustomization.yaml"
+   },
+   {
+    "name": "Azure-Samples/aks-store-demo",
+    "stars": 318,
+    "url": "https://github.com/Azure-Samples/aks-store-demo",
+    "branch": "main",
+    "sha": "1d61b202d1e6dc9a78389c15e4bb9d529e5499d3",
+    "files": 354,
+    "pushed_at": "2026-12-06",
+    "stack": "Kubernetes",
+    "evidence": "10 chart/kustomize/manifest files, e.g. charts/aks-store-demo/Chart.yaml"
+   },
+   {
+    "name": "dockersamples/example-voting-app",
+    "stars": 5872,
+    "url": "https://github.com/dockersamples/example-voting-app",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   }
+  ],
+  "CI/CD": [
+   {
+    "name": "jenkinsci/docker",
+    "stars": 7715,
+    "url": "https://github.com/jenkinsci/docker",
+    "branch": "master",
+    "sha": "f7bb8af265933dfee9b65f859a245230bd42f524",
+    "files": 89,
+    "pushed_at": "2026-12-07",
+    "stack": "CI/CD",
+    "evidence": "Jenkinsfile"
+   },
+   {
+    "name": "jenkinsci/helm-charts",
+    "stars": 662,
+    "url": "https://github.com/jenkinsci/helm-charts",
+    "branch": "main",
+    "sha": "d1772359612c3da717e5644898a8a1c099157847",
+    "files": 115,
+    "pushed_at": "2026-12-07",
+    "reason": "no Jenkins/GitLab/CircleCI/Azure pipeline file"
+   },
+   {
+    "name": "jenkinsci/kubernetes-plugin",
+    "stars": 2320,
+    "url": "https://github.com/jenkinsci/kubernetes-plugin",
+    "branch": "master",
+    "sha": "6ce929c45472196f16df4e07a1534a4bd2652aa4",
+    "files": 609,
+    "pushed_at": "2026-12-03",
+    "stack": "CI/CD",
+    "evidence": "Jenkinsfile, examples/declarative_from_yaml_file/Jenkinsfile"
+   },
+   {
+    "name": "jenkinsci/configuration-as-code-plugin",
+    "stars": 2798,
+    "url": "https://github.com/jenkinsci/configuration-as-code-plugin",
+    "branch": "master",
+    "sha": "419360f1db665d6f23cd6577181867166fc8a270",
+    "files": 594,
+    "pushed_at": "2026-12-01",
+    "stack": "CI/CD",
+    "evidence": "Jenkinsfile"
+   },
+   {
+    "name": "jenkins-infra/pipeline-library",
+    "stars": 308,
+    "url": "https://github.com/jenkins-infra/pipeline-library",
+    "branch": "master",
+    "sha": "11e6826c68657d5bdb6f74a2dbeed04a01a8e41e",
+    "files": 53,
+    "pushed_at": "2026-11-30",
+    "stack": "CI/CD",
+    "evidence": "Jenkinsfile, Jenkinsfile_updatecli"
+   },
+   {
+    "name": "jenkins-infra/jenkins.io",
+    "stars": 432,
+    "url": "https://github.com/jenkins-infra/jenkins.io",
+    "branch": "master",
+    "sha": "845774556892721f70b27b150136bcbf5e861ad1",
+    "files": 6895,
+    "pushed_at": "2026-12-07",
+    "reason": "6895 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "f-droid/fdroidserver",
+    "stars": 840,
+    "url": "https://github.com/f-droid/fdroidserver",
+    "branch": "master",
+    "sha": "e9dcaa11bccec6c0376563055756f7d96eb45ce5",
+    "files": 1082,
+    "pushed_at": "2026-12-03",
+    "stack": "CI/CD",
+    "evidence": ".gitlab-ci.yml"
+   },
+   {
+    "name": "jenkinsci/pipeline-examples",
+    "stars": 4280,
+    "url": "https://github.com/jenkinsci/pipeline-examples",
+    "branch": "master",
+    "reason": "not pushed in the last 2 years"
+   }
+  ]
+ }
+}
