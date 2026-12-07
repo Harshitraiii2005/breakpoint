@@ -602,6 +602,15 @@ GO_SQL_VAR = {
     "clean_shell_delete.go": 'func F(c *Cmd, branch string) error {\n\tcommand := fmt.Sprintf("git branch --delete %s", branch)\n'
                              '\t_, err := c.Exec(command)\n\treturn err\n}\n',
     "clean_strconv.go": 'func F(db *sql.DB, id int) {\n\tq := "SELECT * FROM t WHERE id = " + strconv.Itoa(id)\n\tdb.Query(q)\n}\n',
+    "catch_raw_direct.go": 'func F(db *sql.DB, name string) {\n\tdb.Query(fmt.Sprintf(`SELECT * FROM t WHERE n = \'%s\'`, name))\n}\n',
+    "catch_raw_multiline.go": 'func F(db *sql.DB, name string) {\n\tq := fmt.Sprintf(`SELECT *\n\t\tFROM t WHERE n = \'%s\'`, name)\n'
+                              '\tdb.Query(q)\n}\n',
+    "clean_raw_direct_bound.go": 'func F(db *sql.DB, col, v string) {\n\tdb.Query(fmt.Sprintf(`SELECT * FROM t WHERE %s = ?`, col), v)\n}\n',
+    "clean_raw_multiline_bound.go": 'func F(db *sql.DB, table string, id int) {\n\tq := fmt.Sprintf(`SELECT * FROM %s\n\t\tWHERE id = $1`, table)\n'
+                                    '\tdb.Query(q, id)\n}\n',
+    "clean_raw_direct_split.go": 'func F(db *sql.DB, col, v string) {\n\tdb.Query(fmt.Sprintf(`SELECT * FROM t\n\t\tWHERE %s = ?`, col), v)\n}\n',
+    "clean_direct_limit_int.go": 'func F(db *sql.DB, n int) {\n\tdb.Query(fmt.Sprintf("SELECT * FROM t LIMIT %d", n))\n}\n',
+    "clean_raw_direct_limit_int.go": 'func F(db *sql.DB, n int) {\n\tdb.Query(fmt.Sprintf(`SELECT * FROM t LIMIT %d`, n))\n}\n',
     "migrations/clean_v12.go": 'func F(db *sql.DB, table string) {\n\tq := fmt.Sprintf("SELECT * FROM %s WHERE x = \'a\'", table)\n'
                                '\tdb.Query(q)\n}\n',
 }

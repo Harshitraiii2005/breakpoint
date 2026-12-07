@@ -315,9 +315,10 @@ def go_bound_sql(seg):
     identifiers into an already-parameterized statement ("%s = ?"): the values still travel as bound args."""
     if re.search(r"\w\.\.\.\s*\)", seg):
         return True     # args... : the statement already sends its values as bound parameters
-    f = re.search(r'fmt\.Sprintf\(\s*"([^"]*)"', seg)
+    f = re.search(r'fmt\.Sprintf\(\s*(?:"((?:[^"\\]|\\.)*)"|`([^`]*)`)', seg)     # "..." or a raw `...` format
     if f:
-        return bool(re.search(r"\?|\$\d", f.group(1)))
+        fmt_ = f.group(1) or f.group(2) or ""      # parameterized, or it formats only numbers (%d): no SQL text spliced
+        return bool(re.search(r"\?|\$\d", fmt_)) or not re.search(r"%[-+# 0-9.*\[\]]*[svqc]", fmt_)
     rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', seg)
     rest = re.sub(r"\b(?:strings\.Join|\w*[Pp]laceholders?\w*)\((?:[^()]|\([^()]*\))*\)", '""', rest)
     return not re.search(r"\+\s*[\w(]", rest)
