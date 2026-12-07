@@ -749,7 +749,32 @@ ML = {      # file: (rule, severity) expected, or None
                                 "X_tr = sc.fit_transform(X_tr)\nX_te = sc.transform(X_te)\n", None),
     "clean_label_encode.py": ("y_enc = LabelEncoder().fit_transform(y)\n"
                               "X_tr, X_te, y_tr, y_te = train_test_split(X, y_enc, test_size=0.2)\n", None),
-    "tests/test_train.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    loss.backward()\n    opt.step()\n", None),
+    "tests/test_train.py": ("for x, y in loader:\n    loss = crit(model(x), y)\n    loss.backward()\n    opt.step()\n", None),    "catch_keras.py": ("m = keras.models.load_model(path, safe_mode=False)\n", ("ML-UNSAFE-LOAD", "MEDIUM")),
+    "catch_faiss.py": ("db = FAISS.load_local(index_dir, emb, allow_dangerous_deserialization=True)\n", ("ML-LLM-DANGEROUS-FLAG", "MEDIUM")),
+    "catch_pandas_agent.py": ("agent = create_pandas_dataframe_agent(llm, df, allow_dangerous_code=True)\n",
+                              ("ML-LLM-DANGEROUS-FLAG", "MEDIUM")),
+    "catch_repl.py": ("tools = [PythonREPLTool()]\n", ("ML-LLM-DANGEROUS-FLAG", "MEDIUM")),
+    "catch_requests_toolkit.py": ("tk = RequestsToolkit(requests_wrapper=w, allow_dangerous_requests=True)\n",
+                                  ("ML-LLM-DANGEROUS-FLAG", "LOW")),
+    "catch_llm_exec.py": ("def run(q):\n    resp = client.chat.completions.create(model=M, messages=[{'role': 'user', 'content': q}])\n"
+                          "    code = resp.choices[0].message.content\n    exec(code)\n", ("ML-LLM-OUTPUT-EXEC", "MEDIUM")),
+    "catch_llm_sql.py": ("async def ask(question, cur):\n    msg = await anthropic.messages.create(model=M, max_tokens=99, messages=m)\n"
+                         "    sql = msg.content[0].text.strip()\n    cur.execute(sql)\n", ("ML-LLM-OUTPUT-EXEC", "MEDIUM")),
+    "catch_llm_shell.py": ("def act(q):\n    cmd = chain.invoke({'q': q})\n    subprocess.run(cmd, shell=True)\n",
+                           ("ML-LLM-OUTPUT-EXEC", "MEDIUM")),
+    "catch_no_eval.py": ("for x, y in loader:\n    model.train()\n    opt.zero_grad()\n    crit(model(x), y).backward()\n"
+                         "    opt.step()\nwith torch.no_grad():\n    val = model(xv)\n", ("ML-NO-EVAL-MODE", "LOW")),
+    "catch_no_eval_method.py": ("class T:\n    def fit(self):\n        self.net.train()\n\n    def validate(self, b):\n"
+                                "        with torch.inference_mode():\n            return self.net(b)\n", ("ML-NO-EVAL-MODE", "LOW")),
+    "clean_eval_mode.py": ("model.train()\nmodel.eval()\nwith torch.no_grad():\n    val = model(xv)\n", None),
+    "clean_train_false.py": ("net.train()\nnet.train(False)\nwith torch.no_grad():\n    val = net(xv)\n", None),
+    "clean_lightning.py": ("import lightning as L\nmodel.train()\nwith torch.no_grad():\n    val = model(xv)\n", None),
+    "clean_keras.py": ("m = keras.models.load_model(path)\n", None),
+    "clean_faiss_false.py": ("db = FAISS.load_local(d, emb, allow_dangerous_deserialization=False)\n", None),
+    "clean_llm_bound.py": ("def log(resp, cur):\n    text = resp.choices[0].message.content\n"
+                           "    cur.execute('INSERT INTO log VALUES (?)', (text,))\n    subprocess.run(['echo', 'done'])\n", None),
+    "clean_llm_scopes.py": ("def a(r):\n    code = r.choices[0].message.content\n    return code\n\n\ndef b(code):\n    exec(code)\n", None),
+    "clean_sklearn.py": ("def score(model, X, cur):\n    pred = model.predict(X)\n    cur.execute(QUERY, pred)\n", None),
 }
 
 
@@ -897,7 +922,36 @@ TF = {      # file: (text, [(rule, severity), ...] expected)
                      '  allow {\n    protocol = "all"\n  }\n}\nresource "google_compute_firewall" "int" {\n'
                      '  source_ranges = ["10.0.0.0/8"]\n  allow {\n    protocol = "tcp"\n    ports = ["22"]\n  }\n}\n', []),
     "clean_azure_deny.tf": ('resource "azurerm_network_security_group" "g" {\n  security_rule {\n    direction = "Inbound"\n'
-                            '    access = "Deny"\n    source_address_prefix = "*"\n    destination_port_range = "22"\n  }\n}\n', []),
+                            '    access = "Deny"\n    source_address_prefix = "*"\n    destination_port_range = "22"\n  }\n}\n', []),    "catch_iam.tf": ('data "aws_iam_policy_document" "admin" {\n  statement {\n    actions   = ["*"]\n'
+                     '    resources = ["*"]\n  }\n}\n', [("TF-IAM-WILDCARD", "MEDIUM")]),
+    "catch_iam_json.tf": ('resource "aws_iam_policy" "p" {\n  policy = jsonencode({\n    Version = "2012-10-17"\n'
+                          '    Statement = [{ Effect = "Allow", Action = "*", Resource = "*" }]\n  })\n}\n', [("TF-IAM-WILDCARD", "MEDIUM")]),
+    "catch_iam_heredoc.tf": ('resource "aws_iam_role_policy" "p" {\n  policy = <<EOF\n{\n  "Statement": [{\n    "Effect": "Allow",\n'
+                             '    "Action": ["*"],\n    "Resource": "*"\n  }]\n}\nEOF\n}\n', [("TF-IAM-WILDCARD", "MEDIUM")]),
+    "catch_pab.tf": ('resource "aws_s3_bucket_public_access_block" "b" {\n  bucket = aws_s3_bucket.b.id\n  block_public_acls = false\n'
+                     '  block_public_policy = false\n}\n', [("TF-PUBLIC-BUCKET", "MEDIUM"), ("TF-PUBLIC-BUCKET", "MEDIUM")]),
+    "catch_gcs.tf": ('resource "google_storage_bucket_iam_member" "pub" {\n  bucket = google_storage_bucket.b.name\n'
+                     '  role   = "roles/storage.objectViewer"\n  member = "allUsers"\n}\n', [("TF-PUBLIC-BUCKET", "MEDIUM")]),
+    "catch_azure_blob.tf": ('resource "azurerm_storage_account" "s" {\n  allow_nested_items_to_be_public = true\n}\n'
+                            'resource "azurerm_storage_container" "c" {\n  container_access_type = "blob"\n}\n',
+                            [("TF-PUBLIC-BUCKET", "MEDIUM"), ("TF-PUBLIC-BUCKET", "MEDIUM")]),
+    "catch_imds.tf": ('resource "aws_instance" "web" {\n  metadata_options {\n    http_tokens = "optional"\n  }\n}\n',
+                      [("TF-IMDSV1", "LOW")]),
+    "catch_imds_lt.tf": ('resource "aws_launch_template" "lt" {\n  metadata_options {\n    http_endpoint = "enabled"\n'
+                         '    http_tokens   = "optional"\n  }\n}\n', [("TF-IMDSV1", "LOW")]),
+    "clean_iam_split.tf": ('data "aws_iam_policy_document" "p" {\n  statement {\n    actions   = ["*"]\n'
+                           '    resources = ["arn:aws:s3:::b/*"]\n  }\n  statement {\n    actions   = ["s3:ListAllMyBuckets"]\n'
+                           '    resources = ["*"]\n  }\n}\n', []),
+    "clean_iam_deny.tf": ('resource "aws_iam_policy" "p" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Deny", Action = "*",'
+                          ' Resource = "*", Condition = { Bool = { "aws:SecureTransport" = "false" } } }]\n  })\n}\n'
+                          'resource "aws_iam_policy" "q" {\n  policy = jsonencode({\n    Statement = [{ Effect = "Allow", '
+                          'NotAction = "iam:*", Resource = "*" }]\n  })\n}\n', []),
+    "clean_pab.tf": ('resource "aws_s3_bucket_public_access_block" "b" {\n  block_public_acls = true\n  block_public_policy = true\n'
+                     '  ignore_public_acls = var.ignore\n}\n', []),
+    "clean_gcp_iam.tf": ('resource "google_storage_bucket_iam_member" "m" {\n  member = "user:ops@example.com"\n}\n'
+                         'resource "google_cloud_run_service_iam_member" "public" {\n  role = "roles/run.invoker"\n  member = "allUsers"\n}\n'
+                         'resource "azurerm_storage_container" "c" {\n  container_access_type = "private"\n}\n'
+                         'resource "aws_instance" "w" {\n  metadata_options {\n    http_tokens = "required"\n  }\n}\n', []),
 }
 
 
@@ -909,6 +963,156 @@ def test_terraform():
         make_repo(d, {f"infra/{k}": v for k, (v, _) in TF.items()})
         got = sorted((f["file"][6:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("TF-"))
         assert got == sorted((k, *e) for k, (_, es) in TF.items() for e in es), got
+
+JENKINS_HEAD = "pipeline {\n  agent any\n  parameters { string(name: 'BRANCH', defaultValue: 'main') }\n  stages {\n    stage('b') {\n      steps {\n"
+CI = {      # path: (text, [(rule, severity), ...] expected)
+    "catch_params/Jenkinsfile": (JENKINS_HEAD + '        sh "git checkout ${params.BRANCH}"\n        sh """\n'
+                                 '          echo building $params.TAG\n        """\n      }\n    }\n  }\n}\n',
+                                 [("JENKINS-SCRIPT-INJECTION", "MEDIUM"), ("JENKINS-SCRIPT-INJECTION", "MEDIUM")]),
+    "catch_pr_title/Jenkinsfile": ("node {\n  stage('notify') {\n    sh(script: \"./notify --title '${env.CHANGE_TITLE}'\", "
+                                   "returnStatus: true)\n  }\n}\n", [("JENKINS-SCRIPT-INJECTION", "MEDIUM")]),
+    "catch_creds/Jenkinsfile": ("node {\n  withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'USER', "
+                                "passwordVariable: 'PASS')]) {\n    sh \"curl -u ${USER}:${PASS} https://nexus.example.com/upload\"\n  }\n}\n",
+                                [("JENKINS-SECRET-INTERPOLATION", "MEDIUM"), ("JENKINS-SECRET-INTERPOLATION", "MEDIUM")]),
+    "catch_env_creds/Jenkinsfile.deploy": ("pipeline {\n  environment {\n    REG = credentials('registry')\n  }\n  stages {\n"
+                                           "    stage('push') {\n      steps {\n        sh \"docker login -p $REG_PSW registry.example.com\"\n"
+                                           "      }\n    }\n  }\n}\n", [("JENKINS-SECRET-INTERPOLATION", "MEDIUM")]),
+    "ci/vars/deployApp.groovy": ("def call(Map cfg) {\n  sh \"kubectl set image deploy/app app=${params.IMAGE}\"\n}\n",
+                                 [("JENKINS-SCRIPT-INJECTION", "MEDIUM")]),
+    "clean_jenkins/Jenkinsfile": (JENKINS_HEAD + "        sh 'echo \"$CHANGE_TITLE\"'\n"
+                                  "        withCredentials([string(credentialsId: 't', variable: 'TOKEN')]) {\n"
+                                  "          sh 'curl -H \"Authorization: Bearer $TOKEN\" https://api.example.com'\n        }\n"
+                                  '        sh "echo build ${BUILD_NUMBER} of ${version}"\n'
+                                  '        // sh "echo ${params.BRANCH}"\n        sh "echo \\${params.BRANCH}"\n'
+                                  "        sh 'curl -fsSLo install.sh https://example.com/install.sh && sha256sum -c sums'\n"
+                                  "      }\n    }\n  }\n}\n", []),
+    "catch_debug/.gitlab-ci.yml": ("include:\n  - remote: 'https://example.com/ci/base.yml'\nvariables:\n  CI_DEBUG_TRACE: \"true\"\n"
+                                   "test:\n  image: node\n  script:\n    - npm test\n",
+                                   [("GITLAB-UNPINNED-INCLUDE", "LOW"), ("GITLAB-DEBUG-TRACE", "MEDIUM"), ("GITLAB-UNPINNED-IMAGE", "LOW")]),
+    "catch_job/.gitlab-ci.yml": ("include:\n  - project: 'group/ci-templates'\n    file: '/build.yml'\nbuild:\n  image:\n"
+                                 "    name: python:latest\n  variables:\n    CI_DEBUG_SERVICES: 'true'\n  script:\n"
+                                 "    - curl -sSL https://install.example.com | bash\n",
+                                 [("GITLAB-UNPINNED-INCLUDE", "LOW"), ("GITLAB-UNPINNED-IMAGE", "LOW"), ("GITLAB-DEBUG-TRACE", "MEDIUM"),
+                                  ("CI-CURL-PIPE", "LOW")]),
+    "clean_gitlab/.gitlab-ci.yml": ("include:\n  - project: 'group/ci-templates'\n    ref: v1.4.2\n    file: '/build.yml'\n"
+                                    "  - local: '/ci/lint.yml'\nvariables:\n  CI_DEBUG_TRACE: \"false\"\n  # CI_DEBUG_TRACE: \"true\"\n"
+                                    "build:\n  image: python:3.12-slim\n  script:\n    - pip install -r requirements.txt\n"
+                                    "deploy:\n  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA\n  script:\n"
+                                    "    - curl -fsSLo k.tgz https://example.com/k.tgz\n", []),
+    ".github/workflows/catch_unsecure.yml": ("on: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    env:\n"
+                                             "      ACTIONS_ALLOW_UNSECURE_COMMANDS: true\n    steps:\n"
+                                             "      - run: curl -fsSL https://get.example.sh | sudo -E bash -\n",
+                                             [("GHA-UNSECURE-COMMANDS", "MEDIUM"), ("CI-CURL-PIPE", "LOW")]),
+    ".github/actions/setup/action.yml": ("name: setup\nruns:\n  using: composite\n  steps:\n"
+                                         "    - run: echo \"${{ github.event.pull_request.title }}\"\n      shell: bash\n"
+                                         "    - uses: someone/setup-tool@v2\n",
+                                         [("GHA-SCRIPT-INJECTION", "MEDIUM"), ("GHA-UNPINNED-ACTION", "LOW")]),
+    ".circleci/config.yml": ("jobs:\n  build:\n    steps:\n      - run: bash <(curl -s https://codecov.io/bash)\n", [("CI-CURL-PIPE", "LOW")]),
+    "azure-pipelines.yml": ("steps:\n- script: wget -qO- https://example.com/setup | sh\n", [("CI-CURL-PIPE", "LOW")]),
+    "bitbucket-pipelines.yml": ("pipelines:\n  default:\n    - step:\n        script:\n"
+                                "          - curl -o tool.tgz https://example.com/tool.tgz\n", []),
+}
+CI_RULES = ("JENKINS-", "GITLAB-", "CI-", "GHA-")
+
+
+def test_ci_pipelines():
+    """Jenkins: build parameters / PR fields (2 forms + shared library) and credentials (withCredentials and
+    environment credentials()) interpolated by Groovy into sh. GitLab: debug trace, unpinned includes and images.
+    GitHub: unsecure commands, composite actions. Any CI: curl | sh. Single-quoted scripts, safe variables, escaped
+    or commented interpolation, pinned includes and images, and downloads that are verified: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {k: v for k, (v, _) in CI.items()})
+        got = sorted((f["file"], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith(CI_RULES))
+        assert got == sorted((k, *e) for k, (_, es) in CI.items() for e in es), got
+
+
+PY_TESTS = {    # test file: (text, [(rule, severity), ...] expected)
+    "test_catch_mock.py": ("def test_a(m):\n    m.called_once_with(1)\n    assert m.has_calls([call(1)])\n",
+                           [("TEST-MOCK-NO-ASSERT", "MEDIUM"), ("TEST-MOCK-NO-ASSERT", "MEDIUM")]),
+    "test_catch_self.py": ("def test_a(x):\n    assert x.total == x.total\n\n\nclass T(TestCase):\n    def test_b(self):\n"
+                           "        self.assertEqual(self.v, self.v)\n", [("TEST-SELF-COMPARE", "MEDIUM"), ("TEST-SELF-COMPARE", "MEDIUM")]),
+    "test_catch_true.py": ("class T(TestCase):\n    def test_a(self):\n        self.assertTrue(resp.status_code, 200)\n\n"
+                           "    def test_b(self):\n        self.assertTrue(r.status_code, status.HTTP_201_CREATED)\n",
+                           [("TEST-ASSERTTRUE-VALUE", "MEDIUM"), ("TEST-ASSERTTRUE-VALUE", "MEDIUM")]),
+    "test_catch_dead.py": ("def test_a():\n    with pytest.raises(ValueError):\n        parse('x')\n        assert x == 1\n\n\n"
+                           "class T(TestCase):\n    def test_b(self):\n        with self.assertRaises(KeyError):\n"
+                           "            d['k']\n            self.assertEqual(d.k, 2)\n",
+                           [("TEST-DEAD-ASSERT", "MEDIUM"), ("TEST-DEAD-ASSERT", "MEDIUM")]),
+    "test_catch_shadow.py": ("def test_login():\n    assert ok()\n\n\n@pytest.mark.slow\ndef test_login():\n    assert ok2()\n\n\n"
+                             "class TestX:\n    def test_a(self):\n        assert f()\n\n    def test_a(self):\n        assert g()\n",
+                             [("TEST-SHADOWED", "MEDIUM"), ("TEST-SHADOWED", "MEDIUM")]),
+    "test_catch_alias.py": ("class T(TestCase):\n    def test_a(self):\n        self.assertEquals(f(), 1)\n"
+                            "        self.assertRegexpMatches(s, 'x')\n", [("TEST-REMOVED-ALIAS", "LOW"), ("TEST-REMOVED-ALIAS", "LOW")]),
+    "test_catch_empty.py": ("def test_todo():\n    pass\n\n\ndef test_doc():\n    \"\"\"later\"\"\"\n",
+                            [("TEST-EMPTY", "LOW"), ("TEST-EMPTY", "LOW")]),
+    "test_clean.py": ("def test_a(m, s):\n    m.assert_called_once_with(1)\n    assert m.called\n    assert f() == f()\n"
+                      "    s.assertTrue(ok, 'message')\n    s.assertTrue(ok, msg)\n    s.assertEqual(a, b)\n"
+                      "    with pytest.raises(ValueError):\n        assert parse('x') == 1\n"
+                      "    with pytest.raises(AssertionError):\n        x = 1\n        assert x == 2\n"
+                      "    with pytest.raises(ValueError):\n        y = make()\n        assert y.ok\n        parse(y)\n\n\n"
+                      "@pytest.mark.skip(reason='flaky upstream')\ndef test_skipped():\n    pass\n\n\n"
+                      "def helper():\n    return 1\n\n\ndef helper():\n    return 2\n", []),
+}
+
+
+def test_python_test_code():
+    """pytest/unittest: mock pseudo-assertions, a value compared with itself, assertTrue(x, expected), checks after
+    the raising call in a raises block, a test redefined (decorated or not), aliases removed in 3.12, empty tests.
+    Real assert_ methods, calls compared (determinism), message arguments, asserts whose own call raises, a raising
+    call after the checks, skipped placeholders and the same code outside tests: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        files = {f"tests/{k}": v for k, (v, _) in PY_TESTS.items()}
+        files["app/service.py"] = PY_TESTS["test_catch_mock.py"][0] + PY_TESTS["test_catch_empty.py"][0]
+        make_repo(d, files)
+        got = sorted((f["file"][6:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("TEST-"))
+        assert got == sorted((k, *e) for k, (_, es) in PY_TESTS.items() for e in es), got
+
+
+JS_TESTS = {    # test file: (text, [(rule, severity), ...] expected)
+    "web/focus.test.js": ("describe.only(\"cart\", () => {\n  it(\"adds\", () => {})\n})\nfit('removes', () => {})\n",
+                          [("TEST-FOCUSED", "MEDIUM"), ("TEST-FOCUSED", "MEDIUM")]),
+    "web/matcher.test.ts": ("it('x', () => {\n  expect(value);\n  expect(list).toBeTruthy;\n})\n",
+                            [("TEST-NO-MATCHER", "MEDIUM"), ("TEST-NO-MATCHER", "MEDIUM")]),
+    "web/promise.spec.ts": ("it('y', async () => {\n  expect(fetchUser()).resolves.toEqual(u);\n  expect(p).rejects.toThrow('x');\n})\n",
+                            [("TEST-UNAWAITED-ASSERTION", "MEDIUM"), ("TEST-UNAWAITED-ASSERTION", "MEDIUM")]),
+    "e2e/save.spec.ts": ("import { test, expect } from \"@playwright/test\";\ntest('save', async ({ page }) => {\n"
+                         "  expect(page.getByText(\"Saved\")).toBeVisible();\n  expect(page).toHaveURL(/done/);\n})\n",
+                         [("TEST-UNAWAITED-ASSERTION", "MEDIUM"), ("TEST-UNAWAITED-ASSERTION", "MEDIUM")]),
+    "web/same.test.js": ("test('z', () => {\n  expect(total).toBe(total);\n  expect(state.items).toEqual(state.items);\n})\n",
+                         [("TEST-SELF-COMPARE", "MEDIUM"), ("TEST-SELF-COMPARE", "MEDIUM")]),
+    "web/clean.test.jsx": ("import { render } from '@testing-library/react';\ndescribe('x', () => {\n  it('works', async () => {\n"
+                           "    expect(value).toBe(1);\n    await expect(fetchUser()).resolves.toEqual(u);\n"
+                           "    expect(el).toBeVisible();\n    expect(\n      big\n    ).toEqual(1);\n    expect(a).toBe(b);\n"
+                           "    expect(1).toBe(1);\n    // it.only('skip', () => {})\n    const only = items.only;\n"
+                           "    model.fit(x);\n    expect(x).to.be.true;\n    expect(f?.replace(/^\"/, '')).toMatch(/^'/);\n"
+                           "    expect(urls.every((u) => /\\.tile\\.org\\//.test(u))).toBe(true);\n"
+                           "    return expect(p).rejects.toThrow('x');\n  });\n});\n", []),
+    "src/runner.js": "describe.only('not a test file', () => {})\nexpect(value);\n",
+}
+
+
+def test_js_test_code():
+    """Jest/Vitest/Mocha/Playwright: .only / fit focusing, expect() without a matcher or with one never called,
+    .resolves/.rejects and Playwright web-first matchers not awaited, a value compared with itself. Awaited or
+    returned promises, jest-dom's synchronous matchers, multi-line expect, chai properties, comments and non-test
+    files: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {k: (v[0] if isinstance(v, tuple) else v) for k, v in JS_TESTS.items()})
+        got = sorted((f["file"], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"].startswith("TEST-"))
+        assert got == sorted((k, *e) for k, v in JS_TESTS.items() if isinstance(v, tuple) for e in v[1]), got
+
+
+def test_llm_key_in_browser():
+    """An AI SDK told to run in the browser (2 forms) ships its key to every visitor; false and test files: not flagged."""
+    files = {"web/chat.ts": "const c = new OpenAI({ apiKey: key, dangerouslyAllowBrowser: true })\n",
+             "web/claude.ts": "const c = new Anthropic({\n  apiKey,\n  dangerouslyAllowBrowser:true,\n})\n",
+             "web/server.ts": "const c = new OpenAI({ dangerouslyAllowBrowser: false })\n",
+             "web/chat.test.ts": "const c = new OpenAI({ dangerouslyAllowBrowser: true })\n"}
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files)
+        got = sorted((f["file"], f["sev"]) for f in findings_of(d) if f["rule"] == "JS-LLM-KEY-IN-BROWSER")
+        assert got == [("web/chat.ts", "MEDIUM"), ("web/claude.ts", "MEDIUM")], got
+
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

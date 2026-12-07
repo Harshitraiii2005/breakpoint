@@ -239,6 +239,8 @@ JS_RULES = [
     (r"[!=]==?\s*NaN\b|\bNaN\s*[!=]==?", "HIGH", "JS-NAN-COMPARE", "Comparison with NaN is always false", "Use Number.isNaN(x)", None, True),
     (r"useEffect\(\s*async", "MEDIUM", "JS-ASYNC-EFFECT", "async useEffect callback: React gets a Promise as cleanup and rejections go unhandled", "Declare an async function inside the effect and call it", None, True),
     (r"new\s+Promise\(\s*async", "MEDIUM", "JS-ASYNC-EXECUTOR", "async Promise executor: a throw inside never rejects the promise", "Use a plain async function", None, True),
+    (r"dangerouslyAllowBrowser\s*:\s*true\b", "MEDIUM", "JS-LLM-KEY-IN-BROWSER", "The AI SDK runs in the browser: its API key "
+     "ships in the page, where anyone can read it and spend on it", "Call the model from your server and keep the key there", None, True),
 ]
 GO_RULES = [
     (r"InsecureSkipVerify:\s*true", "HIGH", "GO-TLS-OFF", "TLS verification disabled", "Remove InsecureSkipVerify", None, True),
@@ -301,6 +303,37 @@ K8S_RULES = [   # 1.0.7, MEDIUM or lower until measured; the compose equivalents
     (K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b", "LOW", "K8S-PRIV-ESCALATION", "allowPrivilegeEscalation: true lets a process "
      "gain more privileges than its parent", "Set allowPrivilegeEscalation: false"),
 ]
+# CI/CD (1.0.7, MEDIUM or lower until measured)
+CI_FILE = re.compile(r"(?:^|/)(?:\.circleci/config|azure-pipelines[\w.-]*|bitbucket-pipelines|\.travis|\.drone)\.ya?ml$")
+CURL_PIPE = re.compile(r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+\S+\s+)?(?:ba|z|da)?sh\b|"
+                       r"\b(?:ba|z)?sh\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*(?:curl|wget)\b")
+# a Groovy shell step whose script is a double-quoted GString: sh "...", sh("""..."""), sh(script: "...", returnStdout: true)
+JENKINS_STEP = re.compile(r"\b(?:sh|bat|powershell|pwsh)\s*(?:\(\s*(?:(?!script\b)\w+\s*:\s*(?:true|false|\d+|'[^'\n]*')\s*,\s*)*"
+                          r"(?:script\s*:\s*)?)?(\"\"\"|\")")
+# values a pull request's author or a build's parameters set (Jenkins docs, "String interpolation")
+JENKINS_UNTRUSTED = re.compile(r"^(?:params\.\w+|(?:env\.)?CHANGE_(?:TITLE|BRANCH|AUTHOR\w*|FORK|URL))\b")
+JENKINS_CRED_VAR = re.compile(r"\b(?:usernameVariable|passwordVariable|variable|keyFileVariable|passphraseVariable|tokenVariable)"
+                              r"\s*:\s*['\"](\w+)['\"]")
+# pseudo-assertions: on a Mock these return a new (truthy) Mock, so they never fail
+MOCK_NOOP = {"called_once_with": "assert_called_once_with", "called_with": "assert_called_with", "called_once": "assert_called_once",
+             "has_calls": "assert_has_calls", "not_called": "assert_not_called", "any_call": "assert_any_call",
+             "awaited_once_with": "assert_awaited_once_with", "awaited_with": "assert_awaited_with", "not_awaited": "assert_not_awaited"}
+UNITTEST_REMOVED = {"assertEquals": "assertEqual", "assertNotEquals": "assertNotEqual", "assertAlmostEquals": "assertAlmostEqual",
+                    "assertNotAlmostEquals": "assertNotAlmostEqual", "assertRegexpMatches": "assertRegex",
+                    "assertNotRegexpMatches": "assertNotRegex", "assertRaisesRegexp": "assertRaisesRegex",
+                    "assertDictContainsSubset": "assertLessEqual(a.items(), b.items())", "assert_": "assertTrue",
+                    "failUnless": "assertTrue", "failIf": "assertFalse", "failUnlessEqual": "assertEqual",
+                    "failIfEqual": "assertNotEqual", "failUnlessRaises": "assertRaises",
+                    "failUnlessAlmostEqual": "assertAlmostEqual", "failIfAlmostEqual": "assertNotAlmostEqual"}
+SAME_ASSERTS = {"assertEqual", "assertEquals", "assertIs", "assertListEqual", "assertDictEqual", "assertTupleEqual",
+                "assertSetEqual", "assertCountEqual", "assertSequenceEqual", "assertMultiLineEqual", "assertAlmostEqual"}
+# Playwright's web-first matchers retry and return a promise: without await nothing is checked
+PW_ASYNC_MATCHER = (r"toBe(?:Attached|Checked|Disabled|Editable|Empty|Enabled|Focused|Hidden|InViewport|Visible|OK)|"
+                    r"toContain(?:Text|Class)|toHave(?:Accessible\w+|Attribute|Class|Count|CSS|Id|JSProperty|Role|Screenshot|"
+                    r"Text|Values?|Title|URL)|toMatchAriaSnapshot")
+# an LLM's reply, in the Python SDKs (OpenAI, Anthropic, Gemini) and LangChain
+LLM_REPLY = re.compile(r"\.choices\[[^\]]*\]\.(?:message\.content|text|delta\.content)|\.content\[[^\]]*\]\.text\b|"
+                       r"\.output_text\b|\.generate_content(?:_async)?\(|\b\w*(?i:llm|chain|chat|agent)\w*\.a?(?:invoke|predict|run)\(")
 
 
 ADMIN_PORTS = {22: "SSH", 3389: "RDP", 3306: "MySQL", 5432: "PostgreSQL", 1433: "SQL Server", 27017: "MongoDB",
@@ -1135,16 +1168,98 @@ class Scanner:
         for scope in [tree] + classes:
             seen = {}
             for st in scope.body:
-                if isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)) and not st.decorator_list:
-                    if st.name in seen:
+                if not isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                # a test redefined: decorators (parametrize, patch) don't stop the second def replacing the first
+                shadow = test and st.name.startswith("test") and not any(
+                    dotted(d.func if isinstance(d, ast.Call) else d).split(".")[-1] in ("setter", "getter", "deleter", "register", "overload")
+                    for d in st.decorator_list)
+                if st.decorator_list and not shadow:
+                    continue
+                if st.name in seen:
+                    if shadow:
+                        self.add("MEDIUM", "TEST-SHADOWED", p, st.lineno, f"{st.name} is defined twice (first on line {seen[st.name]}): "
+                                 "the first test is replaced and never runs", "Rename one of them")
+                    else:
                         self.add("LOW", "PY-DUP-DEF", p, st.lineno, f"{st.name}() redefined; the earlier definition is dead code")
-                    seen[st.name] = st.lineno
-        if not test:
-            self.check_python_ml(p, nodes)
+                seen[st.name] = st.lineno
+        if test:
+            self.check_python_tests(p, nodes)
+        else:
+            self.check_python_ml(p, tree, nodes)
 
-    def check_python_ml(self, p, nodes):
-        """ML code (1.0.7, MEDIUM or lower until measured): unpickling model files, trust_remote_code, a training loop
-        that never clears gradients, and a scaler fitted on all the data before the train/test split."""
+    def check_python_tests(self, p, nodes):
+        """Test code (1.0.7, MEDIUM or lower): checks that can never fail, and tests that never run their check."""
+        def plain(e):       # no call inside: evaluating it twice gives the same value
+            return not any(isinstance(x, (ast.Call, ast.Await, ast.Yield, ast.NamedExpr)) for x in ast.walk(e))
+
+        def is_assert(s):   # assert ... / self.assertX(...) / mock.assert_x(...)
+            return isinstance(s, ast.Assert) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and \
+                isinstance(s.value.func, ast.Attribute) and s.value.func.attr.startswith("assert")
+        for n in nodes:
+            ln = getattr(n, "lineno", 0)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
+                a, args = n.func.attr, n.args
+                if a in MOCK_NOOP:
+                    self.add("MEDIUM", "TEST-MOCK-NO-ASSERT", p, ln, f".{a}() is not an assertion: on a mock it returns another "
+                             "mock, which is truthy, so this check always passes", f"Use .{MOCK_NOOP[a]}(...)")
+                elif dotted(n.func.value) == "self" and a in UNITTEST_REMOVED:
+                    self.add("LOW", "TEST-REMOVED-ALIAS", p, ln, f"self.{a}() was removed in Python 3.12: the test errors there "
+                             "instead of checking anything", f"Use self.{UNITTEST_REMOVED[a]}")
+                elif a in SAME_ASSERTS and len(args) >= 2 and plain(args[0]) and ast.dump(args[0]) == ast.dump(args[1]):
+                    self.add("MEDIUM", "TEST-SELF-COMPARE", p, ln, f"{a}() compares a value with itself: it can never fail",
+                             "Compare against the expected value")
+                elif a in ("assertTrue", "assertFalse") and len(args) == 2 and (
+                        isinstance(args[1], ast.Constant) and not isinstance(args[1].value, str) or
+                        isinstance(args[1], (ast.List, ast.Dict, ast.Tuple, ast.Set)) or
+                        isinstance(args[1], (ast.Name, ast.Attribute)) and dotted(args[1]).split(".")[-1].isupper()):
+                    self.add("MEDIUM", "TEST-ASSERTTRUE-VALUE", p, ln, f"{a}(x, {ast.unparse(args[1])[:30]}) only checks that x is "
+                             f"{'truthy' if a == 'assertTrue' else 'falsy'}: the second argument is the failure message",
+                             "assertEqual(x, expected)")
+            elif isinstance(n, ast.Assert) and isinstance(n.test, ast.Compare) and len(n.test.ops) == 1 and \
+                    isinstance(n.test.ops[0], (ast.Eq, ast.Is)) and plain(n.test.left) and \
+                    ast.dump(n.test.left) == ast.dump(n.test.comparators[0]):
+                self.add("MEDIUM", "TEST-SELF-COMPARE", p, ln, "assert compares a value with itself: it can never fail",
+                         "Compare against the expected value")
+            elif isinstance(n, (ast.With, ast.AsyncWith)) and len(n.body) >= 2 and any(
+                    isinstance(i.context_expr, ast.Call) and dotted(i.context_expr.func).split(".")[-1] in ("raises", "assertRaises", "assertRaisesRegex")
+                    and not any(dotted(x).split(".")[-1] == "AssertionError" for x in i.context_expr.args[:1])
+                    for i in n.items):
+                k = len(n.body)     # the trailing checks that call nothing, so the exception can't come from them
+                while k > 1 and is_assert(n.body[k - 1]) and plain(
+                        n.body[k - 1].test if isinstance(n.body[k - 1], ast.Assert) else ast.Tuple(n.body[k - 1].value.args, ast.Load())):
+                    k -= 1
+                if k < len(n.body):
+                    self.add("MEDIUM", "TEST-DEAD-ASSERT", p, n.body[k].lineno, "This check sits after the call that is expected to "
+                             "raise, inside the raises block: once the exception is thrown it never runs",
+                             "Move the check after the with block")
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test") and all(
+                    isinstance(s, ast.Pass) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant) for s in n.body) and \
+                    not any(re.search(r"skip|xfail|abstract", ast.unparse(d)) for d in n.decorator_list):
+                self.add("LOW", "TEST-EMPTY", p, ln, f"{n.name} has no body: it always passes", "Write the test, or mark it skip with a reason")
+
+    def check_python_ml(self, p, tree, nodes):
+        """ML / AI code (1.0.7, MEDIUM or lower until measured): unpickling model files, trust_remote_code, a training
+        loop that never clears gradients, a scaler fitted before the train/test split, inference left in training mode,
+        LangChain's dangerous opt-ins, and an LLM's reply run as code, shell or SQL."""
+        self.check_llm_output(p, tree, nodes)
+        trained = {dotted(n.func.value) for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                   and n.func.attr == "train" and not n.keywords and not (n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value is False)}
+        evaled = {dotted(n.func.value) for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and
+                  (n.func.attr == "eval" and not n.args or n.func.attr == "train" and (n.keywords or n.args))}     # train(False)
+        lightning = any(isinstance(n, (ast.Import, ast.ImportFrom)) and re.search(r"\blightning\b|pytorch_lightning",
+                        ast.unparse(n)) for n in nodes)     # Lightning switches modes itself
+        if trained - evaled - {""} and not lightning:
+            for n in nodes:     # with torch.no_grad(): out = model(x), where this file only ever calls model.train()
+                if isinstance(n, ast.With) and any(isinstance(i.context_expr, ast.Call) and dotted(i.context_expr.func).split(".")[-1]
+                                                   in ("no_grad", "inference_mode") for i in n.items):
+                    run = next((c for s in n.body for c in ast.walk(s) if isinstance(c, ast.Call) and
+                                dotted(c.func) in trained - evaled - {""}), None)
+                    if run:
+                        self.add("LOW", "ML-NO-EVAL-MODE", p, run.lineno, f"{dotted(run.func)} runs under no_grad but this file "
+                                 "only ever puts it in train() mode: dropout and batch-norm stay in training behaviour",
+                                 f"Call {dotted(run.func)}.eval() before evaluating, train() after")
+                        break
         def attr(c):    # the method a call invokes; torch.autograd / dist_autograd.backward use a fresh context
             return "" if not isinstance(c, ast.Call) or not isinstance(c.func, ast.Attribute) or \
                 dotted(c.func.value).endswith("autograd") else c.func.attr
@@ -1164,6 +1279,18 @@ class Scanner:
                     name in ("np.load", "numpy.load") and const.get("allow_pickle") is True:
                 self.add("MEDIUM", "ML-UNSAFE-LOAD", p, n.lineno, f"{name}() unpickles the file: a crafted file runs code",
                          "Load only files you produced, or use a non-pickle format (safetensors, npz without pickle)")
+            elif name.split(".")[-1] == "load_model" and const.get("safe_mode") is False:
+                self.add("MEDIUM", "ML-UNSAFE-LOAD", p, n.lineno, "load_model(safe_mode=False) deserializes Lambda layers: a "
+                         "crafted model file runs code", "Keep safe_mode on; rebuild Lambda layers in code")
+            for flag, sev, why in (("allow_dangerous_deserialization", "MEDIUM", "unpickles the saved index: a crafted index file runs code"),
+                                   ("allow_dangerous_code", "MEDIUM", "runs Python the model writes: a prompt injection becomes code execution"),
+                                   ("allow_dangerous_requests", "LOW", "lets the model send arbitrary HTTP requests (SSRF)")):
+                if const.get(flag) is True:
+                    self.add(sev, "ML-LLM-DANGEROUS-FLAG", p, n.lineno, f"{flag}=True {why}",
+                             "Load only files this app wrote, or drop the flag")
+            if name.split(".")[-1] in ("PythonREPLTool", "PythonAstREPLTool", "PythonREPL"):
+                self.add("MEDIUM", "ML-LLM-DANGEROUS-FLAG", p, n.lineno, f"{name}() gives the model a Python shell: a prompt "
+                         "injection becomes code execution", "Run it in a sandbox (container, no secrets), or don't give it to the agent")
             if const.get("trust_remote_code") is True:
                 model = n.args[0] if n.args else kw.get("pretrained_model_name_or_path")
                 fixed = isinstance(model, ast.Constant)     # a named model: its code can be reviewed and pinned
@@ -1195,6 +1322,40 @@ class Scanner:
                     isinstance(n.args[0], ast.Name) and fitted.get(n.args[0].id, n.lineno) < n.lineno:   # the features
                 self.add("LOW", "ML-FIT-BEFORE-SPLIT", p, n.lineno, "Data is fitted (fit_transform) before the train/test split: "
                          "the test rows leak into the preprocessing", "Split first, fit on the training set, then transform both")
+
+    def check_llm_output(self, p, tree, nodes):
+        """An LLM's reply reaching eval/exec, a shell, or SQL text, directly or through local variables in the same
+        function. Whoever can put text in front of the model (a document, a web page, a user) then writes that code."""
+        if not LLM_REPLY.search(ast.unparse(tree)):
+            return
+        scopes = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        for scope in [tree] + [n for n in nodes if isinstance(n, scopes[:2])]:
+            body, todo, tainted = [], [s for s in scope.body if not isinstance(s, scopes)], set()
+            while todo:     # this scope's own nodes: a nested def is its own scope, with its own variables
+                n = todo.pop()
+                body.append(n)
+                todo += [c for c in ast.iter_child_nodes(n) if not isinstance(c, scopes)]
+
+            def reply(e):
+                return bool(LLM_REPLY.search(ast.unparse(e))) or any(isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(e))
+            for a in sorted((n for n in body if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and n.value is not None),
+                            key=lambda n: n.lineno):
+                if reply(a.value):
+                    for t in a.targets if isinstance(a, ast.Assign) else [a.target]:
+                        tainted |= {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
+            for c in body:
+                if not isinstance(c, ast.Call) or not c.args:
+                    continue
+                name = dotted(c.func)
+                last = name.split(".")[-1]
+                kind = "code execution" if name in ("eval", "exec") else \
+                    "a shell command" if name in ("os.system", "os.popen") or name.startswith("subprocess.") else \
+                    "SQL" if last in ("execute", "executemany", "executescript", "read_sql", "read_sql_query") or name in ("text", "sqlalchemy.text") \
+                    else None
+                if kind and reply(c.args[0]):
+                    self.add("MEDIUM", "ML-LLM-OUTPUT-EXEC", p, c.lineno, f"Text an LLM generated becomes {kind} in {name}(): a prompt "
+                             "injection in anything the model reads turns into that", "Never run model output; parse it into an "
+                             "allow-listed action, or run it in a sandbox (and SQL as a read-only user)")
 
     # ------------------------------------------------------------ line rules
     def check_lines(self, p, src):
@@ -1252,8 +1413,52 @@ class Scanner:
                      "were not checked by the line rules (the secrets check did run on them)",
                      "Exclude the file in .breakpoint.toml if it is generated")
 
+    def check_js_tests(self, p, src):
+        """JS/TS test files (1.0.7, MEDIUM or lower): focused tests that silence the rest of the suite, expect() with
+        no matcher (or one never called), promise assertions nobody awaits, and a value compared with itself."""
+        code, strs = views(src, "js")
+        playwright = "@playwright/test" in src
+        nl = [m.start() for m in re.finditer("\n", code)]
+        ln = lambda i: bisect.bisect_left(nl, i) + 1     # noqa: E731
+        close, stack = {}, []       # '(' -> just past its ')', matched once: linear even with thousands of expect(
+        for m in re.finditer(r"[()]", code):
+            if m.group(0) == "(":
+                stack.append(m.end())
+            elif stack:
+                close[stack.pop()] = m.end()
+        for m in re.finditer(r"\b(?:describe|it|test|context|suite)\.only\s*\(|(?<![\w.$])(?:fit|fdescribe|fcontext)\s*\(\s*[\"'`]", strs):
+            what = re.match(r"[\w.]+", m.group(0)).group(0)
+            self.add("MEDIUM", "TEST-FOCUSED", p, ln(m.start()), f"{what} focuses this test: the runner skips every other test "
+                     "in the file (or the whole suite) and still reports success", "Remove .only before committing")
+        for m in re.finditer(r"(?m)^[ \t]*(await\s+|return\s+)?expect(?:\.soft)?\(", code):
+            end = close.get(m.end())
+            if end is None:
+                continue        # unbalanced: the file doesn't parse, so there is no statement to judge
+            rest = code[end:end + 400]
+            chain = re.match(r"\s*\.\s*((?:not|resolves|rejects)\s*\.\s*)*(\w+)\s*(\()?", rest)
+            if not chain:       # the raw line too: a regex literal (/^"/, /x\//) can throw the string/comment lexer off
+                raw_line = src[m.start():(src.find("\n", m.start()) + 1 or len(src) + 1) - 1]
+                if not m.group(1) and re.match(r"[ \t]*(?:;|\n|$)", rest) and \
+                        not re.search(r"\)\s*\.\s*(?:not|resolves|rejects|to\w*)\b", raw_line):
+                    self.add("MEDIUM", "TEST-NO-MATCHER", p, ln(m.start()), "expect(...) with no matcher checks nothing",
+                             "Add the matcher: expect(x).toBe(...)")
+                continue
+            matcher, called, mods = chain.group(2), chain.group(3), chain.group(0)
+            if re.fullmatch(r"to(?:Be|Have|Equal|StrictEqual|Match|Contain|Throw)\w*", matcher) and not called:
+                self.add("MEDIUM", "TEST-NO-MATCHER", p, ln(m.start()), f"{matcher} is read but never called: the assertion "
+                         "never runs", f"{matcher}()")
+            elif not m.group(1) and ("resolves" in mods or "rejects" in mods or
+                                     playwright and re.fullmatch(PW_ASYNC_MATCHER, matcher)):
+                self.add("MEDIUM", "TEST-UNAWAITED-ASSERTION", p, ln(m.start()), f"This {matcher} assertion returns a promise nobody "
+                         "awaits: the test finishes before it is checked, so it can't fail", "await expect(...)")
+        for m in re.finditer(r"\bexpect\(\s*([\w$.\[\]]+)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\(\s*([\w$.\[\]]+)\s*\)", code):
+            if m.group(1) == m.group(2) and not re.fullmatch(r"\d+|true|false|null|undefined|NaN", m.group(1)):
+                self.add("MEDIUM", "TEST-SELF-COMPARE", p, ln(m.start()), "expect(x) compared with x itself: it can never fail",
+                         "Compare against the expected value")
+
     def check_js_multiline(self, p, src):
         if self.is_test(p):
+            self.check_js_tests(p, src)
             return
         if p.suffix not in {".jsx", ".tsx", ".vue", ".svelte"}:
             self.check_js_express(p, src)
@@ -1671,8 +1876,15 @@ class Scanner:
         gi = self.text.get(root / ".gitignore")
         for p, src in self.text.items():
             n = p.name
-            if self.rel(p).startswith(".github/workflows/") and p.suffix in (".yml", ".yaml"):
-                self.check_workflow(p, src)
+            rel = self.rel(p)
+            if rel.startswith(".github/workflows/") and p.suffix in (".yml", ".yaml") or n in ("action.yml", "action.yaml"):
+                self.check_workflow(p, src)     # a composite action's run: steps are workflow scripts too
+            elif n.startswith("Jenkinsfile") or n.lower().endswith(".jenkinsfile") or p.suffix == ".groovy":
+                self.check_jenkins(p, src)
+            elif n.endswith(".gitlab-ci.yml") or rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml"):
+                self.check_gitlab(p, src)
+            elif CI_FILE.search(rel):
+                self.ci_curl_pipe(p, src)
             elif n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
                 self.check_dockerfile(p, src)
             elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
@@ -1702,7 +1914,8 @@ class Scanner:
             self.add("HIGH", "DEPLOY-NO-GITIGNORE", None, 0, "Git repo with no .gitignore")
         if not any(self.is_test(p) for p in self.text):
             self.add("MEDIUM", "QA-NO-TESTS", None, 0, "No test files found", "Add tests; start with the API contract and auth paths")
-        if not (root / ".github" / "workflows").exists() and ".gitlab-ci.yml" not in self.names:
+        if not (root / ".github" / "workflows").exists() and ".gitlab-ci.yml" not in self.names and \
+                not any(n.startswith("Jenkinsfile") for n in self.names) and not any(CI_FILE.search(self.rel(q)) for q in self.files):
             self.add("INFO", "QA-NO-CI", None, 0, "No CI pipeline config found")
         if self.routes and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes) and \
                 not any(re.search(r"(?m)^\s*(?:HEALTHCHECK\s+(?!NONE)|healthcheck:)", t) for q, t in self.text.items()
@@ -1830,6 +2043,88 @@ class Scanner:
         if triggers and not re.search(r"(?m)^\s*permissions:", yaml_text):
             self.add("LOW", "GHA-NO-PERMISSIONS", p, 1, f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
                      "default token permissions, which can be write-all", "Add permissions: (e.g. contents: read) at the top")
+        m = re.search(r"(?m)^\s*ACTIONS_ALLOW_UNSECURE_COMMANDS\s*:\s*['\"]?true", yaml_text)
+        if m:
+            self.add("MEDIUM", "GHA-UNSECURE-COMMANDS", p, yaml_text.count("\n", 0, m.start()) + 1, "ACTIONS_ALLOW_UNSECURE_COMMANDS "
+                     "re-enables set-env/add-path: any log line a step prints (from a PR title, a dependency) can set PATH or "
+                     "env vars for later steps", "Remove it; write to $GITHUB_ENV / $GITHUB_PATH instead")
+        self.ci_curl_pipe(p, yaml_text)
+
+    def ci_curl_pipe(self, p, text):
+        """A CI script that pipes a download straight into a shell: one LOW per file, like unpinned actions."""
+        hits = [i for i, line in enumerate(text.splitlines(), 1) if not line.lstrip().startswith(("#", "//")) and CURL_PIPE.search(line)]
+        if hits:
+            self.add("LOW", "CI-CURL-PIPE", p, hits[0], f"{len(hits)} place(s) pipe a downloaded script straight into a shell, "
+                     "with the job's secrets in its environment: whoever controls that URL runs code in your CI",
+                     "Download, check a pinned checksum, then run; or use a pinned action/image")
+
+    def check_jenkins(self, p, src):
+        """Jenkins pipelines (1.0.7, MEDIUM or lower). Groovy fills in "${...}" before the shell sees the script, so a
+        build parameter or a pull request's title becomes part of the command, and a credential lands in the process
+        list and can slip past log masking (Jenkins docs, "String interpolation")."""
+        parts, k = [], 0        # comments that start a line only ('/*' is a glob in sh); blanked, so lines keep their numbers
+        for m in re.finditer(r"(?m)^[ \t]*/\*", src):
+            if m.start() < k:
+                continue
+            e = src.find("*/", m.end())
+            if e < 0:
+                break
+            parts += [src[k:m.start()], "\n" * src.count("\n", m.start(), e)]
+            k = e + 2
+        text = re.sub(r"(?m)^[ \t]*//.*$", "", "".join(parts) + src[k:])
+        nl = [m.start() for m in re.finditer("\n", text)]
+        creds = set(JENKINS_CRED_VAR.findall(text))
+        for m in re.finditer(r"(?m)^\s*(\w+)\s*=\s*credentials\(", text):     # environment { X = credentials('id') }
+            creds |= {m.group(1), m.group(1) + "_USR", m.group(1) + "_PSW"}
+        for m in JENKINS_STEP.finditer(text):
+            q, i = m.group(1), m.end()
+            end = text.find('"""', i) if q == '"""' else next((k for k in range(i, min(len(text), i + 5000))
+                                                               if text[k] in '"\n' and text[k - 1] != "\\"), -1)
+            body = text[i:end if end > 0 else len(text)]
+            for v in re.finditer(r"(?<!\\)\$(?:\{([^}]*)\}|([A-Za-z_]\w*(?:\.\w+)?))", body):
+                expr = (v.group(1) or v.group(2)).strip()
+                line = bisect.bisect_left(nl, i + v.start()) + 1
+                if JENKINS_UNTRUSTED.match(expr):
+                    self.add("MEDIUM", "JENKINS-SCRIPT-INJECTION", p, line, f"${{{expr}}} is pasted into the shell script by "
+                             "Groovy before it runs: whoever sets it (a build parameter, a pull request) can run commands",
+                             "Use a single-quoted script and read it from the environment: sh 'echo \"$VALUE\"'")
+                elif re.sub(r"^env\.", "", expr) in creds:
+                    self.add("MEDIUM", "JENKINS-SECRET-INTERPOLATION", p, line, f"The credential ${{{expr}}} is interpolated by "
+                             "Groovy into the command line: it shows in process listings and can escape log masking",
+                             "Single-quote the script so the shell reads it from the environment: sh 'curl -u \"$USER:$PASS\" ...'")
+        self.ci_curl_pipe(p, text)
+
+    def check_gitlab(self, p, src):
+        """GitLab CI (1.0.7, MEDIUM or lower): debug tracing that prints every variable, includes fetched from a URL
+        or another project's moving branch, and images with no tag."""
+        lines = src.splitlines()
+        text = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in lines)
+        m = re.search(r"(?m)^\s*CI_DEBUG_(?:TRACE|SERVICES)\s*:\s*['\"]?true", text)
+        if m:
+            self.add("MEDIUM", "GITLAB-DEBUG-TRACE", p, text.count("\n", 0, m.start()) + 1, "Debug tracing writes every CI "
+                     "variable, masked secrets included, into the job log", "Remove it; debug in a fork or a protected job")
+        inc = re.search(r"(?ms)^include:(.*?)(?=^\S|\Z)", text)
+        if inc:
+            block, line = inc.group(0), text.count("\n", 0, inc.start()) + 1
+            cuts = [0] + [m.start() for m in re.finditer(r"(?m)^[ \t]*-[ \t]+", block)] + [len(block)]
+            for a, b in zip(cuts, cuts[1:]):
+                item, where = block[a:b], line
+                line += item.count("\n")
+                if re.search(r"https?://", item):
+                    self.add("LOW", "GITLAB-UNPINNED-INCLUDE", p, where, "Pipeline YAML is fetched from a URL on every run: "
+                             "whoever controls it controls your jobs and their secrets", "Vendor the file, or include it from a project at a pinned ref")
+                elif re.search(r"\bproject:", item) and not re.search(r"\bref:", item):
+                    self.add("LOW", "GITLAB-UNPINNED-INCLUDE", p, where, "Included from another project's default branch: a push "
+                             "there changes this pipeline", "Add ref: with a tag or commit SHA")
+        loose = [(text.count("\n", 0, m.start(1)) + 1, m.group(1)) for m in   # image: x, or image:\n  name: x
+                 re.finditer(r"(?m)^[ \t]*image:[ \t]*(?:\n[ \t]+name:[ \t]*)?['\"]?([^\s'\"#]+)", text)
+                 if not re.search(r"[{$]", m.group(1)) and "@sha256:" not in m.group(1)
+                 and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest"))]
+        if loose:
+            names = sorted({x for _, x in loose})
+            self.add("LOW", "GITLAB-UNPINNED-IMAGE", p, loose[0][0], f"{len(names)} job image(s) have no tag or use latest: "
+                     f"{', '.join(names[:5])}{' ...' if len(names) > 5 else ''}", "Pin a version tag or digest")
+        self.ci_curl_pipe(p, text)
 
     def check_k8s(self, p, src):
         """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
@@ -1899,6 +2194,47 @@ class Scanner:
                 self.add("MEDIUM", "TF-PUBLIC-DB", p, i, "Database gets a public endpoint", "publicly_accessible = false")
             if re.search(r"^\s*(?:storage_)?encrypted\s*=\s*false\b", line):
                 self.add("LOW", "TF-UNENCRYPTED", p, i, "Storage encryption turned off", "Set it to true (and pick a KMS key)")
+            m = re.search(r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b", line)
+            if m:
+                self.add("MEDIUM", "TF-PUBLIC-BUCKET", p, i, f"S3 public access block turned off ({m.group(1)} = false): a public "
+                         "ACL or bucket policy now takes effect", f"{m.group(1)} = true")
+            if re.search(r'^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|'
+                         r'^\s*container_access_type\s*=\s*"(?:blob|container)"', line):
+                self.add("MEDIUM", "TF-PUBLIC-BUCKET", p, i, "Azure storage allows anonymous public reads",
+                         'Turn it off; container_access_type = "private"')
+            if re.search(r'^\s*http_tokens\s*=\s*"optional"', line):
+                self.add("LOW", "TF-IMDSV1", p, i, "Instance metadata v1 allowed: an SSRF in the app can read the instance's "
+                         "cloud credentials", 'http_tokens = "required"')
+        for ln, body in hcl_blocks(code, r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*'):
+            if re.search(r'"all(?:Authenticated)?Users"', body):
+                self.add("MEDIUM", "TF-PUBLIC-BUCKET", p, ln, "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
+                         "the internet (or with any Google account) can read it", "Grant named principals; serve public files via a CDN")
+        # IAM: an Allow statement whose actions and resources are both "*" (HCL statement {}, jsonencode or heredoc JSON)
+        close, stacks, hits = {}, {"{": [], "[": []}, []    # one pass: matched {} and [] pairs, and each Action key
+        for m in re.finditer(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*', code):
+            c = m.group(0)
+            if c in "{[":
+                stacks[c].append(m.start())
+            elif c in "}]":
+                if stacks["{" if c == "}" else "["]:
+                    close[stacks["{" if c == "}" else "["].pop()] = m.end()
+            else:       # the statement is the innermost '{' open around the key
+                hits.append((m, stacks["{"][-1] if stacks["{"] else None))
+
+        def star_at(i):     # the value at i is "*", or a list holding "*"
+            return code.startswith('"*"', i) or code.startswith("[", i) and i in close and '"*"' in code[i:close[i]]
+        nl, judged = [m.start() for m in re.finditer("\n", code)], {}
+        for m, at in hits:
+            if at not in close or not star_at(m.end()):
+                continue
+            if at not in judged:    # each statement read once, however many Action keys it holds
+                stmt = code[at:close[at]]
+                judged[at] = any(star_at(at + r.end()) for r in
+                                 re.finditer(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*', stmt)) and \
+                    not re.search(r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt)
+            if judged[at]:
+                self.add("MEDIUM", "TF-IAM-WILDCARD", p, bisect.bisect_left(nl, m.start()) + 1, "IAM policy allows every action on "
+                         "every resource: whoever gets this role or key is admin of the account", "List the actions and resources it needs")
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database

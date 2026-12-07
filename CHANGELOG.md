@@ -21,6 +21,41 @@
 - GitHub Actions workflows are now checked: `GHA-SCRIPT-INJECTION` (MEDIUM: text an outside contributor writes, such as issue/PR titles and bodies, comments, `github.head_ref`, commit messages or `toJSON(github.event...)`, inside `run:` or `script:`), `GHA-PR-TARGET-CHECKOUT` (MEDIUM: `pull_request_target` or `workflow_run` checking out the PR head), `GHA-UNPINNED-ACTION` (LOW, one per workflow: third-party actions on a tag or branch) and `GHA-NO-PERMISSIONS` (LOW: an untrusted trigger and no `permissions:`).
 - Kubernetes workload manifests (and Helm templates) are now checked: `K8S-PRIVILEGED`, `K8S-HOST-NAMESPACE`, `K8S-RUNTIME-SOCK` and `K8S-RUN-AS-ROOT` at MEDIUM; `K8S-PRIV-ESCALATION` and `K8S-UNPINNED` at LOW. Findings inside a DaemonSet are LOW, since node agents need host access by design. Block and flow style (`{privileged: true}`) and YAML `True` are read.
 - Terraform files are now checked: `TF-OPEN-INGRESS` (MEDIUM: SSH, RDP, database ports or every port open to `0.0.0.0/0` or `::/0` in AWS security groups and rules, GCP firewalls and Azure network security rules), `TF-PUBLIC-BUCKET` and `TF-PUBLIC-DB` (MEDIUM), `TF-UNENCRYPTED` (LOW). Ports set from variables are not guessed.
+- CI/CD pipelines beyond GitHub Actions are now checked, at MEDIUM or lower:
+  - **Jenkins** (`Jenkinsfile*`, `*.groovy`):
+    - `JENKINS-SCRIPT-INJECTION`: a build parameter or a pull request's title or branch interpolated by Groovy into `sh`/`bat`/`powershell`.
+    - `JENKINS-SECRET-INTERPOLATION`: a `withCredentials` or `credentials()` variable interpolated the same way.
+  - **GitLab** (`.gitlab-ci.yml`, `.gitlab/`):
+    - `GITLAB-DEBUG-TRACE`: `CI_DEBUG_TRACE`/`CI_DEBUG_SERVICES` writes every variable to the job log.
+    - `GITLAB-UNPINNED-INCLUDE` (LOW): includes fetched from a URL, or from another project with no `ref:`.
+    - `GITLAB-UNPINNED-IMAGE` (LOW): untagged or `latest` job images, one finding per file.
+  - **GitHub Actions:** composite `action.yml` files are checked like workflows. New `GHA-UNSECURE-COMMANDS` flags `ACTIONS_ALLOW_UNSECURE_COMMANDS: true`.
+  - **Any CI file** (GitHub, GitLab, Jenkins, CircleCI, Azure Pipelines, Bitbucket, Travis, Drone): `CI-CURL-PIPE` (LOW, one per file) flags a download piped straight into a shell.
+  - **Not flagged:** single-quoted scripts, escaped or commented interpolation, and pinned includes and images.
+- Test code is now checked: before, test files were skipped by most rules. New rules, at MEDIUM unless marked:
+  - **Python:**
+    - `TEST-MOCK-NO-ASSERT`: `mock.called_once_with(...)` and similar calls, which always pass.
+    - `TEST-SELF-COMPARE`: a value compared with itself.
+    - `TEST-ASSERTTRUE-VALUE`: `assertTrue(x, 200)`.
+    - `TEST-DEAD-ASSERT`: checks placed after the raising call inside `pytest.raises` / `assertRaises`.
+    - `TEST-SHADOWED`: a test function defined twice, so the first never runs.
+    - `TEST-REMOVED-ALIAS` (LOW): `assertEquals` and the other aliases removed in Python 3.12.
+    - `TEST-EMPTY` (LOW).
+  - **JS/TS:**
+    - `TEST-FOCUSED`: `.only`, `fit`, `fdescribe`.
+    - `TEST-NO-MATCHER`: `expect(x)` with no matcher, or a matcher that is never called.
+    - `TEST-UNAWAITED-ASSERTION`: `.resolves`/`.rejects`, and Playwright web-first matchers, without `await`.
+    - `TEST-SELF-COMPARE`.
+- AI/ML additions, at MEDIUM or lower:
+  - `ML-LLM-OUTPUT-EXEC`: an LLM's reply (OpenAI, Anthropic, Gemini or LangChain) reaching `eval`/`exec`, a shell, or SQL text, through local variables.
+  - `ML-LLM-DANGEROUS-FLAG`: LangChain's `allow_dangerous_deserialization`, `allow_dangerous_code` and `allow_dangerous_requests`, and Python REPL tools.
+  - `ML-NO-EVAL-MODE` (LOW): a model run under `no_grad` in a file that only ever calls `.train()` on it.
+  - `ML-UNSAFE-LOAD` also covers Keras `load_model(safe_mode=False)`.
+  - `JS-LLM-KEY-IN-BROWSER`: `dangerouslyAllowBrowser: true`.
+- Terraform additions:
+  - `TF-IAM-WILDCARD` (MEDIUM): an Allow statement with every action on every resource, in HCL, `jsonencode` or heredoc JSON. Deny statements and `NotAction` are not flagged.
+  - `TF-PUBLIC-BUCKET` also covers an S3 public access block turned off, GCS `allUsers`/`allAuthenticatedUsers`, and Azure public blob access.
+  - `TF-IMDSV1` (LOW): `http_tokens = "optional"`.
 
 ## 1.0.6
 
