@@ -235,6 +235,7 @@ STR_RULES = {"JS-LOCALHOST", "JS-TOKEN-STORAGE", "JS-PUBLIC-SECRET", "JS-BLANK-R
              "JS-CMD-INJECTION", "JS-TLS-OFF", "GO-SHELL", "GO-SQLI"}
 RAW_RULES = {"TODO", "TS-IGNORE"}
 INJECTION_RULES = {"JS-SQLI", "GO-SQLI", "JS-CMD-INJECTION", "GO-SHELL"}
+PARAM_MARK = re.compile(r"\s*(?:\?|%s|\$\d+|:\w+)\s*,?\s*")     # one bound-parameter marker, as joined into IN (...)
 ADMIN_SQL = re.compile(r"(?i)\s*(?:CREATE|DROP|ALTER|SET|SHOW|USE|GRANT|REVOKE|TRUNCATE|PRAGMA|VACUUM|ANALYZE|COMMENT|RESET|ATTACH|DETACH)\b")
 
 
@@ -715,22 +716,91 @@ class Scanner:
             return isinstance(e, ast.Call) and isinstance(e.func, ast.Attribute) and e.func.attr == "join" and \
                 isinstance(e.func.value, ast.Constant) and all(const_like(x) for x in e.args)
 
-        def sqli_like(a):
-            if ADMIN_SQL.match(sql_text(a)):
-                return False    # SET/PRAGMA/CREATE...: identifiers can't be bound parameters anyway
-            if isinstance(a, ast.JoinedStr) and all(const_like(v.value) for v in a.values if isinstance(v, ast.FormattedValue)):
+        def marks_only(a):          # "?" * n, ["%s"] * n, ("?" for _ in ids), ["?", "?"]: markers, never values
+            if isinstance(a, ast.BinOp) and isinstance(a.op, ast.Mult):
+                return marks_only(a.left) or marks_only(a.right)
+            if isinstance(a, (ast.GeneratorExp, ast.ListComp)):
+                return marks_only(a.elt)
+            if isinstance(a, (ast.List, ast.Tuple)):
+                return bool(a.elts) and all(marks_only(x) for x in a.elts)
+            return isinstance(a, ast.Constant) and isinstance(a.value, str) and bool(PARAM_MARK.fullmatch(a.value))
+
+        def placeholder_join(e):    # ",".join("?" * len(ids)): the bound-parameter list of an IN (...)
+            return isinstance(e, ast.Call) and isinstance(e.func, ast.Attribute) and e.func.attr == "join" and \
+                isinstance(e.func.value, ast.Constant) and len(e.args) == 1 and marks_only(e.args[0])
+
+        def history(name, line):
+            """[(line, value, augmented)]: the latest plain assignment to name before line in the innermost
+            enclosing function (module level outside any), then every += after it."""
+            scope = min((d for d in defs if d.lineno <= line <= d.end_lineno), key=lambda d: d.end_lineno - d.lineno,
+                        default=tree)
+            if id(scope) not in assigned:
+                env = defaultdict(list)
+                for n in ast.walk(scope):
+                    if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and n.value is not None:
+                        for t in n.targets if isinstance(n, ast.Assign) else [n.target]:
+                            if isinstance(t, ast.Name):
+                                env[t.id].append((n.lineno, n.value, isinstance(n, ast.AugAssign)))
+                assigned[id(scope)] = {k: sorted(v, key=lambda a: a[0]) for k, v in env.items()}
+            hist = [a for a in assigned[id(scope)].get(name, []) if a[0] < line]
+            return hist[max((i for i, a in enumerate(hist) if not a[2]), default=0):]
+
+        def dyn(e, line, depth=0):
+            """Could this value carry input? Constants, CONSTANT names and placeholder lists can't; a parameter, a
+            call result or an attribute can. Local names are followed to their latest assignment."""
+            if depth > 40 or const_like(e) or placeholder_join(e):    # depth: assignments followed, not tree levels
                 return False
-            if isinstance(a, ast.JoinedStr):
-                return any(isinstance(v, ast.FormattedValue) for v in a.values)
-            if isinstance(a, ast.BinOp) and isinstance(a.op, (ast.Mod, ast.Add)):
-                return not (isinstance(a.left, ast.Constant) and isinstance(a.right, ast.Constant))
-            return (isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute) and a.func.attr == "format"
-                    and isinstance(a.func.value, ast.Constant))
+            if isinstance(e, ast.Name):
+                if ("dyn", e.id, line) not in memo:     # each hop goes to an earlier line, so no cycles; memo keeps it linear
+                    h = history(e.id, line)
+                    memo["dyn", e.id, line] = not h or any(dyn(v, ln, depth + 1) for ln, v, _ in h)
+                return memo["dyn", e.id, line]
+            if isinstance(e, ast.JoinedStr):
+                return any(dyn(v.value, line, depth) for v in e.values if isinstance(v, ast.FormattedValue))
+            if isinstance(e, ast.BinOp):
+                return dyn(e.left, line, depth) or dyn(e.right, line, depth)
+            if isinstance(e, (ast.Tuple, ast.List)):
+                return any(dyn(x, line, depth) for x in e.elts)
+            if is_format(e):
+                return any(dyn(x, line, depth) for x in e.args + [k.value for k in e.keywords])
+            return True
+
+        def is_format(e):
+            return isinstance(e, ast.Call) and isinstance(e.func, ast.Attribute) and e.func.attr == "format" and \
+                isinstance(e.func.value, ast.Constant)
+
+        def built(e, line, depth=0):
+            """SQL text assembled by f-string, %, + or .format from a value that could carry input, directly or
+            through local variables (q = f"..."; q += ...; cur.execute(q))."""
+            if depth > 40:
+                return False
+            if isinstance(e, ast.Name):
+                if ("built", e.id, line) not in memo:
+                    memo["built", e.id, line] = any(built(v, ln, depth + 1) or aug and dyn(v, ln, depth + 1)
+                                                    for ln, v, aug in history(e.id, line))
+                return memo["built", e.id, line]
+            if isinstance(e, ast.JoinedStr) or is_format(e) or \
+                    isinstance(e, ast.BinOp) and isinstance(e.op, (ast.Add, ast.Mod)):
+                return dyn(e, line, depth)
+            return False
+
+        def text_of(e, line, depth=0):     # the statement's leading text, through variables: "SET ...", "SELECT ..."
+            if isinstance(e, ast.Name) and depth < 40:
+                h = history(e.id, line)
+                return text_of(h[0][1], h[0][0], depth + 1) if h else ""
+            if isinstance(e, ast.JoinedStr) and e.values and isinstance(e.values[0], ast.FormattedValue):
+                return text_of(e.values[0].value, line, depth)      # f"{sql} {options}": the text is in sql
+            return text_of(e.left, line, depth) if isinstance(e, ast.BinOp) else sql_text(e)
+
+        def sqli_at(a, line):
+            return not ADMIN_SQL.match(text_of(a, line)) and built(a, line)
 
         nodes = list(ast.walk(tree))     # walk once; every pass below reuses it
         classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
         in_class = {id(s) for c in classes for s in c.body}
         defs = [n for n in nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        assigned = {}       # id(scope) -> {name: [(line, value, augmented)]}, built on first use
+        memo = {}           # ("dyn" | "built", name, line) -> bool
 
         def def_names(is_async, method):
             return {n.name for n in defs if isinstance(n, ast.AsyncFunctionDef) == is_async and (id(n) in in_class) == method}
@@ -791,8 +861,13 @@ class Scanner:
                 if name == "print" and not test:
                     self.add("INFO", "PY-PRINT", p, ln, "print() in application code", "Use logging")
                 if (name.endswith((".execute", ".executemany", ".raw")) or name in ("text", "sqlalchemy.text")) \
-                        and node.args and sqli_like(node.args[0]) and not test and not MIGRATION_DIR.search(rel):
-                    self.add("CRITICAL", "PY-SQLI", p, ln, "SQL built with string formatting: SQL injection", "Use bound parameters")
+                        and node.args and sqli_at(node.args[0], ln) and not test and not MIGRATION_DIR.search(rel):
+                    if isinstance(node.args[0], ast.Name) and (len(node.args) > 1 or {"params", "parameters"} & kw.keys()):
+                        # built elsewhere, values bound here: often a clause builder, so only the spliced pieces can carry input
+                        self.add("MEDIUM", "PY-SQLI", p, ln, "SQL text is spliced from variables while its values are bound: "
+                                 "check that no spliced piece (column, key, clause) can carry input", "Bind values; allow-list identifiers")
+                    else:
+                        self.add("CRITICAL", "PY-SQLI", p, ln, "SQL built with string formatting: SQL injection", "Use bound parameters")
             elif isinstance(node, ast.Compare):
                 ops = node.ops
                 if any(isinstance(o, (ast.Is, ast.IsNot)) for o in ops) and any(

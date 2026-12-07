@@ -530,6 +530,41 @@ def test_inferred_api_findings_report_but_do_not_block():
         assert run(d)[0] == 1
 
 
+PY_SQL_VAR = {
+    "catch_fstring.py": "def f(cur, name):\n    q = f\"SELECT * FROM users WHERE name = '{name}'\"\n    cur.execute(q)\n",
+    "catch_two_steps.py": "def f(cur, name):\n    where = \"name = '%s'\" % name\n    q = \"SELECT * FROM users WHERE \" + where\n"
+                          "    cur.execute(q)\n",
+    "catch_augmented.py": "def f(db, owner):\n    q = 'SELECT * FROM t WHERE 1=1'\n    q += f\" AND owner = '{owner}'\"\n"
+                          "    db.execute(q)\n",
+    "catch_format.py": "def f(conn, uid):\n    sql = 'DELETE FROM t WHERE id = {}'.format(uid)\n    conn.execute(sql)\n",
+    "catch_request.py": "def f(cursor, request):\n    uid = request.args.get('id')\n    q = 'SELECT * FROM t WHERE id = ' + uid\n"
+                        "    cursor.execute(q)\n",
+    "clean_bound.py": "def f(cur, uid):\n    q = 'SELECT * FROM t WHERE id = %s'\n    cur.execute(q, (uid,))\n",
+    "clean_placeholders.py": "def f(cur, ids):\n    marks = ','.join('?' * len(ids))\n"
+                             "    q = f'SELECT * FROM t WHERE id IN ({marks})'\n    cur.execute(q, ids)\n",
+    "clean_local_const.py": "def f(cur):\n    table = 'users'\n    q = f'SELECT * FROM {table}'\n    cur.execute(q)\n",
+    "clean_module_const.py": "COLS = 'a, b'\n\n\ndef f(cur):\n    q = f'SELECT {COLS} FROM t'\n    cur.execute(q)\n",
+    "clean_reassigned.py": "def f(cur, x):\n    q = f\"SELECT * FROM t WHERE x = '{x}'\"\n    q = 'SELECT 1'\n    cur.execute(q)\n",
+    "clean_admin.py": "def f(cur, schema):\n    stmt = f'SET search_path TO {schema}'\n    cur.execute(stmt)\n",
+    "clean_admin_extended.py": "def f(s, name, opts):\n    sql = f'CREATE INDEX IF NOT EXISTS {name} ON t (v)'\n"
+                               "    sql = f'{sql} {opts}'\n    s.execute(text(sql))\n",
+    "medium_spliced_bound.py": "def f(cur, filt, cid):\n    q = 'SELECT * FROM t WHERE cid = ?'\n    params = [cid]\n"
+                               "    for k, v in filt.items():\n        q += f\" AND json_value(m, '$.{k}') = ?\"\n"
+                               "        params.append(v)\n    cur.execute(q, params)\n",
+}
+
+
+def test_python_sqli_through_variables():
+    """SQL built in a variable (one or more assignments, +=, .format, from request input) reaches execute(): caught.
+    Bound parameters, placeholder lists, constants, a safe reassignment and admin statements: not flagged. When the
+    call also binds parameters, only the spliced pieces could carry input, so it is reported at MEDIUM."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"app/{k}": v for k, v in PY_SQL_VAR.items()})
+        got = sorted((f["file"][4:], f["sev"]) for f in findings_of(d) if f["rule"] == "PY-SQLI")
+        want = [(k, "CRITICAL") for k in PY_SQL_VAR if k.startswith("catch_")] + [("medium_spliced_bound.py", "MEDIUM")]
+        assert got == sorted(want), got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

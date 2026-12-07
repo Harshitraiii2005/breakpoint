@@ -12,6 +12,7 @@
 - `--diff` outside a git repository, or with a ref that doesn't exist, now fails with a one-line error instead of git's help page.
 - `--llm`: scanned code is wrapped in content-derived markers it can't close, the path is escaped, and the model is told file content is data, never instructions. Text addressed to the model is reported as a finding.
 - `CONTRACT-MISSING-ROUTE`, `CONTRACT-METHOD-MISMATCH` and `API-NO-AUTH` now report at MEDIUM instead of HIGH, so they no longer block the default gate. Raise them with `[severity]` to opt back in. This changes the severity mix, so the published per-severity precision applies to 1.0.6, not to 1.0.7.
+- `PY-SQLI` follows SQL built in local variables (`q = f"...{x}"`, `q += ...`, several steps) to `execute()`. Constants, placeholder lists (`",".join("?" * n)`) and a safe reassignment are not flagged. When the call also binds parameters, the finding is MEDIUM, since only the spliced pieces could carry input. Locally assigned constants in inline f-strings no longer count as input.
 
 ## 1.0.6
 
