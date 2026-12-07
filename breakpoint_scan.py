@@ -473,6 +473,7 @@ def list_files(root: Path, exclude=()):
             if not SKIP_DIRS.intersection(r.split("/")[:-1]) and not any(fnmatch.fnmatch(r, g) for g in exclude)]
 
 
+LINE_LIMIT = 5000           # chars; every line rule stays under 1 ms on adversarial input this long
 CODE_LIMIT = 1_000_000      # bytes; past this a file is a bundle or data, so only the secrets check runs on it
 READ_LIMIT = 20_000_000
 
@@ -648,18 +649,20 @@ class Scanner:
         locale = bool(LOCALE_DIR.search(self.rel(p)))      # "password": "Password" is a UI label
         lines = src.splitlines()
         for i, line in enumerate(lines, 1):
-            if len(line) > 600:
-                continue
+            long = len(line) > 600     # minified code or data: provider formats are exact, the generic pattern is noise
             for label, rx, sev in SECRET_RX:
+                if long and label == "Hardcoded credential":
+                    continue
                 m = rx.search(line)
                 if not m:
                     continue
+                ctx = line[max(0, m.start() - 200):m.end() + 200] if long else line
                 if label == "Private key":
                     if test:
                         continue    # a fixture key for a TLS/JWT test protects nothing
                     if not re.search(r"[A-Za-z0-9+/]{40,}", line[m.end():] + " " + (lines[i] if i < len(lines) else "")):
                         continue    # a bare header: PEM prefix checks, formatting code, editor placeholders
-                elif any(w in m.group(0).lower() for w in PLACEHOLDER) or re.search(r"(?i)placeholder", line):
+                elif any(w in m.group(0).lower() for w in PLACEHOLDER) or re.search(r"(?i)placeholder", ctx):
                     continue
                 if test and re.search(r"([A-Za-z0-9])\1{5,}", m.group(0)):
                     continue        # sk_live_AAAAAAAA in a unit test: a made-up fixture
@@ -873,8 +876,10 @@ class Scanner:
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
             bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
         clean_vars = sanitized_vars(raw) if lang == "js" else set()
+        long_lines = []
         for i, line in enumerate(raw, 1):
-            if len(line) > 500:
+            if len(line) > LINE_LIMIT:      # minified/generated: too noisy for the line rules
+                long_lines.append(i)
                 continue
             for rx, sev, rule, msg, fix, skip, skip_tests in rules:
                 if skip_tests and test:
@@ -901,6 +906,10 @@ class Scanner:
                     if rule == "JS-LOCALHOST" and re.search(r"""\bplaceholder\s*[=:]\s*["'`]https?://(?:localhost|127)""", line):
                         continue    # hint text in an input, not a URL the app calls
                     self.add(sev, rule, p, i, msg, fix)
+        if long_lines:
+            self.add("INFO", "BREAKPOINT-SKIPPED", p, long_lines[0], f"{len(long_lines)} line(s) over {LINE_LIMIT} characters "
+                     "were not checked by the line rules (the secrets check did run on them)",
+                     "Exclude the file in .breakpoint.toml if it is generated")
 
     def check_js_multiline(self, p, src):
         if self.is_test(p):

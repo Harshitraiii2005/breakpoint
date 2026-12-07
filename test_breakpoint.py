@@ -405,6 +405,29 @@ def test_large_and_minified_files_still_get_secret_checks():
         assert "data/big.json" in summary and "web/vendor.min.js" in summary, summary
 
 
+def test_long_lines_get_provider_secret_checks_and_report_skipped_rules():
+    """Line rules run up to 5,000 characters (a sink in a long JSX/SQL line is still a sink). Past that, provider-format
+    keys are still found (their patterns are exact), the noisy generic credential pattern stays off, and the line
+    rules that didn't run say so."""
+    gh, stripe = "ghp_" + "Zk3" * 13, "sk_" + "live_" + "7Hq2" * 6
+    pad, mid = "a" * 6000, "b" * 1500
+    svg = 'export const I = () => <path d="' + "M12 4.5a7.5 7.5 0 1 0 0 15 " * 60 + '" />;\n'
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {
+            "web/app.js": f"const x = '{pad}', t = '{gh}';\n",
+            "svc/pay.py": f"CFG = {{'blob': '{pad}', 'k': '{stripe}'}}\n",
+            "web/form.js": f"const c = {{s: '{pad}', password: 'hunter2hunter2'}};\n",
+            "web/mid.js": f"const s = '{mid}'; el.innerHTML = location.hash;\n",
+            "web/Icon.jsx": svg,
+        })
+        found = findings_of(d)
+        got = sorted((f["rule"], f["file"], f["line"]) for f in found
+                     if f["file"] != "-" and (f["sev"] != "INFO" or f["rule"].startswith("BREAKPOINT")))
+        assert got == [("BREAKPOINT-SKIPPED", "svc/pay.py", 1), ("BREAKPOINT-SKIPPED", "web/app.js", 1),
+                       ("BREAKPOINT-SKIPPED", "web/form.js", 1), ("JS-XSS-SINK", "web/mid.js", 1),
+                       ("SECRET", "svc/pay.py", 1), ("SECRET", "web/app.js", 1)], got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
