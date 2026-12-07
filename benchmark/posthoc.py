@@ -112,9 +112,15 @@ def diff():
     print(len(rows), "new findings sampled,", sum(not x["label"] for x in rows), "still to label")
 
 
+def labels_file(name):
+    """The private file where it exists; a reproducer has the public copy (withheld rows lack file/line, so they
+    count as removed: a slightly lower estimate than the published one)."""
+    return B / (f"{name}_private.csv" if (B / f"{name}_private.csv").exists() else f"{name}.csv")
+
+
 def estimate():
-    labels = list(csv.DictReader(open(B / "labels_private.csv")))
-    new_labels = list(csv.DictReader(open(B / "labels_posthoc_private.csv")))
+    labels = list(csv.DictReader(open(labels_file("labels"))))
+    new_labels = list(csv.DictReader(open(labels_file("labels_posthoc"))))
     assert all(x["label"] in ("TP", "FP", "UNCLEAR") for x in new_labels), "label every row first"
     strata = []     # (repo, sev, population, tp, n)
     for r in sealed():
@@ -164,6 +170,11 @@ def estimate():
            "new_sample": {"n": len(new_labels), "tp": sum(x["label"] == "TP" for x in new_labels),
                           "wilson": wilson(sum(x["label"] == "TP" for x in new_labels), len(new_labels))}}
     (B / "posthoc_precision.json").write_text(json.dumps(out, indent=1) + "\n")
+    if labels_file("labels_posthoc").name.endswith("_private.csv"):    # public: no new-finding TP is a weakness to withhold
+        with open(B / "labels_posthoc.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(new_labels[0]))
+            w.writeheader()
+            w.writerows(new_labels)
     print(json.dumps(out, indent=1))
 
 

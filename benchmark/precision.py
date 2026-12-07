@@ -57,7 +57,8 @@ def stratified(strata, lenient):
 
 
 def main():
-    rows = list(csv.DictReader(open(B / "labels_private.csv")))
+    private = (B / "labels_private.csv").exists()     # a reproducer has only the public copy; estimates need no file/line
+    rows = list(csv.DictReader(open(B / ("labels_private.csv" if private else "labels.csv"))))
     assert all(r["label"] in ("TP", "FP", "UNCLEAR") for r in rows), "unlabelled rows left"
     pop = {}
     for repo in json.loads((B / "repos.json").read_text())["repos"]:
@@ -85,11 +86,12 @@ def main():
     res["spot_check"] = sum(bool(r["spot_check"]) for r in rows)
     (B / "precision.json").write_text(json.dumps(res, indent=1) + "\n")
 
-    with open(B / "labels.csv", "w", newline="") as fh:  # public copy: withheld rows lose file and line
-        w = csv.DictWriter(fh, list(rows[0].keys()))
-        w.writeheader()
-        for r in rows:
-            w.writerow({**r, "file": "[withheld until disclosed]", "line": ""} if r["withhold"] else r)
+    if private:
+        with open(B / "labels.csv", "w", newline="") as fh:  # public copy: withheld rows lose file and line
+            w = csv.DictWriter(fh, list(rows[0].keys()))
+            w.writeheader()
+            for r in rows:
+                w.writerow({**r, "file": "[withheld until disclosed]", "line": ""} if r["withhold"] else r)
 
     pe = res["population_estimate"]
     print(f"labels: {res['labels']}  spot-check flagged: {res['spot_check']}  INFO not sampled: {res['info_not_sampled']}")

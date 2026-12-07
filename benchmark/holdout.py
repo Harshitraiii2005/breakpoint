@@ -53,10 +53,9 @@ def findings(name, v):
 
 
 def scan():
+    from run_scans import checkout
     for r in dev():
-        d = B / "work" / slug(r["name"])
-        head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        assert head == r["sha"], f"{d} is at {head}, not the pinned {r['sha']}"
+        d = checkout(r)     # clones at the pinned sha if missing; exits if a checkout is elsewhere
         for v in VERSIONS:
             out = raw(r["name"], v)
             if out.exists():
