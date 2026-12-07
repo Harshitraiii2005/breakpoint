@@ -3,6 +3,7 @@
 usage: python3 benchmark/mutators/run.py select   ->  benchmark/mutations.json  (commit before running)
        python3 benchmark/mutators/run.py run      ->  benchmark/mutation_results.json
        python3 benchmark/mutators/run.py select HOLDOUT                ->  benchmark/holdout_mutations.json
+       python3 benchmark/mutators/run.py select HOLDOUT2               ->  benchmark/holdout2_mutations.json
        python3 benchmark/mutators/run.py run SET SCANNER TAG           ->  benchmark/<set>_mutation_results.TAG.json
                  (SET is SEALED or HOLDOUT; the baseline is a scan of the clean repo by the same SCANNER)
 
@@ -26,11 +27,13 @@ SCANNER = B.parent / "breakpoint_scan.py"
 PER_MUTATOR, NEAR = 20, 3
 
 
-SETS = {"SEALED": ("SEALED", "mutations.json"), "HOLDOUT": ("DEV", "holdout_mutations.json")}  # HOLDOUT is the never-scanned DEV set
+SETS = {"SEALED": ("SEALED", "mutations.json"), "HOLDOUT": ("DEV", "holdout_mutations.json"),  # HOLDOUT is the never-scanned DEV set
+        "HOLDOUT2": ("HOLDOUT2", "holdout2_mutations.json")}                                    # holdout2_repos.json, for 1.0.5
 
 
 def sealed(set_name="SEALED"):
-    return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == SETS[set_name][0]]
+    src = "holdout2_repos.json" if set_name == "HOLDOUT2" else "repos.json"
+    return [r for r in json.loads((B / src).read_text())["repos"] if r["set"] == SETS[set_name][0]]
 
 
 def workdir(repo):

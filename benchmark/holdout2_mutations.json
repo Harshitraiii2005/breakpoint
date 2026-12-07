@@ -1,0 +1,1402 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/ManageBilling.page.tsx",
+  "line": 140,
+  "before": "    const result = await http.post<{ url: string }>(\"/_api/admin/billing/checkout\")",
+  "after": "    const result = http.post<{ url: string }>(\"/_api/admin/billing/checkout\")",
+  "candidates": 532
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/settings.js",
+  "line": 41,
+  "before": "    const response = await CTFd.pages.settings.updateSettings(data);",
+  "after": "    const response = CTFd.pages.settings.updateSettings(data);",
+  "candidates": 532
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/app/api/chats/[id]/route.ts",
+  "line": 20,
+  "before": "    const chatMessages = await db.query.messages.findMany({",
+  "after": "    const chatMessages = db.query.messages.findMany({",
+  "candidates": 532
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/utils/InitServiceWorker.js",
+  "line": 29,
+  "before": "    await Promise.all(regs.map(r => r.unregister().catch(() => {})));",
+  "after": "    Promise.all(regs.map(r => r.unregister().catch(() => {})));",
+  "candidates": 532
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Configuration/JsonEditor.vue",
+  "line": 428,
+  "before": "        await navigator.clipboard.writeText(this.currentText());",
+  "after": "        navigator.clipboard.writeText(this.currentText());",
+  "candidates": 532
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/ShowPost/components/ShowComment.tsx",
+  "line": 101,
+  "before": "    const result = await actions.declineComment(props.comment.id)",
+  "after": "    const result = actions.declineComment(props.comment.id)",
+  "candidates": 532
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/ContentModeration.page.tsx",
+  "line": 148,
+  "before": "    const result = await actions.declineCommentAndBlock(commentId)",
+  "after": "    const result = actions.declineCommentAndBlock(commentId)",
+  "candidates": 532
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/components/TagForm.tsx",
+  "line": 44,
+  "before": "    const error = await this.props.onSave(this.state)",
+  "after": "    const error = this.props.onSave(this.state)",
+  "candidates": 532
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/agents/search/widgets/weatherWidget.ts",
+  "line": 118,
+  "before": "        const weatherData = await weatherRes.json();",
+  "after": "        const weatherData = weatherRes.json();",
+  "candidates": 532
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/setup.js",
+  "line": 107,
+  "before": "          await this.gitConnected(provider, data.user);",
+  "after": "          this.gitConnected(provider, data.user);",
+  "candidates": 532
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/setup.js",
+  "line": 88,
+  "before": "      const data = await this.gitRequest(\"POST\", `/setup/git/${provider}/device`);",
+  "after": "      const data = this.gitRequest(\"POST\", `/setup/git/${provider}/device`);",
+  "candidates": 532
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "getfider/fider",
+  "file": "public/pages/Administration/pages/AdvancedSettings.page.tsx",
+  "line": 42,
+  "before": "    const result = await actions.updateTenantAdvancedSettings(this.state.customCSS, this.state.allowedSchemes)",
+  "after": "    const result = actions.updateTenantAdvancedSettings(this.state.customCSS, this.state.allowedSchemes)",
+  "candidates": 532
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/auth-oidc.js",
+  "line": 128,
+  "before": "      const { canonicalIssuer, jwks } = await getIssuerContext(settings.issuer);",
+  "after": "      const { canonicalIssuer, jwks } = getIssuerContext(settings.issuer);",
+  "candidates": 532
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/GlCompactMetrics.vue",
+  "line": 287,
+  "before": "        const data = await this.fetchSystemData(",
+  "after": "        const data = this.fetchSystemData(",
+  "candidates": 532
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 80,
+  "before": "      const html = await page.content();",
+  "after": "      const html = page.content();",
+  "candidates": 532
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/core/assets/js/settings.js",
+  "line": 91,
+  "before": "    await CTFd.pages.settings.deleteToken(this.selectedTokenId);",
+  "after": "    CTFd.pages.settings.deleteToken(this.selectedTokenId);",
+  "candidates": 532
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/config-files.js",
+  "line": 81,
+  "before": "  const result = await new Promise((resolve) => {",
+  "after": "  const result = new Promise((resolve) => {",
+  "candidates": 532
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/agents/search/widgets/weatherWidget.ts",
+  "line": 91,
+  "before": "        const locationRes = await fetch(openStreetMapUrl, {",
+  "after": "        const locationRes = fetch(openStreetMapUrl, {",
+  "candidates": 532
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/update-checker.js",
+  "line": 40,
+  "before": "    const response = await request.get(packageUrl);",
+  "after": "    const response = request.get(packageUrl);",
+  "candidates": 532
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/models/providers/lemonade/index.ts",
+  "line": 45,
+  "before": "      const res = await fetch(`${this.config.baseURL}/models`, {",
+  "after": "      const res = fetch(`${this.config.baseURL}/models`, {",
+  "candidates": 532
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/SynologyDownload.vue",
+  "line": 82,
+  "before": "        method: 'GET',",
+  "after": "        method: 'POST',",
+  "candidates": 201
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/next/NextChallenge.vue",
+  "line": 86,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 201
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/compat/helpers.js",
+  "line": 110,
+  "before": "      method: \"DELETE\",",
+  "after": "      method: \"GET\",",
+  "candidates": 201
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/WeatherWidget.tsx",
+  "line": 67,
+  "before": "        method: 'POST',",
+  "after": "        method: 'PUT',",
+  "candidates": 201
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/pages.js",
+  "line": 20,
+  "before": "            method: \"DELETE\",",
+  "after": "            method: \"GET\",",
+  "candidates": 201
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/configs.js",
+  "line": 176,
+  "before": "      method: \"PATCH\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 201
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenges.js",
+  "line": 21,
+  "before": "            method: \"DELETE\",",
+  "after": "            method: \"GET\",",
+  "candidates": 201
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/statistics/ScoreboardMatrix.vue",
+  "line": 477,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 201
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/WeatherWidget.tsx",
+  "line": 38,
+  "before": "              method: 'GET',",
+  "after": "              method: 'POST',",
+  "candidates": 201
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintsList.vue",
+  "line": 139,
+  "before": "            method: \"DELETE\",",
+  "after": "            method: \"GET\",",
+  "candidates": 201
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/components/MessageInputActions/Attach.tsx",
+  "line": 58,
+  "before": "        method: 'POST',",
+  "after": "        method: 'PUT',",
+  "candidates": 201
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/tenant.ts",
+  "line": 95,
+  "before": "  return await http.put(`/_api/admin/users/${userID}/block`)",
+  "after": "  return await http.post(`/_api/admin/users/${userID}/block`)",
+  "candidates": 201
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintCreationForm.vue",
+  "line": 153,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 201
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/webhook.ts",
+  "line": 9,
+  "before": "  return await http.put(`/_api/admin/webhook/${id}`, data)",
+  "after": "  return await http.post(`/_api/admin/webhook/${id}`, data)",
+  "candidates": 201
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "getfider/fider",
+  "file": "public/services/actions/infra.ts",
+  "line": 25,
+  "before": "    return await http.post(\"/_api/log-error\", { message, data })",
+  "after": "    return await http.put(\"/_api/log-error\", { message, data })",
+  "candidates": 201
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/configs/brackets/BracketList.vue",
+  "line": 42,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 201
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/configs/brackets/Bracket.vue",
+  "line": 128,
+  "before": "            method: \"DELETE\",",
+  "after": "            method: \"GET\",",
+  "candidates": 201
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/components/hints/HintEditForm.vue",
+  "line": 153,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 201
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenge.js",
+  "line": 261,
+  "before": "      method: \"GET\",",
+  "after": "      method: \"POST\",",
+  "candidates": 201
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/assets/js/pages/challenges.js",
+  "line": 95,
+  "before": "                method: \"PATCH\",",
+  "after": "                method: \"PUT\",",
+  "candidates": 201
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 175,
+  "before": "  router.get('/config/:filename/sections/:sid/items', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/sections/:sid/items-renamed', requireAuth, route(async (req, res) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 86,
+  "before": "\tr.Get(\"/signup\", handlers.SignUp())",
+  "after": "\tr.Get(\"/signup-renamed\", handlers.SignUp())",
+  "candidates": 47
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 63,
+  "before": "\tr.Get(\"/robots.txt\", handlers.RobotsTXT())",
+  "after": "\tr.Get(\"/robots.txt-renamed\", handlers.RobotsTXT())",
+  "candidates": 47
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 119,
+  "before": "\tr.Get(\"/signin\", handlers.SignInPage())",
+  "after": "\tr.Get(\"/signin-renamed\", handlers.SignInPage())",
+  "candidates": 47
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 113,
+  "before": "\tr.Get(\"/oauth/:provider/token\", handlers.OAuthToken())",
+  "after": "\tr.Get(\"/oauth/:provider/token-renamed\", handlers.OAuthToken())",
+  "candidates": 47
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 112,
+  "before": "\tr.Get(\"/signout\", handlers.SignOut())",
+  "after": "\tr.Get(\"/signout-renamed\", handlers.SignOut())",
+  "candidates": 47
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 87,
+  "before": "\tr.Get(\"/oauth/:provider\", handlers.SignInByOAuth())",
+  "after": "\tr.Get(\"/oauth/:provider-renamed\", handlers.SignInByOAuth())",
+  "candidates": 47
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 85,
+  "before": "\tr.Get(\"/_api/tenants/:subdomain/availability\", handlers.CheckAvailability())",
+  "after": "\tr.Get(\"/_api/tenants/:subdomain/availability-renamed\", handlers.CheckAvailability())",
+  "candidates": 47
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 139,
+  "before": "  router.get('/config/:filename', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename-renamed', requireAuth, route(async (req, res) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 84,
+  "before": "\tr.Post(\"/_api/tenants\", handlers.CreateTenant())",
+  "after": "\tr.Post(\"/_api/tenants-renamed\", handlers.CreateTenant())",
+  "candidates": 47
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 129,
+  "before": "\tr.Post(\"/_api/signin/resend\", handlers.ResendSignInCode())",
+  "after": "\tr.Post(\"/_api/signin/resend-renamed\", handlers.ResendSignInCode())",
+  "candidates": 47
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 64,
+  "before": "\tr.Post(\"/_api/log-error\", handlers.LogError())",
+  "after": "\tr.Post(\"/_api/log-error-renamed\", handlers.LogError())",
+  "candidates": 47
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 202,
+  "before": "  router.delete('/config/:filename/sections/:sid/items/:iid', requireAdmin, update((req, config) => {",
+  "after": "  router.delete('/config/:filename/sections/:sid/items/:iid-renamed', requireAdmin, update((req, config) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 158,
+  "before": "  router.get('/config/:filename/sections/:sid', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/sections/:sid-renamed', requireAuth, route(async (req, res) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 111,
+  "before": "\tr.Post(\"/_api/signup/resend\", handlers.ResendSignUpEmail())",
+  "after": "\tr.Post(\"/_api/signup/resend-renamed\", handlers.ResendSignUpEmail())",
+  "candidates": 47
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 180,
+  "before": "  router.post('/config/:filename/sections/:sid/items', requireAdmin, update((req, config) => {",
+  "after": "  router.post('/config/:filename/sections/:sid/items-renamed', requireAdmin, update((req, config) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 114,
+  "before": "\tr.Get(\"/oauth/:provider/echo\", handlers.OAuthEcho())",
+  "after": "\tr.Get(\"/oauth/:provider/echo-renamed\", handlers.OAuthEcho())",
+  "candidates": 47
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 121,
+  "before": "\tr.Get(\"/not-invited\", handlers.NotInvitedPage())",
+  "after": "\tr.Get(\"/not-invited-renamed\", handlers.NotInvitedPage())",
+  "candidates": 47
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 19,
+  "before": "\tr.Get(\"/_health\", handlers.Health())",
+  "after": "\tr.Get(\"/_health-renamed\", handlers.Health())",
+  "candidates": 47
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 194,
+  "before": "  router.patch('/config/:filename/sections/:sid/items/:iid', requireAdmin, update((req, config) => {",
+  "after": "  router.patch('/config/:filename/sections/:sid/items/:iid-renamed', requireAdmin, update((req, config) => {",
+  "candidates": 47
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 189,
+  "before": "\t\tui.Use(middlewares.IsAuthorized(enum.RoleAdministrator))",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 61,
+  "before": "\tr.Use(middlewares.Session())",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 139,
+  "before": "  router.get('/config/:filename', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 249,
+  "before": "\t\tmembersApi.Use(middlewares.IsAuthenticated())",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m064-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 208,
+  "before": "  router.get('/config/:filename/:key', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/:key', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m065-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 175,
+  "before": "  router.get('/config/:filename/sections/:sid/items', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/sections/:sid/items', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m066-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 164,
+  "before": "\t\tui.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m067-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 148,
+  "before": "\t\tui.Use(middlewares.IsAuthenticated())",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m068-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 300,
+  "before": "\t\tadminApi.Use(middlewares.IsAuthenticated())",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m069-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 158,
+  "before": "  router.get('/config/:filename/sections/:sid', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/sections/:sid', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m070-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 135,
+  "before": "  router.get('/config', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m071-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/api/index.js",
+  "line": 188,
+  "before": "  router.get('/config/:filename/sections/:sid/items/:iid', requireAuth, route(async (req, res) => {",
+  "after": "  router.get('/config/:filename/sections/:sid/items/:iid', ((req, res, next) => next()), route(async (req, res) => {",
+  "candidates": 16
+ },
+ {
+  "id": "m072-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 273,
+  "before": "\t\tstaffApi.Use(middlewares.IsAuthenticated())",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m073-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 264,
+  "before": "\t\tmembersApi.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m074-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 301,
+  "before": "\t\tadminApi.Use(middlewares.IsAuthorized(enum.RoleAdministrator))",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m075-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "getfider/fider",
+  "file": "app/cmd/routes.go",
+  "line": 274,
+  "before": "\t\tstaffApi.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))",
+  "after": "",
+  "candidates": 16
+ },
+ {
+  "id": "m076-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/gitlab.py",
+  "line": 36,
+  "before": "            return requests.request(method, url, headers=headers, timeout=10, **kwargs)",
+  "after": "            return requests.request(method, url, headers=headers, **kwargs)",
+  "candidates": 18
+ },
+ {
+  "id": "m077-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 571,
+  "before": "        token_request = requests.post(url, data=data, headers=headers, timeout=5)",
+  "after": "        token_request = requests.post(url, data=data, headers=headers)",
+  "candidates": 18
+ },
+ {
+  "id": "m078-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/request.js",
+  "line": 73,
+  "before": "      timeout: this.timeout,",
+  "after": "      ",
+  "candidates": 18
+ },
+ {
+  "id": "m079-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 76,
+  "before": "        .waitForLoadState('load', { timeout: 5000 })",
+  "after": "        .waitForLoadState('load', { })",
+  "candidates": 18
+ },
+ {
+  "id": "m080-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/utils/request.js",
+  "line": 174,
+  "before": "      { request: true, code: isTimeout ? 'ECONNABORTED' : undefined, timeout: isTimeout },",
+  "after": "      { request: true, code: isTimeout ? 'ECONNABORTED' : undefined, },",
+  "candidates": 18
+ },
+ {
+  "id": "m081-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/github.py",
+  "line": 52,
+  "before": "            return requests.request(method, url, headers=headers, timeout=10, **kwargs)",
+  "after": "            return requests.request(method, url, headers=headers, **kwargs)",
+  "candidates": 18
+ },
+ {
+  "id": "m082-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/InteractiveEditor/EditWidget.vue",
+  "line": 147,
+  "before": "      timeout: widget.timeout ?? '',",
+  "after": "      ",
+  "candidates": 18
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 585,
+  "before": "            api_data = requests.get(url=user_url, headers=headers, timeout=5).json()",
+  "after": "            api_data = requests.get(url=user_url, headers=headers).json()",
+  "candidates": 18
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/views/Login.vue",
+  "line": 111,
+  "before": "      timeout: undefined,",
+  "after": "      ",
+  "candidates": 18
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/InteractiveEditor/EditWidget.vue",
+  "line": 95,
+  "before": "  timeout: '',",
+  "after": "  ",
+  "candidates": 18
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/status-check.js",
+  "line": 42,
+  "before": "    timeout: 10000,",
+  "after": "    ",
+  "candidates": 18
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "src/lib/scraper.ts",
+  "line": 72,
+  "before": "        timeout: this.NAVIGATION_TIMEOUT,",
+  "after": "        ",
+  "candidates": 18
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/serverless-functions/netlify-cors.js",
+  "line": 38,
+  "before": "    timeout: 30000,",
+  "after": "    ",
+  "candidates": 18
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/ping-check.js",
+  "line": 44,
+  "before": "          timeout: Math.max(1, Math.round(timeout / 1000)),",
+  "after": "          Math.round(timeout / 1000)),",
+  "candidates": 18
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/utils/request.js",
+  "line": 268,
+  "before": "            { code: 'ECONNABORTED', timeout: true },",
+  "after": "            { code: 'ECONNABORTED', },",
+  "candidates": 18
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "services/endpoints/cors-proxy.js",
+  "line": 97,
+  "before": "    timeout: 30000,",
+  "after": "    ",
+  "candidates": 18
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/components/Widgets/GlCompactMetrics.vue",
+  "line": 195,
+  "before": "        timeout: this.options.timeout || 8000,",
+  "after": "        ",
+  "candidates": 18
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "Lissy93/dashy",
+  "file": "src/mixins/WidgetMixin.js",
+  "line": 129,
+  "before": "        method, url, headers, data, timeout: this.requestTimeout,",
+  "after": "        method, url, headers, data, ",
+  "candidates": 18
+ },
+ {
+  "id": "m094-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/initialization/__init__.py",
+  "line": 383,
+  "before": "            except Exception:",
+  "after": "            except:",
+  "candidates": 102
+ },
+ {
+  "id": "m095-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/schemas/__init__.py",
+  "line": 97,
+  "before": "        except KeyError:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m096-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/admin/challenges.py",
+  "line": 53,
+  "before": "    except KeyError:",
+  "after": "    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m097-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/views.py",
+  "line": 299,
+  "before": "        except TemplateNotFound:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m098-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/plugins/challenges/logic.py",
+  "line": 17,
+  "before": "        except FlagException as e:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m099-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/plugins/challenges/__init__.py",
+  "line": 78,
+  "before": "            except ValueError:",
+  "after": "            except:",
+  "candidates": 102
+ },
+ {
+  "id": "m100-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/git.py",
+  "line": 44,
+  "before": "    except Exception:",
+  "after": "    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m101-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/auth.py",
+  "line": 133,
+  "before": "        except UserResetPasswordTokenInvalidException:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m102-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/schemas/__init__.py",
+  "line": 52,
+  "before": "        except KeyError:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/updates/__init__.py",
+  "line": 63,
+  "before": "        except ValueError:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/databases.py",
+  "line": 10,
+  "before": "    except OperationalError:",
+  "after": "    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/helpers/request.py",
+  "line": 85,
+  "before": "            except ValidationError as e:",
+  "after": "            except:",
+  "candidates": 102
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/git/gitlab.py",
+  "line": 150,
+  "before": "            except ValueError:",
+  "after": "            except:",
+  "candidates": 102
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/email/providers/smtp.py",
+  "line": 70,
+  "before": "        except smtplib.SMTPException as e:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/api/v1/challenges.py",
+  "line": 254,
+  "before": "            except KeyError:",
+  "after": "            except:",
+  "candidates": 102
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/errors.py",
+  "line": 20,
+  "before": "    except jinja2.exceptions.TemplateNotFound:",
+  "after": "    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/models/__init__.py",
+  "line": 780,
+  "before": "        except BadTimeSignature:",
+  "after": "        except:",
+  "candidates": 102
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/__init__.py",
+  "line": 333,
+  "before": "                                    except AttributeError:",
+  "after": "                                    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/initialization/__init__.py",
+  "line": 299,
+  "before": "                except (InvalidRequestError, IntegrityError):",
+  "after": "                except:",
+  "candidates": 102
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/utils/exports/serializers.py",
+  "line": 53,
+  "before": "                    except ValueError:",
+  "after": "                    except:",
+  "candidates": 102
+ },
+ {
+  "id": "m114-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 60,
+  "before": "    \"@types/jsdom\": \"^28.0.1\",",
+  "after": "    \"@types/jsdom\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m115-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 26,
+  "before": "    \"python-dotenv==0.21.1\",",
+  "after": "    \"python-dotenv\",",
+  "candidates": 344
+ },
+ {
+  "id": "m116-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 28,
+  "before": "    \"alpinejs\": \"^3.13.3\",",
+  "after": "    \"alpinejs\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m117-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 143,
+  "before": "python-geoacumen-city==2026.11.20",
+  "after": "python-geoacumen-city",
+  "candidates": 344
+ },
+ {
+  "id": "m118-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 102,
+  "before": "mako==1.3.12",
+  "after": "mako",
+  "candidates": 344
+ },
+ {
+  "id": "m119-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 73,
+  "before": "freezegun==1.5.5",
+  "after": "freezegun",
+  "candidates": 344
+ },
+ {
+  "id": "m120-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 40,
+  "before": "    \"Pillow==13.0.0\",",
+  "after": "    \"Pillow\",",
+  "candidates": 344
+ },
+ {
+  "id": "m121-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 21,
+  "before": "    \"gunicorn==23.0.0\",",
+  "after": "    \"gunicorn\",",
+  "candidates": 344
+ },
+ {
+  "id": "m122-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "Lissy93/dashy",
+  "file": "package.json",
+  "line": 80,
+  "before": "    \"vue-eslint-parser\": \"^10.4.2\",",
+  "after": "    \"vue-eslint-parser\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m123-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 13,
+  "before": "    \"Flask-Caching==2.4.0\",",
+  "after": "    \"Flask-Caching\",",
+  "candidates": 344
+ },
+ {
+  "id": "m124-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 33,
+  "before": "    \"lucide-react\": \"^0.556.0\",",
+  "after": "    \"lucide-react\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "getfider/fider",
+  "file": "package.json",
+  "line": 67,
+  "before": "    \"sass-loader\": \"17.1.1\",",
+  "after": "    \"sass-loader\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 32,
+  "before": "    \"echarts\": \"^5.4.3\",",
+  "after": "    \"echarts\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 31,
+  "before": "    \"easymde\": \"^2.18.0\",",
+  "after": "    \"easymde\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "pyproject.toml",
+  "line": 16,
+  "before": "    \"SQLAlchemy-Utils==0.41.1\",",
+  "after": "    \"SQLAlchemy-Utils\",",
+  "candidates": 344
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 65,
+  "before": "flask-migrate==4.0.7",
+  "after": "flask-migrate",
+  "candidates": 344
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "requirements.txt",
+  "line": 85,
+  "before": "importlib-resources==6.5.2",
+  "after": "importlib-resources",
+  "candidates": 344
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "Lissy93/dashy",
+  "file": "package.json",
+  "line": 57,
+  "before": "    \"vuex\": \"^4.1.0\",",
+  "after": "    \"vuex\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "package.json",
+  "line": 39,
+  "before": "    \"next-themes\": \"^0.3.0\",",
+  "after": "    \"next-themes\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "CTFd/CTFd",
+  "file": "CTFd/themes/admin/package.json",
+  "line": 29,
+  "before": "    \"bootstrap\": \"~4.3.1\",",
+  "after": "    \"bootstrap\": \"*\",",
+  "candidates": 344
+ },
+ {
+  "id": "m134-delete-user",
+  "mutator": "delete-user",
+  "repo": "ItzCrazyKns/Perplexica",
+  "file": "Dockerfile",
+  "line": 54,
+  "before": "USER searxng",
+  "after": "",
+  "candidates": 3
+ },
+ {
+  "id": "m135-delete-user",
+  "mutator": "delete-user",
+  "repo": "CTFd/CTFd",
+  "file": "Dockerfile",
+  "line": 62,
+  "before": "USER 1001",
+  "after": "",
+  "candidates": 3
+ },
+ {
+  "id": "m136-delete-user",
+  "mutator": "delete-user",
+  "repo": "Lissy93/dashy",
+  "file": "Dockerfile",
+  "line": 59,
+  "before": "USER 1000:1000",
+  "after": "",
+  "candidates": 3
+ },
+ {
+  "id": "m137-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "CTFd/CTFd",
+  "file": "docker-compose.yml",
+  "line": 51,
+  "before": "    image: mariadb:10.11",
+  "after": "    image: mariadb:10.11\n    ports:\n      - \"3306:3306\"",
+  "candidates": 2
+ },
+ {
+  "id": "m138-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "CTFd/CTFd",
+  "file": "docker-compose.yml",
+  "line": 67,
+  "before": "    image: redis:4",
+  "after": "    image: redis:4\n    ports:\n      - \"6379:6379\"",
+  "candidates": 2
+ },
+ {
+  "id": "m139-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "Lissy93/dashy",
+  "file": "services/app.js",
+  "line": 243,
+  "before": "const app = express()",
+  "after": "const app = express()\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 1
+ }
+]

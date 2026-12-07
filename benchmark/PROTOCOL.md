@@ -86,6 +86,23 @@ Two labelled 1.0.3 TPs are lost, both in homepage. DOCKER-NO-HEALTHCHECK is now 
 
 Because the fixes target FPs that were already labelled, the post-hoc SEALED precision is an upper bound. The holdout decides.
 
+## 1.0.5 and holdout 2
+
+Written and committed on 2026-12-07, before any 1.0.5 rule change. The commit that adds this section is tagged `holdout2-select`.
+
+The 4 DEV repos aren't a holdout any more: their labels are public and 1.0.5 is fixed using them. So 1.0.5 is measured on 4 new repos.
+
+- **Selection:** the candidate list in `holdout2_select.py` was committed before any candidate was checked (commit a5d42bd). The rule is the one in `repos.json`, plus "not already in the benchmark". One repo per stack was drawn with `random.Random(42)` from the sorted passers; `holdout2_repos.json` records every check. The draw: CTFd/CTFd (Flask), getfider/fider (Go), Lissy93/dashy (Express), ItzCrazyKns/Perplexica (Next.js).
+- **Mutations:** `holdout2_mutations.json`, 140 of them, drawn with the same mutators and seed before any 1.0.5 change. param-to-fstring and debug-true have no candidate site in these repos.
+- **What 1.0.5 may be fixed with:** the SEALED labels, the holdout-1 labels and mutations, the historical census and Acme Shop. Every 1.0.5 number on those sets is post-hoc.
+- **No scan before the freeze:** no breakpoint version scans the holdout-2 repos until 1.0.5 is tagged `holdout2-freeze` and pushed. Cloning them to draw mutations reads no scanner output.
+- **Measurement, done once:** exactly as for holdout 1, comparing 1.0.4 (`holdout-freeze`) with 1.0.5 (`holdout2-freeze`):
+  - Mutation recall, with the same detection rule.
+  - Precision on the `--deps` run, with a 25-finding budget per repo and version (CRITICAL up to 8).
+  - Both versions' samples pooled, deduplicated by (rule, file, line), shuffled with seed 42, and labelled with the version hidden.
+- **Labeller:** the same AI model as before, under the same label rules, with the same caveat. A random 20% (seed 42), plus every UNCLEAR, is flagged for a person to check.
+- **Release:** 1.0.5 goes to PyPI only with the owner's approval.
+
 ## Disclosure
 
 These are real, widely deployed projects, so the following rules apply to security findings labelled TP:

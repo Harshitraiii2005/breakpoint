@@ -1,0 +1,391 @@
+{
+ "selected_on": "2026-12-07",
+ "seed": 42,
+ "rule": "Full-stack app; backend in FastAPI, Flask, Express, Next.js or Go (checked in the dependency file); JS/TS frontend in the same repo; at least one Dockerfile; 50-3,000 tracked files at the pinned commit; pushed in the last 2 years; not archived; never scanned by breakpoint before. Not in repos.json.",
+ "pick": "one per stack: random.Random(42).choice(passers sorted by name)",
+ "repos": [
+  {
+   "name": "CTFd/CTFd",
+   "stars": 6943,
+   "url": "https://github.com/CTFd/CTFd",
+   "branch": "master",
+   "sha": "2a917e925f61682e1fb5fd453772025f7ab8c56d",
+   "files": 1051,
+   "pushed_at": "2026-11-26",
+   "stack": "Python",
+   "backend_evidence": "pyproject.toml: \"Flask==2.2.5\",",
+   "set": "HOLDOUT2"
+  },
+  {
+   "name": "getfider/fider",
+   "stars": 4671,
+   "url": "https://github.com/getfider/fider",
+   "branch": "main",
+   "sha": "b1f43c9bff39016422f4cb056e5f920cee744a36",
+   "files": 1037,
+   "pushed_at": "2026-12-04",
+   "stack": "Go",
+   "backend_evidence": "go.mod: module github.com/getfider/fider",
+   "set": "HOLDOUT2"
+  },
+  {
+   "name": "Lissy93/dashy",
+   "stars": 27166,
+   "url": "https://github.com/lissy93/dashy",
+   "branch": "master",
+   "sha": "98fc80b765146445d00fd198e2cda0b239345a10",
+   "files": 600,
+   "pushed_at": "2026-12-06",
+   "stack": "Express",
+   "backend_evidence": "package.json: \"express\": \"^5.3.0\",",
+   "set": "HOLDOUT2"
+  },
+  {
+   "name": "ItzCrazyKns/Perplexica",
+   "stars": 38431,
+   "url": "https://github.com/ItzCrazyKns/Vane",
+   "branch": "master",
+   "sha": "81b04e803e4b286f5be6b4a937d4d5904542b298",
+   "files": 238,
+   "pushed_at": "2026-12-01",
+   "stack": "Next.js",
+   "backend_evidence": "package.json: \"next\": \"^16.0.7\",",
+   "set": "HOLDOUT2"
+  }
+ ],
+ "candidates": {
+  "Python": [
+   {
+    "name": "CTFd/CTFd",
+    "stars": 6943,
+    "url": "https://github.com/CTFd/CTFd",
+    "branch": "master",
+    "sha": "2a917e925f61682e1fb5fd453772025f7ab8c56d",
+    "files": 1051,
+    "pushed_at": "2026-11-26",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"Flask==2.2.5\","
+   },
+   {
+    "name": "getredash/redash",
+    "stars": 28914,
+    "url": "https://github.com/getredash/redash",
+    "branch": "master",
+    "sha": "4b6a2fad4c304960cc3a3c97d38184a86f6335fc",
+    "files": 1976,
+    "pushed_at": "2026-12-06",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"flask==3.1.3\","
+   },
+   {
+    "name": "dgtlmoon/changedetection.io",
+    "stars": 36265,
+    "url": "https://github.com/dgtlmoon/changedetection.io",
+    "branch": "master",
+    "sha": "70d51430c4d360c1dedba6232c4e253dc63c2b9e",
+    "files": 1399,
+    "pushed_at": "2026-12-07",
+    "stack": "Python",
+    "backend_evidence": "requirements.txt: flask-compress"
+   },
+   {
+    "name": "Netflix/dispatch",
+    "stars": 6474,
+    "url": "https://github.com/Netflix/dispatch",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "lfnovo/open-notebook",
+    "stars": 42561,
+    "url": "https://github.com/lfnovo/open-notebook",
+    "branch": "main",
+    "sha": "ef2ef536f0a22af363c03429333af699f0e643ca",
+    "files": 695,
+    "pushed_at": "2026-12-06",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"fastapi>=0.104.0\","
+   },
+   {
+    "name": "Chainlit/chainlit",
+    "stars": 12496,
+    "url": "https://github.com/Chainlit/chainlit",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "MODSetter/SurfSense",
+    "stars": 17422,
+    "url": "https://github.com/MODSetter/SurfSense",
+    "branch": "main",
+    "sha": "5d9e1294f59d58e8f037072fff5501885380101c",
+    "files": 5863,
+    "pushed_at": "2026-12-06",
+    "reason": "5863 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "lnbits/lnbits",
+    "stars": 1252,
+    "url": "https://github.com/lnbits/lnbits",
+    "branch": "dev",
+    "sha": "1e8997ce50dcbd5e79cd7f652d27de3f82d374ea",
+    "files": 833,
+    "pushed_at": "2026-12-07",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: # LNbits inspects the flat route list used before FastAPI 0.137."
+   }
+  ],
+  "Go": [
+   {
+    "name": "gotify/server",
+    "stars": 16267,
+    "url": "https://github.com/gotify/server",
+    "branch": "master",
+    "sha": "f9b1bc6572545ab1aaec99c5d928d7708711233b",
+    "files": 286,
+    "pushed_at": "2026-12-05",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/gotify/server/v3"
+   },
+   {
+    "name": "binwiederhier/ntfy",
+    "stars": 35949,
+    "url": "https://github.com/binwiederhier/ntfy",
+    "branch": "main",
+    "sha": "cacadbb89d7e9914b3df2a5ec835e3f746f4a7a3",
+    "files": 735,
+    "pushed_at": "2026-12-05",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module heckel.io/ntfy/v2"
+   },
+   {
+    "name": "go-shiori/shiori",
+    "stars": 11884,
+    "url": "https://github.com/go-shiori/shiori",
+    "branch": "master",
+    "sha": "aebb4021a56048eed4c8feb325399be5f46e5470",
+    "files": 538,
+    "pushed_at": "2026-10-26",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/go-shiori/shiori"
+   },
+   {
+    "name": "photoview/photoview",
+    "stars": 6574,
+    "url": "https://github.com/photoview/photoview",
+    "branch": "master",
+    "sha": "8fc26987b157808be4d6c8612b47bdb84e3d61c9",
+    "files": 573,
+    "pushed_at": "2026-12-03",
+    "stack": "Go",
+    "backend_evidence": "api/go.mod: module github.com/photoview/photoview/api"
+   },
+   {
+    "name": "getfider/fider",
+    "stars": 4671,
+    "url": "https://github.com/getfider/fider",
+    "branch": "main",
+    "sha": "b1f43c9bff39016422f4cb056e5f920cee744a36",
+    "files": 1037,
+    "pushed_at": "2026-12-04",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/getfider/fider"
+   },
+   {
+    "name": "knadh/listmonk",
+    "stars": 24601,
+    "url": "https://github.com/knadh/listmonk",
+    "branch": "master",
+    "sha": "185b0a6fd2a939bb8590900f16f2e3aa7b2e0e48",
+    "files": 585,
+    "pushed_at": "2026-12-06",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/knadh/listmonk"
+   },
+   {
+    "name": "semaphoreui/semaphore",
+    "stars": 14522,
+    "url": "https://github.com/semaphoreui/semaphore",
+    "branch": "develop",
+    "sha": "e941228d85aa2efab7206efc713725f5b51a5a23",
+    "files": 2304,
+    "pushed_at": "2026-12-07",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/semaphoreui/semaphore"
+   },
+   {
+    "name": "pocket-id/pocket-id",
+    "stars": 10625,
+    "url": "https://github.com/pocket-id/pocket-id",
+    "branch": "main",
+    "sha": "a3054b557146a91f7479b06d5d20719132812a53",
+    "files": 1236,
+    "pushed_at": "2026-12-07",
+    "stack": "Go",
+    "backend_evidence": "backend/go.mod: module github.com/pocket-id/pocket-id/backend"
+   }
+  ],
+  "Express": [
+   {
+    "name": "thedevs-network/kutt",
+    "stars": 11240,
+    "url": "https://github.com/thedevs-network/kutt",
+    "branch": "main",
+    "sha": "029da42b2459693681886665589fd9512d6b473c",
+    "files": 221,
+    "pushed_at": "2026-10-19",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"4.22.2\","
+   },
+   {
+    "name": "requarks/wiki.js",
+    "reason": "not found"
+   },
+   {
+    "name": "sct/overseerr",
+    "stars": 4946,
+    "url": "https://github.com/sct/overseerr",
+    "branch": "develop",
+    "reason": "archived"
+   },
+   {
+    "name": "Lissy93/dashy",
+    "stars": 27166,
+    "url": "https://github.com/lissy93/dashy",
+    "branch": "master",
+    "sha": "98fc80b765146445d00fd198e2cda0b239345a10",
+    "files": 600,
+    "pushed_at": "2026-12-06",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"^5.3.0\","
+   },
+   {
+    "name": "OpenSignLabs/OpenSign",
+    "stars": 7394,
+    "url": "https://github.com/OpenSignLabs/OpenSign",
+    "branch": "staging",
+    "sha": "0dfe3bc705864a3057648b44fe1a8f5c073e6e18",
+    "files": 543,
+    "pushed_at": "2026-12-04",
+    "stack": "Express",
+    "backend_evidence": "apps/OpenSignServer/package.json: \"express\": \"^5.2.1\","
+   },
+   {
+    "name": "danny-avila/LibreChat",
+    "stars": 47912,
+    "url": "https://github.com/LibreChat-AI/LibreChat",
+    "branch": "main",
+    "sha": "7b580c48848bfefd26d5777eb8cd1ca87f8ac9d9",
+    "files": 9441,
+    "pushed_at": "2026-12-07",
+    "reason": "9441 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "ether/etherpad-lite",
+    "stars": 18651,
+    "url": "https://github.com/ether/etherpad",
+    "branch": "develop",
+    "sha": "6a1c6799a77b0fdb91eca7bb3444646859107cd3",
+    "files": 1192,
+    "pushed_at": "2026-12-06",
+    "stack": "Express",
+    "backend_evidence": "src/package.json: \"express\": \"^5.3.0\","
+   },
+   {
+    "name": "parse-community/parse-dashboard",
+    "stars": 3808,
+    "url": "https://github.com/parse-community/parse-dashboard",
+    "branch": "alpha",
+    "sha": "51014a9270f00457daad46f63287b025bc91e4c2",
+    "files": 769,
+    "pushed_at": "2026-12-07",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"5.2.1\","
+   }
+  ],
+  "Next.js": [
+   {
+    "name": "lukevella/rallly",
+    "stars": 5405,
+    "url": "https://github.com/lukevella/rallly",
+    "branch": "main",
+    "sha": "6be54b106945ef7ca14f974d79b5f21fc558b3eb",
+    "files": 2735,
+    "pushed_at": "2026-12-07",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"16.4.6\","
+   },
+   {
+    "name": "spliit-app/spliit",
+    "stars": 3109,
+    "url": "https://github.com/spliit-app/spliit",
+    "branch": "main",
+    "sha": "f293974bb3f0da063c1ced76a4abeb48eddee1e3",
+    "files": 379,
+    "pushed_at": "2026-12-03",
+    "stack": "Next.js",
+    "backend_evidence": "package.json: \"next\": \"^16.3.8\","
+   },
+   {
+    "name": "mfts/papermark",
+    "stars": 9509,
+    "url": "https://github.com/papermark/papermark",
+    "branch": "main",
+    "sha": "ed19717ec02a1ac79aecf5569159aa9d2d869312",
+    "files": 1767,
+    "pushed_at": "2026-08-28",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "karakeep-app/karakeep",
+    "stars": 31084,
+    "url": "https://github.com/karakeep-app/karakeep",
+    "branch": "main",
+    "sha": "7e5d87b0fb374492f11983385f5d2826f45cbf48",
+    "files": 2584,
+    "pushed_at": "2026-12-06",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"16.4.6\","
+   },
+   {
+    "name": "ItzCrazyKns/Perplexica",
+    "stars": 38431,
+    "url": "https://github.com/ItzCrazyKns/Vane",
+    "branch": "master",
+    "sha": "81b04e803e4b286f5be6b4a937d4d5904542b298",
+    "files": 238,
+    "pushed_at": "2026-12-01",
+    "stack": "Next.js",
+    "backend_evidence": "package.json: \"next\": \"^16.0.7\","
+   },
+   {
+    "name": "mckaywrigley/chatbot-ui",
+    "stars": 33299,
+    "url": "https://github.com/mckaywrigley/chatbot-ui",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   },
+   {
+    "name": "usesend/useSend",
+    "stars": 4848,
+    "url": "https://github.com/usesend/useSend",
+    "branch": "main",
+    "sha": "adc05bfca2b8ce46f5d2c472642bd1e893e03550",
+    "files": 765,
+    "pushed_at": "2026-11-28",
+    "stack": "Next.js",
+    "backend_evidence": "apps/web/package.json: \"next\": \"15.5.29\","
+   },
+   {
+    "name": "openstatusHQ/openstatus",
+    "stars": 9297,
+    "url": "https://github.com/openstatusHQ/openstatus",
+    "branch": "main",
+    "sha": "3e897608aef2905f4acf15d3fef52b4920b35cd9",
+    "files": 5482,
+    "pushed_at": "2026-12-05",
+    "reason": "5482 tracked files (outside 50-3,000)"
+   }
+  ]
+ }
+}
