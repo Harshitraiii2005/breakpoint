@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.8 (unreleased)
+## 1.0.8 (2026-12-08)
 
 - Fix: Python rules that match a module path now read call names through the file's imports. `import subprocess as sp`, `from subprocess import check_output as co` and `from subprocess import run` no longer hide `shell=True`. The same applies to `PY-CMD-INJECTION`, `PY-EVAL` (also `builtins.eval`), `PY-UNSAFE-DESERIALIZE`, `PY-YAML-LOAD`, `PY-NO-TIMEOUT`, `PY-WEAK-HASH`, `PY-MKTEMP`, `PY-BLOCKING-IN-ASYNC`, `PY-UTCNOW`, `ML-UNSAFE-LOAD` and `ML-LLM-OUTPUT-EXEC`. A local function that only shares a name (`def run(...)`) is not matched.
 - Fix: `GO-SQLI` no longer reports SQL concatenated only from string literals and consts (`db.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)` with `const tbl = "users"`). A variable, parameter or call result in the concatenation is still CRITICAL, and so is a local or parameter that shadows a const.
