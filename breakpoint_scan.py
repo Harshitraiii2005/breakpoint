@@ -535,6 +535,45 @@ def go_dynamic(rhs, state, consts):
                for i in re.findall(r"(?<![\w.])([A-Za-z_]\w*)", rest))
 
 
+GO_ARG_TOKEN = re.compile(GO_LITERAL.pattern + r"|[()\[\]{},]")
+
+
+def go_call_args(line, open_at):
+    """The arguments of the call whose "(" is at open_at, split at top-level commas; None if it doesn't close on the line."""
+    args, depth, last = [], 0, open_at + 1
+    for t in GO_ARG_TOKEN.finditer(line, open_at):
+        tok = t.group(0)
+        if tok in ("(", "[", "{"):
+            depth += 1
+        elif tok in (")", "]", "}"):
+            depth -= 1
+            if not depth:
+                return args + [line[last:t.start()]]
+        elif tok == "," and depth == 1:
+            args.append(line[last:t.start()])
+            last = t.end()
+    return None
+
+
+def go_consts(strs):
+    """Names this file declares const (top level, in a const block, or inside a function), minus any name it also binds
+    as a variable or parameter: a local that shadows a const may hold input."""
+    names = {n for blk in re.findall(r"(?ms)^\s*const\s*\((.*?)^\s*\)", strs) for n in re.findall(r"(?m)^\s*(\w+)", blk)}
+    names |= set(re.findall(r"(?m)^\s*const\s+(\w+)", strs))
+    bound = {n for lhs in re.findall(r"([\w \t,]+):=", strs) for n in re.findall(r"\w+", lhs)}
+    bound |= set(re.findall(r"\bvar\s+(\w+)", strs))
+    bound |= {n for ps in re.findall(r"\bfunc\s*(?:\([^)]*\)\s*)?\w*\s*\(([^)]*)\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
+    return names - bound
+
+
+def go_const_sql(line, at, consts):
+    """db.Query("SELECT * FROM " + tbl + " WHERE id = ?", id): the SQL argument is built only from literals and consts,
+    so it carries no input. A call that doesn't close on this line is left to the rule."""
+    args = go_call_args(line, line.index("(", at))
+    sql = next((a for a in args or () if re.match(r'\s*(?:["`]|fmt\.Sprintf\()', a)), None)
+    return sql is not None and not go_dynamic(sql, {}, consts)
+
+
 REQ_INPUT = r"\b(?:req|request)\s*\.\s*(?:query|params|body|headers|cookies)\b"
 JS_TAINT = re.compile(r"\b(?:const|let|var)\s+(?:(\w+)|\{([^}]*)\})\s*=\s*(?:await\s+)?" + REQ_INPUT)
 EXPRESS_SINK = re.compile(r"\b(?:res|response)\s*(?:\.\s*(?:status|set|type|header|cookie)\s*\([^()]*\)\s*)*\.\s*"
@@ -1397,6 +1436,7 @@ class Scanner:
         dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
         go_funcs = [(src.count("\n", 0, m.start()) + 1, m.group(1)) for m in re.finditer(r"(?m)^func\s+(?:\([^)]*\)\s*)?(\w+)", src)] \
             if lang == "go" else []
+        consts = go_consts(strs_src) if lang == "go" else set()
         # console is the logger in Node services (stdout -> log collector); only browser code should drop it
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
             bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
@@ -1419,7 +1459,8 @@ class Scanner:
                         # a failed start-up in main()/init() is not library or service code
                         continue
                     if rule in INJECTION_RULES and (tooling or rule.endswith("SQLI") and admin_sql(text[m.start():])
-                                                    or rule == "GO-SQLI" and go_bound_sql(line[m.start():])):
+                                                    or rule == "GO-SQLI" and (go_bound_sql(line[m.start():])
+                                                                              or go_const_sql(text, m.start(), consts))):
                         continue
                     if rule == "JS-XSS-SINK" and safe_html(line[m.end():]) or rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
                         continue
@@ -1602,8 +1643,7 @@ class Scanner:
         literal text it was built from). Migrations are skipped, as for PY-SQLI: they splice table names from code."""
         if MIGRATION_DIR.search(self.rel(p)):
             return
-        consts = {n for blk in re.findall(r"(?ms)^const\s*\((.*?)^\)", strs) for n in re.findall(r"(?m)^\s*(\w+)", blk)}
-        consts |= set(re.findall(r"(?m)^\s*const\s+(\w+)", strs))
+        consts = go_consts(strs)
         lines, state, cont = strs.splitlines(), {}, 0
         for i, line in enumerate(lines):
             if line.startswith("func"):

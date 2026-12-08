@@ -551,6 +551,10 @@ PY_SQL_VAR = {
     "medium_spliced_bound.py": "def f(cur, filt, cid):\n    q = 'SELECT * FROM t WHERE cid = ?'\n    params = [cid]\n"
                                "    for k, v in filt.items():\n        q += f\" AND json_value(m, '$.{k}') = ?\"\n"
                                "        params.append(v)\n    cur.execute(q, params)\n",
+    "clean_const_table_bound.py": "TABLE = 'users'\n\n\ndef f(cur, uid):\n    cur.execute(f'SELECT * FROM {TABLE} WHERE id = ?', (uid,))\n",
+    "clean_local_table_bound.py": "def f(cur, uid):\n    table = 'users'\n    cur.execute(f'SELECT * FROM {table} WHERE id = ?', (uid,))\n",
+    "catch_table_from_request.py": "def f(cur, request, uid):\n    table = request.args.get('t')\n"
+                                   "    cur.execute(f'SELECT * FROM {table} WHERE id = ?', (uid,))\n",
 }
 
 
@@ -625,6 +629,38 @@ def test_go_sqli_through_variables():
         got = sorted(f["file"][4:] for f in findings_of(d) if f["rule"] == "GO-SQLI")
         assert got == sorted(k for k in GO_SQL_VAR if k.startswith("catch_")), got
 
+
+
+GO_SQL_CONST = {   # a query call whose SQL text is concatenated on the call line
+    "clean_file_const.go": 'const tbl = "users"\n\nfunc F(db *sql.DB, id string) {\n'
+                           '\tdb.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "clean_func_const.go": 'func F(db *sql.DB, id string) {\n\tconst tbl = "users"\n'
+                           '\tdb.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "clean_const_block.go": 'const (\n\ttbl  = "users"\n\tcols = "id, name"\n)\n\nfunc F(db *sql.DB, id string) {\n'
+                            '\tdb.Query("SELECT " + cols + " FROM " + tbl + " WHERE id = $1", id)\n}\n',
+    "clean_const_ctx.go": 'const tbl = "users"\n\nfunc F(ctx context.Context, db *sql.DB, id string) {\n'
+                          '\tdb.QueryContext(ctx, "SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "clean_literals_only.go": 'func F(db *sql.DB, id string) {\n\tdb.Query("SELECT * " + "FROM users WHERE id = ?", id)\n}\n',
+    "catch_var.go": 'func F(db *sql.DB, r *http.Request, id string) {\n\ttbl := r.URL.Query().Get("t")\n'
+                    '\tdb.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "catch_param.go": 'func F(db *sql.DB, tbl, id string) {\n\tdb.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "catch_call.go": 'func F(db *sql.DB, r *http.Request, id string) {\n'
+                     '\tdb.Query("SELECT * FROM " + tableFor(r) + " WHERE id = ?", id)\n}\n',
+    "catch_shadowed_const.go": 'const tbl = "users"\n\nfunc F(db *sql.DB, r *http.Request, id string) {\n'
+                               '\ttbl := r.FormValue("t")\n\tdb.Query("SELECT * FROM " + tbl + " WHERE id = ?", id)\n}\n',
+    "catch_const_and_var.go": 'const tbl = "users"\n\nfunc F(db *sql.DB, name string) {\n'
+                              '\tdb.Query("SELECT * FROM " + tbl + " WHERE name = \'" + name + "\'")\n}\n',
+}
+
+
+def test_go_sqli_constant_operands():
+    """SQL concatenated on the query line from literals and consts (file-level, function-level, a const block, with a
+    ctx argument) carries no input: not flagged. A variable, a parameter, a call result, a local that shadows a const,
+    or a const next to a variable: still CRITICAL."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"svc/{k}": "package svc\n\n" + v for k, v in GO_SQL_CONST.items()})
+        got = sorted((f["file"][4:], f["sev"]) for f in findings_of(d) if f["rule"] == "GO-SQLI")
+        assert got == sorted((k, "CRITICAL") for k in GO_SQL_CONST if k.startswith("catch_")), got
 
 
 def test_more_secret_providers():
