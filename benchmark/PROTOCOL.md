@@ -208,3 +208,19 @@ Acme Shop: 97 of 97.
   - The private report to the maintainers comes first, under the rules above.
   - The new-rule labels stay private for now, because 5 of them are unsafe-deserialization TPs.
 - **Labelling rule added:** a label's reason no longer quotes a secret-shaped string, even a fake one, so the label files pass breakpoint's own `SECRET` check.
+
+## Historical set 2 (for 1.1.0)
+
+Written and committed on 2026-12-08, before `historical2_select.py` was first run and before any 1.1.0 rule work. The 51-advisory census is now a training set. 1.1.0's rules are written against it, so every 1.1.0 number on it is post-hoc.
+
+- **Selection, fixed in `historical2_select.py`:**
+  - **Repos:** a candidate list of self-hosted web apps, written before any of them was checked. A repo is kept if it exists, isn't archived, and has Python, JavaScript, TypeScript, Go, Svelte or Vue as its GitHub primary language. It is dropped if its name appears anywhere in the benchmark: the current 51's repos, every holdout pick and candidate, the 1.0.7 dev clones, and anything named in these docs.
+  - **Advisories:** every published repo security advisory of a kept repo, published 2025-01-01 to 2026-11-30, that names a fix commit. A fix commit is a `github.com/<repo>/commit/<sha>` URL in the global advisory's references or in the repo advisory's description, resolved to a full sha in that repo. Advisories without one are dropped. The 2026-12-06 pool was built by hand and isn't reproducible, so this rule is new.
+  - **Draw:** pool sorted by GHSA id, shuffled with `random.Random(42)`, and taken in order with at most 4 per repo until 50.
+- **Sealing:** `historical2.json` holds only GHSA ids, repos and fix commits. The script prints counts only. Until 1.1.0 is frozen and both versions have run, no advisory text, CWE, diff or code of set 2 is opened, read or printed.
+- **Measurement, done once per version** (1.0.8 = `v1.0.8` file, 1.1.0 = the freeze commit), with `historical.py run2 SCANNER TAG`:
+  - Each advisory's CWEs are fetched by the script at run time and mapped with the same `cwes()` and `CWE_RULES` as the first 51. Nothing is printed beyond verdicts.
+  - Rule IDs new in 1.1.0 are added to the existing CWE rows of `CWE_RULES` before the freeze. No CWE row is added, so the scope rule doesn't change.
+  - Caught (strict, 5 lines) and lenient are scored exactly as for the first 51.
+  - Out-of-scope advisories count as missed in the all-50 number. They're also reported apart: in-scope caught / in-scope.
+- **After the runs:** set-2 advisories may be read only to classify each by type (authorization, code execution, XSS, injection, other). A rule bug found after this is fixed in a later version and reported as such. Set 2 is never re-run with a changed rule.
