@@ -51,7 +51,7 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 .mq b{color:var(--hot)}.mq i{color:var(--amber);font-style:normal}@keyframes mq{to{transform:translateX(-50%)}}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}.stat .v{font-size:44px;font-weight:700;letter-spacing:-.03em}.stat .k{color:var(--mute);font-size:14px}
-.bar{height:6px;background:var(--line);border-radius:9px;margin-top:14px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--amber));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}.in .bar span{width:var(--w)}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:14px;overflow:hidden}.bar span{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,var(--hot),var(--amber));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}.run .bar span{width:0;transition:none}.demo{margin-bottom:28px}.demo .stat p{margin:10px 0 0;color:var(--mute);font-size:15px}
 .note{color:var(--mute);font-size:14px;margin-top:18px;border-left:2px solid var(--amber);padding-left:14px}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .link{display:block;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;transition:.25s}.link:hover{border-color:var(--hot);transform:translateY(-4px)}
@@ -68,7 +68,7 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 <div id="pin"><div class="stick" id="stage">
   <canvas id="cv"></canvas>
   <div class="chap" id="chap">
-    <div class="on"><span class="no">BREAKPOINT · v1.0.7 · NO AI · PURE LOGIC</span><h1>Most bugs hide in the <em>noise.</em></h1><p>Plain, readable rules turn your repo into signal: parsed, cross-examined and probed before production ever sees it. No AI, no API key, no cost.</p></div>
+    <div class="on"><span class="no">BREAKPOINT · v1.0.7 · NO AI · PURE LOGIC</span><h1>Catch the bugs your AI wrote <em>before you ship.</em></h1><p>One command scans secrets, injection, broken API calls, and Docker, Kubernetes and CI config. No AI, no setup, free.</p></div>
     <div><span class="no">01 — PARSE</span><h2>Structure out of <em>chaos.</em></h2><p>Python, TypeScript, Go and Rust get read as code. Every route, service and dependency becomes a node.</p></div>
     <div><span class="no">02 — CROSS-CHECK</span><h2>Every call meets its <em>route.</em></h2><p>Frontend calls are matched to real backend endpoints and methods. Docker, compose and config get audited on the way.</p></div>
     <div><span class="no">03 — PROBE</span><h2>Bugs <em>ignite.</em></h2><p>Injection, leaked secrets, missing auth, vulnerable packages, graded from critical down to the smallest nit.</p></div>
@@ -92,7 +92,7 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 </section>
 
 <section class="s" id="passes">
-  <h3 class="t">Five passes. One verdict.</h3>
+  <h3 class="t">Six steps. One verdict.</h3>
   <p class="lead">Every pass is deterministic rules. Nothing leaves your machine unless you switch on CVE lookups or live probing.</p>
   <div class="dragrow" id="dr">
     <div class="dc"><span class="n">01</span><h4>Code</h4><p>Injection, swallowed errors, blocking calls in async, weak crypto, across four languages. ML and LLM code, and tests that can never fail.</p><code>PY-SQLI · GO-SQLI · JS-SQLI</code></div>
@@ -108,14 +108,18 @@ h3.t{font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 10px}.lead{
 
 <section class="s" id="proof">
   <h3 class="t">Proof, not promises.</h3>
-  <p class="lead">Benchmarked on 24 well-known open-source repos, with the method fixed before each measurement. These figures come from three sets of repos no version had ever scanned, labelled without knowing which version produced each finding.</p>
-  <div class="stats" id="stats">
-    <div class="stat"><div class="v" data-n="48.4" data-s="%">0</div><div class="k">of 1.0.7's findings were real on the third holdout (95% CI 37–60%; 1.0.6: 51.8%). 1.0.4 scored 69–73% on the first two</div><div class="bar"><span style="--w:48.4%"></span></div></div>
-    <div class="stat"><div class="v" data-n="88" data-s="/157">0</div><div class="k">bugs planted in the third set caught (46/139 and 58/140 on the first two)</div><div class="bar"><span style="--w:56%"></span></div></div>
-    <div class="stat"><div class="v" data-n="4.5" data-s="s">0</div><div class="k">static scan of a 12,000-file repo</div><div class="bar"><span style="--w:30%"></span></div></div>
-    <div class="stat"><div class="v" data-n="3" data-s="/51">0</div><div class="k">real published vulnerabilities caught</div><div class="bar"><span style="--w:6%"></span></div></div>
+  <div class="demo count">
+    <div class="stat"><div class="v" data-n="97" data-s="/97">97/97</div><div class="k">bugs planted in the Acme Shop demo, all caught. Every bug was listed before the first scan.</div><div class="bar"><span style="--w:100%"></span></div>
+      <p>A small shop app (FastAPI, React, Go, Express, Docker). Check it yourself with one command, <code>python prove.py</code>, in <a href="https://github.com/Harshitraiii2005/breakpoint-demo">breakpoint-demo</a>. Its first scan was blind: 1.0.2 caught 94 of 97. Later versions were fixed against it, so it is now a regression test, and 1.0.7 catches all 97.</p></div>
   </div>
-  <p class="note">Honest caveats: LOW findings are right about 9 times in 10, but most wrong findings are API-contract and missing-auth checks on code breakpoint can't fully read (1.0.7 reports them at MEDIUM, so they don't block a release), and authorization or business-logic bugs are beyond any rule set. The labels were made by an AI model reading the code, and a human spot-check is pending. The scanner itself uses no AI. Acme Shop, the demo with 97 planted bugs, is now a regression test, and 1.0.7 catches all 97. An earlier "75 of 139" planted-bug figure was over-counted; the report explains the correction. <a href="https://github.com/Harshitraiii2005/breakpoint/blob/main/benchmark/REPORT.md">Full report: method, every label, Semgrep/Bandit/ESLint comparison, and what it misses</a>.</p>
+  <p class="lead">Benchmarked on 24 well-known open-source repos, with the method fixed before each measurement. These figures come from three sets of repos no version had ever scanned, labelled without knowing which version produced each finding.</p>
+  <div class="stats count">
+    <div class="stat"><div class="v" data-n="48.4" data-s="%">48.4%</div><div class="k">of 1.0.7's findings were real on the third holdout (95% CI 37–60%; 1.0.6: 51.8%). 1.0.4 scored 69–73% on the first two</div><div class="bar"><span style="--w:48.4%"></span></div></div>
+    <div class="stat"><div class="v" data-n="88" data-s="/157">88/157</div><div class="k">bugs planted in the third set caught (46/139 and 58/140 on the first two)</div><div class="bar"><span style="--w:56%"></span></div></div>
+    <div class="stat"><div class="v" data-n="4.5" data-s="s">4.5s</div><div class="k">static scan of a 12,000-file repo</div><div class="bar"><span style="--w:30%"></span></div></div>
+    <div class="stat"><div class="v" data-n="3" data-s="/51">3/51</div><div class="k">real published vulnerabilities caught</div><div class="bar"><span style="--w:6%"></span></div></div>
+  </div>
+  <p class="note">Honest caveats: LOW findings are right about 9 times in 10, but most wrong findings are API-contract and missing-auth checks on code breakpoint can't fully read (1.0.7 reports them at MEDIUM, so they don't block a release), and authorization or business-logic bugs are beyond any rule set. The labels were made by an AI model reading the code, and a human spot-check is pending. The scanner itself uses no AI. An earlier "75 of 139" planted-bug figure was over-counted; the report explains the correction. <a href="https://github.com/Harshitraiii2005/breakpoint/blob/main/benchmark/REPORT.md">Full report: method, every label, Semgrep/Bandit/ESLint comparison, and what it misses</a>.</p>
 </section>
 
 <section class="s" id="get">
@@ -142,7 +146,7 @@ const line=rows.map(r=>`<span>{"<b>${r[1]}</b>", "sev": "<i>${r[0]}</i>", "at": 
 const dr=$("dr");let dn=false,sx=0,sl=0;dr.onpointerdown=e=>{dn=true;sx=e.clientX;sl=dr.scrollLeft;dr.style.scrollSnapType="none"};
 addEventListener("pointerup",()=>{if(dn){dn=false;dr.style.scrollSnapType="x mandatory"}});addEventListener("pointermove",e=>{if(dn)dr.scrollLeft=sl-(e.clientX-sx)});
 dr.onscroll=()=>{$("ci").textContent=String(Math.min(6,Math.round(dr.scrollLeft/(dr.scrollWidth/6))+1)).padStart(2,"0")};
-const st=$("stats");new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){st.classList.add("in");st.querySelectorAll(".v").forEach(el=>{const n=+el.dataset.n,s=el.dataset.s,t0=performance.now();(function k(t){const p=clamp((t-t0)/1400),e=1-Math.pow(1-p,3);el.textContent=(n%1?(n*e).toFixed(1):Math.round(n*e))+s;if(p<1)requestAnimationFrame(k)})(t0)});o.disconnect()}},{threshold:.3}).observe(st);
+document.querySelectorAll(".count").forEach(st=>new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){st.classList.add("run");void st.offsetWidth;st.classList.remove("run");st.querySelectorAll(".v").forEach(el=>{const n=+el.dataset.n,s=el.dataset.s,t0=performance.now();(function k(t){const p=clamp((t-t0)/1400),e=1-Math.pow(1-p,3);el.textContent=(n%1?(n*e).toFixed(1):Math.round(n*e))+s;if(p<1)requestAnimationFrame(k)})(t0)});o.disconnect()}},{threshold:.3}).observe(st));
 document.querySelectorAll(".install button").forEach(b=>b.onclick=async()=>{const c=b.previousElementSibling;try{await navigator.clipboard.writeText(c.textContent);b.textContent="Copied"}catch(_){const r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent="Selected"}setTimeout(()=>b.textContent="Copy",1500)});
 $("skip").onclick=()=>{const p=$("pin");scrollTo({top:p.offsetTop+p.offsetHeight-innerHeight,behavior:"smooth"})};
 
