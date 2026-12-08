@@ -128,6 +128,28 @@ def dotted(n) -> str:
     return ""
 
 
+def import_aliases(tree) -> dict:
+    """name -> the module path it stands for in this file (import x as y, from x import f as g). Relative imports,
+    a name bound to two paths (try: import cPickle as pickle / except: import pickle) and a name that a module-level
+    def or class rebinds are left as written."""
+    bound = defaultdict(set)
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                bound[a.asname or a.name.split(".")[0]].add(a.name if a.asname else a.name.split(".")[0])
+        elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
+            for a in n.names:
+                bound[a.asname or a.name].add(f"{n.module}.{a.name}")
+    local = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    return {k: next(iter(v)) for k, v in bound.items() if len(v) == 1 and k not in local}
+
+
+def qualified(n, aliases) -> str:
+    """dotted(n) with its first name read through the file's imports: sp.run -> subprocess.run, co -> subprocess.check_output."""
+    head, dot, rest = dotted(n).partition(".")
+    return (aliases.get(head, head) + dot + rest).removeprefix("builtins.")
+
+
 def norm_path(path: str) -> str:
     path = path.split("?")[0].split("#")[0]
     path = re.sub(r"\$\{[^}]*\}", "{}", path)
@@ -928,6 +950,7 @@ class Scanner:
             self.add("HIGH", "PY-SYNTAX", p, e.lineno or 1, f"File does not parse: {e.msg}")
             return
         test = self.is_test(p)
+        aliases = import_aliases(tree)      # module-path rules match sp.run / from os import system as well
         blocking = {"time.sleep", "requests.get", "requests.post", "requests.put", "requests.delete",
                     "requests.patch", "urllib.request.urlopen", "subprocess.run", "subprocess.call", "os.system"}
         verbs = {"get", "post", "put", "patch", "delete", "head", "request"}
@@ -1067,12 +1090,12 @@ class Scanner:
                         self.add("MEDIUM", "PY-MUTABLE-DEFAULT", p, ln, f"Mutable default argument in {node.name}()", "Default to None and create inside")
                 if isinstance(node, ast.AsyncFunctionDef):
                     for n in ast.walk(node):
-                        if isinstance(n, ast.Call) and dotted(n.func) in blocking:
+                        if isinstance(n, ast.Call) and qualified(n.func, aliases) in blocking:
                             self.add("MEDIUM", "PY-BLOCKING-IN-ASYNC", p, n.lineno,
-                                     f"Blocking call {dotted(n.func)}() inside async def {node.name}() stalls the event loop",
+                                     f"Blocking call {qualified(n.func, aliases)}() inside async def {node.name}() stalls the event loop",
                                      "Use an async client / asyncio.sleep / run_in_executor")
             elif isinstance(node, ast.Call):
-                name = dotted(node.func)
+                raw, name = dotted(node.func), qualified(node.func, aliases)
                 kw = {k.arg: k.value for k in node.keywords if k.arg}
                 if name in ("eval", "exec"):
                     self.add("HIGH", "PY-EVAL", p, ln, f"{name}() on dynamic input", "Use ast.literal_eval or a real parser")
@@ -1096,9 +1119,9 @@ class Scanner:
                     self.add("HIGH", "PY-DEBUG-ON", p, ln, "debug=True exposes an interactive debugger/stack traces", "Drive from env, off in production")
                 if name in ("datetime.utcnow", "datetime.datetime.utcnow"):
                     self.add("INFO", "PY-UTCNOW", p, ln, "datetime.utcnow() is deprecated and returns naive time", "datetime.now(timezone.utc)")
-                if name == "print" and not test:
+                if raw == "print" and not test:
                     self.add("INFO", "PY-PRINT", p, ln, "print() in application code", "Use logging")
-                if (name.endswith((".execute", ".executemany", ".raw")) or name in ("text", "sqlalchemy.text")) \
+                if (raw.endswith((".execute", ".executemany", ".raw")) or raw in ("text", "sqlalchemy.text")) \
                         and node.args and sqli_at(node.args[0], ln) and not test and not MIGRATION_DIR.search(rel):
                     if isinstance(node.args[0], ast.Name) and (len(node.args) > 1 or {"params", "parameters"} & kw.keys()):
                         # built elsewhere, values bound here: often a clause builder, so only the spliced pieces can carry input
@@ -1186,7 +1209,7 @@ class Scanner:
         if test:
             self.check_python_tests(p, nodes)
         else:
-            self.check_python_ml(p, tree, nodes)
+            self.check_python_ml(p, tree, nodes, aliases)
 
     def check_python_tests(self, p, nodes):
         """Test code (1.0.7, MEDIUM or lower): checks that can never fail, and tests that never run their check."""
@@ -1238,11 +1261,11 @@ class Scanner:
                     not any(re.search(r"skip|xfail|abstract", ast.unparse(d)) for d in n.decorator_list):
                 self.add("LOW", "TEST-EMPTY", p, ln, f"{n.name} has no body: it always passes", "Write the test, or mark it skip with a reason")
 
-    def check_python_ml(self, p, tree, nodes):
+    def check_python_ml(self, p, tree, nodes, aliases):
         """ML / AI code (1.0.7, MEDIUM or lower until measured): unpickling model files, trust_remote_code, a training
         loop that never clears gradients, a scaler fitted before the train/test split, inference left in training mode,
         LangChain's dangerous opt-ins, and an LLM's reply run as code, shell or SQL."""
-        self.check_llm_output(p, tree, nodes)
+        self.check_llm_output(p, tree, nodes, aliases)
         trained = {dotted(n.func.value) for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                    and n.func.attr == "train" and not n.keywords and not (n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value is False)}
         evaled = {dotted(n.func.value) for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and
@@ -1266,7 +1289,7 @@ class Scanner:
         for n in nodes:
             if not isinstance(n, ast.Call):
                 continue
-            name, kw = dotted(n.func), {k.arg: k.value for k in n.keywords if k.arg}
+            name, kw = qualified(n.func, aliases), {k.arg: k.value for k in n.keywords if k.arg}
             const = {k: v.value for k, v in kw.items() if isinstance(v, ast.Constant)}
             if name == "torch.load" and const.get("weights_only") is not True:
                 explicit = const.get("weights_only") is False
@@ -1323,7 +1346,7 @@ class Scanner:
                 self.add("LOW", "ML-FIT-BEFORE-SPLIT", p, n.lineno, "Data is fitted (fit_transform) before the train/test split: "
                          "the test rows leak into the preprocessing", "Split first, fit on the training set, then transform both")
 
-    def check_llm_output(self, p, tree, nodes):
+    def check_llm_output(self, p, tree, nodes, aliases):
         """An LLM's reply reaching eval/exec, a shell, or SQL text, directly or through local variables in the same
         function. Whoever can put text in front of the model (a document, a web page, a user) then writes that code."""
         if not LLM_REPLY.search(ast.unparse(tree)):
@@ -1346,11 +1369,11 @@ class Scanner:
             for c in body:
                 if not isinstance(c, ast.Call) or not c.args:
                     continue
-                name = dotted(c.func)
-                last = name.split(".")[-1]
+                raw, name = dotted(c.func), qualified(c.func, aliases)
+                last = raw.split(".")[-1]
                 kind = "code execution" if name in ("eval", "exec") else \
                     "a shell command" if name in ("os.system", "os.popen") or name.startswith("subprocess.") else \
-                    "SQL" if last in ("execute", "executemany", "executescript", "read_sql", "read_sql_query") or name in ("text", "sqlalchemy.text") \
+                    "SQL" if last in ("execute", "executemany", "executescript", "read_sql", "read_sql_query") or raw in ("text", "sqlalchemy.text") \
                     else None
                 if kind and reply(c.args[0]):
                     self.add("MEDIUM", "ML-LLM-OUTPUT-EXEC", p, c.lineno, f"Text an LLM generated becomes {kind} in {name}(): a prompt "

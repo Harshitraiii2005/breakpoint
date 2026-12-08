@@ -1114,6 +1114,65 @@ def test_llm_key_in_browser():
         assert got == [("web/chat.ts", "MEDIUM"), ("web/claude.ts", "MEDIUM")], got
 
 
+LLM = "    reply = client.chat.completions.create(model='m', messages=q).choices[0].message.content\n"
+PY_ALIAS = {    # file: (text, [(rule, severity), ...] expected)
+    "catch_shell_module.py": ("import subprocess as sp\ndef a(x): sp.run('grep ' + x, shell=True)\n", [("PY-SHELL-TRUE", "HIGH")]),
+    "catch_shell_func_as.py": ("from subprocess import check_output as co\ndef b(x): co('grep ' + x, shell=True)\n",
+                               [("PY-SHELL-TRUE", "HIGH")]),
+    "catch_shell_func.py": ("from subprocess import run\ndef c(x): run(f'grep {x}', shell=True)\n", [("PY-SHELL-TRUE", "HIGH")]),
+    "clean_shell_list.py": ("import subprocess as sp\nsp.run(['git', 'status'])\n", []),
+    "clean_local_run.py": ("def run(cmd, shell=False):\n    return cmd\n\nrun('ls', shell=True)\n", []),
+    "catch_os_module.py": ("import os as o\ndef f(c): o.system(c)\n", [("PY-CMD-INJECTION", "HIGH")]),
+    "catch_os_func.py": ("from os import popen\ndef f(c): popen(c)\n", [("PY-CMD-INJECTION", "HIGH")]),
+    "clean_local_system.py": ("def system(c):\n    return c\n\nsystem('x')\n", []),
+    "catch_eval_module.py": ("import builtins\ndef f(s): builtins.eval(s)\n", [("PY-EVAL", "HIGH")]),
+    "catch_eval_func.py": ("from builtins import exec as run_code\ndef f(s): run_code(s)\n", [("PY-EVAL", "HIGH")]),
+    "clean_eval_method.py": ("from torch import nn\nnet = nn.Linear(1, 1)\nnet.eval()\n", []),
+    "catch_pickle_module.py": ("import pickle as pk\ndef f(b): pk.loads(b)\n", [("PY-UNSAFE-DESERIALIZE", "HIGH")]),
+    "catch_pickle_func.py": ("from pickle import load\ndef f(fh): load(fh)\n", [("PY-UNSAFE-DESERIALIZE", "HIGH")]),
+    "clean_pickle_dumps.py": ("import pickle as pk\ndef f(o): pk.dumps(o)\n", []),
+    "catch_yaml_module.py": ("import yaml as y\ndef f(s): y.load(s)\n", [("PY-YAML-LOAD", "HIGH")]),
+    "catch_yaml_func.py": ("from yaml import load\ndef f(s): load(s)\n", [("PY-YAML-LOAD", "HIGH")]),
+    "clean_yaml_loader.py": ("from yaml import load, SafeLoader\ndef f(s): load(s, Loader=SafeLoader)\n", []),
+    "catch_requests_module.py": ("import requests as rq\ndef f(u): rq.get(u)\n", [("PY-NO-TIMEOUT", "MEDIUM")]),
+    "catch_requests_func.py": ("from requests import post\ndef f(u, d): post(u, json=d)\n", [("PY-NO-TIMEOUT", "MEDIUM")]),
+    "clean_requests_timeout.py": ("from requests import get\ndef f(u): get(u, timeout=5)\n", []),
+    "catch_hash_module.py": ("import hashlib as hl\ndef f(b): hl.md5(b)\n", [("PY-WEAK-HASH", "LOW")]),
+    "catch_hash_func.py": ("from hashlib import sha1\ndef f(b): sha1(b)\n", [("PY-WEAK-HASH", "LOW")]),
+    "clean_hash_sha256.py": ("from hashlib import sha256\ndef f(b): sha256(b)\n", []),
+    "catch_mktemp_module.py": ("import tempfile as tf\ndef f(): tf.mktemp()\n", [("PY-MKTEMP", "MEDIUM")]),
+    "catch_mktemp_func.py": ("from tempfile import mktemp\ndef f(): mktemp()\n", [("PY-MKTEMP", "MEDIUM")]),
+    "clean_mkstemp.py": ("from tempfile import mkstemp\ndef f(): mkstemp()\n", []),
+    "catch_blocking_func.py": ("from time import sleep\nasync def f(): sleep(1)\n", [("PY-BLOCKING-IN-ASYNC", "MEDIUM")]),
+    "catch_blocking_module.py": ("import requests as rq\nasync def f(u): rq.get(u, timeout=3)\n", [("PY-BLOCKING-IN-ASYNC", "MEDIUM")]),
+    "clean_async_sleep.py": ("from asyncio import sleep\nasync def f(): await sleep(1)\n", []),
+    "catch_utcnow_class.py": ("from datetime import datetime as dt\ndef f(): return dt.utcnow()\n", [("PY-UTCNOW", "INFO")]),
+    "catch_utcnow_module.py": ("import datetime as d\ndef f(): return d.datetime.utcnow()\n", [("PY-UTCNOW", "INFO")]),
+    "clean_utc_now.py": ("from datetime import datetime, timezone\ndef f(): return datetime.now(timezone.utc)\n", []),
+    "catch_torch_func.py": ("from torch import load\ndef f(p): return load(p, weights_only=False)\n", [("ML-UNSAFE-LOAD", "MEDIUM")]),
+    "catch_joblib_module.py": ("import joblib as jl\ndef f(p): return jl.load(p)\n", [("ML-UNSAFE-LOAD", "MEDIUM")]),
+    "clean_torch_weights_only.py": ("from torch import load\ndef f(p): return load(p, weights_only=True)\n", []),
+    "clean_joblib_dump.py": ("from joblib import dump\ndef f(m, p): dump(m, p)\n", []),
+    "catch_llm_shell_module.py": ("import subprocess as sp\ndef f(client, q):\n" + LLM + "    sp.run(reply, shell=True)\n",
+                                  [("PY-SHELL-TRUE", "HIGH"), ("ML-LLM-OUTPUT-EXEC", "MEDIUM")]),
+    "catch_llm_shell_func.py": ("from os import system\ndef f(client, q):\n" + LLM + "    system(reply)\n",
+                                [("PY-CMD-INJECTION", "HIGH"), ("ML-LLM-OUTPUT-EXEC", "MEDIUM")]),
+    "clean_llm_args_list.py": ("from subprocess import run\ndef f(client, q):\n" + LLM + "    run(['wc', '-l'], input=reply)\n", []),
+}
+ALIAS_RULES = ("PY-SHELL-TRUE", "PY-CMD-INJECTION", "PY-EVAL", "PY-UNSAFE-DESERIALIZE", "PY-YAML-LOAD", "PY-NO-TIMEOUT",
+               "PY-WEAK-HASH", "PY-MKTEMP", "PY-BLOCKING-IN-ASYNC", "PY-UTCNOW", "ML-UNSAFE-LOAD", "ML-LLM-OUTPUT-EXEC")
+
+
+def test_import_aliases_resolve_module_paths():
+    """Every rule that matches a module path (subprocess, os, eval/exec, pickle, yaml, requests, hashlib, tempfile,
+    time, datetime, torch, joblib, and the LLM-output sinks) sees through `import x as y` and `from x import f [as g]`
+    (2 forms each). Safe calls through the same aliases, and local functions that only share a name: not flagged."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"app/{k}": v for k, (v, _) in PY_ALIAS.items()})
+        got = sorted((f["file"][4:], f["rule"], f["sev"]) for f in findings_of(d) if f["rule"] in ALIAS_RULES)
+        assert got == sorted((k, *e) for k, (_, es) in PY_ALIAS.items() for e in es), got
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
