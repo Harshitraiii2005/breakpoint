@@ -44,6 +44,15 @@ python3 mutators/run.py run SEALED work/breakpoint_scan.v105.py v105
 python3 historical.py run work/breakpoint_scan.v105.py v105
 python3 acme.py work/breakpoint_scan.v105.py v1.0.5
 
+echo "== 1.1.0 (commit 5ab30e8): the original 51 post-hoc, then historical set 2"
+git show v1.0.8:breakpoint_scan.py > work/breakpoint_scan.v108.py
+git show 5ab30e8:breakpoint_scan.py > work/breakpoint_scan.v110.py
+for v in v108 v110; do    # finished advisories are skipped: move the committed *_results.$v.json away to scan them again
+  python3 historical.py run work/breakpoint_scan.$v.py $v
+  python3 historical.py run2 work/breakpoint_scan.$v.py $v
+done
+python3 newrules110.py estimate
+
 echo "== strict mutation scoring (REPORT.md, Correction)"
 python3 mutators/strict.py SEALED work/breakpoint_scan.v103.py frozen
 for v in v104 v105; do python3 mutators/strict.py SEALED work/breakpoint_scan.$v.py $v; done

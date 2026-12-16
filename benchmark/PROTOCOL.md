@@ -241,3 +241,10 @@ For the two real hits, a strict catch would need the finding moved from the sink
 **Harness fix, before set 2 was run (2026-12-16).** While checking why langflow's Smart Transform advisory was a miss, the training set showed a bug in `historical.py`. For a large commit, GitHub's commit API returns most files without a `patch` (118 of 157 in that commit), and the harness treated those files as unchanged. A finding on the exact line the fix changed could not be credited. Diffs now come from `git diff`. The strict and lenient definitions, the 5-line window, the parent commit and the scope table are the same. Each result also keeps the verdict the old harness would have given (`verdict_api_patches_only`), so the effect of the fix is visible for every version.
 
 **Rule mapping.** `LATER_RULES` in `historical.py` lists the rule IDs added since the census was fixed, each next to the existing rule it belongs with. It applies to every version run with a tag. It includes the two `ML-LLM-*` rules from 1.0.7, which had never been mapped, so 1.0.8 gets credit for them too. No CWE is added.
+
+### Historical set 2 results (measured once, 2026-12-16)
+
+- **Order:** freeze commit `5ab30e8` at 17:27:23 +0530, then 1.0.8 and 1.1.0 once each, finished at 17:56:19. Nothing was pushed, so the order can't be checked from GitHub.
+- **In scope:** 13 of 50. Strict: 1 of 13 for both versions. Lenient: 3 of 13 for both.
+- **Types:** `historical2_types.csv`, assigned after the runs by an AI model, not checked by a person.
+- **Set 2 is used up.** It can't be a blind set for a later version.

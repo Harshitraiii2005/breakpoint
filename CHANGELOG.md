@@ -2,7 +2,7 @@
 
 ## 1.1.0 (2026-12-16)
 
-New rules written from 51 published advisories. They start at MEDIUM or LOW, so none of them blocks the default gate. On the 20 benchmark repos the final rules report nothing, so their precision on new code is unknown. See `benchmark/REPORT.md`.
+New rules written from 51 published advisories. They start at MEDIUM or LOW, so none of them blocks the default gate. On the 20 benchmark repos the final rules report nothing, so their precision on new code is unknown. They did not raise recall on 50 advisories held out from the rule work: 1 of 13 in scope, the same as 1.0.8. See `benchmark/REPORT.md`.
 
 - `GO-CMD-WRAPPER`, `PY-CMD-WRAPPER` (MEDIUM) and `JS-CMD-WRAPPER` (LOW): a function that passes a parameter to a shell is treated as a sink, and calls to it with a non-constant argument are flagged. One call level, in the same file or package. Constant arguments, quoted values and argument-list wrappers are not flagged. A wrapper in another package is not followed.
 - `JS-IFRAME-SANDBOX` (MEDIUM): an iframe whose sandbox always has both `allow-scripts` and `allow-same-origin`. An opt-in, or a frame fixed to another site, is not flagged.

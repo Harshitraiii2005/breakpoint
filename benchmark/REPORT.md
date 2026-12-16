@@ -278,6 +278,81 @@ When 1.0.6 shipped it had no blind measurement. It differs from 1.0.5 only in th
 - **1.0.6's expectation was wrong.** On these repos it scored about 50%, not the 69–73% of the earlier holdouts.
 - **Released** as 1.0.7, with the owner's approval.
 
+## 1.1.0 and historical set 2
+
+**1.1.0 did not improve recall on new advisories.** Its rules were written to catch more real, published vulnerabilities. On 50 advisories nobody had looked at, 1.1.0 and 1.0.8 caught the same single one, and the new rules added nothing.
+
+| Historical recall | 1.0.8 | 1.1.0 |
+|---|---|---|
+| **Set 2, blind: strict, in scope** | 1 of 13 (7.7%, 1.4–33.3) | **1 of 13 (7.7%, 1.4–33.3)** |
+| Set 2, blind: lenient, in scope | 3 of 13 | 3 of 13 |
+| Set 2, blind: strict, all advisories | 1 of 50 (2.0%, 0.4–10.5) | 1 of 50 (2.0%, 0.4–10.5) |
+| Set 2, blind: lenient, all advisories | 3 of 50 | 3 of 50 |
+| Original 51, **post-hoc**: strict | 4 of 51 (7.8%) | 11 of 51 (21.6%) |
+| Original 51, **post-hoc**: lenient | 9 of 51 | 16 of 51 |
+
+Ranges are 95% Wilson intervals. Strict and lenient mean the same as in every earlier section.
+
+**The 11 of 51 is not a recall figure.** Those 51 advisories are the training set: the new rules were written while reading them. The published result for 1.0.3 was 3 of 51. The gap between 22% there and 8% on set 2 is what writing rules against known answers looks like. Set 2 is the number to quote.
+
+**How set 2 was run:**
+- **Sealed first:** 50 advisories from 20 repos, drawn with seed 42 from a pool of 533, at most 4 per repo. The list was committed before any 1.1.0 rule was written. It holds only advisory IDs, repos and fix commits.
+- **Not read:** no advisory text, diff or code from set 2 was opened until both versions had run. The scripts printed only counts.
+- **Frozen:** 1.1.0 was committed as `5ab30e8`, and its sha256 is in `env.json`. Each version then ran once. No rule has changed since.
+- **What can't be checked from outside:** nothing was pushed during this work, because the brief forbade it. The order rests on local commits.
+
+**What set 2 contains.** After the runs, each advisory was read once, only to sort it by type. An AI model (Claude) chose the types and no person has checked them. Scope comes from the same CWE table as the first 51.
+
+| Type | Advisories | In scope | 1.0.8 strict / lenient | 1.1.0 strict / lenient |
+|---|---|---|---|---|
+| Authorization, including login and sessions | 23 | 5 | 0 / 0 | 0 / 0 |
+| XSS | 4 | 4 | 0 / 0 | 0 / 0 |
+| Code execution | 2 | 2 | 0 / 1 | 0 / 1 |
+| Injection | 0 | 0 | – | – |
+| Other (SSRF, path traversal, denial of service, TLS, CORS) | 21 | 2 | 1 / 2 | 1 / 2 |
+
+- **The one catch** is AlistGo/alist GHSA-8jmm-3xwx-w974, TLS verification turned off. `GO-TLS-OFF` found it, a rule older than 1.1.0.
+- **The new rules:** in all 13 in-scope advisories, 1.0.8 and 1.1.0 gave the same mapped findings in the files the fix changed.
+- **What this says about the aim:** 1.1.0 targeted command wrappers, framework XSS sinks, AI code execution and missing guards. Set 2 has no injection advisory and only 2 about code execution, so it barely tests those rules. It does have 4 XSS and 5 in-scope authorization advisories, and 1.1.0 caught none of them.
+- **13 is a small number.** The interval is wide enough to hide a modest gain. It doesn't show one.
+
+**Precision of the new rules.** Candidates came from the 12 main benchmark repos and the 8 holdout-3 repos, up to 30 per rule. An AI made the labels, and no person has checked them.
+
+| Rule | First version, 20 repos | Final version, 20 repos | Final version, training repos |
+|---|---|---|---|
+| `GO-CMD-WRAPPER` | no findings | no findings | 1 of 2 |
+| `PY-CMD-WRAPPER` | no findings | no findings | no findings |
+| `JS-CMD-WRAPPER` (LOW) | 0 of 6 | no findings | no findings |
+| `JS-IFRAME-SANDBOX` | 0 of 2 | no findings | 3 of 4 |
+| `JS-EMBED-URL` | 0 of 1 | no findings | 1 of 1 |
+| `JS-MARKDOWN-RAW` | no findings | no findings | 1 of 1 |
+| `GO-SQL-DYNAMIC` | 0 of 1 | no findings | 1 of 1 |
+| `JS-REMOTE-EXEC` | no findings | no findings | 1 of 1 |
+| `API-AUTH-INCONSISTENT` (LOW) | 0 of 1 | no findings | 3 of 6 |
+| `WS-NO-AUTH` | no findings | no findings | 1 of 1 |
+| `JS-XSS-TEMPLATE`, widened (LOW in files that sanitize) | 0 of 4 | no findings | 0 of 3 |
+| `ML-LLM-OUTPUT-EXEC`, widened | no findings | no findings | no findings |
+| `ML-LLM-DANGEROUS-FLAG`, widened | no findings | no findings | 3 of 3 |
+
+- **The first version was wrong every time it fired:** 0 right out of 15. The causes were fixed, and `JS-CMD-WRAPPER`, `API-AUTH-INCONSISTENT` and the widened part of `JS-XSS-TEMPLATE` were lowered to LOW.
+- **The final version reports nothing on the 20 repos.** Its precision on new code is therefore unknown. The fixes were made after seeing those 15 findings, so the silence is post-hoc too.
+- **The last column doesn't count as evidence.** The rules were written from those repos.
+
+**What went wrong:**
+- **The historical harness had a bug in every earlier version of this report.** For large commits, GitHub's API leaves out the diff of most files (118 of 157 in one langflow commit). The harness treated those files as unchanged.
+  - A finding on the exact fixed line could be scored as a miss. That happened with langflow GHSA-9fpm-3445-2vx4, which 1.0.8 flags.
+  - Diffs now come from `git diff`. The scoring definitions and the 5-line window are the same.
+  - On the old harness the post-hoc result is 3 → 10 of 51 strict. On the new one it is 4 → 11. The bug made no difference on set 2.
+  - Earlier sections keep their published numbers. 1.0.3, 1.0.4 and 1.0.5 were not re-run.
+- **Mapping:** the two `ML-LLM-*` rules from 1.0.7 had never been mapped to a CWE row. They are now, for both versions. The new rules were added to existing rows, so no advisory changed scope.
+- **Two training advisories are flagged but still count as misses.** `GO-SQL-DYNAMIC` reports the code behind 1Panel GHSA-5grx-v727-qmq6, and `JS-REMOTE-EXEC` the code behind open-webui GHSA-cm35-v4vp-5xvx. Neither finding is in a file the fix commit changed. The scoring was not loosened for them.
+- **Two near misses were left alone.** For 1Panel GHSA-p9xf-74xh-mhw5 and open-webui GHSA-8wvc-869r-xfqf, breakpoint flags the right sink, but the fix is more than 5 lines away. Moving the finding to the fix would be tuning to the score.
+- **Slow files:** route extraction took 27 s on a hostile 120 KB file. 1.0.8 does the same. It is not fixed in 1.1.0.
+
+**Verdict on 1.1.0:** the rules catch patterns seen in the training advisories, and there is no evidence yet that they catch more anywhere else. Any change made after reading set 2 belongs to a later version, and needs a third set to be measured.
+
+Files: [historical2.json](historical2.json), [historical2_results.v108.json](historical2_results.v108.json), [historical2_results.v110.json](historical2_results.v110.json), [historical2_types.csv](historical2_types.csv), [historical_results.v108.json](historical_results.v108.json), [historical_results.v110.json](historical_results.v110.json), [newrules110_precision.json](newrules110_precision.json), [newrules110_labels.csv](newrules110_labels.csv).
+
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:
