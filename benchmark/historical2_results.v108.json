@@ -1,0 +1,1013 @@
+{
+ "scanner_sha256": "1c2e4a2b6804ffaeff4f0f8e9be91173b336e96c7686c24f444a91bf384162b2",
+ "advisories": [
+  {
+   "repo": "gogs/gogs",
+   "ghsa": "GHSA-xp79-5mx3-jx52",
+   "commits": [
+    "7da9cda314054501e1a7938a9c4d7896f331b884"
+   ],
+   "cwes": [
+    "CWE-400"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "gogs/gogs",
+   "ghsa": "GHSA-rjv5-9px2-fqw6",
+   "commits": [
+    "961a79e8f9f2b3190ea804bcf635e4b43b123272"
+   ],
+   "cwes": [
+    "CWE-284"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "siyuan-note/siyuan",
+   "ghsa": "GHSA-xp2m-98x8-rpj6",
+   "commits": [
+    "1e370e37359778c0932673e825182ff555b504a3"
+   ],
+   "cwes": [
+    "CWE-287"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "jupyterhub/jupyterhub",
+   "ghsa": "GHSA-m68r-v472-jgq9",
+   "commits": [
+    "9c5ec277d3cda5a59de2d8c8117efa77bd941127"
+   ],
+   "cwes": [
+    "CWE-352"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "siyuan-note/siyuan",
+   "ghsa": "GHSA-275h-v5h9-vr82",
+   "commits": [
+    "68cc0f537dfa4502496dfa794e71835421c25c09"
+   ],
+   "cwes": [
+    "CWE-22",
+    "CWE-23"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "siyuan-note/siyuan",
+   "ghsa": "GHSA-hhgj-gg9h-rjp7",
+   "commits": [
+    "009bb598b3beccc972aa5f1ed88b3b224326bf2a"
+   ],
+   "cwes": [
+    "CWE-22",
+    "CWE-73"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "cloudreve/cloudreve",
+   "ghsa": "GHSA-w8x7-h2px-xmq8",
+   "commits": [
+    "0b00dd308f132d6e6e8476857ef79f4865600bbc"
+   ],
+   "cwes": [
+    "CWE-863"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "gogs/gogs",
+   "ghsa": "GHSA-xxhq-69mf-w8cr",
+   "commits": [
+    "c5da9631dc75f692f313373ae229c4d47ba6517f"
+   ],
+   "cwes": [
+    "CWE-601"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "TryGhost/Ghost",
+   "ghsa": "GHSA-f7qg-xj45-w956",
+   "commits": [
+    "01d64c7c0ffbf90cd036195c60ded6d08077d612",
+    "ffe9d079afa68557c581d224f1ff126e625b06e3"
+   ],
+   "cwes": [
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "cloudreve/cloudreve",
+   "ghsa": "GHSA-c3jm-gv5r-9wcp",
+   "commits": [
+    "f3347130ac48f2ff996af9ef66c97be2dda9cba9"
+   ],
+   "cwes": [
+    "CWE-863"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "Budibase/budibase",
+   "ghsa": "GHSA-c24r-7gmq-4rgm",
+   "commits": [
+    "a2ed7806fd4b79b04ed459513b826445514104b3"
+   ],
+   "cwes": [
+    "CWE-200"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "ghsa": "GHSA-37h4-53gj-cw8m",
+   "commits": [
+    "9e8811e4c5cfb22a73acdca840256836794d0f13"
+   ],
+   "cwes": [
+    "CWE-639"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "gogs/gogs",
+   "ghsa": "GHSA-vgvf-m4fw-938j",
+   "commits": [
+    {
+     "fix": "ac21150a53bef3a3061f4da787ab193a8d68ecfc",
+     "parent": "a000f0c7a632ada40e6829abdeea525db4c0fc2d",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "cvat-ai/cvat",
+   "ghsa": "GHSA-frpr-5w6q-hh4f",
+   "commits": [
+    "dbafd9c0287489bea00e1db626f64b107f90bfc9"
+   ],
+   "cwes": [
+    "CWE-639"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "vendurehq/vendure",
+   "ghsa": "GHSA-xf65-r35x-wmmv",
+   "commits": [
+    "6daf5cb8571321eb6c6afa1d8e95a390c060be02"
+   ],
+   "cwes": [
+    "CWE-200"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "HumanSignal/label-studio",
+   "ghsa": "GHSA-wpq5-3366-mqw4",
+   "commits": [
+    {
+     "fix": "8cf6958e1e27ef6a03ed287e674470975d340885",
+     "parent": "54f454e3abfe919b3016f369582da6aff1440aea",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "go-vikunja/vikunja",
+   "ghsa": "GHSA-3ccg-x393-96v8",
+   "commits": [
+    "89c17d3b23e2a23320ad135b4e8f0a14fdd91bda"
+   ],
+   "cwes": [
+    "CWE-521",
+    "CWE-613"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "siyuan-note/siyuan",
+   "ghsa": "GHSA-36v8-mpjm-8j5r",
+   "commits": [
+    {
+     "fix": "f45749a7ef6e385f6e2af6b7dd12429d56d46f32",
+     "parent": "69db783b782aea865ea70a1c5ab656e5c0f3dadb",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "cvat-ai/cvat",
+   "ghsa": "GHSA-hhj2-fv37-cv52",
+   "commits": [
+    "6b1fc252ccecbe66632a717d203ea1a5fa6e43e1",
+    "c9114bc86d10d4d9e0c5da255d479ba05774142f"
+   ],
+   "cwes": [
+    "CWE-863"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "actualbudget/actual",
+   "ghsa": "GHSA-27vg-33gh-4hwg",
+   "commits": [
+    "18072e1d8b5281db43ded8b21433ee177bae9dfa"
+   ],
+   "cwes": [
+    "CWE-22"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "ghsa": "GHSA-82gh-4ggp-gfg5",
+   "commits": [
+    "1a8463f7de3cfc3c71a3af7488492b890eea9bad"
+   ],
+   "cwes": [
+    "CWE-639"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "pyload/pyload",
+   "ghsa": "GHSA-vq8p-m3wm-gv5f",
+   "commits": [
+    "461cd66f30fa9e96453fb4d8c5c47467e452363c"
+   ],
+   "cwes": [
+    "CWE-20",
+    "CWE-400"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "AlistGo/alist",
+   "ghsa": "GHSA-8jmm-3xwx-w974",
+   "commits": [
+    {
+     "fix": "69629ca76a8f2c8c973ede3b616f93aa26ff23fb",
+     "parent": "42fce722a90c1fa33695969df2fb54faae089d49",
+     "files_changed": 5,
+     "hits": [
+      [
+       "GO-TLS-OFF",
+       "internal/conf/config.go",
+       159
+      ],
+      [
+       "GO-TLS-OFF",
+       "server/handles/ldap_login.go",
+       153
+      ]
+     ],
+     "mapped_rule_in_changed_files": [
+      [
+       "GO-TLS-OFF",
+       "internal/conf/config.go",
+       159
+      ],
+      [
+       "GO-TLS-OFF",
+       "server/handles/ldap_login.go",
+       153
+      ]
+     ],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [
+       [
+        "GO-TLS-OFF",
+        "internal/conf/config.go",
+        159
+       ],
+       [
+        "GO-TLS-OFF",
+        "server/handles/ldap_login.go",
+        153
+       ]
+      ],
+      "mapped": true
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-295"
+   ],
+   "rules": [
+    "GO-TLS-OFF",
+    "JS-TLS-OFF",
+    "PY-TLS-OFF"
+   ],
+   "scope": "in",
+   "verdict": "caught",
+   "lenient": "caught",
+   "verdict_api_patches_only": "caught",
+   "lenient_api_patches_only": "caught"
+  },
+  {
+   "repo": "saleor/saleor",
+   "ghsa": "GHSA-gqqv-xwx3-jj4h",
+   "commits": [
+    "7be352fa8c35875d6e66d36493ca7c14c101bd64",
+    "cdb66da97abb7c86939e384914cd8d9194f378e8",
+    "d6a94e95bd77f3f733fa66afd1b1ac72e863ca2a",
+    "e42aa4d6e588982e78942b033af051c8ec8f43fa",
+    "f0371bdd4cafcc841f1a9e7049cead6133bf7464"
+   ],
+   "cwes": [
+    "CWE-770"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "zitadel/zitadel",
+   "ghsa": "GHSA-cpf4-pmr4-w6cx",
+   "commits": [
+    "8dcfff97ed52a8b9fc77ecb1f972744f42cff3ed"
+   ],
+   "cwes": [
+    "CWE-639"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "zitadel/zitadel",
+   "ghsa": "GHSA-7777-fhq9-592v",
+   "commits": [
+    "b2532e9666215bef04855d138ca716045bb74a06"
+   ],
+   "cwes": [
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "BerriAI/litellm",
+   "ghsa": "GHSA-7hp6-4w63-5g45",
+   "commits": [
+    "1d5fdc87fed66b49e1df8cf7d708ad93249eb7d0",
+    "9161d7f9d6073603ba61ee4aa5e2c0ef5b37a81b",
+    "9fa1a641119dd0d4fe43e93622eae5f482ceb63f",
+    "a80eacacee118fbed54e3d98f239d17a63fac818",
+    "f7cd90f09e9716652b38daec9f0640cdf49d582b"
+   ],
+   "cwes": [
+    "CWE-269",
+    "CWE-345",
+    "CWE-441"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "go-vikunja/vikunja",
+   "ghsa": "GHSA-rfjg-6m84-crj2",
+   "commits": [
+    "5c2195f9fca9ad208477e865e6009c37889f87b2"
+   ],
+   "cwes": [
+    "CWE-459",
+    "CWE-640"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "ghsa": "GHSA-gq57-v332-7666",
+   "commits": [
+    {
+     "fix": "e5edc60e344924230baafb11fa1f0af788e9ca9a",
+     "parent": "569e522232b1fc6fcaa7935b4a601b391b96b891",
+     "files_changed": 5,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "strapi/strapi",
+   "ghsa": "GHSA-9329-mxxw-qwf8",
+   "commits": [
+    {
+     "fix": "6e535cb756590b98462d993d0655649e58214aeb",
+     "parent": "0e47ec1b0a372a20f2ceb1a335f43b5cb9d6b3fe",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-CORS-STAR",
+       "packages/core/core/src/middlewares/cors.ts",
+       17
+      ]
+     ],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": true
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-200",
+    "CWE-284",
+    "CWE-346",
+    "CWE-942"
+   ],
+   "rules": [
+    "CFG-CORS-WILDCARD",
+    "JS-CORS-STAR"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "caught",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "caught"
+  },
+  {
+   "repo": "TryGhost/Ghost",
+   "ghsa": "GHSA-wvp2-4qqp-4h3r",
+   "commits": [
+    "9b7f2212970fade08ecbec543b405190471e38d4"
+   ],
+   "cwes": [
+    "CWE-184",
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "ghsa": "GHSA-mpgw-cc94-xrpp",
+   "commits": [
+    {
+     "fix": "fa138afea576e14c13e7c8150d195fddce15a954",
+     "parent": "06993a8e049056bc57f53e8cb81df14cbc7964c6",
+     "files_changed": 6,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-284",
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "pyload/pyload",
+   "ghsa": "GHSA-x698-5hjm-w2m5",
+   "commits": [
+    "f4e2d12416ba2dfac7b036d5c8d6dab5461b9840"
+   ],
+   "cwes": [
+    "CWE-284"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "zitadel/zitadel",
+   "ghsa": "GHSA-mwmh-7px9-4c23",
+   "commits": [
+    "72a5c33e6ac302b978d564bd049f9364f5a989b1"
+   ],
+   "cwes": [],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "TryGhost/Ghost",
+   "ghsa": "GHSA-5fp7-g646-ccf4",
+   "commits": [
+    "b59f707f670e6f175b669977724ccf16c718430b",
+    "fc7bc2fb0888513498154ec5cb4b21eccb88de07"
+   ],
+   "cwes": [
+    "CWE-287"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "ghsa": "GHSA-75g8-rv7v-32f7",
+   "commits": [
+    {
+     "fix": "562d867483e871b0f1e31776252e23bd721df75b",
+     "parent": "3f02194f6d17bc2b8c682e38a891413e48cbd0c1",
+     "files_changed": 37,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-NEW-FUNCTION",
+       "packages/@n8n/task-runner/src/js-task-runner/js-task-runner.ts",
+       683
+      ],
+      [
+       "JS-CMD-INJECTION",
+       "packages/nodes-base/nodes/Merge/v3/actions/mode/combineBySql.ts",
+       212
+      ],
+      [
+       "JS-CMD-INJECTION",
+       "packages/nodes-base/nodes/Merge/v3/actions/mode/combineBySql.ts",
+       329
+      ]
+     ],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": true
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-94",
+    "CWE-95"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "caught",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "caught"
+  },
+  {
+   "repo": "payloadcms/payload",
+   "ghsa": "GHSA-9g87-32v6-3c2r",
+   "commits": [
+    "a742140ab4fca3160f7f83e9e7d996552ffc3b5a"
+   ],
+   "cwes": [
+    "CWE-200",
+    "CWE-863"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "strapi/strapi",
+   "ghsa": "GHSA-495j-h493-42q2",
+   "commits": [
+    "0c6e0953ae1e62afae9329de7ae6d6a5e21b95b8"
+   ],
+   "cwes": [],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "Budibase/budibase",
+   "ghsa": "GHSA-ppr4-5f46-j9c6",
+   "commits": [
+    "5e19b935536d6d1be1f47100e43c6fb30917826e"
+   ],
+   "cwes": [],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "ghsa": "GHSA-3g4p-jhv2-xrxf",
+   "commits": [
+    {
+     "fix": "1e7996f5d708b0b2768688b62dae9354a22b427a",
+     "parent": "174621f2595ac9d2567de5296353acfab5182448",
+     "files_changed": 8,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "6b8fcc37c68f83cf4d7c2b7798e6df079e669a3d",
+     "parent": "197d357f02c53d0c74c3218c6dd7c59fd13a69b5",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-285",
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "ghsa": "GHSA-825q-w924-xhgx",
+   "commits": [
+    {
+     "fix": "ced34c0f93ab4c759a56065965986094d8ef7323",
+     "parent": "57d6015f2ea0442c24e0449105325b7e36f066df",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "e8cf4d6bb3af94dc296cbb67bc3dd20e9b508ac9",
+     "parent": "e3f2bef659bed67af8a875b2fde3148db26d8100",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "cloudreve/cloudreve",
+   "ghsa": "GHSA-jvh5-97xg-v99f",
+   "commits": [
+    "1c5cad6dec7ec3037c6479e3a26a3909995d16a2"
+   ],
+   "cwes": [
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "TryGhost/Ghost",
+   "ghsa": "GHSA-ch52-px8q-f22j",
+   "commits": [
+    "07d604100eb3df5c9b382fce6232928c96329448"
+   ],
+   "cwes": [
+    "CWE-367",
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "go-vikunja/vikunja",
+   "ghsa": "GHSA-m547-hp4w-j6jx",
+   "commits": [
+    "a498dd69915a006c07e9d82660a2185d7e8136ee"
+   ],
+   "cwes": [
+    "CWE-807"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "ghsa": "GHSA-64xh-79j6-r5v8",
+   "commits": [
+    "f69dfc6dd2178a14ea1624d2e1d403c2e755042f"
+   ],
+   "cwes": [],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "Budibase/budibase",
+   "ghsa": "GHSA-xh5j-727m-w6gg",
+   "commits": [
+    "fc659c9cb61af067daec8610219c75eb3fd7c34d"
+   ],
+   "cwes": [
+    "CWE-918"
+   ],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "zitadel/zitadel",
+   "ghsa": "GHSA-g2pf-ww5m-2r9m",
+   "commits": [
+    "d90285929ca019fa817f31551fd0883429dda2a8"
+   ],
+   "cwes": [],
+   "rules": [],
+   "scope": "out",
+   "verdict": "missed",
+   "lenient": "missed"
+  },
+  {
+   "repo": "payloadcms/payload",
+   "ghsa": "GHSA-2pwp-2369-8fg3",
+   "commits": [
+    {
+     "fix": "a8c3a8e8e2680c96ec4f66f5b3854c5df6c35adf",
+     "parent": "56cd5cd050a57daebf33159e41e5ff9d4a45239c",
+     "files_changed": 45,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-79",
+    "CWE-434"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "go-vikunja/vikunja",
+   "ghsa": "GHSA-g38j-7v97-x298",
+   "commits": [
+    {
+     "fix": "077dc4de79ce6f1ab59215a2c7bf9b30423685f2",
+     "parent": "e34314f605617fc316c6737b1a56539836482fce",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  },
+  {
+   "repo": "cvat-ai/cvat",
+   "ghsa": "GHSA-wq36-mxf8-hv62",
+   "commits": [
+    {
+     "fix": "563e1dfde64b15fa042b23f9d09cd854b35f0366",
+     "parent": "99e9430acd9ba682cd7d84d80522e9abf314a561",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ],
+   "cwes": [
+    "CWE-502"
+   ],
+   "rules": [
+    "PY-UNSAFE-DESERIALIZE",
+    "PY-YAML-LOAD"
+   ],
+   "scope": "in",
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed"
+  }
+ ]
+}
