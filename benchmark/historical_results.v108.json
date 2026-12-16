@@ -1,0 +1,1509 @@
+{
+ "random20": [
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-px83-2m6m-7frj",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-hg5r-vq93-9fv6",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-25gq-j9jx-43pg",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-2f54-p244-32q6",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-88j4-pcx8-q4q3",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-w584-2h2r-2hvf",
+   "verdict": "caught"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-rqhx-647v-wx32",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-g9g6-qhrc-p3qc",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "umami-software/umami",
+   "ghsa": "GHSA-8www-cffh-4q98",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-2cr5-465m-rwj9",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-f75j-4cw6-rmx4",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-97vv-f6qq-6842",
+   "verdict": "missed"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-gmfw-g93r-vg53",
+   "verdict": "missed"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-2m9v-5q2g-58vq",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-2fcr-jfvc-vgg2",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-fj8v-hjwv-qm88",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-rvqx-wpfh-mfx7",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-23q2-5gf8-gjpp",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-vvxm-vxmr-624h",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-f28f-75h4-499q",
+   "verdict": "out-of-scope"
+  }
+ ],
+ "census": [
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-5grx-v727-qmq6",
+   "summary": "An SQL injection issue related to the orderBy clause.",
+   "cwes": [
+    "CWE-89"
+   ],
+   "rules": [
+    "GO-SQLI",
+    "JS-SQLI",
+    "PY-SQLI"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "ff549a47937c1314e6ee08453a1d2128242440cd",
+     "parent": "034158771695b8dd696d37f7ca6b8bd77c05ba0a",
+     "files_changed": 12,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-f8ch-w75v-c847",
+   "summary": "Arbitrary file write vulnerability in 1Panel ",
+   "cwes": [
+    "CWE-77"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "PY-CMD-INJECTION",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "e037b69f52799e110af8e98f39a3627ad0285ea6",
+     "parent": "34498392dc1305fd60564f23bc52301f07530180",
+     "files_changed": 7,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-p9xf-74xh-mhw5",
+   "summary": "Command injection in Firewall ip functionality",
+   "cwes": [
+    "CWE-77",
+    "CWE-78"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "PY-CMD-INJECTION",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "e17b80cff4975ee343568ff526b62319f499005d",
+     "parent": "1d6f1b0ef302dad2f6dd1e6bb23f6d5b86c74e59",
+     "files_changed": 12,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "GO-SHELL",
+       "backend/app/service/container.go",
+       566
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-6c6r-5xr4-cr5m",
+   "summary": "Cross-repository issue/comment attachment re-linking can expose private attachment content",
+   "cwes": [
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+     "parent": "acbc75e2bdb9db8899ce800de9f59b710f62b429",
+     "files_changed": 93,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "f69e15afe7496cc62e96dab244629c69eb31a7bf",
+     "parent": "d2bd1589fedd4baa371d5c8d9a1872d9a2cf3cba",
+     "files_changed": 93,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-j2w3-9c3r-g83q",
+   "summary": "Private Repository Metadata Remains Accessible After Access Revocation",
+   "cwes": [
+    "CWE-200",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "362539b78e50dfcc4bd1b9368fdd2a1b8cab0129",
+     "parent": "66a3723cbb1d2224be9dc62483902b6b2df226c0",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "500a09e044156d7a8d6eb58d67a28b8a1512c887",
+     "parent": "bfebc4b0e172cf4a261b920c59f16eb8954e673a",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-q9pg-jj6x-j9p6",
+   "summary": "Missing Authorization and Authorization Bypass Through User-Controlled Key and Incorrect Permission Assignment for Critical Resource and Exposure of Sensitive Information to an Unauthorized Actor in code.gitea.io/gitea",
+   "cwes": [
+    "CWE-200",
+    "CWE-639",
+    "CWE-732",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "ab10e37acf7fabf7829a485cc3e13d118638a856",
+     "parent": "f7bc6b89c1f41749624b5ca443cf93406dce56be",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "f7fd51022495737cf960b8c4053a27d69148f664",
+     "parent": "38a582475374dd85206968162566c31dd27b47d3",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-rcr6-4jqh-j84m",
+   "summary": "Remote Code Execution via diffpatch Git Hook Installation",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "470d34b1de87d901bd9135564d5ee18c0d339e82",
+     "parent": "3e6cb7c16b837e993f90dbe1ff06dd5726b74588",
+     "files_changed": 5,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "d7bc52beeadff4be5f5690de4d5de42abd10affe",
+     "parent": "ccd38f9a701da4ca7e0bc096674420717ee40c0d",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-v73x-hx65-6pf4",
+   "summary": "Unauthorized Access to Labels of Private Organizations",
+   "cwes": [
+    "CWE-200",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "99f8b3d9a1d32f4c39828e07971455a18191e0b9",
+     "parent": "f6e2ca4388a531c4a5996fc8043c38f1cf57897f",
+     "files_changed": 16,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-v96j-25gv-g2w9",
+   "summary": "Unauthenticated ReDoS via CODEOWNERS pattern matching allows denial of service",
+   "cwes": [
+    "CWE-306",
+    "CWE-400"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "ea35af1b68d57522c7686618bd61d3216d91589f",
+     "parent": "e2fbfc8730f589235932d8d694db5d6e07ae091b",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-3645-fxcv-hqr4",
+   "summary": "Remote Code Execution in CSV Agent",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "d8c6480daa17b2f2af0b5470cdf5c3d28dc9e508",
+     "parent": "ac0c451de7f08e6c5cbf04758bb5d04f57a65ce6",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-8qpj-27x8-pwpq",
+   "summary": "PythonREPLComponent executes unsandboxed Python code, enabling authenticated RCE and privilege escalation",
+   "cwes": [
+    "CWE-94",
+    "CWE-95",
+    "CWE-266"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "2754c84aad1306f463db1c3bbb3e8ffbe85da77d",
+     "parent": "11a18f78346d15f4cc269fa4558ee33b99f54368",
+     "files_changed": 6,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-9fpm-3445-2vx4",
+   "summary": "Prompt injection in Langflow Smart Transform can lead to code execution",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "1641b28f33e2c47b9a0c6855922d44d1b8418b9d",
+     "parent": "1821968d8fe30273019850e7b536556b96ae3294",
+     "files_changed": 157,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "PY-EVAL",
+       "src/backend/base/langflow/helpers/flow.py",
+       381
+      ]
+     ]
+    },
+    {
+     "fix": "94859df33acd70b2a1f816e26d68f5e89a7e5639",
+     "parent": "00eb584b5f95cc8567d761b5481cb508cbc9ed62",
+     "files_changed": 164,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "PY-EVAL",
+       "src/backend/base/langflow/helpers/flow.py",
+       381
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-c5cp-vx83-jhqx",
+   "summary": "Missing Authentication on Critical API Endpoints",
+   "cwes": [
+    "CWE-306"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "caught",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "3fed9fe1b5658f2c8656dbd73508e113a96e486a",
+     "parent": "9d57aa8f997ec10cd7e53ec2337ba25989926b60",
+     "files_changed": 16,
+     "hits": [
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/validate.py",
+       13
+      ],
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/validate.py",
+       26
+      ]
+     ],
+     "mapped_rule_in_changed_files": [
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/chat.py",
+       132
+      ],
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/chat.py",
+       246
+      ],
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/validate.py",
+       13
+      ],
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v1/validate.py",
+       26
+      ],
+      [
+       "API-NO-AUTH",
+       "src/backend/base/langflow/api/v2/registration.py",
+       96
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-cf6m-vc3m-7cgm",
+   "summary": "Unauthenticated Flow Execution via Webhook Authentication Bypass",
+   "cwes": [
+    "CWE-306"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "cb6f7508dda83ead9c3e4417e96e4b5bd9a260c3",
+     "parent": "a75496142832f0ad4cd2beee248dbd19eec2288a",
+     "files_changed": 5,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-gh98-4phw-6fmw",
+   "summary": "Langflow < 1.10.1: Cross-user flow access and vertex execution via deprecated /api/v1/build/{flow_id}/vertices endpoints",
+   "cwes": [
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "fb3d6ec90b1e4d52eaa40915a64b1f86b6542f55",
+     "parent": "2d375b278420596db9d81d5ede0e58bcb87e2089",
+     "files_changed": 82,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-vwmf-pq79-vjvx",
+   "summary": "Unauthenticated Remote Code Execution in Langflow via Public Flow Build Endpoint",
+   "cwes": [
+    "CWE-94",
+    "CWE-95",
+    "CWE-306"
+   ],
+   "rules": [
+    "API-NO-AUTH",
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "73b6612e3ef25fdae0a752d75b0fabd47328d4f0",
+     "parent": "1fdbbfaab16f0df07a70b49563805a69210c5059",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-w584-2h2r-2hvf",
+   "summary": "Title Authenticated Remote Code Execution in  validate_code  via Malicious Decorators  Description",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "caught",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "e7c33dbaade20b5295c7fa26bf83cc1ff68fba02",
+     "parent": "094694d3f20c1da499f4d8dbac15c510609e3026",
+     "files_changed": 2,
+     "hits": [
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       67
+      ]
+     ],
+     "mapped_rule_in_changed_files": [
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       67
+      ],
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       141
+      ],
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       184
+      ],
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       234
+      ],
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       479
+      ],
+      [
+       "PY-EVAL",
+       "src/lfx/src/lfx/custom/validate.py",
+       526
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-w794-rj3p-xv45",
+   "summary": "Langflow < 1.10.3: OS command injection (RCE) via arbitrary command in MCP stdio server configuration",
+   "cwes": [
+    "CWE-78"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "PY-CMD-INJECTION",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "eba285edf1dd4a33bf23a9cb8113c991fcdf3d1d",
+     "parent": "16725f004a44a92ec3f3414f06abbf8ba18477ee",
+     "files_changed": 16,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "efbc4a16e639409d938a4883463d27ef0bc637a0",
+     "parent": "42832d07a52008c8bf8a9ca7c5dbc72e049c914a",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-c7hf-c5p5-5g6h",
+   "summary": "Missing Authorization Check on Ping Badge Endpoint Leaks Ping times of montors without needing to be on a status page",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "303a609c05d0b174a5045c90f53c2b557d4febae",
+     "parent": "3aea1dfaaf2598cfa2fe5658c5d918aea2548917",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-v4v2-8h88-65qj",
+   "summary": "Attribute Injection leading to XSS(Cross-Site-Scripting)",
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "f28dccf4e11f041564293e4f407e69ab9ee2277f",
+     "parent": "121d1a11af7ff73bba12fbb5c73dc419a4fff7d8",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-3cg5-48j3-v4gv",
+   "summary": "A folder write-collaborator can permanently delete the owner's chats by deleting a shared subfolder",
+   "cwes": [
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "915ef7d0798d3175819cedbb2f62d7bf0db78c98",
+     "parent": "305880f2e2aeb2dda2f4b2a18a20bdcd558f7134",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-3pf7-q2g3-wj28",
+   "summary": "Any authenticated user can inject chats into another user's folder via chat completions",
+   "cwes": [
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "d9e23b90c100d19b00270aea3cde0501d2354a6c",
+     "parent": "72a909fd2f3ac8d67554f6c85bc1723934454e2d",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-3vf6-64vr-3g56",
+   "summary": "Any authenticated user can cancel another user's chat generation via the chat delete endpoint",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "4f93c3e36c1734342a32c312bdb0516c66d8e93c",
+     "parent": "1ac8ef7853bc9f90be75da3688ff8c84f7769178",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-3xpf-xq7r-v8c5",
+   "summary": "Same-origin XSS to account takeover via terminal file-preview iframe hardcoding allow-same-origin",
+   "cwes": [
+    "CWE-79",
+    "CWE-1021"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "65a5fad7b97db99d490d81f4e0860282c3a4543c",
+     "parent": "f4a6ea9300f130dc2f755d82d935f18160b8f5d2",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-XSS-SINK",
+       "src/lib/components/chat/FileNav/FilePreview.svelte",
+       141
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-4pcg-253r-rf9w",
+   "summary": "Chat completion API allows tool restrictions to be bypassed",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "4737e1f11847d057859ec78892fa89e24cbcd83b",
+     "parent": "7ea6afdf958cda36d8a8207869ea6066283e0322",
+     "files_changed": 15,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "9b06fdc8fe1c933071610336be05f11e77e6c8eb",
+     "parent": "a9a979fb3db1743553ca0705f571c0b9c252841f",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-6xhv-rxhv-pwm4",
+   "summary": "Cross-user file content disclosure via request-scoped direct model knowledge metadata",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "305880f2e2aeb2dda2f4b2a18a20bdcd558f7134",
+     "parent": "7801909d27b18331a9a2bc399e1d618ab99ba5bf",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-74h3-cxq7-vc5q",
+   "summary": "Cross-user code-interpreter and tool execution via unvalidated Socket.IO event-caller session_id",
+   "cwes": [
+    "CWE-94",
+    "CWE-200",
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH",
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "386ac958144dbbbf0aa6e268070d72b681a318aa",
+     "parent": "914039ac8111148a27f49bc0ca7ceedc5284ecb3",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-7r7x-gjvr-448g",
+   "summary": "Upload `metadata.knowledge_id` bypasses the knowledge-base write-access check (read-only users can add files to KB)",
+   "cwes": [
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "b7626f05fb92b24ab923ad81a037071ebd5623d1",
+     "parent": "1fc0e3ade79510d5b03c231e48b1ff118bd7b2b4",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-8gh5-qqh8-hq3x",
+   "summary": "Limited stored XSS vila uploaded html file",
+   "cwes": [
+    "CWE-87"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "ef2aeb7c0eb976bac759e59ac359c94a5b8dc7e0",
+     "parent": "783d409b1d0a8ed9cd289302122c0dd4a8359274",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-8jjp-r2w2-4v22",
+   "summary": "Low-privilege authenticated users can enumerate and stop global background tasks, causing system-wide chat disruption",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "e7ff4768f8ffe1924b4576381c9e45e8a64350e4",
+     "parent": "c47dd7b7717c4186e0f0549ca3c8cb4d9bb38135",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-8wvc-869r-xfqf",
+   "summary": "Stored DOM XSS via Note 'Download PDF'",
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "03cc6ce8eb5c055115406e2304fbf7e3338b8dce",
+     "parent": "7c2bed2c73b147de2d700e145c7099c4035ad821",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-XSS-SINK",
+       "src/lib/components/notes/utils.ts",
+       35
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-9f4f-jv96-8766",
+   "summary": "Stored XSS via unescaped markdown token in MarkdownTokens.svelte leading to full account takeover and RCE via functions",
+   "cwes": [
+    "CWE-80"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "6fd082d55ffaf6eb226efdeebc7155e3693d2d01",
+     "parent": "f4de3b4c45f2ab595bae6ad02314520f71d177db",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-cm35-v4vp-5xvx",
+   "summary": "External Model Server (Direct Connections) Code Injection via SSE Events",
+   "cwes": [
+    "CWE-95",
+    "CWE-501",
+    "CWE-829",
+    "CWE-830"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "8af6a4cf21b756a66cd58378a01c60f74c39b7ca",
+     "parent": "9762ef3ef6f230bfed8d550dde69df6187f6267d",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-fmqh-xp37-5hr8",
+   "summary": "Channel members can overwrite another member's message via the chat completions endpoint",
+   "cwes": [
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "7d392bedc9c1aaecc94509a58e59186b614433dc",
+     "parent": "1756c9d5d2c8bcacc1bcd94cd5466054a290b454",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-g423-grf7-98rv",
+   "summary": "Users denied the image-generation permission can still generate images via chat completions",
+   "cwes": [
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "897d69a35c65f8ab54583bb9ca8dc74eab7bcd29",
+     "parent": "f65f893ff12859557b64ebebffd4ee3aa2f7eb73",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-gmfw-g93r-vg53",
+   "summary": "Unauthenticated WebSocket Access to Collaborative Document Handlers (ydoc:awareness:update, ydoc:document:leave)",
+   "cwes": [
+    "CWE-306"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "22f2fe1ffb66c993dad1e0b2b35514acaed2370e",
+     "parent": "993e74912199c66c522f08ec81abe31d76985e39",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-jmc6-2wr8-h3wj",
+   "summary": "Same-origin XSS to account takeover via terminal port-preview iframe hardcoding allow-same-origin",
+   "cwes": [
+    "CWE-79",
+    "CWE-1021"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "54d7a223707f03172efbb9e754db6e69709956d0",
+     "parent": "f4a0d3c9734d1662a3f78891f21934f2b82aed1e",
+     "files_changed": 5,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-m3qf-58wf-w979",
+   "summary": "Arena task endpoints can bypass underlying model access controls",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "dc4924b66e655b315e3be4430a3e51b7d5c20acc",
+     "parent": "920b655f4689e2118de928fbc936f6ebd4fed396",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-m69w-p7m4-585j",
+   "summary": "Unauthenticated endpoint can trigger embedding generation (cost/DoS)",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "e5035ea31e179977e805a7032c979ff59a71860a",
+     "parent": "c8cbdc8f7f6fbbef216c8711a9891bdcf679ca64",
+     "files_changed": 6,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-mj5r-jf49-m3w7",
+   "summary": "Any member with write access to a standard channel can edit or delete other members' messages",
+   "cwes": [
+    "CWE-284",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "c609ec41154fa092fa0af80d9d365de06b666286",
+     "parent": "c895490aa8d4f0af21a3ab8121cc1d965a3c7c2a",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-mvx4-532p-xfm9",
+   "summary": "Scheduled automations continue after pending-user deactivation and stored model ACL revocation",
+   "cwes": [
+    "CWE-285",
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "920b655f4689e2118de928fbc936f6ebd4fed396",
+     "parent": "05098d25a58d03738e01c4e85e8852c3b4ad849c",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-pwxh-7358-jq2x",
+   "summary": "Stored XSS via unescaped KaTeX render-error fallback in rendered messages",
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "bc600d3f085802c45aa8f38c30e6e8c986bde6cc",
+     "parent": "067cf31f405581bd5ef77e8aebc060b1d986e8d4",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-XSS-TEMPLATE",
+       "src/lib/components/chat/Messages/Markdown/KatexRenderer.svelte",
+       57
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-rqj7-6wrp-6g2g",
+   "summary": "POST /api/v1/images/edit bypasses the global image-edit switch and the per-user image-generation permission",
+   "cwes": [
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "e038bab66dec8d17212eec35b5cb6d6b785a4200",
+     "parent": "c39be0e2d6e3b8028f836fbbd8638f9b1d00e551",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-w7xj-8fx7-wfch",
+   "summary": "Stored DOM XSS via prompts when 'Insert Prompt as Rich Text' is enabled resulting in ATO/RCE",
+   "cwes": [
+    "CWE-79"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "caught",
+   "lenient": "caught",
+   "commits": [
+    {
+     "fix": "eb9c4c0e358c274aea35f21c2856c0a20051e5f1",
+     "parent": "9942de8011d4b5a141ac507c974c061c0cdad59a",
+     "files_changed": 1,
+     "hits": [
+      [
+       "JS-XSS-SINK",
+       "src/lib/components/common/RichTextInput.svelte",
+       348
+      ]
+     ],
+     "mapped_rule_in_changed_files": [
+      [
+       "JS-XSS-SINK",
+       "src/lib/components/common/RichTextInput.svelte",
+       348
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-x2ff-v5v8-m75m",
+   "summary": "Cross-channel message overwrite via chat completion API (single-model and multimodel message_ids)",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "33e4e0dcc43afcca80f9c635d762cdc76c768ba9",
+     "parent": "7f7cd210186cb6a67e028c17974eb210fc7ba9fd",
+     "files_changed": 1,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    },
+    {
+     "fix": "ac3449cac91e62b08a7c28e54fcd044d14dea791",
+     "parent": "71d6212ab8691ead0e89835729f89a55efd4c4aa",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-3jwc-gwg4-jqrq",
+   "summary": "Attachment Import Preset Authorization Bypass",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "6a4e188ec7fea4ac41cee24d1f53552b55c9626a",
+     "parent": "1887db2dabc4e09faeb710143ce4aa576af7a8fe",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-6mcq-gx87-gqrr",
+   "summary": "Completed collection exports remain permanently downloadable by their creator after their access to the source collection is revoked",
+   "cwes": [
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "9ae7517efb1522c2b9b840adacc634c43913252e",
+     "parent": "5befd94fb81b42b5e915eb555d3dd477878b0555",
+     "files_changed": 10,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-97vv-f6qq-6842",
+   "summary": "Auth-changing routes accept API keys / OAuth tokens (missing AuthenticationType.APP guard) \u2192 account takeover & persistence",
+   "cwes": [
+    "CWE-306"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "45925be3955e911451305d145ec37be9b635d35c",
+     "parent": "72e653e03a7b5f442bd7a87d751d52e29562c482",
+     "files_changed": 6,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-h6ff-rw9x-5mq2",
+   "summary": "Authenticated members can publish documents into private collections through a retained parent link",
+   "cwes": [
+    "CWE-285",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "d249b34e8e5fd465d542cad87190d411fdcbd5dc",
+     "parent": "56dd0259b3deaed9a5916dc673633a69e132a2de",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-m2h8-g6cf-42g7",
+   "summary": "Unauthorized disclosure of collection-less draft documents via relationships.list",
+   "cwes": [
+    "CWE-862",
+    "CWE-863"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "d0900e727727feab2c7e6b82fa2d528215d9d708",
+     "parent": "7b751ab04b1dabef38b89f8923daaead4eb32a23",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-w826-vphp-43r6",
+   "summary": "Stored XSS via PDF attachment <embed> with unsanitized URL ",
+   "cwes": [
+    "CWE-79",
+    "CWE-116"
+   ],
+   "rules": [
+    "JS-XSS-REACT",
+    "JS-XSS-SINK"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "commits": [
+    {
+     "fix": "60619649b5fe34c5d7be1ad7f8885123a609f7f1",
+     "parent": "a0fcc32622318e30c0daa8ea4d4abbbde84512d7",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": []
+    }
+   ]
+  }
+ ]
+}
