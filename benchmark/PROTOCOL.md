@@ -224,3 +224,16 @@ Written and committed on 2026-12-08, before `historical2_select.py` was first ru
   - Caught (strict, 5 lines) and lenient are scored exactly as for the first 51.
   - Out-of-scope advisories count as missed in the all-50 number. They're also reported apart: in-scope caught / in-scope.
 - **After the runs:** set-2 advisories may be read only to classify each by type (authorization, code execution, XSS, injection, other). A rule bug found after this is fixed in a later version and reported as such. Set 2 is never re-run with a changed rule.
+
+### 1.1.0 development notes (training set: the 51 advisories)
+
+**The four near misses** (lenient but not strict in the 1.0.3 run). Each fix diff was read. None led to a change in where a finding is reported:
+
+| Advisory | Finding | Verdict |
+|---|---|---|
+| 1Panel GHSA-p9xf-74xh-mhw5 | `GO-SHELL`, container.go:566 | Real: this `bash -c` runs a string built from the parameters the fix now checks. The fix adds that check at the top of the function, about 10 lines above. The line is already the sink's. |
+| langflow GHSA-9fpm-3445-2vx4 | `PY-EVAL`, helpers/flow.py:381 | Coincidence: the fix only edits a docstring about 85 lines away in that file. |
+| open-webui GHSA-3xpf-xq7r-v8c5 | `JS-XSS-SINK`, FilePreview.svelte:141 | Coincidence: an SVG `innerHTML`. The bug is the iframe near line 403. |
+| open-webui GHSA-8wvc-869r-xfqf | `JS-XSS-SINK`, notes/utils.ts:35 | Real: this is the vulnerable sink. The fix sanitizes the value where it is assigned, 23 lines above. The line is already the sink's. |
+
+For the two real hits, a strict catch would need the finding moved from the sink to wherever the fix happened to be written. A sink finding belongs on the sink, so that would be tuning to the score, and it was not done. They stay strict misses unless another rule catches them for its own reason.
