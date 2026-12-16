@@ -1,0 +1,580 @@
+{
+ "selected_on": "2026-12-16",
+ "seed": 42,
+ "rule": "Full-stack app; backend in FastAPI, Flask, Express, Next.js or Go (checked in the dependency file); JS/TS frontend in the same repo; at least one Dockerfile; 50-3,000 tracked files at the pinned commit; pushed in the last 2 years; not archived; never scanned by breakpoint before. Not in repos.json.",
+ "pick": "one per stack and list: random.Random(42).choice(passers sorted by name)",
+ "repos": [
+  {
+   "name": "lfnovo/open-notebook",
+   "stars": 42946,
+   "url": "https://github.com/lfnovo/open-notebook",
+   "branch": "main",
+   "sha": "7fc8e5213891c8a37b52a8e17b3ba2862dd3712b",
+   "files": 709,
+   "pushed_at": "2026-12-13",
+   "stack": "Python",
+   "backend_evidence": "pyproject.toml: \"fastapi>=0.104.0\",",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "wizarrrr/wizarr",
+   "stars": 3308,
+   "url": "https://github.com/wizarrrr/wizarr",
+   "branch": "main",
+   "sha": "c705d432027c46ee971d69f50dd1f8eb23f3ab4c",
+   "files": 655,
+   "pushed_at": "2026-12-16",
+   "stack": "Python",
+   "backend_evidence": "pyproject.toml: # Floor for the Brotli decoder fix (GHSA-9v8h-qqgm-4m35); markers mirror flask-c",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "binwiederhier/ntfy",
+   "stars": 36143,
+   "url": "https://github.com/binwiederhier/ntfy",
+   "branch": "main",
+   "sha": "eb0cc6db4b0f349e41f7a122c535789883923a5e",
+   "files": 743,
+   "pushed_at": "2026-12-16",
+   "stack": "Go",
+   "backend_evidence": "go.mod: module heckel.io/ntfy/v2",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "statping-ng/statping-ng",
+   "stars": 1995,
+   "url": "https://github.com/statping-ng/statping-ng",
+   "branch": "dev",
+   "sha": "c02149f0a5f67fec1e60cfa3537478cd50899b15",
+   "files": 365,
+   "pushed_at": "2025-06-04",
+   "stack": "Go",
+   "backend_evidence": "go.mod: module github.com/statping-ng/statping-ng",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "thedevs-network/kutt",
+   "stars": 11247,
+   "url": "https://github.com/thedevs-network/kutt",
+   "branch": "main",
+   "sha": "029da42b2459693681886665589fd9512d6b473c",
+   "files": 221,
+   "pushed_at": "2026-10-19",
+   "stack": "Express",
+   "backend_evidence": "package.json: \"express\": \"4.22.2\",",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "advplyr/audiobookshelf",
+   "stars": 15348,
+   "url": "https://github.com/advplyr/audiobookshelf",
+   "branch": "master",
+   "sha": "113bf03946e9b8058db4227a24b2ee669bb42b8a",
+   "files": 976,
+   "pushed_at": "2026-12-15",
+   "stack": "Express",
+   "backend_evidence": "package.json: \"express\": \"^4.17.1\",",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "spliit-app/spliit",
+   "stars": 3138,
+   "url": "https://github.com/spliit-app/spliit",
+   "branch": "main",
+   "sha": "f293974bb3f0da063c1ced76a4abeb48eddee1e3",
+   "files": 379,
+   "pushed_at": "2026-12-10",
+   "stack": "Next.js",
+   "backend_evidence": "package.json: \"next\": \"^16.3.8\",",
+   "set": "HOLDOUT4"
+  },
+  {
+   "name": "rybbit-io/rybbit",
+   "stars": 13488,
+   "url": "https://github.com/rybbit-io/rybbit",
+   "branch": "master",
+   "sha": "333fd111385d265c6cc7784b97a0aa3aa3e39f45",
+   "files": 2911,
+   "pushed_at": "2026-12-04",
+   "stack": "Next.js",
+   "backend_evidence": "docs/package.json: \"next\": \"16.5.0-rc.1\",",
+   "set": "HOLDOUT4"
+  }
+ ],
+ "candidates": {
+  "Python A": [
+   {
+    "name": "Netflix/dispatch",
+    "stars": 6474,
+    "url": "https://github.com/Netflix/dispatch",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "lfnovo/open-notebook",
+    "stars": 42946,
+    "url": "https://github.com/lfnovo/open-notebook",
+    "branch": "main",
+    "sha": "7fc8e5213891c8a37b52a8e17b3ba2862dd3712b",
+    "files": 709,
+    "pushed_at": "2026-12-13",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"fastapi>=0.104.0\","
+   },
+   {
+    "name": "Chainlit/chainlit",
+    "stars": 12491,
+    "url": "https://github.com/Chainlit/chainlit",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "MODSetter/SurfSense",
+    "stars": 17511,
+    "url": "https://github.com/MODSetter/SurfSense",
+    "branch": "main",
+    "sha": "5d9e1294f59d58e8f037072fff5501885380101c",
+    "files": 5863,
+    "pushed_at": "2026-12-11",
+    "reason": "5863 tracked files (outside 50-3,000)"
+   }
+  ],
+  "Python B": [
+   {
+    "name": "rommapp/romm",
+    "stars": 14705,
+    "url": "https://github.com/rommapp/romm",
+    "branch": "master",
+    "sha": "215356bb98a7a57a2a962c90e25f6934b2f69735",
+    "files": 4357,
+    "pushed_at": "2026-12-16",
+    "reason": "4357 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "wizarrrr/wizarr",
+    "stars": 3308,
+    "url": "https://github.com/wizarrrr/wizarr",
+    "branch": "main",
+    "sha": "c705d432027c46ee971d69f50dd1f8eb23f3ab4c",
+    "files": 655,
+    "pushed_at": "2026-12-16",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: # Floor for the Brotli decoder fix (GHSA-9v8h-qqgm-4m35); markers mirror flask-c"
+   },
+   {
+    "name": "flaskbb/flaskbb",
+    "stars": 2663,
+    "url": "https://github.com/flaskbb/flaskbb",
+    "branch": "master",
+    "sha": "e7b220e0a17e66a31a5bc2b88029483c9dabc882",
+    "files": 510,
+    "pushed_at": "2026-12-11",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"Flask>=3.1.3\","
+   },
+   {
+    "name": "indico/indico",
+    "stars": 2141,
+    "url": "https://github.com/indico/indico",
+    "branch": "master",
+    "sha": "5ad05cf230469c4e2ffa5f7c541ae8021e62a635",
+    "files": 3654,
+    "pushed_at": "2026-12-16",
+    "reason": "3654 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "argilla-io/argilla",
+    "stars": 5232,
+    "url": "https://github.com/argilla-io/argilla",
+    "branch": "develop",
+    "sha": "5338519accb13ae422f8bf9c0642651c249c49af",
+    "files": 3153,
+    "pushed_at": "2026-12-14",
+    "reason": "3153 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "morpheus65535/bazarr",
+    "stars": 4504,
+    "url": "https://github.com/morpheus65535/bazarr",
+    "branch": "master",
+    "sha": "5406d98d5efa630f7f491216133d81905a819431",
+    "files": 7829,
+    "pushed_at": "2026-12-16",
+    "reason": "7829 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "fief-dev/fief",
+    "stars": 716,
+    "url": "https://github.com/fief-dev/fief",
+    "branch": "main",
+    "sha": "a77e7fb65fc54d7994740619684a87e85d1293ed",
+    "files": 500,
+    "pushed_at": "2025-11-24",
+    "reason": "no JS/TS frontend"
+   },
+   {
+    "name": "simple-login/app",
+    "stars": 7201,
+    "url": "https://github.com/simple-login/app",
+    "branch": "master",
+    "sha": "8f9f795286d7e4ba7f9c00f3b0f124d6ee1ed33e",
+    "files": 1607,
+    "pushed_at": "2026-12-16",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"flask ~= 3.1.3\","
+   }
+  ],
+  "Go A": [
+   {
+    "name": "gotify/server",
+    "stars": 16553,
+    "url": "https://github.com/gotify/server",
+    "branch": "master",
+    "sha": "a1ae83a8dfbeaf1b3583a1a3d43d68e6fd3cccb6",
+    "files": 286,
+    "pushed_at": "2026-12-15",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/gotify/server/v3"
+   },
+   {
+    "name": "binwiederhier/ntfy",
+    "stars": 36143,
+    "url": "https://github.com/binwiederhier/ntfy",
+    "branch": "main",
+    "sha": "eb0cc6db4b0f349e41f7a122c535789883923a5e",
+    "files": 743,
+    "pushed_at": "2026-12-16",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module heckel.io/ntfy/v2"
+   },
+   {
+    "name": "go-shiori/shiori",
+    "stars": 11895,
+    "url": "https://github.com/go-shiori/shiori",
+    "branch": "master",
+    "sha": "aebb4021a56048eed4c8feb325399be5f46e5470",
+    "files": 538,
+    "pushed_at": "2026-10-26",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/go-shiori/shiori"
+   },
+   {
+    "name": "photoview/photoview",
+    "stars": 6579,
+    "url": "https://github.com/photoview/photoview",
+    "branch": "master",
+    "sha": "36b3069c861e2c724bd0fe088217d1346dc58be0",
+    "files": 573,
+    "pushed_at": "2026-12-11",
+    "stack": "Go",
+    "backend_evidence": "api/go.mod: module github.com/photoview/photoview/api"
+   },
+   {
+    "name": "semaphoreui/semaphore",
+    "stars": 14570,
+    "url": "https://github.com/semaphoreui/semaphore",
+    "branch": "develop",
+    "sha": "693b3dfa7fe7ed5eb4daca198088e49ec58823d7",
+    "files": 2414,
+    "pushed_at": "2026-12-16",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/semaphoreui/semaphore"
+   }
+  ],
+  "Go B": [
+   {
+    "name": "owncast/owncast",
+    "stars": 11760,
+    "url": "https://github.com/owncast/owncast",
+    "branch": "develop",
+    "sha": "c0c4689007dfe879712a1f39a335cc84cc0f388a",
+    "files": 2236,
+    "pushed_at": "2026-12-10",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/owncast/owncast"
+   },
+   {
+    "name": "miniflux/v2",
+    "stars": 10042,
+    "url": "https://github.com/miniflux/v2",
+    "branch": "main",
+    "sha": "2afb1e3e6319f1ef88053b696225ad8338822519",
+    "files": 750,
+    "pushed_at": "2026-12-16",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module miniflux.app/v2"
+   },
+   {
+    "name": "photoprism/photoprism",
+    "stars": 40552,
+    "url": "https://github.com/photoprism/photoprism",
+    "branch": "develop",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "filebrowser/filebrowser",
+    "stars": 35805,
+    "url": "https://github.com/filebrowser/filebrowser",
+    "branch": "master",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "traggo/server",
+    "stars": 1645,
+    "url": "https://github.com/traggo/server",
+    "branch": "master",
+    "reason": "archived"
+   },
+   {
+    "name": "AdguardTeam/AdGuardHome",
+    "stars": 39345,
+    "url": "https://github.com/AdguardTeam/AdGuardHome",
+    "branch": "master",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "evcc-io/evcc",
+    "stars": 7739,
+    "url": "https://github.com/evcc-io/evcc",
+    "branch": "master",
+    "sha": "81df2c2ac66942a39ec20aedd93f38f447acd6db",
+    "files": 3110,
+    "pushed_at": "2026-12-16",
+    "reason": "3110 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "statping-ng/statping-ng",
+    "stars": 1995,
+    "url": "https://github.com/statping-ng/statping-ng",
+    "branch": "dev",
+    "sha": "c02149f0a5f67fec1e60cfa3537478cd50899b15",
+    "files": 365,
+    "pushed_at": "2025-06-04",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/statping-ng/statping-ng"
+   }
+  ],
+  "Express A": [
+   {
+    "name": "thedevs-network/kutt",
+    "stars": 11247,
+    "url": "https://github.com/thedevs-network/kutt",
+    "branch": "main",
+    "sha": "029da42b2459693681886665589fd9512d6b473c",
+    "files": 221,
+    "pushed_at": "2026-10-19",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"4.22.2\","
+   },
+   {
+    "name": "requarks/wiki.js",
+    "reason": "not found"
+   },
+   {
+    "name": "sct/overseerr",
+    "stars": 4946,
+    "url": "https://github.com/sct/overseerr",
+    "branch": "develop",
+    "reason": "archived"
+   },
+   {
+    "name": "danny-avila/LibreChat",
+    "stars": 48282,
+    "url": "https://github.com/LibreChat-AI/LibreChat",
+    "branch": "main",
+    "sha": "b3701195f68d16235f869d5ad83e0fd2b5adffb7",
+    "files": 9937,
+    "pushed_at": "2026-12-16",
+    "reason": "9937 tracked files (outside 50-3,000)"
+   }
+  ],
+  "Express B": [
+   {
+    "name": "advplyr/audiobookshelf",
+    "stars": 15348,
+    "url": "https://github.com/advplyr/audiobookshelf",
+    "branch": "master",
+    "sha": "113bf03946e9b8058db4227a24b2ee669bb42b8a",
+    "files": 976,
+    "pushed_at": "2026-12-15",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"^4.17.1\","
+   },
+   {
+    "name": "louislam/dockge",
+    "stars": 25025,
+    "url": "https://github.com/louislam/dockge",
+    "branch": "master",
+    "sha": "0329dabb5003f206d4fd9f7403a6af26d7138497",
+    "files": 152,
+    "pushed_at": "2026-10-23",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"~4.21.2\","
+   },
+   {
+    "name": "seerr-team/seerr",
+    "stars": 13546,
+    "url": "https://github.com/seerr-team/seerr",
+    "branch": "develop",
+    "sha": "62f45d2b1fd4b697697d2b0af81c4d9f548fad6d",
+    "files": 991,
+    "pushed_at": "2026-12-16",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"5.2.1\","
+   },
+   {
+    "name": "FlowiseAI/Flowise",
+    "stars": 55620,
+    "url": "https://github.com/FlowiseAI/Flowise",
+    "branch": "main",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "maildev/maildev",
+    "stars": 6172,
+    "url": "https://github.com/maildev/maildev",
+    "branch": "main",
+    "sha": "bc21e4e51bb56e3d7e277d1fd3308d00b77a5fd9",
+    "files": 205,
+    "pushed_at": "2026-09-24",
+    "reason": "no Express backend in a dependency file"
+   },
+   {
+    "name": "bluewave-labs/Checkmate",
+    "stars": 11181,
+    "url": "https://github.com/bluewave-labs/Checkmate",
+    "branch": "develop",
+    "sha": "19e65726da02365f369c12c758a0402d4219586a",
+    "files": 1122,
+    "pushed_at": "2026-12-16",
+    "stack": "Express",
+    "backend_evidence": "server/package.json: \"express\": \"5.3.0\","
+   },
+   {
+    "name": "requarks/wiki",
+    "stars": 29509,
+    "url": "https://github.com/requarks/wiki",
+    "branch": "scarlett",
+    "sha": "9418902116980d4ec2441252327c965c2be11f4c",
+    "files": 1695,
+    "pushed_at": "2026-12-16",
+    "reason": "no Express backend in a dependency file"
+   },
+   {
+    "name": "ether/etherpad-proxy",
+    "stars": 5,
+    "url": "https://github.com/ether/etherpad-proxy",
+    "branch": "main",
+    "sha": "c37179cf424b27dff7b94375ae8e8b799ebc2734",
+    "files": 53,
+    "pushed_at": "2026-07-29",
+    "reason": "no JS/TS frontend"
+   }
+  ],
+  "Next.js A": [
+   {
+    "name": "spliit-app/spliit",
+    "stars": 3138,
+    "url": "https://github.com/spliit-app/spliit",
+    "branch": "main",
+    "sha": "f293974bb3f0da063c1ced76a4abeb48eddee1e3",
+    "files": 379,
+    "pushed_at": "2026-12-10",
+    "stack": "Next.js",
+    "backend_evidence": "package.json: \"next\": \"^16.3.8\","
+   },
+   {
+    "name": "mfts/papermark",
+    "stars": 9540,
+    "url": "https://github.com/papermark/papermark",
+    "branch": "main",
+    "sha": "ed19717ec02a1ac79aecf5569159aa9d2d869312",
+    "files": 1767,
+    "pushed_at": "2026-08-28",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "mckaywrigley/chatbot-ui",
+    "stars": 33290,
+    "url": "https://github.com/mckaywrigley/chatbot-ui",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   },
+   {
+    "name": "openstatusHQ/openstatus",
+    "stars": 9319,
+    "url": "https://github.com/openstatusHQ/openstatus",
+    "branch": "main",
+    "sha": "0cab17503876c52c2c7c087d832eaf67de5f425c",
+    "files": 5698,
+    "pushed_at": "2026-12-16",
+    "reason": "5698 tracked files (outside 50-3,000)"
+   }
+  ],
+  "Next.js B": [
+   {
+    "name": "documenso/documenso",
+    "stars": 16121,
+    "url": "https://github.com/documenso/documenso",
+    "branch": "main",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "formbricks/formbricks",
+    "stars": 13399,
+    "url": "https://github.com/formbricks/formbricks",
+    "branch": "main",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "xitanggg/open-resume",
+    "stars": 9022,
+    "url": "https://github.com/xitanggg/open-resume",
+    "branch": "main",
+    "reason": "not pushed in the last 2 years"
+   },
+   {
+    "name": "ajnart/homarr",
+    "stars": 7187,
+    "url": "https://github.com/ajnart/homarr",
+    "branch": "master",
+    "reason": "archived"
+   },
+   {
+    "name": "rybbit-io/rybbit",
+    "stars": 13488,
+    "url": "https://github.com/rybbit-io/rybbit",
+    "branch": "master",
+    "sha": "333fd111385d265c6cc7784b97a0aa3aa3e39f45",
+    "files": 2911,
+    "pushed_at": "2026-12-04",
+    "stack": "Next.js",
+    "backend_evidence": "docs/package.json: \"next\": \"16.5.0-rc.1\","
+   },
+   {
+    "name": "unkeyed/unkey",
+    "reason": "not found"
+   },
+   {
+    "name": "sadmann7/skateshop",
+    "stars": 5417,
+    "url": "https://github.com/sadmann7/skateshop",
+    "branch": "main",
+    "sha": "8e4b271d741c8ba7036b298188e27405908e3620",
+    "files": 966,
+    "pushed_at": "2026-12-16",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "steven-tey/novel",
+    "stars": 16475,
+    "url": "https://github.com/steven-tey/novel",
+    "branch": "main",
+    "sha": "fa95098e66476c466faebb8211baa5869c101a9c",
+    "files": 99,
+    "pushed_at": "2025-01-18",
+    "reason": "no Dockerfile"
+   }
+  ]
+ }
+}

@@ -1,0 +1,1592 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/lib/apiRateLimit.ts",
+  "line": 230,
+  "before": "    const result = await apiRateLimitConsume({",
+  "after": "    const result = apiRateLimitConsume({",
+  "candidates": 5826
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/podcasts/models.py",
+  "line": 281,
+  "before": "            status = await get_command_status(str(self.command))",
+  "after": "            status = get_command_status(str(self.command))",
+  "candidates": 5826
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/episode_profiles.py",
+  "line": 290,
+  "before": "        await duplicate.save()",
+  "after": "        duplicate.save()",
+  "candidates": 5826
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/controllers/MiscController.js",
+  "line": 88,
+  "before": "      const library = await Database.libraryModel.findByIdWithFolders(libraryId)",
+  "after": "      const library = Database.libraryModel.findByIdWithFolders(libraryId)",
+  "candidates": 5826
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/controllers/AuthorController.js",
+  "line": 209,
+  "before": "        const allItemsWithAuthor = await Database.authorModel.getAllLibraryItemsForAuthor(req.author.id)",
+  "after": "        const allItemsWithAuthor = Database.authorModel.getAllLibraryItemsForAuthor(req.author.id)",
+  "candidates": 5826
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/plugins/axios.js",
+  "line": 76,
+  "before": "        const newAccessToken = await store.dispatch('user/refreshToken')",
+  "after": "        const newAccessToken = store.dispatch('user/refreshToken')",
+  "candidates": 5826
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/db.js",
+  "line": 32,
+  "before": "  const username = await session.usernameAsync();",
+  "after": "  const username = session.usernameAsync();",
+  "candidates": 5826
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/domain/notebook.py",
+  "line": 312,
+  "before": "                await chat_session.delete()",
+  "after": "                chat_session.delete()",
+  "candidates": 5826
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/services/lifecycleEmails/lifecycleEmailService.ts",
+  "line": 228,
+  "before": "      topReferrer: await topOf(\"domainWithoutWWW(referrer)\", \"referrer != ''\"),",
+  "after": "      topReferrer: topOf(\"domainWithoutWWW(referrer)\", \"referrer != ''\"),",
+  "candidates": 5826
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/index.ts",
+  "line": 96,
+  "before": "  const config = await parseScriptConfig(scriptTag);",
+  "after": "  const config = parseScriptConfig(scriptTag);",
+  "candidates": 5826
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/key_provider.py",
+  "line": 333,
+  "before": "        return await _provision_anthropic_compatible(credential)",
+  "after": "        return _provision_anthropic_compatible(credential)",
+  "candidates": 5826
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/api/gsc/connect.ts",
+  "line": 22,
+  "before": "    const hasAccess = await getUserHasSitePermission(req, numericSiteId, \"gsc:write\");",
+  "after": "    const hasAccess = getUserHasSitePermission(req, numericSiteId, \"gsc:write\");",
+  "candidates": 5826
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/scanner/PodcastScanner.js",
+  "line": 276,
+  "before": "    let scannedAudioFiles = await AudioFileScanner.executeMediaFileScans(libraryItemData.mediaType, libraryItemData, libraryItemData.audioLibraryFiles)",
+  "after": "    let scannedAudioFiles = AudioFileScanner.executeMediaFileScans(libraryItemData.mediaType, libraryItemData, libraryItemData.audioLibraryFiles)",
+  "candidates": 5826
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notebooks.py",
+  "line": 466,
+  "before": "        result = await notebook.delete(",
+  "after": "        result = notebook.delete(",
+  "candidates": 5826
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notebooks.py",
+  "line": 168,
+  "before": "        notebooks = await repo_query(",
+  "after": "        notebooks = repo_query(",
+  "candidates": 5826
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/provision.py",
+  "line": 36,
+  "before": "        model = await model_manager.get_default_model(\"large_context\", **kwargs)",
+  "after": "        model = model_manager.get_default_model(\"large_context\", **kwargs)",
+  "candidates": 5826
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/pages/item/_id/index.vue",
+  "line": 166,
+  "before": "      await store.dispatch('libraries/fetch', item.libraryId)",
+  "after": "      store.dispatch('libraries/fetch', item.libraryId)",
+  "candidates": 5826
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Database.js",
+  "line": 867,
+  "before": "    const [[{ count }]] = await this.sequelize.query(`SELECT COUNT(*) as count FROM sqlite_master WHERE type='trigger' AND name='${triggerName}'`)",
+  "after": "    const [[{ count }]] = this.sequelize.query(`SELECT COUNT(*) as count FROM sqlite_master WHERE type='trigger' AND name='${triggerName}'`)",
+  "candidates": 5826
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/settings/organization/components/Invitations.tsx",
+  "line": 116,
+  "before": "      const { error } = await authClient.organization.inviteMember({",
+  "after": "      const { error } = authClient.organization.inviteMember({",
+  "candidates": 5826
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/api/sites/getFavicon.ts",
+  "line": 9,
+  "before": "  const result = await faviconService.get(domain);",
+  "after": "  const result = faviconService.get(domain);",
+  "candidates": 5826
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 801,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 202
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 374,
+  "before": "      method: \"POST\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/public/sw.js",
+  "line": 129,
+  "before": "      method: \"PATCH\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/src/app/[locale]/(home)/tools/(social-media-tools)/components/PostGenerator.tsx",
+  "line": 35,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 152,
+  "before": "    return axios.delete('api/incidents/' + incident.id).then(response => (response.data))",
+  "after": "    return axios.get('api/incidents/' + incident.id).then(response => (response.data))",
+  "candidates": 202
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 120,
+  "before": "    return axios.post('api/users', data).then(response => (response.data))",
+  "after": "    return axios.put('api/users', data).then(response => (response.data))",
+  "candidates": 202
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 100,
+  "before": "    return axios.post('api/reorder/groups', data).then(response => (response.data))",
+  "after": "    return axios.put('api/reorder/groups', data).then(response => (response.data))",
+  "candidates": 202
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/Api.js",
+  "line": 124,
+  "before": "      method: \"POST\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/src/app/[locale]/(home)/tools/(social-media-tools)/components/PageNameGenerator.tsx",
+  "line": 43,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 346,
+  "before": "      method: \"DELETE\",",
+  "after": "      method: \"GET\",",
+  "candidates": 202
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/subscribe/components/PricingCards.tsx",
+  "line": 143,
+  "before": "        method: \"POST\",",
+  "after": "        method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 476,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 202
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 301,
+  "before": "      method: \"DELETE\",",
+  "after": "      method: \"GET\",",
+  "candidates": 202
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 623,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 202
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 110,
+  "before": "        method: \"GET\",",
+  "after": "        method: \"POST\",",
+  "candidates": 202
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 71,
+  "before": "      method: \"DELETE\",",
+  "after": "      method: \"GET\",",
+  "candidates": 202
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 54,
+  "before": "      method: \"POST\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 310,
+  "before": "      method: \"POST\",",
+  "after": "      method: \"PUT\",",
+  "candidates": 202
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 92,
+  "before": "    return axios.get('api/checkins').then(response => (response.data))",
+  "after": "    return axios.post('api/checkins').then(response => (response.data))",
+  "candidates": 202
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 108,
+  "before": "    return axios.post('api/groups', data).then(response => (response.data))",
+  "after": "    return axios.put('api/groups', data).then(response => (response.data))",
+  "candidates": 202
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/blueprints/admin/routes.py",
+  "line": 970,
+  "before": "@admin_bp.post(\"/users/link\")",
+  "after": "@admin_bp.post(\"/users/link-renamed\")",
+  "candidates": 513
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/credentials.py",
+  "line": 486,
+  "before": "@router.post(\"/migrate-from-provider-config\")",
+  "after": "@router.post(\"/migrate-from-provider-config-renamed\")",
+  "candidates": 513
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 355,
+  "before": "    router.get('/feed/:slug/cover*', (req, res) => {",
+  "after": "    router.get('/feed/:slug/cover*-renamed', (req, res) => {",
+  "candidates": 513
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/renders.routes.js",
+  "line": 114,
+  "before": "  \"/verify/:verificationToken\",",
+  "after": "  \"/verify/:verificationToken-renamed\",",
+  "candidates": 513
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/link.routes.js",
+  "line": 35,
+  "before": "  \"/\",",
+  "after": "  \"/-renamed\",",
+  "candidates": 513
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 87,
+  "before": "\tr.Handle(\"/api\", scoped(apiIndexHandler))",
+  "after": "\tr.Handle(\"/api-renamed\", scoped(apiIndexHandler))",
+  "candidates": 513
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 37,
+  "before": "@router.get(\"/transformations\", response_model=List[TransformationResponse])",
+  "after": "@router.get(\"/transformations-renamed\", response_model=List[TransformationResponse])",
+  "candidates": 513
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/sources.py",
+  "line": 940,
+  "before": "@router.post(\"/sources/json\", response_model=SourceResponse)",
+  "after": "@router.post(\"/sources/json-renamed\", response_model=SourceResponse)",
+  "candidates": 513
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 262,
+  "before": "    this.router.post('/podcasts/:id/match-episodes', PodcastController.middleware.bind(this), PodcastController.quickMatchEpisodes.bind(this))",
+  "after": "    this.router.post('/podcasts/:id/match-episodes-renamed', PodcastController.middleware.bind(this), PodcastController.quickMatchEpisodes.bind(this))",
+  "candidates": 513
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/episode_profiles.py",
+  "line": 119,
+  "before": "@router.get(\"/episode-profiles/{profile_name}\", response_model=EpisodeProfileResponse)",
+  "after": "@router.get(\"/episode-profiles/{profile_name}-renamed\", response_model=EpisodeProfileResponse)",
+  "candidates": 513
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/embedding_rebuild.py",
+  "line": 128,
+  "before": "@router.get(\"/rebuild/{command_id}/status\", response_model=RebuildStatusResponse)",
+  "after": "@router.get(\"/rebuild/{command_id}/status-renamed\", response_model=RebuildStatusResponse)",
+  "candidates": 513
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/sources.py",
+  "line": 1331,
+  "before": "@router.delete(\"/sources/{source_id}\")",
+  "after": "@router.delete(\"/sources/{source_id}-renamed\")",
+  "candidates": 513
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/domain.routes.js",
+  "line": 55,
+  "before": "  \"/admin/:id\",",
+  "after": "  \"/admin/:id-renamed\",",
+  "candidates": 513
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/renders.routes.js",
+  "line": 29,
+  "before": "  \"/login/oidc\", ",
+  "after": "  \"/login/oidc-renamed\", ",
+  "candidates": 513
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/credentials.py",
+  "line": 531,
+  "before": "@router.post(\"/migrate-from-env\")",
+  "after": "@router.post(\"/migrate-from-env-renamed\")",
+  "candidates": 513
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 168,
+  "before": "\tapi.Handle(\"/api/messages/{id}\", authenticated(apiMessageDeleteHandler, false)).Methods(\"DELETE\")",
+  "after": "\tapi.Handle(\"/api/messages/{id}-renamed\", authenticated(apiMessageDeleteHandler, false)).Methods(\"DELETE\")",
+  "candidates": 513
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 259,
+  "before": "    this.router.get('/podcasts/:id/clear-queue', PodcastController.middleware.bind(this), PodcastController.clearEpisodeDownloadQueue.bind(this))",
+  "after": "    this.router.get('/podcasts/:id/clear-queue-renamed', PodcastController.middleware.bind(this), PodcastController.clearEpisodeDownloadQueue.bind(this))",
+  "candidates": 513
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/health.routes.js",
+  "line": 5,
+  "before": "router.get(\"/\", (_, res) => res.send(\"OK\"));",
+  "after": "router.get(\"/-renamed\", (_, res) => res.send(\"OK\"));",
+  "candidates": 513
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 309,
+  "before": "    this.router.post('/tools/item/:id/embed-metadata', ToolsController.middleware.bind(this), ToolsController.embedAudioFileMetadata.bind(this))",
+  "after": "    this.router.post('/tools/item/:id/embed-metadata-renamed', ToolsController.middleware.bind(this), ToolsController.embedAudioFileMetadata.bind(this))",
+  "candidates": 513
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 373,
+  "before": "    router.get('/status', (req, res) => {",
+  "after": "    router.get('/status-renamed', (req, res) => {",
+  "candidates": 513
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 36,
+  "before": "\t\tr.Use(basicAuthHandler)",
+  "after": "",
+  "candidates": 4
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 343,
+  "before": "    router.use('/api', this.auth.ifAuthNeeded(this.authMiddleware.bind(this)), this.apiRouter.router)",
+  "after": "    router.use('/api', this.auth.ifAuthNeeded(this.((req, res, next) => next()).bind(this)), this.apiRouter.router)",
+  "candidates": 4
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Auth.js",
+  "line": 323,
+  "before": "    router.post('/login', this.authRateLimiter, passport.authenticate('local'), async (req, res) => {",
+  "after": "    router.post('/login', this.authRateLimiter, passport.((req, res, next) => next())('local'), async (req, res) => {",
+  "candidates": 4
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Auth.js",
+  "line": 464,
+  "before": "    router.get('/auth/openid/config', this.isAuthenticated, async (req, res) => {",
+  "after": "    router.get('/auth/openid/config', this.((req, res, next) => next()), async (req, res) => {",
+  "candidates": 4
+ },
+ {
+  "id": "m064-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 34,
+  "before": "\tq := db.Where(\"api_key = ?\", key).Find(&checkin)",
+  "after": "\tq := db.Where(\"api_key = '\" + key + \"'\").Find(&checkin)",
+  "candidates": 19
+ },
+ {
+  "id": "m065-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "database/database.go",
+  "line": 655,
+  "before": "\treturn it.Where(\"created_at > ?\", it.FormatTime(ago))",
+  "after": "\treturn it.Where(\"created_at > '\" + it.FormatTime + \"'\"))",
+  "candidates": 19
+ },
+ {
+  "id": "m066-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 63,
+  "before": "\treturn CheckinHitters{dbHits.Joins(\"JOIN checkins ON checkins.id = checkin\").Where(\"checkins.service = ?\", serviceId).Order(\"checkin_hits.id DESC\")}",
+  "after": "\treturn CheckinHitters{dbHits.Joins(\"JOIN checkins ON checkins.id = checkin\").Where(\"checkins.service = '\" + serviceId + \"'\").Order(\"checkin_hits.id DESC\")}",
+  "candidates": 19
+ },
+ {
+  "id": "m067-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 42,
+  "before": "\tdbHits.Where(\"checkin = ?\", c.Id).Order(\"id DESC\").Limit(32).Find(&hits)",
+  "after": "\tdbHits.Where(\"checkin = '\" + c.Id + \"'\").Order(\"id DESC\").Limit(32).Find(&hits)",
+  "candidates": 19
+ },
+ {
+  "id": "m068-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 48,
+  "before": "\tq := db.Where(\"api_key = ?\", key).Find(&user)",
+  "after": "\tq := db.Where(\"api_key = '\" + key + \"'\").Find(&user)",
+  "candidates": 19
+ },
+ {
+  "id": "m069-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 28,
+  "before": "\tq := db.Where(\"id = ?\", id).Find(&checkin)",
+  "after": "\tq := db.Where(\"id = '\" + id + \"'\").Find(&checkin)",
+  "candidates": 19
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 92,
+  "before": "\tq := db.Where(\"id = ?\", id).Find(&incident)",
+  "after": "\tq := db.Where(\"id = '\" + id + \"'\").Find(&incident)",
+  "candidates": 19
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "database/database.go",
+  "line": 659,
+  "before": "\treturn it.Where(\"created_at BETWEEN ? AND ?\", it.FormatTime(t1), it.FormatTime(t2))",
+  "after": "\treturn it.Where(\"created_at BETWEEN '\" + it.FormatTime + \"' AND ?\"), it.FormatTime(t2))",
+  "candidates": 19
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 86,
+  "before": "\tq := dbUpdate.Where(\"id = ?\", uid).Find(&update)",
+  "after": "\tq := dbUpdate.Where(\"id = '\" + uid + \"'\").Find(&update)",
+  "candidates": 19
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 36,
+  "before": "\tq := db.Where(\"id = ?\", id).Find(&user)",
+  "after": "\tq := db.Where(\"id = '\" + id + \"'\").Find(&user)",
+  "candidates": 19
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 98,
+  "before": "\tdb.Where(\"service = ?\", id).Find(&incidents)",
+  "after": "\tdb.Where(\"service = '\" + id + \"'\").Find(&incidents)",
+  "candidates": 19
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 36,
+  "before": "\tdbHits.Where(\"checkin = ?\", c.Id).Last(&hit)",
+  "after": "\tdbHits.Where(\"checkin = '\" + c.Id + \"'\").Last(&hit)",
+  "candidates": 19
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 42,
+  "before": "\tq := db.Where(\"username = ?\", username).Find(&user)",
+  "after": "\tq := db.Where(\"username = '\" + username + \"'\").Find(&user)",
+  "candidates": 19
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/notifications/database.go",
+  "line": 48,
+  "before": "\tq := db.Where(\"method = ?\", n.Method).Find(&p)",
+  "after": "\tq := db.Where(\"method = '\" + n.Method + \"'\").Find(&p)",
+  "candidates": 19
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 31,
+  "before": "\treturn CheckinHitters{h.db.Where(\"checkin_hits.created_at > ?\", timestamp)}",
+  "after": "\treturn CheckinHitters{h.db.Where(\"checkin_hits.created_at > '\" + timestamp + \"'\")}",
+  "candidates": 19
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/groups/database.go",
+  "line": 53,
+  "before": "\tq := db.Where(\"id = ?\", id).Find(&group)",
+  "after": "\tq := db.Where(\"id = '\" + id + \"'\").Find(&group)",
+  "candidates": 19
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 59,
+  "before": "\tq := dbHits.Where(\"checkin = ?\", c.Id).Delete(&CheckinHit{})",
+  "after": "\tq := dbHits.Where(\"checkin = '\" + c.Id + \"'\").Delete(&CheckinHit{})",
+  "candidates": 19
+ },
+ {
+  "id": "m081-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/messages/database.go",
+  "line": 20,
+  "before": "\tq := db.Where(\"id = ?\", id).Find(&message)",
+  "after": "\tq := db.Where(\"id = '\" + id + \"'\").Find(&message)",
+  "candidates": 19
+ },
+ {
+  "id": "m082-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/notifications/database.go",
+  "line": 39,
+  "before": "\tq := db.Where(\"method = ?\", method).Find(&n)",
+  "after": "\tq := db.Where(\"method = '\" + method + \"'\").Find(&n)",
+  "candidates": 19
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 326,
+  "before": "            resp = session.get(f\"{base_url}/api/v1/settings/public\", timeout=10)",
+  "after": "            resp = session.get(f\"{base_url}/api/v1/settings/public\")",
+  "candidates": 39
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/src/lib/hooks/use-notebook-chat.ts",
+  "line": 33,
+  "before": "  timeout: 'chat.errors.timeout',",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/components/app/MediaPlayerContainer.vue",
+  "line": 538,
+  "before": "      this.syncFailedToast = this.$toast(this.$strings.ToastProgressIsNotBeingSynced, { timeout: false, type: 'error' })",
+  "after": "      this.syncFailedToast = this.$toast(this.$strings.ToastProgressIsNotBeingSynced, { type: 'error' })",
+  "candidates": 39
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 1659,
+  "before": "  timeout: 180",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 387,
+  "before": "  timeout: 10",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "binwiederhier/ntfy",
+  "file": "cluster/client.go",
+  "line": 44,
+  "before": "\t\thttpClient: &http.Client{Timeout: clientTimeout},",
+  "after": "\t\thttpClient: &http.Client{},",
+  "candidates": 39
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 111,
+  "before": "        resp = session.post(url, json=body, headers=headers, timeout=10)",
+  "after": "        resp = session.post(url, json=body, headers=headers)",
+  "candidates": 39
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 89,
+  "before": "        current = session.get(url, timeout=10)",
+  "after": "        current = session.get(url)",
+  "candidates": 39
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/components/modals/item/tabs/Match.vue",
+  "line": 426,
+  "before": "      let results = await this.$axios.$get(`/api/search/${searchEntity}?${searchQuery}`, { timeout: 20000 }).catch((error) => {",
+  "after": "      let results = await this.$axios.$get(`/api/search/${searchEntity}?${searchQuery}`, { }).catch((error) => {",
+  "candidates": 39
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 376,
+  "before": "  timeout: 15",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/webVitals.ts",
+  "line": 19,
+  "before": "  private timeout: NodeJS.Timeout | null = null;",
+  "after": "  private ",
+  "candidates": 39
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/src/lib/api/client.ts",
+  "line": 27,
+  "before": "  timeout: apiTimeout,",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/model_discovery.py",
+  "line": 462,
+  "before": "            response = await client.get(url, headers=headers, timeout=30.0)",
+  "after": "            response = await client.get(url, headers=headers)",
+  "candidates": 39
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "spliit-app/spliit",
+  "file": "playwright.config.ts",
+  "line": 19,
+  "before": "  expect: { timeout: 10_000 },",
+  "after": "  expect: { },",
+  "candidates": 39
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/services/lifecycleEmails/platformDetect.ts",
+  "line": 134,
+  "before": "          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),",
+  "after": "          ",
+  "candidates": 39
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 1677,
+  "before": "  timeout: 180",
+  "after": "  ",
+  "candidates": 39
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/layouts/default.vue",
+  "line": 96,
+  "before": "            timeout: timeout,",
+  "after": "            ",
+  "candidates": 39
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/managers/NotificationManager.js",
+  "line": 225,
+  "before": "      .post(Database.notificationSettings.appriseApiUrl, payload, { timeout: 6000 })",
+  "after": "      .post(Database.notificationSettings.appriseApiUrl, payload, { })",
+  "candidates": 39
+ },
+ {
+  "id": "m101-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/utils.ts",
+  "line": 60,
+  "before": "  let timeout: NodeJS.Timeout | null = null;",
+  "after": "  let ",
+  "candidates": 39
+ },
+ {
+  "id": "m102-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/players/PlayerHandler.js",
+  "line": 321,
+  "before": "      .$post(`/api/session/${this.currentSessionId}/sync`, syncData, { timeout: 9000, progress: false })",
+  "after": "      .$post(`/api/session/${this.currentSessionId}/sync`, syncData, { progress: false })",
+  "candidates": 39
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/utils/session_cache.py",
+  "line": 143,
+  "before": "            except OSError as e:",
+  "after": "            except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 713,
+  "before": "    except Exception as e:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 210,
+  "before": "    except OpenNotebookError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/domain/notebook.py",
+  "line": 63,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/connection_tester.py",
+  "line": 154,
+  "before": "    except Exception as e:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 176,
+  "before": "    except OpenNotebookError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notes.py",
+  "line": 182,
+  "before": "    except OpenNotebookError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 388,
+  "before": "    except OpenNotebookError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/komga.py",
+  "line": 130,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/insights.py",
+  "line": 38,
+  "before": "    except Exception as e:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/romm.py",
+  "line": 507,
+  "before": "        except Exception:",
+  "after": "        except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m114-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/jinja_filters.py",
+  "line": 85,
+  "before": "    except Exception:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m115-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 415,
+  "before": "    except NotFoundError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m116-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 332,
+  "before": "    except NotFoundError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m117-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 208,
+  "before": "    except OpenNotebookError:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m118-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 82,
+  "before": "    except InvalidInputError as e:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m119-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "commands/embedding_commands.py",
+  "line": 638,
+  "before": "        except Exception as e:",
+  "after": "        except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m120-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/client_base.py",
+  "line": 665,
+  "before": "            except Exception as e:",
+  "after": "            except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m121-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/ombi_client.py",
+  "line": 129,
+  "before": "        except ValueError as exc:",
+  "after": "        except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m122-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 266,
+  "before": "    except HTTPException:",
+  "after": "    except:",
+  "candidates": 1341
+ },
+ {
+  "id": "m123-debug-true",
+  "mutator": "debug-true",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/config.py",
+  "line": 252,
+  "before": "    DEBUG = False",
+  "after": "    DEBUG = True",
+  "candidates": 2
+ },
+ {
+  "id": "m124-debug-true",
+  "mutator": "debug-true",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/libs/expressFileupload/index.js",
+  "line": 10,
+  "before": "  debug: false,",
+  "after": "  debug: true,",
+  "candidates": 2
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/package.json",
+  "line": 72,
+  "before": "    \"pino\": \"^9.14.0\",",
+  "after": "    \"pino\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 102,
+  "before": "    \"soupsieve>=4.0.1\",",
+  "after": "    \"soupsieve\",",
+  "candidates": 691
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 44,
+  "before": "    \"date-fns\": \"^4.4.0\",",
+  "after": "    \"date-fns\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 80,
+  "before": "    \"jsdom-global\": \"^3.0.2\",",
+  "after": "    \"jsdom-global\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 49,
+  "before": "    \"@babel/plugin-syntax-dynamic-import\": \"~7.2\",",
+  "after": "    \"@babel/plugin-syntax-dynamic-import\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 25,
+  "before": "    \"core-js\": \"^3.6.5\",",
+  "after": "    \"core-js\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "wizarrrr/wizarr",
+  "file": "pyproject.toml",
+  "line": 8,
+  "before": "    \"apprise>=2.0.1\",",
+  "after": "    \"apprise\",",
+  "candidates": 691
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 68,
+  "before": "    \"pytest-cov>=7.0.0\",",
+  "after": "    \"pytest-cov\",",
+  "candidates": 691
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/package.json",
+  "line": 102,
+  "before": "    \"unique-names-generator\": \"^4.7.1\",",
+  "after": "    \"unique-names-generator\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m134-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 38,
+  "before": "    \"python-dotenv>=1.2.2\",",
+  "after": "    \"python-dotenv\",",
+  "candidates": 691
+ },
+ {
+  "id": "m135-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/package.json",
+  "line": 37,
+  "before": "    \"next-intl\": \"^4.13.0\",",
+  "after": "    \"next-intl\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m136-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "spliit-app/spliit",
+  "file": "package.json",
+  "line": 73,
+  "before": "    \"next-s3-upload\": \"^0.3.4\",",
+  "after": "    \"next-s3-upload\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m137-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 51,
+  "before": "    \"react\": \"^19.3.1\",",
+  "after": "    \"react\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m138-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 49,
+  "before": "    \"mermaid\": \"^12.3.0\",",
+  "after": "    \"mermaid\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m139-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 44,
+  "before": "    \"podcast-creator>=0.13.1,<1\",",
+  "after": "    \"podcast-creator\",",
+  "candidates": 691
+ },
+ {
+  "id": "m140-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 20,
+  "before": "    \"@fortawesome/free-solid-svg-icons\": \"^5.12.0\",",
+  "after": "    \"@fortawesome/free-solid-svg-icons\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m141-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 35,
+  "before": "    \"vue-cookies\": \"^1.7.0\",",
+  "after": "    \"vue-cookies\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m142-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/package.json",
+  "line": 61,
+  "before": "    \"@uidotdev/usehooks\": \"2.4.1\",",
+  "after": "    \"@uidotdev/usehooks\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m143-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/package.json",
+  "line": 51,
+  "before": "    \"@types/lodash\": \"^4.17.24\",",
+  "after": "    \"@types/lodash\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m144-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 46,
+  "before": "    \"i18next-browser-languagedetector\": \"^8.3.0\",",
+  "after": "    \"i18next-browser-languagedetector\": \"*\",",
+  "candidates": 691
+ },
+ {
+  "id": "m145-delete-user",
+  "mutator": "delete-user",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/Dockerfile",
+  "line": 58,
+  "before": "USER nextjs",
+  "after": "",
+  "candidates": 1
+ },
+ {
+  "id": "m146-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.mariadb.yml",
+  "line": 39,
+  "before": "    image: redis:alpine",
+  "after": "    image: redis:alpine\n    ports:\n      - \"6379:6379\"",
+  "candidates": 8
+ },
+ {
+  "id": "m147-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.mariadb.yml",
+  "line": 22,
+  "before": "    image: mariadb:10",
+  "after": "    image: mariadb:10\n    ports:\n      - \"3306:3306\"",
+  "candidates": 8
+ },
+ {
+  "id": "m148-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "spliit-app/spliit",
+  "file": "compose.e2e.yaml",
+  "line": 46,
+  "before": "    image: postgres:17-alpine",
+  "after": "    image: postgres:17-alpine\n    ports:\n      - \"5432:5432\"",
+  "candidates": 8
+ },
+ {
+  "id": "m149-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.postgres.yml",
+  "line": 22,
+  "before": "    image: postgres",
+  "after": "    image: postgres\n    ports:\n      - \"5432:5432\"",
+  "candidates": 8
+ },
+ {
+  "id": "m150-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "rybbit-io/rybbit",
+  "file": "docker-compose.cloud.yml",
+  "line": 80,
+  "before": "    image: redis:8.6.4-alpine",
+  "after": "    image: redis:8.6.4-alpine\n    ports:\n      - \"6379:6379\"",
+  "candidates": 8
+ },
+ {
+  "id": "m151-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "spliit-app/spliit",
+  "file": "compose.yaml",
+  "line": 16,
+  "before": "    image: postgres:latest",
+  "after": "    image: postgres:latest\n    ports:\n      - \"5432:5432\"",
+  "candidates": 8
+ },
+ {
+  "id": "m152-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.sqlite-redis.yml",
+  "line": 19,
+  "before": "    image: redis:alpine",
+  "after": "    image: redis:alpine\n    ports:\n      - \"6379:6379\"",
+  "candidates": 8
+ },
+ {
+  "id": "m153-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.postgres.yml",
+  "line": 38,
+  "before": "    image: redis:alpine",
+  "after": "    image: redis:alpine\n    ports:\n      - \"6379:6379\"",
+  "candidates": 8
+ },
+ {
+  "id": "m154-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/cors.py",
+  "line": 71,
+  "before": "            allow_origins=allow_origins,",
+  "after": "            allow_origins=[\"*\"],",
+  "candidates": 5
+ },
+ {
+  "id": "m155-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 261,
+  "before": "    const app = express()",
+  "after": "    const app = express()\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 5
+ },
+ {
+  "id": "m156-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/link.routes.js",
+  "line": 36,
+  "before": "  cors(),",
+  "after": "  cors({ origin: \"*\", credentials: true }),",
+  "candidates": 5
+ },
+ {
+  "id": "m157-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/main.py",
+  "line": 342,
+  "before": "    allow_origins=CORS_ALLOWED_ORIGINS,",
+  "after": "    allow_origins=[\"*\"],",
+  "candidates": 5
+ },
+ {
+  "id": "m158-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "thedevs-network/kutt",
+  "file": "server/server.js",
+  "line": 31,
+  "before": "const app = express();",
+  "after": "const app = express();\napp.use(require(\"cors\")({ origin: \"*\", credentials: true }));",
+  "candidates": 5
+ }
+]
