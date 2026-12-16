@@ -248,3 +248,19 @@ For the two real hits, a strict catch would need the finding moved from the sink
 - **In scope:** 13 of 50. Strict: 1 of 13 for both versions. Lenient: 3 of 13 for both.
 - **Types:** `historical2_types.csv`, assigned after the runs by an AI model, not checked by a person.
 - **Set 2 is used up.** It can't be a blind set for a later version.
+
+## 1.1.1 and holdout 4
+
+Written and committed on 2026-12-17, before any holdout-4 candidate was checked and before any 1.1.1 rule change. 1.1.1 adds no detection rule. It removes false positives whose causes are already known from the holdout 1-3 labels: auth decorators and routers breakpoint can't read, seed-data passwords, same-name functions, and values that aren't errors.
+
+- **Repos:** 8, two per web stack, chosen by `holdout4_select.py` with the same rule and seed as holdout 2.
+  - **List A:** holdout 2's candidates that were never picked and never cloned for rule work. Some stacks have a single one left.
+  - **List B:** a new candidate list, in the script. A name that appears anywhere in the benchmark is dropped.
+- **No scan before the freeze.** Mutations are drawn first (same 12 mutators, seed 42). No holdout-4 code or scanner output is read until 1.1.1 is committed as frozen, with its sha256 in `env.json`.
+- **Measurement, done once,** 1.1.0 (commit `5ab30e8`) against 1.1.1, on `--deps` scans:
+  - **Primary: what the fixes removed.** Every non-INFO finding 1.1.0 reports and 1.1.1 doesn't, by (rule, file, line). Up to 40 are sampled (seed 42) and labelled. The aim is that at least 90% are FPs. Every lost TP is listed.
+  - **What they added:** the same for findings only 1.1.1 reports, up to 20.
+  - **Precision of each version:** as on holdout 3, but with a budget of 15 findings per repo (CRITICAL up to 8). Pooled, shuffled, version hidden.
+  - **Planted bugs:** strict mutation recall for both versions. It must not fall.
+- **Expected:** with this many labels, only a precision change of 15 points or more could be told apart from noise. That is why the removed findings are the primary measure.
+- **After the measurement** no rule changes in 1.1.1. A bug found then is fixed in a later version and reported.

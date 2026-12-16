@@ -30,11 +30,12 @@ PER_MUTATOR, NEAR = 20, 3
 
 SETS = {"SEALED": ("SEALED", "mutations.json"), "HOLDOUT": ("DEV", "holdout_mutations.json"),  # HOLDOUT is the never-scanned DEV set
         "HOLDOUT2": ("HOLDOUT2", "holdout2_mutations.json"),                                    # holdout2_repos.json, for 1.0.5
-        "HOLDOUT3": ("HOLDOUT3", "holdout3_mutations.json")}                                    # holdout3_repos.json web strand, for 1.0.7
+        "HOLDOUT3": ("HOLDOUT3", "holdout3_mutations.json"),                                    # holdout3_repos.json web strand, for 1.0.7
+        "HOLDOUT4": ("HOLDOUT4", "holdout4_mutations.json")}                                    # holdout4_repos.json, for 1.1.1
 
 
 def sealed(set_name="SEALED"):
-    src = {"HOLDOUT2": "holdout2_repos.json", "HOLDOUT3": "holdout3_repos.json"}.get(set_name, "repos.json")
+    src = {"HOLDOUT2": "holdout2_repos.json", "HOLDOUT3": "holdout3_repos.json", "HOLDOUT4": "holdout4_repos.json"}.get(set_name, "repos.json")
     return [r for r in json.loads((B / src).read_text())["repos"] if r["set"] == SETS[set_name][0]]
 
 
