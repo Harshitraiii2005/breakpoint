@@ -102,6 +102,7 @@ TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures",
 LOCALE_DIR = re.compile(r"(?i)(?:^|/)(?:locales?|langs?|i18n|l10n|translations?|messages)/")
 MIGRATION_DIR = re.compile(r"(?:^|/)(?:alembic|migrations?)/")
 TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: never handles attacker input
+DEV_DIR = re.compile(r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/")   # the same, at any depth
 GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
 GENERATED_MARK = re.compile(r"(?im)^\s*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
                             r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)")
@@ -870,7 +871,9 @@ def js_inputs(expr):
     """Identifiers an expression reads, including those inside ${...}; None if it is a plain literal."""
     parts = re.findall(r"\$\{([^}]*)\}", expr)
     bare = re.sub(r"`(?:\\.|[^`\\])*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", " ", expr)
-    return set(JS_IDENT.findall(" ; ".join([bare] + parts))) - {"String", "true", "false", "null", "undefined", "await", "new"}
+    text = re.sub(r"([{,]\s*)[\w$]+\s*:(?!:)", r"\1", " ; ".join([bare] + parts))       # an object key is not read
+    return set(JS_IDENT.findall(text)) - {"String", "true", "false", "null", "undefined", "await", "new", "typeof", "process",
+                                          "exec", "execSync", "spawnSync"}      # a fixed command's own output is not input
 
 
 def js_locals(strs, start, end):
@@ -953,20 +956,35 @@ MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]*?\b(rehypeRaw)\b|\bnew\s+M
 GO_CLAUSE = re.compile(r"\.(Order|Group|Raw|Where|Having)\(")
 
 
-def html_escaped_names(src, code):
-    """Functions whose body sanitizes, and variables assigned from a highlighter or a markdown-it that escapes HTML."""
-    out = set()
-    if SANITIZER.search(src):
-        out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
-        for m in re.finditer(r"(?<![.\w])(\w+)\s*(?::[^=\n]*)?=\s*(?:computed|useMemo)\(", code):     # computed(() => { ... sanitize(x) })
-            if SANITIZER.search(src[m.start():close_paren(code, m.end())]):
-                out.add(m.group(1))
-    escapes = r"\bhljs\.\w+\(|\bhighlight\w*\("
-    if re.search(r"\bnew\s+MarkdownIt\(", src) and not re.search(r"\bhtml\s*:\s*true", src):
-        escapes += r"|\b(?:md|markdown|markdownIt|mdi)\.render\w*\("
-        out |= {"md", "markdownIt", "mdi"}
-    if re.search(r"\bhljs\b|highlight\.js", src) or "MarkdownIt" in src:
-        out |= {m.group(1) for ln in src.splitlines() if re.search(escapes, ln) and (m := ASSIGNED.search(ln))} | {"hljs"}
+def js_rhs(code, i):
+    """End of the expression starting at i: the first newline or ";" outside brackets whose line doesn't continue."""
+    depth, stop = 0, min(len(code), i + 4000)
+    for j in range(i, stop):
+        c = code[j]
+        depth += (c in "([{") - (c in ")]}")
+        if depth < 0 or not depth and (c == ";" or c == "\n" and code[i:j].strip() and
+                                       not re.match(r"\s*[.?:|&+]", code[j:j + 80]) and not re.search(r"(?:[?:|&+=,]|=>)\s*$", code[max(i, j - 20):j])):
+            return j
+    return stop
+
+
+def html_clean_names(src, code, seed):
+    """Names that hold escaped or sanitized HTML: assigned (through refs, computed values and other such names) from a
+    sanitizer, an escaping renderer or highlighter, a function that sanitizes, or a helper imported from a sanitizing module."""
+    out = set(seed)
+    for m in re.finditer(r"""\bimport\s*\{?([^;{}"']*)\}?\s*from\s*["']([^"']*)["']""", src):
+        if re.search(r"(?i)sanitiz|purify|escape|xss|highlight", m.group(2)):
+            out |= {re.findall(r"[\w$]+", x)[-1] for x in m.group(1).split(",") if re.findall(r"[\w$]+", x)}
+    if not re.search(r"\bhtml\s*:\s*true", src):
+        out |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*(?::[^=\n]+)?=\s*(?:new\s+)?(?:MarkdownIt|markdownit)\(", code)}
+    out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
+    sets = [(m.group(1), src[m.end():js_rhs(code, m.end())]) for m in
+            re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.value)?\s*(?::[^=\n;]*)?=(?![=>])", code)]
+    for _ in range(4):
+        more = {n for n, rhs in sets if n not in out and (SANITIZER.search(rhs) or out & set(re.findall(r"[\w$]+", rhs)))}
+        if not more:
+            break
+        out |= more
     return out
 
 
@@ -1798,7 +1816,7 @@ class Scanner:
 
         def line(i):
             return src.count("\n", 0, i) + 1
-        clean = sanitized_vars(raw) | html_escaped_names(src, code)
+        clean = html_clean_names(src, code, sanitized_vars(raw))
         if p.suffix in (".vue", ".svelte"):
             for m in re.finditer(r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src):
                 expr = next(g for g in m.groups() if g is not None).strip()
@@ -1817,6 +1835,9 @@ class Scanner:
             tag = src[lo:m.end()] + src[m.end():m.end() + 600].split(">")[0] if lo >= 0 and m.start() - lo < 1500 else ""
             if re.search(r"""(?<![:\w])src\s*=\s*\{?\s*["'`]https?://[^"'`${]+["'`]""", tag):
                 continue        # one fixed site on its own origin: same-origin there is not this app's
+            v = re.search(r"(?<![:\w])src\s*=\s*\{\s*([\w$]+)\s*\}|:src\s*=\s*[\"']([\w$]+)[\"']", tag)
+            if v and re.search(rf"\b{re.escape(v.group(1) or v.group(2))}\s*(?::[^=\n]+)?=\s*[\"'`]https?://[\w.-]+/", src):
+                continue        # the same, through a variable
             self.add("MEDIUM", "JS-IFRAME-SANDBOX", p, line(m.start()), "iframe sandbox has both allow-scripts and allow-same-origin: content "
                      "from this origin can run with the app's session and remove its own sandbox", "Drop allow-same-origin, or serve the content from another origin")
         if not re.search(r"createObjectURL|\bprotocol\b|\^https\?|startsWith\(\s*[\"'`](?:https?:|/|blob:)", strs):
@@ -1832,7 +1853,9 @@ class Scanner:
                 names = set(re.findall(r"[A-Za-z_$][\w$]*", expr))
                 imported = {n for n in names if re.search(rf"\bimport\s+{re.escape(n)}\s+from\b", src)}
                 checked = any(re.search(rf"\b{re.escape(n)}\s*=\s*[^\n]*(?i:safe|sanitiz|valid)", src) for n in names)
-                if not names or head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
+                if not names or re.fullmatch(r"[\w$.]+\(.*\)", expr, re.S):
+                    continue        # a helper that builds the URL: its scheme is decided there
+                if head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
                     continue        # a fixed prefix fixes the scheme; an imported asset or a checked URL is not input
                 self.add("MEDIUM", "JS-EMBED-URL", p, line(m.end() + a.start(1)), "<embed>/<object> loads a URL from data without a scheme "
                          "check: a javascript: or data: URL runs in this page", "Allow only http(s) URLs before rendering")
@@ -1922,6 +1945,7 @@ class Scanner:
             state = {}
             for _ in range(3):
                 state = {n: ("safe", "") for n, vs in local.items() if n not in text_vars and not any(go_dynamic(v, state, consts) for v in vs)}
+            state |= {n: ("safe", "") for n in re.findall(r"\b(\w+)\s*,\s*\w+\s*:?=\s*[\w.]+\[[^\]\n]+\]", strs[m.end():end])}   # col, ok := columns[key]
             text_vars |= {n for n, vs in local.items() if any(re.search(r'["`]|fmt\.Sprintf', v) and "{" not in v for v in vs)}
             for c in GO_CLAUSE.finditer(code, m.end(), end):
                 args = split_args(code, strs, c.end())
@@ -1993,7 +2017,7 @@ class Scanner:
         it imports). MEDIUM: whether the argument carries input is for the reader to check."""
         groups = {".py": [], ".go": defaultdict(list), "js": []}
         for p, src in self.text.items():
-            if self.is_test(p) or TOOLING_DIR.match(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
+            if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
                 continue
             if p.suffix == ".py":
                 groups[".py"].append((p, src))
@@ -2199,8 +2223,12 @@ class Scanner:
                 local = js_locals(strs, scope[2], scope[3]) if scope else top
                 params = {n for f in fns if f[2] <= m.start() < f[3] for n in f[1]}
 
+                def last_fixed(n):      # the nearest assignment above the call gives a literal
+                    vs = re.findall(rf"(?<![\w$.]){re.escape(n)}\s*=(?![=>])\s*([^\n]*)", strs[scope[2] if scope else 0:m.start()])
+                    return bool(vs) and not js_inputs(vs[-1]) and bool(vs[-1].strip())
+
                 def constant(expr, depth=0):
-                    return all(n not in params and depth < 5 and (vs := local.get(n) or top.get(n)) and
+                    return all(not depth and last_fixed(n) or n not in params and depth < 5 and (vs := local.get(n) or top.get(n)) and
                                all(constant(v, depth + 1) for v in vs) for n in js_inputs(expr))
                 args = [a for _, a in split_args(code, strs, m.end())]
                 if any(i < len(args) and not constant(args[i]) for i in names[m.group(1)]):
@@ -2386,7 +2414,10 @@ class Scanner:
             checked = sum(h[2] for h in handlers)
             if checked < 4 or checked < 0.75 * len(handlers):
                 continue
+            lines = src.splitlines()
             for line, label, ok, maybe in handlers:
+                if re.search(r"(?i)(?://|#|\*).*(?:unauthenticated|no auth|without auth|\bpublic\b|intentional)", "\n".join(lines[max(0, line - 4):line])):
+                    continue        # the code says it is open on purpose
                 if not ok and not maybe and (self.rel(p), line) not in had:
                     self.add("MEDIUM", "API-AUTH-INCONSISTENT", p, line, f"{label} has no auth check, but {checked} of the "
                              f"{len(handlers)} handlers in this file do", "Add the same check, or confirm this route is meant to be public")

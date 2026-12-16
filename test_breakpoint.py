@@ -1267,6 +1267,11 @@ WRAPPERS = {
                               [("JS-CMD-WRAPPER", "a.js", 9)]),
     "clean_js_constant": ({"a.js": CP + 'const LIST = "ls -la";\nfunction sh(cmd) {\n  return execSync(cmd);\n}\nsh("git status");\nsh(LIST);\nsh(`pwd`);\n'}, []),
     "clean_js_args": ({"a.js": CP + "function git(args, cb) {\n  execFile('git', args, cb);\n}\nfunction tag(n, cb) {\n  git(['tag', n], cb);\n}\n"}, []),
+    "clean_js_last_assignment": ({"a.js": CP + "function install(path) {\n  return execSync(`apt-get install ${path}`);\n}\nfunction pick(allowed) {\n  let bin = allowed.first;\n"
+                                         "  if (!bin) {\n    bin = '/usr/bin/tool';\n    install(bin);\n  }\n}\n"}, []),
+    "clean_js_command_output": ({"a.js": CP + "function version(path) {\n  return execSync(`${path} -v`);\n}\nfunction find() {\n  const cmd = process.platform === 'win32' ? 'where' : 'which';\n"
+                                         "  const out = execSync(`${cmd} tool`, { encoding: 'utf8' }).trim();\n  return version(out);\n}\n"}, []),
+    "clean_js_release_tooling": ({"extra/release/a.js": CP + "const sh = (cmd) => execSync(cmd);\nconst tag = (v) => sh(`git tag ${v}`);\n"}, []),
     "clean_js_regex_exec": ({"a.js": CP + "function match(text) {\n  return /v(\\d+)/.exec(text);\n}\nfunction major(v) {\n  return match(v);\n}\n"}, []),
 }
 
@@ -1289,6 +1294,12 @@ FRAMEWORK = {
     "clean_svelte_sanitized": ({"A.svelte": "<script>\n import sanitizeHtml from 'sanitize-html';\n export let t;\n function tidy(x) {\n  const opts = {};\n\n\n\n  return sanitizeHtml(x, opts);\n }\n"
                                             " $: out = tidy(t);\n</script>\n{@html sanitizeHtml(t)}\n{@html tidy(t)}\n{@html out}\n"}, []),
     "clean_svelte_const_tag": ({"A.svelte": "<script>import DOMPurify from 'dompurify'; export let t;</script>\n{#if t}\n{@const html = DOMPurify.sanitize(t)}\n\n\n\n\n\n{@html html}\n{/if}\n"}, []),
+    "clean_vue_ref_chain": ({"A.vue": "<template><p v-html=\"shown\" /></template>\n<script setup>\nimport DOMPurify from 'dompurify'\nconst body = ref('')\nwatch(src, () => {\n"
+                                      "  const parsed = parse(src.value)\n\n\n\n  body.value = DOMPurify.sanitize(\n    parsed)\n})\nconst shown = computed(() =>\n  props.on ? body.value : '')\n</script>\n"}, []),
+    "clean_vue_imported_helper": ({"A.vue": "<template><p v-html=\"value\" /></template>\n<script setup>\nimport { renderNote } from '~/lib/sanitize'\nconst value = computed(() => {\n"
+                                            "  return renderNote(props.text)\n})\n</script>\n"}, []),
+    "clean_vue_markdown_it": ({"A.vue": "<template><p v-html=\"out\" /></template>\n<script setup>\nimport MarkdownIt from 'markdown-it'\nconst engine = new MarkdownIt({ breaks: true })\n"
+                                        "const out = computed(() => {\n  return engine.render(props.text)\n})\n</script>\n"}, []),
     "clean_svelte_literal": ({"A.svelte": "{@html '&nbsp;'}\n{@html `<br>`}\n{@html $t('home.title')}\n"}, []),
     # iframe sandbox: scripts + same-origin together lift the sandbox
     "catch_iframe_static": ({"A.svelte": "<iframe\n  src={url}\n  sandbox=\"allow-scripts allow-same-origin allow-forms\"\n></iframe>\n"}, [("JS-IFRAME-SANDBOX", "A.svelte", 3)]),
@@ -1298,12 +1309,14 @@ FRAMEWORK = {
     "clean_iframe_one": ({"A.tsx": "export const P = ({ u }) => <><iframe src={u} sandbox=\"allow-scripts allow-forms\" /><iframe src={u} sandbox=\"allow-same-origin\" /></>;\n"}, []),
     "clean_iframe_opt_in": ({"A.svelte": "<iframe src={u} sandbox=\"allow-scripts{trusted ? ' allow-same-origin' : ''}\" />\n"}, []),
     "clean_iframe_fixed_site": ({"A.vue": "<template><iframe src=\"https://player.example.com/embed/1\" sandbox=\"allow-scripts allow-same-origin\" /></template>\n"}, []),
+    "clean_iframe_fixed_host_var": ({"A.tsx": "export const P = ({ id }) => {\n  const src = `https://video.example.com/embed/${id}`;\n  return <iframe src={src} sandbox=\"allow-scripts allow-same-origin\" />;\n};\n"}, []),
     # <embed> / <object> with a URL from data
     "catch_embed_jsx": ({"A.tsx": "export const V = ({ file }) => (\n  <embed\n    title=\"x\"\n    src={file.url}\n  />\n);\n"}, [("JS-EMBED-URL", "A.tsx", 4)]),
     "catch_object_vue": ({"A.vue": "<template>\n  <object :data=\"doc.href\" type=\"application/pdf\" />\n</template>\n"}, [("JS-EMBED-URL", "A.vue", 2)]),
     "catch_embed_svelte": ({"A.svelte": "<script>export let href;</script>\n<embed src={href} />\n"}, [("JS-EMBED-URL", "A.svelte", 2)]),
     "clean_embed_checked": ({"A.tsx": "export const V = ({ u }) => {\n  const ok = safeUrl(u);\n  return <><embed src={ok} /><embed src={sanitizeUrl(u)} /></>;\n};\n"}, []),
     "clean_embed_scheme": ({"A.tsx": "export const V = ({ u }) => {\n  if (!/^https?:/.test(u)) return null;\n  return <embed src={u} />;\n};\n"}, []),
+    "clean_embed_url_builder": ({"A.tsx": "export const V = ({ id }) => <embed src={assetUrl(id)} />;\n"}, []),
     "clean_embed_static": ({"A.tsx": "import guide from './guide.pdf';\nexport const V = () => <><embed src=\"/a.pdf\" /><object data={guide} /><embed src={`/files/${id}`} /></>;\n"}, []),
     # markdown / KaTeX with raw HTML switched on, rendered into an HTML sink
     "catch_md_it": ({"A.vue": "<template><div v-html=\"md.render(text)\" /></template>\n<script>\nimport MarkdownIt from 'markdown-it'\nconst md = new MarkdownIt({ linkify: true,\n  html: true })\n</script>\n"},
@@ -1325,6 +1338,7 @@ FRAMEWORK = {
     "clean_gorm_const": ({"a.go": GORM + "const newest = \"created_at desc\"\n\nfunc List(db *gorm.DB, id string) {\n\tby := \"name\"\n\tdb.Where(\"id = ?\", id).Order(newest).Order(by).Find(&x)\n}\n"}, []),
     "clean_gorm_struct": ({"a.go": GORM + "func One(db *gorm.DB, u *User) {\n\tdb.Where(u).First(&x)\n\tdb.Where(&User{Name: u.Name}).First(&x)\n}\n"}, []),
     "clean_gorm_allow_list": ({"a.go": GORM + "func List(db *gorm.DB, sort string) {\n\tif !allowedSort[sort] {\n\t\tsort = \"id\"\n\t}\n\tdb.Order(sort).Find(&x)\n}\n"}, []),
+    "clean_gorm_lookup": ({"a.go": GORM + "func List(db *gorm.DB, sort string) {\n\tcol, ok := columns[sort]\n\tif !ok {\n\t\treturn\n\t}\n\tdb.Where(col.Name+\" IN ?\", ids).Order(col.Name)\n}\n"}, []),
     "clean_router_group": ({"a.go": "package web\n\nimport (\n\t\"github.com/gin-gonic/gin\"\n\t\"gorm.io/gorm\"\n)\n\nfunc Mount(r *gin.Engine, db *gorm.DB, prefix string) {\n\tr.Group(prefix)\n}\n"}, []),
 }
 
@@ -1400,6 +1414,8 @@ AUTHZ = {
     "clean_db_session_is_not_auth": ({"a.py": FA + _py_routes(5, "db=Depends(get_session)") + "@router.get('/x')\ndef x():\n    return 1\n"}, []),
     "clean_express_use": ({"a.js": EX + "router.use(requireAuth);\n" + "".join(f"router.get('/r{i}', requireAuth, (req, res) => res.json({i}));\n" for i in range(4))
                                    + "router.get('/report', (req, res) => res.json(build()));\n"}, []),
+    "clean_documented_public": ({"a.js": EX + "".join(f"router.get('/r{i}', requireAuth, (req, res) => res.json({i}));\n" for i in range(4))
+                                         + "// Intentionally unauthenticated: the probe calls it\nrouter.get('/report', (req, res) => res.json(build()));\n"}, []),
     "clean_go_group": ({"a.go": GIN + "\tg := r.Group(\"/api\")\n\tg.Use(AuthRequired())\n" + "".join(f'\tr.GET("/r{i}", AuthRequired(), list{i})\n' for i in range(4))
                                 + '\tg.GET("/dump", dump)\n}\n'}, []),
     # sockets
