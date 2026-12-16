@@ -1372,6 +1372,60 @@ def test_remote_text_executed():
     check_cases(REMOTE_EXEC, "ML-LLM-OUTPUT-EXEC", "JS-REMOTE-EXEC", "ML-LLM-DANGEROUS-FLAG")
 
 
+def _py_routes(n, guard="user=Depends(get_verified_user)"):
+    return "".join(f"@router.get('/item{i}')\nasync def item{i}(id: str, {guard}):\n    return store.get({i}, id)\n\n" for i in range(n))
+
+
+FA = "from fastapi import APIRouter, Depends\nrouter = APIRouter()\n\n"       # 3 lines; each route above is 4
+EX = "const express = require('express');\nconst router = express.Router();\n"
+GIN = 'package web\n\nimport "github.com/gin-gonic/gin"\n\nfunc Mount(r *gin.Engine) {\n'
+AUTHZ = {
+    "catch_fastapi": ({"a.py": FA + _py_routes(4) + "@router.get('/embedding')\nasync def embedding(q: str):\n    return model.embed(q)\n"},
+                      [("API-AUTH-INCONSISTENT", "a.py", 20)]),
+    "catch_fastapi_decorator_dep": ({"a.py": FA + "".join(f"@router.get('/r{i}', dependencies=[Depends(require_admin)])\ndef r{i}():\n    return {i}\n\n" for i in range(3))
+                                             + "@router.get('/jobs/{id}/events')\ndef events(id: str):\n    return jobs[id]\n\n" + _py_routes(1)},
+                                    [("API-AUTH-INCONSISTENT", "a.py", 16)]),
+    "catch_flask": ({"a.py": "from flask import Flask\napp = Flask(__name__)\n\n" + "".join(f"@app.route('/p{i}')\n@login_required\ndef p{i}():\n    return {i}\n\n" for i in range(4))
+                             + "@app.route('/export')\ndef export():\n    return dump()\n"}, [("API-AUTH-INCONSISTENT", "a.py", 24)]),
+    "catch_express": ({"a.js": EX + "".join(f"router.get('/r{i}', requireAuth, (req, res) => res.json({i}));\n" for i in range(4))
+                               + "router.get('/report', (req, res) => res.json(build()));\n"}, [("API-AUTH-INCONSISTENT", "a.js", 7)]),
+    "catch_gin": ({"a.go": GIN + "".join(f'\tr.GET("/r{i}", AuthRequired(), list{i})\n' for i in range(4)) + '\tr.GET("/dump", dump)\n}\n'},
+                  [("API-AUTH-INCONSISTENT", "a.go", 10)]),
+    "clean_public_names": ({"a.py": FA + _py_routes(4) + "".join(f"@router.get('/{n}')\ndef {n}():\n    return 1\n\n" for n in ("health", "login", "public_feed"))}, []),
+    "clean_router_level": ({"a.py": "from fastapi import APIRouter, Depends\nrouter = APIRouter(dependencies=[Depends(current_user)])\n\n" + _py_routes(4)
+                                    + "@router.get('/x')\ndef x():\n    return 1\n"}, []),
+    "clean_below_75": ({"a.py": FA + _py_routes(2) + "@router.get('/x')\ndef x():\n    return 1\n\n@router.get('/y')\ndef y():\n    return 1\n"}, []),
+    "clean_small": ({"a.py": FA + _py_routes(2) + "@router.get('/x')\ndef x():\n    return 1\n"}, []),
+    "clean_checked_in_body": ({"a.py": FA + _py_routes(4) + "@router.get('/x')\ndef x(request):\n    key = request.headers['x-api-key']\n    check_api_key(key)\n    return 1\n"}, []),
+    "clean_db_session_is_not_auth": ({"a.py": FA + _py_routes(5, "db=Depends(get_session)") + "@router.get('/x')\ndef x():\n    return 1\n"}, []),
+    "clean_express_use": ({"a.js": EX + "router.use(requireAuth);\n" + "".join(f"router.get('/r{i}', requireAuth, (req, res) => res.json({i}));\n" for i in range(4))
+                                   + "router.get('/report', (req, res) => res.json(build()));\n"}, []),
+    "clean_go_group": ({"a.go": GIN + "\tg := r.Group(\"/api\")\n\tg.Use(AuthRequired())\n" + "".join(f'\tr.GET("/r{i}", AuthRequired(), list{i})\n' for i in range(4))
+                                + '\tg.GET("/dump", dump)\n}\n'}, []),
+    # sockets
+    "catch_py_sio": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.on('doc:update')\nasync def update(sid, data):\n    await sio.emit('doc', data, room=data['id'])\n\n"
+                              "@sio.event\nasync def leave(sid, data):\n    ROOMS[data['id']].discard(sid)\n"}, [("WS-NO-AUTH", "a.py", 4), ("WS-NO-AUTH", "a.py", 8)]),
+    "catch_py_websocket": ({"a.py": "from fastapi import FastAPI, WebSocket\napp = FastAPI()\n\n@app.websocket('/logs')\nasync def logs(ws: WebSocket):\n    await ws.accept()\n"
+                                    "    await ws.send_text(tail())\n"}, [("WS-NO-AUTH", "a.py", 4)]),
+    "catch_js_sio": ({"a.js": "const { Server } = require('socket.io');\nconst io = new Server(http);\nio.on('connection', (socket) => {\n  socket.on('delete', async (id) => {\n"
+                              "    await db.remove(id);\n  });\n});\n"}, [("WS-NO-AUTH", "a.js", 4)]),
+    "clean_py_sio_checked": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.on('doc:update')\nasync def update(sid, data):\n    user = POOL.get(sid)\n    if not user:\n"
+                                      "        return\n    await sio.emit('doc', data)\n\n@sio.event\nasync def connect(sid, environ):\n    pass\n"}, []),
+    "clean_py_sio_connect_gate": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.event\nasync def connect(sid, environ, auth):\n    if not decode_token(auth):\n"
+                                           "        raise ConnectionRefusedError('no')\n\n@sio.on('move')\nasync def move(sid, data):\n    await sio.emit('move', data)\n"}, []),
+    "clean_js_sio_use": ({"a.js": "const { Server } = require('socket.io');\nconst io = new Server(http);\nio.use((s, next) => verify(s, next));\nio.on('connection', (socket) => {\n"
+                                  "  socket.on('delete', (id) => db.remove(id));\n});\n"}, []),
+    "clean_js_client": ({"a.js": "import { io } from 'socket.io-client';\nconst socket = io();\nsocket.on('news', (x) => show(x));\n"}, []),
+}
+
+
+def test_inconsistent_authorization():
+    """A handler with no auth check where at least 75% of its file's handlers (and at least 4) have one, and socket event
+    handlers that never look at the user. Router-level auth, public routes, a check in the body, and files with no clear
+    convention are not flagged."""
+    check_cases(AUTHZ, "API-AUTH-INCONSISTENT", "WS-NO-AUTH")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

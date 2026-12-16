@@ -929,6 +929,13 @@ def py_constant(e, env, depth=0):
     return False
 
 
+# an identifier that names an auth or permission check (get_session, a database handle, is not one)
+AUTH_GUARD = re.compile(r"(?i)(?:current|verified|active|auth\w*|admin|logged_?in|super|optional|staff)_?\w*user|login_?\w*_?required|permission|api_?key|"
+                        r"\bauth(?!or\b|ors\b)|authenti|authoriz|\bjwt|require_?(?:auth|user|login|admin|role|scope|access|sign|perm)|requires?auth|"
+                        r"admins?_only|admin_?required|verify_?(?:token|user|access|key|jwt|auth)|check_?(?:access|auth|perm|login)|"
+                        r"is_?(?:admin|authenticated|logged)|ensure_?\w*(?:auth|user|login|admin)|bearer|token_?required|protect(?:ed)?\b")
+AUTH_TOUCH = re.compile(AUTH_GUARD.pattern + r"|user|session|token|login|cookie|signature|secret|\brole|owner|credential|password|access")
+PUBLIC_ROUTE = re.compile(AUTH_EXEMPT.pattern + r"|favicon|robots|manifest|static|assets|docs|openapi|version|metrics|index|well-known|config|setup|share|captcha|^/?$")
 # text a tool call, an SSE stream or a socket peer wrote, in Python
 REMOTE_TEXT = re.compile(r"\.tool_calls\b|\.function\.arguments\b|\b\w*(?:ws|websocket|socket)\.(?:receive(?:_text|_json|_bytes)?|recv)\(|\bSSEClient\(|"
                          r"\ba?iter_sse\(|\b(?:sio|socketio)\.(?:on|event)\b|\bin (?:self\.)?_?(?:ws|websocket):")
@@ -1066,6 +1073,7 @@ class Scanner:
         self.check_cmd_wrappers()
         self.phase("API surface + frontend/backend contract")
         self.extract_routes()
+        self.check_auth_consistency()
         self.extract_calls()
         self.check_api()
         self.phase("deployment, config, dependencies")
@@ -2349,6 +2357,132 @@ class Scanner:
                             not EXPRESS_AUTH.search(head) and not AUTH_EXEMPT.search(full):
                         self.add("MEDIUM", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
                                  "Add authentication/authorization or confirm it is intentionally public")
+
+    # ------------------------------------------------------------ authorization
+    def check_auth_consistency(self):
+        """A file where nearly every handler checks the user states a convention; a handler with no check breaks it. Needs at
+        least 4 checked handlers and 75% of the file's non-public ones. Socket event handlers are checked on their own."""
+        covered = set()     # modules mounted with dependencies=[...]: include_router(items.router, dependencies=[Depends(auth)])
+        for p, src in self.text.items():
+            if p.suffix == ".py" and "include_router" in src:
+                covered |= {w for m in re.finditer(r"include_router\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)", src)
+                            if "dependencies" in m.group(1) for w in re.findall(r"\w+", m.group(1).split(",")[0])}
+        had = {(f.file, f.line) for f in self.findings if f.rule == "API-NO-AUTH"}
+        for p, src in self.text.items():
+            if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or is_generated(p, src):
+                continue
+            handlers = []       # (line, label, checked, could be checked somewhere we can't name)
+            if p.suffix == ".py":
+                if not re.search(r"@\w+\.(?:get|post|put|patch|delete|route|websocket|on|event)\b", src):
+                    continue
+                handlers = self.py_handlers(p, src, p.stem in covered)
+            elif p.suffix == ".go" and GO_ROUTER_PKG.search(src):
+                handlers = self.go_handlers(src)
+            elif p.suffix in {".js", ".ts", ".mjs", ".cjs"}:
+                if "socket.io" in src:
+                    self.js_socket_handlers(p, src)
+                if "express" in src:
+                    handlers = self.express_handlers(src)
+            checked = sum(h[2] for h in handlers)
+            if checked < 4 or checked < 0.75 * len(handlers):
+                continue
+            for line, label, ok, maybe in handlers:
+                if not ok and not maybe and (self.rel(p), line) not in had:
+                    self.add("MEDIUM", "API-AUTH-INCONSISTENT", p, line, f"{label} has no auth check, but {checked} of the "
+                             f"{len(handlers)} handlers in this file do", "Add the same check, or confirm this route is meant to be public")
+
+    def py_handlers(self, p, src, covered):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                tree = ast.parse(src)
+        except (SyntaxError, ValueError, RecursionError):
+            return []
+        out, sockets, gate = [], [], False
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            doc = fn.body[1:] if isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant) else fn.body
+            body = "\n".join(map(ast.unparse, doc))
+            head = TOKEN_RX["py"].sub('""', "\n".join([ast.unparse(d) for d in fn.decorator_list] + [ast.unparse(fn.args)]))
+            for d in fn.decorator_list:
+                name = dotted(d.func if isinstance(d, ast.Call) else d)
+                path = next((a.value for a in d.args if isinstance(a, ast.Constant) and isinstance(a.value, str)), "") if isinstance(d, ast.Call) else ""
+                recv, _, verb = name.rpartition(".")
+                if verb in ("on", "event") and re.search(r"(?i)^(?:self\.)?(?:sio|socketio|socket_?io\w*)$", recv) or verb == "websocket":
+                    if (path or fn.name) in ("connect", "connection"):
+                        gate |= bool(re.search(r"ConnectionRefusedError|return False", body))
+                    elif (path or fn.name) != "disconnect":
+                        sockets.append((d.lineno, f"{verb} handler {path or fn.name}", bool(AUTH_TOUCH.search(head + "\n" + body)), path + " " + fn.name, verb))
+                    break
+                if verb in ("get", "post", "put", "patch", "delete", "route") and path.startswith("/") or path == "" and verb in ("get", "post") and \
+                        isinstance(d, ast.Call) and d.args:
+                    if not PUBLIC_ROUTE.search(path) and not AUTH_EXEMPT.search(fn.name):
+                        ok = bool(AUTH_GUARD.search(head))
+                        out.append((d.lineno, f"{verb.upper()} {path}", ok, bool(AUTH_TOUCH.search(head + "\n" + body))))
+                    break
+        scoped = covered or re.search(r"dependencies\s*=\s*\[[^\]]*(?:Depends|Security)[^\n]*\)\s*$", "\n".join(
+            ln for ln in src.splitlines() if "APIRouter(" in ln or "FastAPI(" in ln), re.M) or "before_request" in src or \
+            re.search(r"APIRouter\([^)]*dependencies\s*=", src)
+        for line, label, seen, names, verb in sockets:
+            if not seen and not (gate and verb != "websocket") and not scoped and not PUBLIC_ROUTE.search(names):
+                self.ws_finding(p, line, label)
+        return [] if scoped else out
+
+    def ws_finding(self, p, line, label):
+        self.add("MEDIUM", "WS-NO-AUTH", p, line, f"Socket {label} never checks the user or session: any client that can connect can send it",
+                 "Look up the authenticated user for this connection and check their access before acting")
+
+    def go_handlers(self, src):
+        code, strs = views(src, "go")
+        parent = {m[1]: m[2] for m in RE_GO_GROUP.finditer(strs)}
+        guarded = {m.group(1) for m in re.finditer(r"\b(\w+)\.Use\(([^\n]*)", code) if AUTH_TOUCH.search(m.group(2))}
+        guarded |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*:?=\s*\w+\.(?:Group|With)\(([^\n]*)", code) if AUTH_TOUCH.search(m.group(2))}
+        out = []
+        for m in RE_GO_ROUTE.finditer(strs):
+            var, seen = m.group(1), set()
+            while var not in guarded and var in parent and var not in seen:
+                seen.add(var)
+                var = parent[var]
+            open_at = strs.find("(", m.start()) + 1
+            args = [a.strip() for _, a in split_args(code, strs, open_at)][1:]
+            path = m.group(4) or ""
+            if var in guarded or not args or PUBLIC_ROUTE.search(path):
+                continue
+            wrap = re.match(r"([\w.]+)\(", args[-1])
+            ok = any(AUTH_GUARD.search(a) for a in args[:-1]) or bool(wrap and AUTH_GUARD.search(wrap.group(1)))
+            out.append((code.count("\n", 0, m.start()) + 1, f"{m.group(2).upper()} {path}", ok, bool(AUTH_TOUCH.search(" ".join(args)))))
+        return out
+
+    def express_handlers(self, src):
+        code = views(src, "js")[0]
+        if re.search(r"\b(?:app|\w*[rR]outer)\.use\([^\n]*(?i:auth|jwt|passport|protect|verify|session|user|login)", code):
+            return []
+        out = []
+        for m in RE_EXPRESS.finditer(src):
+            if not re.fullmatch(r"app|\w*[rR]outer", m.group(1)) or PUBLIC_ROUTE.search(m.group(3)):
+                continue
+            args = split_args(code, code, code.find("(", m.start()) + 1)[1:]
+            mid = " ".join(a for _, a in args[:-1]) + " " + " ".join(re.findall(r"^\s*([\w.]+)\(", args[-1][1] if args else ""))
+            out.append((src.count("\n", 0, m.start()) + 1, f"{m.group(2).upper()} {m.group(3)}", bool(AUTH_GUARD.search(mid)),
+                        bool(AUTH_TOUCH.search(" ".join(a for _, a in args)))))
+        return out
+
+    def js_socket_handlers(self, p, src):
+        code = views(src, "js")[0]
+        if not re.search(r"""["']socket\.io["']""", src) or re.search(r"\b\w+\.use\(", code):
+            return      # socket.io-client, or a middleware that sees every connection
+        for m in re.finditer(r"""\b\w+\.on\(\s*["']connection["']\s*,""", src):
+            end = close_paren(code, src.find("(", m.start()) + 1, 60000)
+            events = list(re.finditer(r"""\b(\w+)\.on\(\s*["']([\w:.-]+)["']\s*,""", src[m.end():end]))
+            before = code[m.end():m.end() + (events[0].start() if events else 0)]
+            if AUTH_TOUCH.search(before):
+                continue        # the connection is checked before any handler is attached
+            for e in events:
+                at = m.end() + e.start()
+                body = code[at:close_paren(code, code.find("(", at) + 1)]
+                if e.group(2) not in ("disconnect", "disconnecting", "error") and not AUTH_TOUCH.search(body) and not AUTH_EXEMPT.search(e.group(2)):
+                    self.ws_finding(p, src.count("\n", 0, at) + 1, f"event handler {e.group(2)}")
 
     def express_major(self, p):
         """Major version of express declared in the nearest package.json above p; 0 if unknown."""
