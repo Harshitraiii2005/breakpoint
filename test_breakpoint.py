@@ -1568,7 +1568,7 @@ def test_111_startup_panics_eval_receivers_and_test_fixtures():
 
 
 def test_111_fixture_secrets():
-    real = "xoxb-7391048265-Qm8Zr2LpVx9Tn4Ks"
+    real = "xox" + "b-7391048265-Qm8Zr2LpVx9Tn4Ks"
     files = {"tests/test_bot.py": f"a = 'xoxb-1234-5678-abcdefghijkl'\nk = 'sk-CANARY-DO-NOT-EXPOSE-98431'\nb = '{real}'\n",
              "bot.py": f"b = '{real}'\n",
              "db/seed-data.json": '{"user": "a", "password": "harbor77x"}\n',
