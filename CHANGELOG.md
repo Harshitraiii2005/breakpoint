@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 (2026-12-16)
+
+New rules written from 51 published advisories. They start at MEDIUM or LOW, so none of them blocks the default gate. On the 20 benchmark repos the final rules report nothing, so their precision on new code is unknown. See `benchmark/REPORT.md`.
+
+- `GO-CMD-WRAPPER`, `PY-CMD-WRAPPER` (MEDIUM) and `JS-CMD-WRAPPER` (LOW): a function that passes a parameter to a shell is treated as a sink, and calls to it with a non-constant argument are flagged. One call level, in the same file or package. Constant arguments, quoted values and argument-list wrappers are not flagged. A wrapper in another package is not followed.
+- `JS-IFRAME-SANDBOX` (MEDIUM): an iframe whose sandbox always has both `allow-scripts` and `allow-same-origin`. An opt-in, or a frame fixed to another site, is not flagged.
+- `JS-EMBED-URL` (MEDIUM): `<embed>`/`<object>` with a URL from data and no scheme check.
+- `JS-MARKDOWN-RAW` (MEDIUM): markdown-it, KaTeX or react-markdown with raw HTML on, rendered as HTML with no sanitizer in the file.
+- `GO-SQL-DYNAMIC` (MEDIUM): gorm/sqlx `.Order`, `.Group`, `.Raw`, `.Where` and `.Having` given a string that isn't constant. Structs, constants and allow-listed values are not flagged.
+- `JS-REMOTE-EXEC` (MEDIUM): a socket message, SSE event or model reply that reaches `eval`, `new Function` or a shell.
+- `WS-NO-AUTH` (MEDIUM): a Socket.IO or WebSocket handler that never looks up the user or session. A `user_id` read from the message doesn't count as a check.
+- `API-AUTH-INCONSISTENT` (LOW): a route with no auth check in a file where at least 4 handlers, and 75% of them, have one. FastAPI, Flask, Express and Go routers.
+- `ML-LLM-OUTPUT-EXEC` also follows tool-call arguments, SSE events, WebSocket and Socket.IO messages, and `PythonREPL().run()`. It no longer flags model text passed as one argument of a fixed program (`["grep", text]`).
+- `ML-LLM-DANGEROUS-FLAG` also sees `allow_dangerous_code` and `allow_dangerous_deserialization` set to True in a dict of keyword arguments.
+- `JS-XSS-TEMPLATE` no longer skips a whole file because it uses a sanitizer somewhere. It checks whether the rendered value is sanitized, and reports at LOW in such files.
+
 ## 1.0.8 (2026-12-08)
 
 - Fix: Python rules that match a module path now read call names through the file's imports. `import subprocess as sp`, `from subprocess import check_output as co` and `from subprocess import run` no longer hide `shell=True`. The same applies to `PY-CMD-INJECTION`, `PY-EVAL` (also `builtins.eval`), `PY-UNSAFE-DESERIALIZE`, `PY-YAML-LOAD`, `PY-NO-TIMEOUT`, `PY-WEAK-HASH`, `PY-MKTEMP`, `PY-BLOCKING-IN-ASYNC`, `PY-UTCNOW`, `ML-UNSAFE-LOAD` and `ML-LLM-OUTPUT-EXEC`. A local function that only shares a name (`def run(...)`) is not matched.
