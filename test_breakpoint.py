@@ -1277,6 +1277,64 @@ def test_command_wrappers():
     check_cases(WRAPPERS, "GO-CMD-WRAPPER", "PY-CMD-WRAPPER", "JS-CMD-WRAPPER")
 
 
+GORM = 'package repo\n\nimport "gorm.io/gorm"\n\n'
+SQLX = 'package repo\n\nimport "github.com/jmoiron/sqlx"\n\n'
+FRAMEWORK = {
+    # {@html} / v-html: a sanitizer somewhere else in the file says nothing about this value
+    "catch_svelte_other_value": ({"A.svelte": "<script>\n import DOMPurify from 'dompurify';\n export let bio, note;\n const safe = DOMPurify.sanitize(bio);\n</script>\n"
+                                              "{@html safe}\n<hr/>\n\n\n\n{@html note}\n"}, [("JS-XSS-TEMPLATE", "A.svelte", 11)]),
+    "catch_svelte_template": ({"A.svelte": "<script>export let msg;</script>\n{@html `<b>${msg.body}</b>`}\n"}, [("JS-XSS-TEMPLATE", "A.svelte", 2)]),
+    "catch_vue_other_value": ({"A.vue": "<template>\n <p v-html=\"intro\" />\n\n\n\n\n <p v-html=\"row.text\" />\n</template>\n<script setup>\nimport DOMPurify from 'dompurify'\n"
+                                        "const intro = computed(() =>\n  DOMPurify.sanitize(props.intro))\n</script>\n"}, [("JS-XSS-TEMPLATE", "A.vue", 7)]),
+    "clean_svelte_sanitized": ({"A.svelte": "<script>\n import sanitizeHtml from 'sanitize-html';\n export let t;\n function tidy(x) {\n  const opts = {};\n\n\n\n  return sanitizeHtml(x, opts);\n }\n"
+                                            " $: out = tidy(t);\n</script>\n{@html sanitizeHtml(t)}\n{@html tidy(t)}\n{@html out}\n"}, []),
+    "clean_svelte_const_tag": ({"A.svelte": "<script>import DOMPurify from 'dompurify'; export let t;</script>\n{#if t}\n{@const html = DOMPurify.sanitize(t)}\n\n\n\n\n\n{@html html}\n{/if}\n"}, []),
+    "clean_svelte_literal": ({"A.svelte": "{@html '&nbsp;'}\n{@html `<br>`}\n{@html $t('home.title')}\n"}, []),
+    # iframe sandbox: scripts + same-origin together lift the sandbox
+    "catch_iframe_static": ({"A.svelte": "<iframe\n  src={url}\n  sandbox=\"allow-scripts allow-same-origin allow-forms\"\n></iframe>\n"}, [("JS-IFRAME-SANDBOX", "A.svelte", 3)]),
+    "catch_iframe_jsx": ({"A.tsx": "export const P = ({ doc }) => (\n  <iframe srcDoc={doc} sandbox={\"allow-same-origin allow-scripts\"} />\n);\n"}, [("JS-IFRAME-SANDBOX", "A.tsx", 2)]),
+    "catch_iframe_mixed": ({"A.svelte": "<iframe src={u} sandbox=\"allow-scripts allow-same-origin{dl ? ' allow-downloads' : ''}\" />\n"}, [("JS-IFRAME-SANDBOX", "A.svelte", 1)]),
+    "catch_iframe_dom": ({"a.ts": "const f = document.createElement('iframe');\nf.setAttribute('sandbox', 'allow-scripts allow-same-origin');\nf.src = page;\n"}, [("JS-IFRAME-SANDBOX", "a.ts", 2)]),
+    "clean_iframe_one": ({"A.tsx": "export const P = ({ u }) => <><iframe src={u} sandbox=\"allow-scripts allow-forms\" /><iframe src={u} sandbox=\"allow-same-origin\" /></>;\n"}, []),
+    "clean_iframe_opt_in": ({"A.svelte": "<iframe src={u} sandbox=\"allow-scripts{trusted ? ' allow-same-origin' : ''}\" />\n"}, []),
+    "clean_iframe_fixed_site": ({"A.vue": "<template><iframe src=\"https://player.example.com/embed/1\" sandbox=\"allow-scripts allow-same-origin\" /></template>\n"}, []),
+    # <embed> / <object> with a URL from data
+    "catch_embed_jsx": ({"A.tsx": "export const V = ({ file }) => (\n  <embed\n    title=\"x\"\n    src={file.url}\n  />\n);\n"}, [("JS-EMBED-URL", "A.tsx", 4)]),
+    "catch_object_vue": ({"A.vue": "<template>\n  <object :data=\"doc.href\" type=\"application/pdf\" />\n</template>\n"}, [("JS-EMBED-URL", "A.vue", 2)]),
+    "catch_embed_svelte": ({"A.svelte": "<script>export let href;</script>\n<embed src={href} />\n"}, [("JS-EMBED-URL", "A.svelte", 2)]),
+    "clean_embed_checked": ({"A.tsx": "export const V = ({ u }) => {\n  const ok = safeUrl(u);\n  return <><embed src={ok} /><embed src={sanitizeUrl(u)} /></>;\n};\n"}, []),
+    "clean_embed_scheme": ({"A.tsx": "export const V = ({ u }) => {\n  if (!/^https?:/.test(u)) return null;\n  return <embed src={u} />;\n};\n"}, []),
+    "clean_embed_static": ({"A.tsx": "import guide from './guide.pdf';\nexport const V = () => <><embed src=\"/a.pdf\" /><object data={guide} /><embed src={`/files/${id}`} /></>;\n"}, []),
+    # markdown / KaTeX with raw HTML switched on, rendered into an HTML sink
+    "catch_md_it": ({"A.vue": "<template><div v-html=\"md.render(text)\" /></template>\n<script>\nimport MarkdownIt from 'markdown-it'\nconst md = new MarkdownIt({ linkify: true,\n  html: true })\n</script>\n"},
+                    [("JS-MARKDOWN-RAW", "A.vue", 5), ("JS-XSS-TEMPLATE", "A.vue", 1)]),
+    "catch_katex_trust": ({"a.ts": "import katex from 'katex';\nexport function draw(el, tex) {\n  const out = katex.renderToString(tex, { trust: true });\n  el.innerHTML = out;\n}\n"},
+                          [("JS-MARKDOWN-RAW", "a.ts", 3)]),
+    "catch_rehype_raw": ({"A.tsx": "import ReactMarkdown from 'react-markdown';\nimport rehypeRaw from 'rehype-raw';\nexport const M = ({ t }) => (\n  <ReactMarkdown rehypePlugins={[rehypeRaw]}>{t}</ReactMarkdown>\n);\n"},
+                         [("JS-MARKDOWN-RAW", "A.tsx", 4)]),
+    "clean_md_default": ({"a.ts": "import MarkdownIt from 'markdown-it';\nconst md = new MarkdownIt({ linkify: true });\nexport const draw = (el, t) => { el.innerHTML = md.render(t); };\n"}, []),
+    "clean_rehype_sanitize": ({"A.tsx": "import ReactMarkdown from 'react-markdown';\nimport rehypeRaw from 'rehype-raw';\nimport rehypeSanitize from 'rehype-sanitize';\n"
+                                        "export const M = ({ t }) => <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]}>{t}</ReactMarkdown>;\n"}, []),
+    "clean_katex_no_sink": ({"a.ts": "import katex from 'katex';\nexport const size = (t) => katex.renderToString(t, { trust: true }).length;\n"}, []),
+    # gorm / sqlx clauses built from a string that isn't fixed
+    "catch_gorm_order": ({"a.go": GORM + "func List(db *gorm.DB, sort string) *gorm.DB {\n\treturn db.Order(sort)\n}\n"}, [("GO-SQL-DYNAMIC", "a.go", 6)]),
+    "catch_gorm_where_group": ({"a.go": GORM + "func Find(db *gorm.DB, cond string, by string) {\n\tdb.Where(cond).Find(&x)\n\tdb.Model(&x).Group(by).Find(&x)\n}\n"},
+                               [("GO-SQL-DYNAMIC", "a.go", 6), ("GO-SQL-DYNAMIC", "a.go", 7)]),
+    "catch_gorm_field": ({"a.go": GORM + "func Page(db *gorm.DB, req Query) {\n\tdb.Order(req.OrderBy + \" desc\").Find(&x)\n}\n"}, [("GO-SQL-DYNAMIC", "a.go", 6)]),
+    "catch_sqlx_raw": ({"a.go": SQLX + "func Run(db *sqlx.DB, q string) {\n\tdb.Raw(q).Scan(&x)\n}\n"}, [("GO-SQL-DYNAMIC", "a.go", 6)]),
+    "clean_gorm_const": ({"a.go": GORM + "const newest = \"created_at desc\"\n\nfunc List(db *gorm.DB, id string) {\n\tby := \"name\"\n\tdb.Where(\"id = ?\", id).Order(newest).Order(by).Find(&x)\n}\n"}, []),
+    "clean_gorm_struct": ({"a.go": GORM + "func One(db *gorm.DB, u *User) {\n\tdb.Where(u).First(&x)\n\tdb.Where(&User{Name: u.Name}).First(&x)\n}\n"}, []),
+    "clean_gorm_allow_list": ({"a.go": GORM + "func List(db *gorm.DB, sort string) {\n\tif !allowedSort[sort] {\n\t\tsort = \"id\"\n\t}\n\tdb.Order(sort).Find(&x)\n}\n"}, []),
+    "clean_router_group": ({"a.go": "package web\n\nimport (\n\t\"github.com/gin-gonic/gin\"\n\t\"gorm.io/gorm\"\n)\n\nfunc Mount(r *gin.Engine, db *gorm.DB, prefix string) {\n\tr.Group(prefix)\n}\n"}, []),
+}
+
+
+def test_framework_sinks():
+    """Raw HTML in Svelte/Vue, a lifted iframe sandbox, <embed>/<object> URLs, markdown and KaTeX with raw HTML on, and
+    gorm/sqlx clauses from non-constant strings. Sanitized, constant, opt-in and allow-listed forms are not flagged."""
+    check_cases(FRAMEWORK, "JS-XSS-TEMPLATE", "JS-IFRAME-SANDBOX", "JS-EMBED-URL", "JS-MARKDOWN-RAW", "GO-SQL-DYNAMIC")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

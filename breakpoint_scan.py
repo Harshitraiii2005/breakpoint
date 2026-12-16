@@ -929,6 +929,30 @@ def py_constant(e, env, depth=0):
     return False
 
 
+IFRAME_SANDBOX = re.compile(r"""\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*[`"']([^`}]*?)[`"']\s*\})|setAttribute\(\s*["']sandbox["']\s*,\s*["'`]([^"'`]*)["'`]""")
+MARKDOWN_LIB = re.compile(r"(?i)[\"'](?:markdown-it|katex|rehype-raw|react-markdown|marked|showdown|remark[\w-]*)(?:/[\w./-]+)?[\"']")
+MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]*?\b(rehypeRaw)\b|\bnew\s+MarkdownIt\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|\bmarkdownit\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|"
+                          r"\brender(?:ToString)?\((?:[^()]|\([^()]*\))*?\btrust\s*:\s*true\b|\ballowDangerousHtml\s*:\s*true\b")
+GO_CLAUSE = re.compile(r"\.(Order|Group|Raw|Where|Having)\(")
+
+
+def html_escaped_names(src, code):
+    """Functions whose body sanitizes, and variables assigned from a highlighter or a markdown-it that escapes HTML."""
+    out = set()
+    if SANITIZER.search(src):
+        out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
+        for m in re.finditer(r"(?<![.\w])(\w+)\s*(?::[^=\n]*)?=\s*(?:computed|useMemo)\(", code):     # computed(() => { ... sanitize(x) })
+            if SANITIZER.search(src[m.start():close_paren(code, m.end())]):
+                out.add(m.group(1))
+    escapes = r"\bhljs\.\w+\(|\bhighlight\w*\("
+    if re.search(r"\bnew\s+MarkdownIt\(", src) and not re.search(r"\bhtml\s*:\s*true", src):
+        escapes += r"|\b(?:md|markdown|markdownIt|mdi)\.render\w*\("
+        out |= {"md", "markdownIt", "mdi"}
+    if re.search(r"\bhljs\b|highlight\.js", src) or "MarkdownIt" in src:
+        out |= {m.group(1) for ln in src.splitlines() if re.search(escapes, ln) and (m := ASSIGNED.search(ln))} | {"hljs"}
+    return out
+
+
 class Scanner:
     def __init__(self, root: Path, exclude=()):
         self.root = root.resolve()
@@ -1679,16 +1703,59 @@ class Scanner:
             if floating_then(code, m.start()):
                 self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, code.count("\n", 0, m.start()) + 1,
                          "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
-        safe_file = re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js", src) or \
-            re.search(r"\bnew\s+MarkdownIt\(", src) and not re.search(r"\bhtml\s*:\s*true", src)   # markdown-it escapes HTML by default
-        if p.suffix in (".vue", ".svelte") and not safe_file:
-            for m in re.finditer(r"""v-html\s*=\s*["']([^"']*)["']|\{@html\s+([^}]*)\}""", src):
-                expr = m.group(1) if m.group(1) is not None else m.group(2)
-                if re.search(r"(?i)sanitiz|dompurify|purify", expr) or re.fullmatch(r"""\s*(["'`])[^"'`$]*\1\s*""", expr):
+        self.check_js_html(p, src, code)
+
+    def check_js_html(self, p, src, code):
+        """Markup sinks: {@html}/v-html, iframe sandbox, <embed>/<object> URLs, markdown renderers with raw HTML on."""
+        raw, strs = src.splitlines(), views(src, "js")[1]
+
+        def line(i):
+            return src.count("\n", 0, i) + 1
+        clean = sanitized_vars(raw) | html_escaped_names(src, code)
+        if p.suffix in (".vue", ".svelte"):
+            for m in re.finditer(r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src):
+                expr = next(g for g in m.groups() if g is not None).strip()
+                if SANITIZER.search(expr) or re.search(r"(?i)purify|sanitiz|escapehtml", expr) or clean & set(re.findall(r"[\w$]+", expr)) or \
+                        re.fullmatch(r"""(["'`])[^"'`$]*\1|[\w$.]*\bt\(\s*(["'`])[^"'`$]*\2\s*\)""", expr):
                     continue
-                self.add("MEDIUM", "JS-XSS-TEMPLATE", p, src.count("\n", 0, m.start()) + 1,
-                         f"{'v-html' if m.group(1) is not None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
+                self.add("MEDIUM", "JS-XSS-TEMPLATE", p, line(m.start()),
+                         f"{'v-html' if m.group(3) is None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
                          "Sanitize (DOMPurify) or render it as text")
+        for m in IFRAME_SANDBOX.finditer(src):
+            value = m.group(1) or m.group(2) or m.group(3) or m.group(4)
+            fixed = re.sub(r"\$?\{(?:[^{}]|\{[^{}]*\})*\}", " ", value)     # {cond ? ' allow-same-origin' : ''} is an opt-in
+            if not {"allow-scripts", "allow-same-origin"} <= set(re.split(r"[^\w-]+", fixed)):
+                continue
+            lo = src.rfind("<iframe", 0, m.start())
+            tag = src[lo:m.end()] + src[m.end():m.end() + 600].split(">")[0] if lo >= 0 and m.start() - lo < 1500 else ""
+            if re.search(r"""(?<![:\w])src\s*=\s*\{?\s*["'`]https?://[^"'`${]+["'`]""", tag):
+                continue        # one fixed site on its own origin: same-origin there is not this app's
+            self.add("MEDIUM", "JS-IFRAME-SANDBOX", p, line(m.start()), "iframe sandbox has both allow-scripts and allow-same-origin: content "
+                     "from this origin can run with the app's session and remove its own sandbox", "Drop allow-same-origin, or serve the content from another origin")
+        if not re.search(r"createObjectURL|\bprotocol\b|\^https\?|startsWith\(\s*[\"'`](?:https?:|/|blob:)", strs):
+            for m in re.finditer(r"<(?:embed|object)\b", src):
+                tag = src[m.end():m.end() + 1500]
+                a = re.match(r"""(?:[^<>{}"']|=>|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*?\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|"([^"]*)")""", tag)
+                if not a:
+                    continue
+                expr = (a.group(2) or a.group(3) or "").strip()
+                if a.group(2) is None and not (":" in a.group(1) or expr.startswith("{")):
+                    continue        # a plain string attribute
+                head = re.match(r"""["'`]([^"'`$]*)""", expr)
+                names = set(re.findall(r"[A-Za-z_$][\w$]*", expr))
+                imported = {n for n in names if re.search(rf"\bimport\s+{re.escape(n)}\s+from\b", src)}
+                checked = any(re.search(rf"\b{re.escape(n)}\s*=\s*[^\n]*(?i:safe|sanitiz|valid)", src) for n in names)
+                if not names or head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
+                    continue        # a fixed prefix fixes the scheme; an imported asset or a checked URL is not input
+                self.add("MEDIUM", "JS-EMBED-URL", p, line(m.end() + a.start(1)), "<embed>/<object> loads a URL from data without a scheme "
+                         "check: a javascript: or data: URL runs in this page", "Allow only http(s) URLs before rendering")
+        if MARKDOWN_LIB.search(src):
+            sink = re.search(r"v-html|\{@html|\.innerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML", src)
+            for m in MARKDOWN_RAW.finditer(strs):
+                if re.search(r"(?i)purify|sanitiz", src) or not m.group(1) and not sink:
+                    continue
+                self.add("MEDIUM", "JS-MARKDOWN-RAW", p, line(m.start(1) if m.group(1) else m.end()), "The markdown/math renderer passes raw "
+                         "HTML through, and its output is rendered as HTML: XSS if the text is user-written", "Turn the option off, or sanitize the output (DOMPurify, rehype-sanitize)")
 
     def check_js_express(self, p, src):
         """Express/Node handlers: request input reaching an HTML response (res.send of a string is text/html), a redirect
@@ -1748,6 +1815,47 @@ class Scanner:
                 self.add("MEDIUM", "GO-NO-TIMEOUT", p, code.count("\n", 0, m.start()) + 1,
                          "http.Client without a Timeout can hang forever", "Set Timeout (e.g. 30 * time.Second)")
         self.check_go_sql_vars(p, views(src, "go")[1])
+        self.check_go_clauses(p, code, views(src, "go")[1])
+
+    def check_go_clauses(self, p, code, strs):
+        """gorm/sqlx take these clauses as SQL text: .Order(sort), .Group(by), .Raw(q), .Where(cond) with a string that
+        isn't a constant. A struct or map condition, and a value checked against a list in the same function, are not SQL text."""
+        if not re.search(r'"(?:gorm\.io/gorm|github\.com/(?:jinzhu/gorm|jmoiron/sqlx))"', strs) or MIGRATION_DIR.search(self.rel(p)):
+            return
+        consts, have = go_consts(strs), {f.line for f in self.findings if f.rule == "GO-SQLI"}
+        for m in GO_FUNC.finditer(code):
+            end = code.find("\n}", m.end())
+            end = end if end > 0 else len(code)
+            head = strs[m.end():code.find("{", m.end())]
+            text_vars = {n for names in re.findall(r"((?:\w+\s*,\s*)*\w+)\s+(?:\.\.\.)?string\b", head) for n in re.findall(r"\w+", names)}
+            local = defaultdict(list)
+            for ln in strs[m.end():end].split("\n"):
+                if (a := GO_ASSIGN.match(ln)) and a.group(1) not in GO_KEYWORDS:
+                    local[a.group(1)].append(a.group(3))
+            state = {}
+            for _ in range(3):
+                state = {n: ("safe", "") for n, vs in local.items() if n not in text_vars and not any(go_dynamic(v, state, consts) for v in vs)}
+            text_vars |= {n for n, vs in local.items() if any(re.search(r'["`]|fmt\.Sprintf', v) and "{" not in v for v in vs)}
+            for c in GO_CLAUSE.finditer(code, m.end(), end):
+                args = split_args(code, strs, c.end())
+                expr = args[0][1].strip() if args else ""
+                recv = re.search(r"(\w+)\s*$", code[max(0, c.start() - 60):c.start()])
+                if not expr or not go_dynamic(expr, state, consts) or re.match(r"[&*]|map\[|clause\.|func\b|\w+(?:\.\w+)?\{", expr) or \
+                        c.group(1) == "Group" and recv and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1)):
+                    continue
+                names = set(re.findall(r"(?<![\w.\"])[A-Za-z_]\w*", GO_LITERAL.sub(" ", expr)))
+                stringy = re.search(r'"\s*\+|\+\s*"|fmt\.Sprintf\(|\bstring\(', expr) or names & text_vars
+                if c.group(1) not in ("Order", "Group") and not stringy or c.group(1) in ("Order", "Group") and "(" in expr and not stringy:
+                    continue        # db.Where(user), db.Where(cond): a struct, map or builder; db.Order(column()): built in code
+                last = re.escape(re.findall(r"\w+", GO_LITERAL.sub(" ", expr))[-1]) if names else ""
+                before = strs[m.end():c.start()]
+                if any(re.search(rf"\bswitch\s+[\w.]*\b{n}\b|\[\s*[\w.]*\b{n}\s*\]|(?i:allow|valid|white|permit|check|contains|match)\w*\([^\n]*\b{n}\b", before)
+                       for n in {*map(re.escape, names), last} - {""}):
+                    continue
+                ln = code.count("\n", 0, c.start()) + 1
+                if ln not in have:
+                    self.add("MEDIUM", "GO-SQL-DYNAMIC", p, ln, f".{c.group(1)}() takes SQL text, and this string is not fixed: SQL injection "
+                             "if any part is input", "Allow-list the column or direction, or bind values with ?")
 
     def check_go_sql_vars(self, p, strs):
         """SQL assembled in a variable and passed to a query call (q := fmt.Sprintf(...); db.Query(q)). Each function
