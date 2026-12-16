@@ -23,6 +23,7 @@ import ast
 import bisect
 import difflib
 import fnmatch
+import functools
 import hashlib
 import itertools
 import json
@@ -102,7 +103,8 @@ TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures",
 LOCALE_DIR = re.compile(r"(?i)(?:^|/)(?:locales?|langs?|i18n|l10n|translations?|messages)/")
 MIGRATION_DIR = re.compile(r"(?:^|/)(?:alembic|migrations?)/")
 TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: never handles attacker input
-DEV_DIR = re.compile(r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/")   # the same, at any depth
+DEV_DIR = re.compile(r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/|"
+                     r"(?:^|/)(?:build|gulpfile|gruntfile|release|setup|noxfile|tasks)\.\w+$")   # the same, at any depth
 GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
 GENERATED_MARK = re.compile(r"(?im)^\s*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
                             r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)")
@@ -188,6 +190,7 @@ TOKEN_RX = {
 }
 
 
+@functools.lru_cache(maxsize=8)     # one file is viewed by many checks; equal strings must also be the same object
 def views(src: str, lang):
     """(code, code+strings): src with strings+comments / comments only blanked, line structure intact."""
     rx = TOKEN_RX.get(lang)
@@ -825,46 +828,84 @@ JS_FUNC = re.compile(r"\bfunction\s*\*?\s*([\w$]+)\s*(?:<[^()>]*>)?\s*\(|\b(?:co
 JS_CHILD_PROC = re.compile(r"""["'](?:node:)?child_process["']""")
 JS_SHELL_SINK = re.compile(r"(?:(?<![\w.$])|\b(?:child_process|childProcess|cp)\.)(exec|execSync|execAsync|execPromise|spawn|spawnSync)\s*\(")
 JS_SHELL_ARGV = re.compile(r"""\s*["'`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["'`]\s*,\s*\[\s*["'`]-l?c["'`]\s*,""")
+ARG_TOKEN = re.compile(r"[,(\[{]")
 JS_IDENT = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*")
 GO_FUNC = re.compile(r"(?m)^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\(")
-GO_SHELL_SINK = re.compile(r"""\bexec\.Command(?:Context)?\(\s*(?:[\w.()]+\s*,\s*)?["`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["`]\s*,\s*["`]-l?c["`]\s*,""")
+GO_SHELL_SINK = re.compile(r"""\bexec\.Command(?:Context)?\(\s*(?:[\w.()]{1,60}\s*,\s*)?["`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["`]\s*,\s*["`]-l?c["`]\s*,""")
 PY_SAFE_CALLS = {"quote", "int", "float", "len", "bool", "getpid"}
+
+
+@functools.lru_cache(maxsize=8)
+def brackets(code):
+    """open bracket -> its closing bracket, for a whole file in one pass (code has strings blanked)."""
+    out, stack = {}, []
+    for m in re.finditer(r"[()\[\]{}]", code):
+        c = m.group(0)
+        if c in "([{":
+            stack.append((c, m.start()))
+        elif stack and stack[-1][0] == {")": "(", "]": "[", "}": "{"}[c]:
+            out[stack.pop()[1]] = m.start()
+    return out
+
+
+def first(it, n=500):
+    """At most n matches: a hand-written file never has more routes, sinks or tags; a bundle or a hostile file can."""
+    return itertools.islice(it, n)
+
+
+def closes(code, i):
+    """Index of the bracket that closes the one at i; an unclosed one ends soon after (broken or truncated code)."""
+    return brackets(code).get(i, min(len(code), i + 300))
 
 
 def split_args(code, strs, i):
     """The arguments of the call whose "(" ends at i, as (start, text) split at top-level commas (code has strings blanked)."""
-    end, out, depth, last = close_paren(code, i) - 1, [], 0, i
-    for j in range(i, end):
-        c = code[j]
-        depth += (c in "([{") - (c in ")]}")
-        if c == "," and not depth:
-            out.append((last, strs[last:j]))
-            last = j + 1
+    end, out, last, j = closes(code, i - 1), [], i, i
+    while m := ARG_TOKEN.search(code, j, end):
+        if m.group(0) == ",":
+            out.append((last, strs[last:m.start()]))
+            last = j = m.end()
+            if len(out) >= 40:
+                break
+        else:
+            j = closes(code, m.start()) + 1
     if strs[last:end].strip():
         out.append((last, strs[last:end]))
     return out
 
 
+@functools.lru_cache(maxsize=8)
 def js_functions(code):
     """(name, parameter names in order, body start, body end) of the named functions in JS with strings blanked."""
+    out = []
     for m in JS_FUNC.finditer(code):
         name = m.group(1) or m.group(2) or m.group(3)
         if name in JS_KEYWORDS:
             continue
-        end = close_paren(code, m.end())
-        tail = re.match(r"\s*(?::[^={;\n]+)?\s*(=>)?\s*(\{)?", code[end:end + 300])
+        end = closes(code, m.end() - 1) + 1
+        tail = re.match(r"\s*(?::[^={;\n]{1,200})?\s*(=>)?\s*(\{)?", code[end:end + 300])
         if not tail or not (tail.group(1) or tail.group(2)) or m.group(2) and not tail.group(1) and "function" not in m.group(0):
             continue        # a call or a parenthesised value, not a definition
-        start = j = end + tail.end()
+        start = end + tail.end()
         if tail.group(2):
-            depth, stop = 1, min(len(code), start + 60000)
-            while j < stop and depth:
-                depth += (code[j] == "{") - (code[j] == "}")
-                j += 1
+            stop = min(closes(code, start - 1), start + 60000)
         else:
-            j = code.find("\n", start) if "\n" in code[start:] else len(code)
+            stop = code.find("\n", start, start + 2000)
+            stop = stop if stop >= 0 else min(len(code), start + 2000)
         params = [(JS_IDENT.search(a.replace("...", "")) or [""])[0] for _, a in split_args(code, code, m.end())]
-        yield name, params, start, j
+        out.append((name, params, start, stop))
+        if len(out) >= 2000:    # ponytail: a bundle, not source; raise if hand-written files ever get there
+            break
+    return out
+
+
+def go_functions(code):
+    """(match, end of body) of each top-level func: its closing brace in column 0, never past the next func."""
+    ms = list(GO_FUNC.finditer(code))
+    for m, nxt in zip(ms, ms[1:] + [None]):
+        stop = nxt.start() if nxt else len(code)
+        end = code.find("\n}", m.end(), stop)
+        yield m, end if end > 0 else stop
 
 
 def js_inputs(expr):
@@ -938,34 +979,37 @@ AUTH_GUARD = re.compile(r"(?i)(?:current|verified|active|auth\w*|admin|logged_?i
                         r"admins?_only|admin_?required|verify_?(?:token|user|access|key|jwt|auth)|check_?(?:access|auth|perm|login)|"
                         r"is_?(?:admin|authenticated|logged)|ensure_?\w*(?:auth|user|login|admin)|bearer|token_?required|protect(?:ed)?\b")
 AUTH_TOUCH = re.compile(AUTH_GUARD.pattern + r"|user|session|token|login|cookie|signature|secret|\brole|owner|credential|password|access")
-PUBLIC_ROUTE = re.compile(AUTH_EXEMPT.pattern + r"|favicon|robots|manifest|static|assets|docs|openapi|version|metrics|index|well-known|config|setup|share|captcha|^/?$")
+PUBLIC_ROUTE = re.compile(AUTH_EXEMPT.pattern + r"|favicon|robots|manifest|static|assets|docs|openapi|version|metrics|index|well-known|config|setup|share|captcha|ready|changelog|\.(?:xml|json|txt|ico|png)$|^/?$")
+SOCKET_CHECK = re.compile(AUTH_GUARD.pattern + r"|session|\buser\b|get_user|token|\brole|owner|access|login|cookie|signature|secret")   # user_id in a message is only a claim
 # text a tool call, an SSE stream or a socket peer wrote, in Python
 REMOTE_TEXT = re.compile(r"\.tool_calls\b|\.function\.arguments\b|\b\w*(?:ws|websocket|socket)\.(?:receive(?:_text|_json|_bytes)?|recv)\(|\bSSEClient\(|"
                          r"\ba?iter_sse\(|\b(?:sio|socketio)\.(?:on|event)\b|\bin (?:self\.)?_?(?:ws|websocket):")
 REMOTE_STREAM = re.compile(r"\bSSEClient\(|\ba?iter_sse\(")
 PY_REPLS = ("PythonREPL", "PythonREPLTool", "PythonAstREPLTool")
-JS_EXEC_SINK = re.compile(r"(?<![\w$.])(?:window\.|globalThis\.)?eval\s*\(|\bnew\s+(?:Async)?Function\s*\(|\.runPython(?:Async)?\s*\(|\bvm\.run\w*\s*\(|"
+JS_EXEC_SINK = re.compile(r"(?<![\w$.])(?:window\.|globalThis\.)?eval\s*\(|\bnew\s+(?:Async)?Function\s*\(|\bvm\.run\w*\s*\(|"
                           r"(?:(?<![\w$.])|\b(?:child_process|cp)\.)exec(?:Sync)?\s*\(")
 JS_LLM_REPLY = re.compile(r"\.choices\s*\[[^\]]*\]\s*\??\.\s*(?:message|delta|text)\b|\.output_text\b|\.tool_calls\b|\.function\.arguments\b")
 JS_MESSAGE = re.compile(r"""\b\w*(?i:socket|ws|io|sio|channel)\w*(?:\?)?\.(?:on|once)\(\s*["'`][\w:.-]+["'`]\s*,\s*|\.onmessage\s*=\s*|"""
                         r"""\b\w*(?i:socket|ws|es|source|sse|stream)\w*\.addEventListener\(\s*["'`][\w:.-]+["'`]\s*,\s*""")
-IFRAME_SANDBOX = re.compile(r"""\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*[`"']([^`}]*?)[`"']\s*\})|setAttribute\(\s*["']sandbox["']\s*,\s*["'`]([^"'`]*)["'`]""")
+IFRAME_SANDBOX = re.compile(r"""\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*[`"']([^`}]{0,600}?)[`"']\s*\})|setAttribute\(\s*["']sandbox["']\s*,\s*["'`]([^"'`]*)["'`]""")
 MARKDOWN_LIB = re.compile(r"(?i)[\"'](?:markdown-it|katex|rehype-raw|react-markdown|marked|showdown|remark[\w-]*)(?:/[\w./-]+)?[\"']")
-MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]*?\b(rehypeRaw)\b|\bnew\s+MarkdownIt\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|\bmarkdownit\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|"
-                          r"\brender(?:ToString)?\((?:[^()]|\([^()]*\))*?\btrust\s*:\s*true\b|\ballowDangerousHtml\s*:\s*true\b")
+MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]{0,300}?\b(rehypeRaw)\b|\bnew\s+MarkdownIt\((?:[^()]|\([^()]{0,300}\)){0,600}?\bhtml\s*:\s*true\b|\bmarkdownit\((?:[^()]|\([^()]{0,300}\)){0,600}?\bhtml\s*:\s*true\b|"
+                          r"\brender(?:ToString)?\((?:[^()]|\([^()]{0,300}\)){0,600}?\btrust\s*:\s*true\b|\ballowDangerousHtml\s*:\s*true\b")
+GO_LOOKUP = re.compile(r"\b(\w+)\s*,\s*\w+\s*:?=\s*[\w.]{1,80}\[[^\]\n]{1,80}\]")       # col, ok := columns[key]
 GO_CLAUSE = re.compile(r"\.(Order|Group|Raw|Where|Having)\(")
 
 
 def js_rhs(code, i):
     """End of the expression starting at i: the first newline or ";" outside brackets whose line doesn't continue."""
-    depth, stop = 0, min(len(code), i + 4000)
-    for j in range(i, stop):
-        c = code[j]
-        depth += (c in "([{") - (c in ")]}")
-        if depth < 0 or not depth and (c == ";" or c == "\n" and code[i:j].strip() and
-                                       not re.match(r"\s*[.?:|&+]", code[j:j + 80]) and not re.search(r"(?:[?:|&+=,]|=>)\s*$", code[max(i, j - 20):j])):
-            return j
-    return stop
+    stop, j = min(len(code), i + 1500), i
+    while m := re.compile(r"[()\[\]{};\n]").search(code, j, stop):
+        c, j = m.group(0), m.end()
+        if c in "([{":
+            j = closes(code, m.start()) + 1
+        elif c in ")]};" or code[i:m.start()].strip() and not re.match(r"\s*[.?:|&+]", code[j:j + 80]) and \
+                not re.search(r"(?:[?:|&+=,]|=>)\s*$", code[max(i, m.start() - 20):m.start()]):
+            return m.start()
+    return max(j, stop)
 
 
 def html_clean_names(src, code, seed):
@@ -979,9 +1023,9 @@ def html_clean_names(src, code, seed):
         out |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*(?::[^=\n]+)?=\s*(?:new\s+)?(?:MarkdownIt|markdownit)\(", code)}
     out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
     sets = [(m.group(1), src[m.end():js_rhs(code, m.end())]) for m in
-            re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.value)?\s*(?::[^=\n;]*)?=(?![=>])", code)]
+            itertools.islice(re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.value)?\s*(?::[^=\n;]{0,200})?=(?![=>])", code), 3000)]
     for _ in range(4):
-        more = {n for n, rhs in sets if n not in out and (SANITIZER.search(rhs) or out & set(re.findall(r"[\w$]+", rhs)))}
+        more = {n for n, rhs in sets if n not in out and (SANITIZER.search(rhs) or re.search(r"\b(?:codeToHtml|highlight\w*)\(", rhs) or out & set(re.findall(r"[\w$]+", rhs)))}
         if not more:
             break
         out |= more
@@ -1772,7 +1816,7 @@ class Scanner:
         if not JS_EXEC_SINK.search(code) or not (JS_MESSAGE.search(src) or JS_LLM_REPLY.search(src)):
             return
         strs, fns, scopes = views(src, "js")[1], list(js_functions(code)), []
-        for m in JS_MESSAGE.finditer(strs):
+        for m in first(JS_MESSAGE.finditer(strs), 200):
             h = re.match(r"(?:async\s*)?(?:function\b[^(]*)?\(|(?:async\s+)?([\w$]+)\s*(=>)?", code[m.end():m.end() + 200])
             if not h:
                 continue
@@ -1782,17 +1826,13 @@ class Scanner:
             if h.group(2):
                 params, at = [h.group(1)], m.end() + h.end()
             else:
-                params, at = [x for _, a in split_args(code, code, m.end() + h.end()) for x in JS_IDENT.findall(a)], close_paren(code, m.end() + h.end())
-            brace = code.find("{", at)
+                params, at = [x for _, a in split_args(code, code, m.end() + h.end()) for x in JS_IDENT.findall(a)], closes(code, m.end() + h.end() - 1) + 1
+            brace = code.find("{", at, at + 40)
             if brace < 0 or code[at:brace].strip(" \n\t=>"):
-                end = code.find("\n", at) if "\n" in code[at:] else len(code)
-                scopes.append((set(params), at, end))
+                end = code.find("\n", at, at + 2000)
+                scopes.append((set(params), at, end if end >= 0 else min(len(code), at + 2000)))
                 continue
-            depth, j = 1, brace + 1
-            while j < min(len(code), brace + 60000) and depth:
-                depth += (code[j] == "{") - (code[j] == "}")
-                j += 1
-            scopes.append((set(params), brace, j))
+            scopes.append((set(params), brace, min(closes(code, brace), brace + 60000)))
         scopes += [(set(), a, b) for _, _, a, b in fns if JS_LLM_REPLY.search(strs, a, b)]
         for params, a, b in scopes:
             names = set(params)
@@ -1800,7 +1840,7 @@ class Scanner:
                 for d in re.finditer(r"\b(?:const|let|var)\s+(?:([\w$]+)|\{([^}]*)\}|\[([^\]]*)\])\s*(?::[^=\n]+)?=\s*([^\n;]*)", strs[a:b]):
                     if js_inputs(d.group(4)) & names or JS_LLM_REPLY.search(d.group(4)):
                         names |= set(re.findall(r"[\w$]+", d.group(1) or d.group(2) or d.group(3) or ""))
-            for c in JS_EXEC_SINK.finditer(code, a, b):
+            for c in first(JS_EXEC_SINK.finditer(code, a, b), 50):
                 if "exec" in c.group(0) and not JS_CHILD_PROC.search(src):
                     continue
                 args = split_args(code, strs, c.end())
@@ -1816,8 +1856,8 @@ class Scanner:
 
         def line(i):
             return src.count("\n", 0, i) + 1
-        clean = html_clean_names(src, code, sanitized_vars(raw))
-        if p.suffix in (".vue", ".svelte"):
+        if p.suffix in (".vue", ".svelte") and re.search(r"v-html|\{@html", src):
+            clean = html_clean_names(src, code, sanitized_vars(raw))
             for m in re.finditer(r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src):
                 expr = next(g for g in m.groups() if g is not None).strip()
                 if SANITIZER.search(expr) or re.search(r"(?i)purify|sanitiz|escapehtml", expr) or clean & set(re.findall(r"[\w$]+", expr)) or \
@@ -1827,7 +1867,9 @@ class Scanner:
                          f"{'v-html' if m.group(3) is None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
                          "Sanitize (DOMPurify) or render it as text")
         for m in IFRAME_SANDBOX.finditer(src):
-            value = m.group(1) or m.group(2) or m.group(3) or m.group(4)
+            value = (m.group(1) or m.group(2) or m.group(3) or m.group(4) or "")[:1000]
+            if "allow-scripts" not in value or "allow-same-origin" not in value:
+                continue
             fixed = re.sub(r"\$?\{(?:[^{}]|\{[^{}]*\})*\}", " ", value)     # {cond ? ' allow-same-origin' : ''} is an opt-in
             if not {"allow-scripts", "allow-same-origin"} <= set(re.split(r"[^\w-]+", fixed)):
                 continue
@@ -1841,23 +1883,23 @@ class Scanner:
             self.add("MEDIUM", "JS-IFRAME-SANDBOX", p, line(m.start()), "iframe sandbox has both allow-scripts and allow-same-origin: content "
                      "from this origin can run with the app's session and remove its own sandbox", "Drop allow-same-origin, or serve the content from another origin")
         if not re.search(r"createObjectURL|\bprotocol\b|\^https\?|startsWith\(\s*[\"'`](?:https?:|/|blob:)", strs):
-            for m in re.finditer(r"<(?:embed|object)\b", src):
-                tag = src[m.end():m.end() + 1500]
-                a = re.match(r"""(?:[^<>{}"']|=>|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*?\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|"([^"]*)")""", tag)
+            for m in first(re.finditer(r"<(?:embed|object)\b", src), 100):
+                nxt = src.find("<", m.end(), m.end() + 1500)
+                a = re.compile(r"\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:(\{)|\"([^\"\n]{0,500})\")").search(src, m.end(), nxt if nxt > 0 else m.end() + 1500)
                 if not a:
                     continue
-                expr = (a.group(2) or a.group(3) or "").strip()
-                if a.group(2) is None and not (":" in a.group(1) or expr.startswith("{")):
+                expr = (src[a.end():closes(code, a.end() - 1)] if a.group(2) else a.group(3)).strip()
+                if not a.group(2) and not (":" in a.group(1) or expr.startswith("{")):
                     continue        # a plain string attribute
                 head = re.match(r"""["'`]([^"'`$]*)""", expr)
                 names = set(re.findall(r"[A-Za-z_$][\w$]*", expr))
                 imported = {n for n in names if re.search(rf"\bimport\s+{re.escape(n)}\s+from\b", src)}
-                checked = any(re.search(rf"\b{re.escape(n)}\s*=\s*[^\n]*(?i:safe|sanitiz|valid)", src) for n in names)
+                checked = any(re.search(rf"\b{re.escape(n)}\s*=\s*[^\n]{{0,200}}(?i:safe|sanitiz|valid)", src) for n in names)
                 if not names or re.fullmatch(r"[\w$.]+\(.*\)", expr, re.S):
                     continue        # a helper that builds the URL: its scheme is decided there
                 if head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
                     continue        # a fixed prefix fixes the scheme; an imported asset or a checked URL is not input
-                self.add("MEDIUM", "JS-EMBED-URL", p, line(m.end() + a.start(1)), "<embed>/<object> loads a URL from data without a scheme "
+                self.add("MEDIUM", "JS-EMBED-URL", p, line(a.start(1)), "<embed>/<object> loads a URL from data without a scheme "
                          "check: a javascript: or data: URL runs in this page", "Allow only http(s) URLs before rendering")
         if MARKDOWN_LIB.search(src):
             sink = re.search(r"v-html|\{@html|\.innerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML", src)
@@ -1933,10 +1975,10 @@ class Scanner:
         if not re.search(r'"(?:gorm\.io/gorm|github\.com/(?:jinzhu/gorm|jmoiron/sqlx))"', strs) or MIGRATION_DIR.search(self.rel(p)):
             return
         consts, have = go_consts(strs), {f.line for f in self.findings if f.rule == "GO-SQLI"}
-        for m in GO_FUNC.finditer(code):
-            end = code.find("\n}", m.end())
-            end = end if end > 0 else len(code)
-            head = strs[m.end():code.find("{", m.end())]
+        for m, end in go_functions(code):
+            if not GO_CLAUSE.search(code, m.end(), end):
+                continue
+            head = strs[m.end():max(m.end(), code.find("{", m.end(), end))]
             text_vars = {n for names in re.findall(r"((?:\w+\s*,\s*)*\w+)\s+(?:\.\.\.)?string\b", head) for n in re.findall(r"\w+", names)}
             local = defaultdict(list)
             for ln in strs[m.end():end].split("\n"):
@@ -1945,9 +1987,9 @@ class Scanner:
             state = {}
             for _ in range(3):
                 state = {n: ("safe", "") for n, vs in local.items() if n not in text_vars and not any(go_dynamic(v, state, consts) for v in vs)}
-            state |= {n: ("safe", "") for n in re.findall(r"\b(\w+)\s*,\s*\w+\s*:?=\s*[\w.]+\[[^\]\n]+\]", strs[m.end():end])}   # col, ok := columns[key]
+            state |= {n: ("safe", "") for n in GO_LOOKUP.findall(strs, m.end(), end)}
             text_vars |= {n for n, vs in local.items() if any(re.search(r'["`]|fmt\.Sprintf', v) and "{" not in v for v in vs)}
-            for c in GO_CLAUSE.finditer(code, m.end(), end):
+            for c in first(GO_CLAUSE.finditer(code, m.end(), end), 100):
                 args = split_args(code, strs, c.end())
                 expr = args[0][1].strip() if args else ""
                 recv = re.search(r"(\w+)\s*$", code[max(0, c.start() - 60):c.start()])
@@ -1959,7 +2001,7 @@ class Scanner:
                 if c.group(1) not in ("Order", "Group") and not stringy or c.group(1) in ("Order", "Group") and "(" in expr and not stringy:
                     continue        # db.Where(user), db.Where(cond): a struct, map or builder; db.Order(column()): built in code
                 last = re.escape(re.findall(r"\w+", GO_LITERAL.sub(" ", expr))[-1]) if names else ""
-                before = strs[m.end():c.start()]
+                before = strs[max(m.end(), c.start() - 4000):c.start()]
                 if any(re.search(rf"\bswitch\s+[\w.]*\b{n}\b|\[\s*[\w.]*\b{n}\s*\]|(?i:allow|valid|white|permit|check|contains|match)\w*\([^\n]*\b{n}\b", before)
                        for n in {*map(re.escape, names), last} - {""}):
                     continue
@@ -2129,9 +2171,8 @@ class Scanner:
         for p, src in files:
             code, strs = views(src, "go")
             fns = []
-            for m in GO_FUNC.finditer(code):
-                end = code.find("\n}", m.end())
-                fns.append((m, end if end > 0 else len(code)))
+            for m, end in go_functions(code):
+                fns.append((m, end))
                 defined[(bool(m.group(1)), m.group(2))] += 1
             parsed.append((p, code, strs, fns))
 
@@ -2193,7 +2234,7 @@ class Scanner:
                     if m.group(1).startswith("spawn"):
                         rest = "".join(t for _, t in args[1:])
                         if sh := JS_SHELL_ARGV.match(strs, m.end()):
-                            read |= js_inputs(strs[sh.end():close_paren(code, m.end())].split("]")[0])
+                            read |= js_inputs(strs[sh.end():closes(code, m.end() - 1)].split("]")[0])
                         elif args and re.search(r"\bshell\s*:\s*(?:true|[\"'])", rest):
                             read |= js_inputs(args[0][1])
                     elif args:
@@ -2216,7 +2257,7 @@ class Scanner:
             fns = list(js_functions(code))
             top = js_locals(strs, 0, len(strs))
             for m in re.finditer(r"(?<![\w$.])(?:this\.)?(" + "|".join(map(re.escape, names)) + r")\s*\(", code):
-                if re.match(r"\s*(?::[^={;\n]+)?\s*(?:=>|\{)", code[close_paren(code, m.end()):][:200]) or \
+                if re.match(r"\s*(?::[^={;\n]+)?\s*(?:=>|\{)", code[closes(code, m.end() - 1) + 1:][:200]) or \
                         re.search(r"\bfunction\s*\*?\s*$", code[max(0, m.start() - 20):m.start()]):
                     continue        # the definition itself
                 scope = max((f for f in fns if f[2] <= m.start() < f[3]), key=lambda f: f[2], default=None)
@@ -2444,7 +2485,7 @@ class Scanner:
                     if (path or fn.name) in ("connect", "connection"):
                         gate |= bool(re.search(r"ConnectionRefusedError|return False", body))
                     elif (path or fn.name) != "disconnect":
-                        sockets.append((d.lineno, f"{verb} handler {path or fn.name}", bool(AUTH_TOUCH.search(head + "\n" + body)), path + " " + fn.name, verb))
+                        sockets.append((d.lineno, f"{verb} handler {path or fn.name}", bool(SOCKET_CHECK.search(head + "\n" + TOKEN_RX["py"].sub('""', body))), path + " " + fn.name, verb))
                     break
                 if verb in ("get", "post", "put", "patch", "delete", "route") and path.startswith("/") or path == "" and verb in ("get", "post") and \
                         isinstance(d, ast.Call) and d.args:
@@ -2470,7 +2511,7 @@ class Scanner:
         guarded = {m.group(1) for m in re.finditer(r"\b(\w+)\.Use\(([^\n]*)", code) if AUTH_TOUCH.search(m.group(2))}
         guarded |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*:?=\s*\w+\.(?:Group|With)\(([^\n]*)", code) if AUTH_TOUCH.search(m.group(2))}
         out = []
-        for m in RE_GO_ROUTE.finditer(strs):
+        for m in first(RE_GO_ROUTE.finditer(strs)):
             var, seen = m.group(1), set()
             while var not in guarded and var in parent and var not in seen:
                 seen.add(var)
@@ -2490,7 +2531,7 @@ class Scanner:
         if re.search(r"\b(?:app|\w*[rR]outer)\.use\([^\n]*(?i:auth|jwt|passport|protect|verify|session|user|login)", code):
             return []
         out = []
-        for m in RE_EXPRESS.finditer(src):
+        for m in first(RE_EXPRESS.finditer(src)):
             if not re.fullmatch(r"app|\w*[rR]outer", m.group(1)) or PUBLIC_ROUTE.search(m.group(3)):
                 continue
             args = split_args(code, code, code.find("(", m.start()) + 1)[1:]
@@ -2503,16 +2544,16 @@ class Scanner:
         code = views(src, "js")[0]
         if not re.search(r"""["']socket\.io["']""", src) or re.search(r"\b\w+\.use\(", code):
             return      # socket.io-client, or a middleware that sees every connection
-        for m in re.finditer(r"""\b\w+\.on\(\s*["']connection["']\s*,""", src):
-            end = close_paren(code, src.find("(", m.start()) + 1, 60000)
-            events = list(re.finditer(r"""\b(\w+)\.on\(\s*["']([\w:.-]+)["']\s*,""", src[m.end():end]))
+        for m in first(re.finditer(r"""\b\w+\.on\(\s*["']connection["']\s*,""", src), 20):
+            end = closes(code, src.find("(", m.start()))
+            events = list(first(re.finditer(r"""\b(\w+)\.on\(\s*["']([\w:.-]+)["']\s*,""", src[m.end():end])))
             before = code[m.end():m.end() + (events[0].start() if events else 0)]
             if AUTH_TOUCH.search(before):
                 continue        # the connection is checked before any handler is attached
             for e in events:
                 at = m.end() + e.start()
-                body = code[at:close_paren(code, code.find("(", at) + 1)]
-                if e.group(2) not in ("disconnect", "disconnecting", "error") and not AUTH_TOUCH.search(body) and not AUTH_EXEMPT.search(e.group(2)):
+                body = code[at:closes(code, code.find("(", at))]
+                if e.group(2) not in ("disconnect", "disconnecting", "error") and not SOCKET_CHECK.search(body) and not AUTH_EXEMPT.search(e.group(2)):
                     self.ws_finding(p, src.count("\n", 0, at) + 1, f"event handler {e.group(2)}")
 
     def express_major(self, p):

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -1271,6 +1272,7 @@ WRAPPERS = {
                                          "  if (!bin) {\n    bin = '/usr/bin/tool';\n    install(bin);\n  }\n}\n"}, []),
     "clean_js_command_output": ({"a.js": CP + "function version(path) {\n  return execSync(`${path} -v`);\n}\nfunction find() {\n  const cmd = process.platform === 'win32' ? 'where' : 'which';\n"
                                          "  const out = execSync(`${cmd} tool`, { encoding: 'utf8' }).trim();\n  return version(out);\n}\n"}, []),
+    "clean_js_build_file": ({"build.js": CP + "const sh = (cmd) => execSync(cmd);\nconst pack = (dir) => sh(`swc ${dir}`);\n"}, []),
     "clean_js_release_tooling": ({"extra/release/a.js": CP + "const sh = (cmd) => execSync(cmd);\nconst tag = (v) => sh(`git tag ${v}`);\n"}, []),
     "clean_js_regex_exec": ({"a.js": CP + "function match(text) {\n  return /v(\\d+)/.exec(text);\n}\nfunction major(v) {\n  return match(v);\n}\n"}, []),
 }
@@ -1300,6 +1302,8 @@ FRAMEWORK = {
                                             "  return renderNote(props.text)\n})\n</script>\n"}, []),
     "clean_vue_markdown_it": ({"A.vue": "<template><p v-html=\"out\" /></template>\n<script setup>\nimport MarkdownIt from 'markdown-it'\nconst engine = new MarkdownIt({ breaks: true })\n"
                                         "const out = computed(() => {\n  return engine.render(props.text)\n})\n</script>\n"}, []),
+    "clean_svelte_highlighter": ({"A.svelte": "<script>\n import { codeToHtml } from 'shiki';\n export let text;\n let out = null;\n async function run() {\n  const html = await codeToHtml(text, { lang: 'js' });\n"
+                                              "  if (text) out = html;\n }\n</script>\n{@html out}\n"}, []),
     "clean_svelte_literal": ({"A.svelte": "{@html '&nbsp;'}\n{@html `<br>`}\n{@html $t('home.title')}\n"}, []),
     # iframe sandbox: scripts + same-origin together lift the sandbox
     "catch_iframe_static": ({"A.svelte": "<iframe\n  src={url}\n  sandbox=\"allow-scripts allow-same-origin allow-forms\"\n></iframe>\n"}, [("JS-IFRAME-SANDBOX", "A.svelte", 3)]),
@@ -1376,6 +1380,7 @@ REMOTE_EXEC = {
                               "  const cmd = r.choices[0].message.content;\n  exec(cmd);\n}\n"}, [("JS-REMOTE-EXEC", "a.js", 5)]),
     "clean_js_dispatch": ({"a.js": "ws.onmessage = (e) => {\n  const m = JSON.parse(e.data);\n  handlers[m.type]?.(m);\n};\nconst tpl = new Function('a', 'return a + 1');\n"}, []),
     "clean_js_regex": ({"a.js": "socket.on('line', (text) => {\n  const m = /^v(\\d+)/.exec(text);\n  show(m);\n});\n"}, []),
+    "clean_js_browser_python": ({"a.ts": "self.worker.onmessage = async (event) => {\n  const { code } = event.data;\n  await pyodide.runPythonAsync(code);\n};\n"}, []),
     "clean_js_fixed": ({"a.js": "import { exec } from 'child_process';\nsocket.on('restart', (msg) => {\n  exec('systemctl restart app', () => log(msg));\n});\n"}, []),
 }
 
@@ -1405,7 +1410,8 @@ AUTHZ = {
                                + "router.get('/report', (req, res) => res.json(build()));\n"}, [("API-AUTH-INCONSISTENT", "a.js", 7)]),
     "catch_gin": ({"a.go": GIN + "".join(f'\tr.GET("/r{i}", AuthRequired(), list{i})\n' for i in range(4)) + '\tr.GET("/dump", dump)\n}\n'},
                   [("API-AUTH-INCONSISTENT", "a.go", 10)]),
-    "clean_public_names": ({"a.py": FA + _py_routes(4) + "".join(f"@router.get('/{n}')\ndef {n}():\n    return 1\n\n" for n in ("health", "login", "public_feed"))}, []),
+    "clean_public_names": ({"a.py": FA + _py_routes(4) + "".join(f"@router.get('/{n}')\ndef {n}():\n    return 1\n\n" for n in ("health", "login", "public_feed", "ready", "changelog"))
+                                     + "@router.get('/site.xml')\ndef site():\n    return 1\n"}, []),
     "clean_router_level": ({"a.py": "from fastapi import APIRouter, Depends\nrouter = APIRouter(dependencies=[Depends(current_user)])\n\n" + _py_routes(4)
                                     + "@router.get('/x')\ndef x():\n    return 1\n"}, []),
     "clean_below_75": ({"a.py": FA + _py_routes(2) + "@router.get('/x')\ndef x():\n    return 1\n\n@router.get('/y')\ndef y():\n    return 1\n"}, []),
@@ -1421,6 +1427,8 @@ AUTHZ = {
     # sockets
     "catch_py_sio": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.on('doc:update')\nasync def update(sid, data):\n    await sio.emit('doc', data, room=data['id'])\n\n"
                               "@sio.event\nasync def leave(sid, data):\n    ROOMS[data['id']].discard(sid)\n"}, [("WS-NO-AUTH", "a.py", 4), ("WS-NO-AUTH", "a.py", 8)]),
+    "catch_py_sio_claimed_id": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.on('cursor')\nasync def cursor(sid, data):\n    user_id = data.get('user_id', sid)\n"
+                                         "    await ROOMS.move_user(data['room'], user_id)\n"}, [("WS-NO-AUTH", "a.py", 4)]),
     "catch_py_websocket": ({"a.py": "from fastapi import FastAPI, WebSocket\napp = FastAPI()\n\n@app.websocket('/logs')\nasync def logs(ws: WebSocket):\n    await ws.accept()\n"
                                     "    await ws.send_text(tail())\n"}, [("WS-NO-AUTH", "a.py", 4)]),
     "catch_js_sio": ({"a.js": "const { Server } = require('socket.io');\nconst io = new Server(http);\nio.on('connection', (socket) => {\n  socket.on('delete', async (id) => {\n"
@@ -1440,6 +1448,19 @@ def test_inconsistent_authorization():
     handlers that never look at the user. Router-level auth, public routes, a check in the body, and files with no clear
     convention are not flagged."""
     check_cases(AUTHZ, "API-AUTH-INCONSISTENT", "WS-NO-AUTH")
+
+
+def test_new_checks_stay_fast_on_hostile_files():
+    """Unclosed brackets repeated across 120 KB: the 1.1.0 checks look ahead a bounded distance, so no file can hang a scan."""
+    js = "import D from 'dompurify';const {exec}=require('child_process');const s=require('socket.io'),e=require('express');\n"
+    go = 'package a\nimport (\n"gorm.io/gorm"\n"github.com/gin-gonic/gin"\n"os/exec"\n)\nfunc z(q string) {\nexec.Command("sh","-c",q)\n'
+    parts = {"a.svelte": (js, "<embed src={"), "b.svelte": (js, "sandbox={`a"), "a.js": (js, "function f(a){exec(a);"), "b.js": (js, "router.get('/a',"),
+             "c.js": (js, "ws.onmessage = (e)=>{eval(e);"), "a/a.go": (go, "exec.Command("), "b/b.go": (go, "db.Order(a+\n"), "c/c.go": (go, 'r.GET("/x", ')}
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {k: h + x * (120_000 // len(x)) for k, (h, x) in parts.items()})
+        t = time.time()
+        assert not [f for f in findings_of(d) if f["rule"] == "BREAKPOINT-FILE-ERROR"]
+        assert time.time() - t < 20, time.time() - t
 
 
 if __name__ == "__main__":
