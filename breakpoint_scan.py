@@ -818,6 +818,117 @@ def scan_one(args):
     return sc.findings
 
 
+# ---------------------------------------------------------------- command wrappers: one call level
+JS_FUNC = re.compile(r"\bfunction\s*\*?\s*([\w$]+)\s*(?:<[^()>]*>)?\s*\(|\b(?:const|let|var)\s+([\w$]+)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:function\b[^(\n]*)?\(|"
+                     r"(?m:^[ \t]*)(?:(?:public|private|protected|static|async)\s+)*([\w$]+)\s*\(")
+JS_CHILD_PROC = re.compile(r"""["'](?:node:)?child_process["']""")
+JS_SHELL_SINK = re.compile(r"(?:(?<![\w.$])|\b(?:child_process|childProcess|cp)\.)(exec|execSync|execAsync|execPromise|spawn|spawnSync)\s*\(")
+JS_SHELL_ARGV = re.compile(r"""\s*["'`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["'`]\s*,\s*\[\s*["'`]-l?c["'`]\s*,""")
+JS_IDENT = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*")
+GO_FUNC = re.compile(r"(?m)^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\(")
+GO_SHELL_SINK = re.compile(r"""\bexec\.Command(?:Context)?\(\s*(?:[\w.()]+\s*,\s*)?["`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["`]\s*,\s*["`]-l?c["`]\s*,""")
+PY_SAFE_CALLS = {"quote", "int", "float", "len", "bool", "getpid"}
+
+
+def split_args(code, strs, i):
+    """The arguments of the call whose "(" ends at i, as (start, text) split at top-level commas (code has strings blanked)."""
+    end, out, depth, last = close_paren(code, i) - 1, [], 0, i
+    for j in range(i, end):
+        c = code[j]
+        depth += (c in "([{") - (c in ")]}")
+        if c == "," and not depth:
+            out.append((last, strs[last:j]))
+            last = j + 1
+    if strs[last:end].strip():
+        out.append((last, strs[last:end]))
+    return out
+
+
+def js_functions(code):
+    """(name, parameter names in order, body start, body end) of the named functions in JS with strings blanked."""
+    for m in JS_FUNC.finditer(code):
+        name = m.group(1) or m.group(2) or m.group(3)
+        if name in JS_KEYWORDS:
+            continue
+        end = close_paren(code, m.end())
+        tail = re.match(r"\s*(?::[^={;\n]+)?\s*(=>)?\s*(\{)?", code[end:end + 300])
+        if not tail or not (tail.group(1) or tail.group(2)) or m.group(2) and not tail.group(1) and "function" not in m.group(0):
+            continue        # a call or a parenthesised value, not a definition
+        start = j = end + tail.end()
+        if tail.group(2):
+            depth, stop = 1, min(len(code), start + 60000)
+            while j < stop and depth:
+                depth += (code[j] == "{") - (code[j] == "}")
+                j += 1
+        else:
+            j = code.find("\n", start) if "\n" in code[start:] else len(code)
+        params = [(JS_IDENT.search(a.replace("...", "")) or [""])[0] for _, a in split_args(code, code, m.end())]
+        yield name, params, start, j
+
+
+def js_inputs(expr):
+    """Identifiers an expression reads, including those inside ${...}; None if it is a plain literal."""
+    parts = re.findall(r"\$\{([^}]*)\}", expr)
+    bare = re.sub(r"`(?:\\.|[^`\\])*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", " ", expr)
+    return set(JS_IDENT.findall(" ; ".join([bare] + parts))) - {"String", "true", "false", "null", "undefined", "await", "new"}
+
+
+def js_locals(strs, start, end):
+    """name -> the expressions assigned to it between start and end."""
+    out = defaultdict(list)
+    for m in re.finditer(r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::[^=\n;]+)?\+?=(?![=>])\s*([^\n]*)", strs[start:end]):
+        out[m.group(1)].append(m.group(2).rstrip("; "))
+    return out
+
+
+def grow(names, assigned, reads):
+    """names plus every name their local assignments read (a few steps back)."""
+    names = set(names)
+    for _ in range(4):
+        more = {r for n in names for e in assigned.get(n, ()) for r in reads(e)} - names
+        if not more:
+            break
+        names |= more
+    return names
+
+
+def py_reads(e):
+    """Names an expression reads, not looking inside shlex.quote(x), int(x) and the like."""
+    if isinstance(e, ast.Call) and dotted(e.func).split(".")[-1] in PY_SAFE_CALLS:
+        return set()
+    if isinstance(e, ast.Name):
+        return {e.id}
+    return {n for c in ast.iter_child_nodes(e) for n in py_reads(c)}
+
+
+def py_assigned(nodes):
+    out = defaultdict(list)
+    for a in nodes:
+        if isinstance(a, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and a.value is not None:
+            for t in a.targets if isinstance(a, ast.Assign) else [a.target]:
+                if isinstance(t, ast.Name):
+                    out[t.id].append(a.value)
+    return out
+
+
+def py_constant(e, env, depth=0):
+    """Can't carry input: literals, quoted or numeric values, and names only ever assigned those."""
+    if isinstance(e, ast.Constant):
+        return True
+    if isinstance(e, ast.Name):
+        vals = env.get(e.id)
+        return depth < 5 and bool(vals) and all(py_constant(v, env, depth + 1) for v in vals)
+    if isinstance(e, ast.Call):
+        last = dotted(e.func).split(".")[-1]
+        return last in PY_SAFE_CALLS or last in ("join", "format", "strip") and isinstance(e.func, ast.Attribute) and \
+            all(py_constant(x, env, depth) for x in [e.func.value, *e.args, *(k.value for k in e.keywords)])
+    if isinstance(e, (ast.JoinedStr, ast.FormattedValue, ast.BinOp, ast.List, ast.Tuple, ast.IfExp)):
+        kids = [e.body, e.orelse] if isinstance(e, ast.IfExp) else \
+            [c for c in ast.iter_child_nodes(e) if isinstance(c, ast.expr)]
+        return all(py_constant(c, env, depth) for c in kids)
+    return False
+
+
 class Scanner:
     def __init__(self, root: Path, exclude=()):
         self.root = root.resolve()
@@ -918,6 +1029,7 @@ class Scanner:
             for f in fs:
                 self.push(f)
         self.check_js_unawaited()
+        self.check_cmd_wrappers()
         self.phase("API surface + frontend/backend contract")
         self.extract_routes()
         self.extract_calls()
@@ -1678,6 +1790,226 @@ class Scanner:
                 state[var] = ("built" if dyn or old[0] == "built" else old[0], old[1] + " " + text)
             else:
                 state[var] = (("built" if stringy else "dyn") if dyn else "safe", text)
+
+    # ------------------------------------------------------------ command wrappers
+    def check_cmd_wrappers(self):
+        """A function that passes a parameter to a shell is a sink too: a call to it with a non-constant argument is command
+        injection waiting for input. One level, inside one file or package (Go: a directory; Python and JS: a sibling file
+        it imports). MEDIUM: whether the argument carries input is for the reader to check."""
+        groups = {".py": [], ".go": defaultdict(list), "js": []}
+        for p, src in self.text.items():
+            if self.is_test(p) or TOOLING_DIR.match(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
+                continue
+            if p.suffix == ".py":
+                groups[".py"].append((p, src))
+            elif p.suffix == ".go":
+                groups[".go"][p.parent].append((p, src))
+            elif p.suffix in JS_EXT:
+                groups["js"].append((p, src))
+        self.py_wrappers(groups[".py"])
+        for files in groups[".go"].values():
+            self.go_wrappers(files)
+        self.js_wrappers(groups["js"])
+
+    def wrapper_found(self, lang, p, line, name):
+        self.add("MEDIUM", f"{lang}-CMD-WRAPPER", p, line, f"{name}() runs its argument through a shell, and this call builds that "
+                 "argument from a variable: command injection if any part is input", "Pass an argument list without a shell, or quote / allow-list the value")
+
+    def py_wrappers(self, files):
+        wrappers, trees = {}, {}        # path -> {(class or None, function): [(position, parameter)]}; path -> tree
+        funcs = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+        def parse(p, src):
+            if p not in trees:
+                try:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore")
+                        trees[p] = ast.parse(src)
+                except (SyntaxError, ValueError, RecursionError):
+                    trees[p] = None
+            return trees[p]
+        for p, src in files:
+            if not re.search(r"shell\s*=\s*True|\bsystem\b|\bpopen\b", src) or not (tree := parse(p, src)):
+                continue
+            aliases = import_aliases(tree)
+            for cls, body in [(None, tree.body)] + [(c.name, c.body) for c in ast.walk(tree) if isinstance(c, ast.ClassDef)]:
+                for fn in body:
+                    if not isinstance(fn, funcs):
+                        continue
+                    nodes, read = list(ast.walk(fn)), set()
+                    for c in nodes:
+                        if isinstance(c, ast.Call):
+                            name, kw = qualified(c.func, aliases), {k.arg: k.value for k in c.keywords}
+                            sh = kw.get("shell")
+                            if name in ("os.system", "os.popen", "asyncio.create_subprocess_shell") or \
+                                    name.startswith("subprocess.") and isinstance(sh, ast.Constant) and sh.value is True:
+                                for a in c.args[:1] or [v for k, v in kw.items() if k in ("args", "command", "cmd")]:
+                                    read |= py_reads(a)
+                    if not read:
+                        continue
+                    read = grow(read, py_assigned(nodes), py_reads)
+                    a = fn.args
+                    static = any(dotted(d) == "staticmethod" for d in fn.decorator_list)
+                    pos = [x.arg for x in a.posonlyargs + a.args][1 if cls and not static else 0:]
+                    hit = [(i, n) for i, n in enumerate(pos) if n in read] + [(None, x.arg) for x in a.kwonlyargs if x.arg in read]
+                    if a.vararg and a.vararg.arg in read:
+                        hit.append((-1 - len(pos), a.vararg.arg))
+                    if hit:
+                        wrappers.setdefault(p, {})[(cls, fn.name)] = hit
+        if not wrappers:
+            return
+        for p, src in files:
+            here = {k: v for k, v in wrappers.get(p, {}).items()}
+            near = [q for q in wrappers if q.parent == p.parent and q != p and re.search(rf"\b{re.escape(q.stem)}\b", src)]
+            if not here and not near or not (tree := parse(p, src)):
+                continue
+            names = {n: v for (c, n), v in here.items() if c is None}      # how a call here can spell a wrapper
+            folder = p.parent.relative_to(self.root).parts
+            for n in ast.walk(tree):
+                if not isinstance(n, ast.ImportFrom):
+                    continue
+                parts = (n.module or "").split(".") if n.module else []
+                own_pkg = n.level == 1 and len(parts) <= 1 or not n.level and parts and \
+                    (folder[len(folder) - len(parts) + 1:] == tuple(parts[:-1]) if len(parts) > 1 else True)
+                for q in near if own_pkg else ():
+                    for a in n.names:
+                        if parts and parts[-1] == q.stem and (None, a.name) in wrappers[q]:
+                            names[a.asname or a.name] = wrappers[q][(None, a.name)]
+                        elif a.name == q.stem and (not parts or folder and parts[-1] == folder[-1]):
+                            names.update({f"{a.asname or a.name}.{f}": v for (c, f), v in wrappers[q].items() if c is None})
+            module_env = py_assigned(tree.body)
+
+            def visit(node, cls, env):
+                for c in ast.iter_child_nodes(node):
+                    if isinstance(c, ast.ClassDef):
+                        visit(c, c.name, env)
+                        continue
+                    if isinstance(c, funcs):
+                        params = {x.arg for x in ast.walk(c.args) if isinstance(x, ast.arg)}
+                        inner = {**env, **py_assigned(ast.walk(c))}
+                        visit(c, cls, {k: v for k, v in inner.items() if k not in params})
+                        continue
+                    if isinstance(c, ast.Call):
+                        raw = dotted(c.func)
+                        head, _, last = raw.partition(".")
+                        hit = here.get((cls, last)) if cls and head in ("self", "cls", cls) else names.get(raw)
+                        kw = {k.arg: k.value for k in c.keywords}
+                        for i, param in hit or ():
+                            args = [kw[param]] if param in kw else c.args[-1 - i:] if i is not None and i < 0 else \
+                                c.args[i:i + 1] if i is not None else []
+                            if any(not py_constant(a, env) for a in args):
+                                self.wrapper_found("PY", p, c.lineno, last or raw)
+                                break
+                    visit(c, cls, env)
+            visit(tree, None, module_env)
+
+    def go_wrappers(self, files):
+        if not any("exec.Command" in src for _, src in files):
+            return
+        parsed, wrappers, defined = [], {}, Counter()     # wrappers: (is method, name) -> (position, variadic)
+        for p, src in files:
+            code, strs = views(src, "go")
+            fns = []
+            for m in GO_FUNC.finditer(code):
+                end = code.find("\n}", m.end())
+                fns.append((m, end if end > 0 else len(code)))
+                defined[(bool(m.group(1)), m.group(2))] += 1
+            parsed.append((p, code, strs, fns))
+
+        def env(strs, a, b):
+            out = defaultdict(list)
+            for ln in strs[a:b].split("\n"):
+                if (m := GO_ASSIGN.match(ln)) and m.group(1) not in GO_KEYWORDS:
+                    out[m.group(1)].append(m.group(3))
+            return out
+
+        def reads(e):
+            e = re.sub(r"\b(?:strconv\.\w+|len|int)\((?:[^()]|\([^()]*\))*\)", " ", GO_LITERAL.sub(" ", e))
+            return set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)", e))
+        for _, code, strs, fns in parsed:
+            for m, end in fns:
+                read = set()
+                for s in GO_SHELL_SINK.finditer(strs, m.end(), end):
+                    open_at = strs.index("(", s.start()) + 1
+                    args = [a for at, a in split_args(code, strs, open_at) if at >= s.end() - 1]
+                    read |= reads(args[0]) if args else set()      # after -c: the script; anything later is $0, $1, ...
+                if not read:
+                    continue
+                read = grow(read, env(strs, m.end(), end), reads)
+                for i, (_, a) in enumerate(split_args(code, strs, m.end())):
+                    w = re.match(r"\s*(\w+)\s*(\.\.\.)?", a)
+                    if w and w.group(1) in read:
+                        wrappers.setdefault((bool(m.group(1)), m.group(2)), []).append((i, bool(w.group(2) or "..." in a)))
+        wrappers = {k: v for k, v in wrappers.items() if defined[k] == 1}     # a name with two receivers: can't tell which
+        if not wrappers:
+            return
+        rx = re.compile(r"(?<![\w.])(\w+\s*\.\s*)?(" + "|".join(sorted({n for _, n in wrappers})) + r")\(")
+        for p, code, strs, fns in parsed:
+            consts, imports = go_consts(strs), set(re.findall(r'(?m)^\s*(?:import\s+)?(?:\w+\s+)?"(?:[^"\n]*/)?(\w+)"', strs))
+            for m, end in fns:
+                local = env(strs, m.end(), end)
+                body = code.find("{", m.end())
+                state = {}
+                for _ in range(3):
+                    state = {n: ("safe", "") for n, vs in local.items() if not any(go_dynamic(v, state, consts) for v in vs)}
+                for c in rx.finditer(code, body, end):
+                    recv = (c.group(1) or "").strip(" .")
+                    hit = wrappers.get((bool(recv), c.group(2)))
+                    if not hit or recv in imports:
+                        continue
+                    args = [a for _, a in split_args(code, strs, c.end())]
+                    if any(go_dynamic(a, state, consts) for i, many in hit for a in (args[i:] if many else args[i:i + 1])):
+                        self.wrapper_found("GO", p, code.count("\n", 0, c.start()) + 1, c.group(2))
+
+    def js_wrappers(self, files):
+        wrappers = {}       # path -> {function: [positions]}
+        for p, src in files:
+            if not JS_CHILD_PROC.search(src):
+                continue
+            code, strs = views(src, "js")
+            for name, params, a, b in js_functions(code):
+                read = set()
+                for m in JS_SHELL_SINK.finditer(code, a, b):
+                    args = split_args(code, strs, m.end())
+                    if m.group(1).startswith("spawn"):
+                        rest = "".join(t for _, t in args[1:])
+                        if sh := JS_SHELL_ARGV.match(strs, m.end()):
+                            read |= js_inputs(strs[sh.end():close_paren(code, m.end())].split("]")[0])
+                        elif args and re.search(r"\bshell\s*:\s*(?:true|[\"'])", rest):
+                            read |= js_inputs(args[0][1])
+                    elif args:
+                        read |= js_inputs(args[0][1])
+                if read:
+                    read = grow(read, js_locals(strs, a, b), js_inputs)
+                    if hit := [i for i, n in enumerate(params) if n in read]:
+                        wrappers.setdefault(p, {})[name] = hit
+        for p, src in files if wrappers else ():
+            names = dict(wrappers.get(p, {}))
+            for m in re.finditer(r"""(?:import|(?:const|let|var))\s*\{([^}]*)\}\s*(?:from\s*|=\s*require\(\s*)["']\./([\w.-]+?)(?:\.[jt]sx?|\.[mc]js)?["']""", src):
+                q = next((q for q in wrappers if q.parent == p.parent and q.name.split(".")[0] == m.group(2)), None)
+                for part in m.group(1).split(",") if q else ():
+                    w = re.findall(r"[\w$]+", part)
+                    if w and w[0] in wrappers[q]:
+                        names[w[-1]] = wrappers[q][w[0]]
+            if not names:
+                continue
+            code, strs = views(src, "js")
+            fns = list(js_functions(code))
+            top = js_locals(strs, 0, len(strs))
+            for m in re.finditer(r"(?<![\w$.])(?:this\.)?(" + "|".join(map(re.escape, names)) + r")\s*\(", code):
+                if re.match(r"\s*(?::[^={;\n]+)?\s*(?:=>|\{)", code[close_paren(code, m.end()):][:200]) or \
+                        re.search(r"\bfunction\s*\*?\s*$", code[max(0, m.start() - 20):m.start()]):
+                    continue        # the definition itself
+                scope = max((f for f in fns if f[2] <= m.start() < f[3]), key=lambda f: f[2], default=None)
+                local = js_locals(strs, scope[2], scope[3]) if scope else top
+                params = {n for f in fns if f[2] <= m.start() < f[3] for n in f[1]}
+
+                def constant(expr, depth=0):
+                    return all(n not in params and depth < 5 and (vs := local.get(n) or top.get(n)) and
+                               all(constant(v, depth + 1) for v in vs) for n in js_inputs(expr))
+                args = [a for _, a in split_args(code, strs, m.end())]
+                if any(i < len(args) and not constant(args[i]) for i in names[m.group(1)]):
+                    self.wrapper_found("JS", p, code.count("\n", 0, m.start()) + 1, m.group(1))
 
     def check_js_unawaited(self):
         """A call to an async function whose result is used as if it were the value: destructured, or read as an object."""

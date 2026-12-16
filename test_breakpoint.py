@@ -1209,6 +1209,74 @@ def test_import_aliases_resolve_module_paths():
         assert got == sorted((k, *e) for k, (_, es) in PY_ALIAS.items() for e in es), got
 
 
+def check_cases(cases, *rules):
+    """cases: name -> ({file: text}, [(rule, file, line), ...]). Each case is its own folder of one repo, so its files
+    are one package; only findings of `rules` are compared."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {f"{c}/{f}": t for c, (fs, _) in cases.items() for f, t in fs.items()})
+        found = [f for f in findings_of(d) if f["rule"] in rules]
+    got = sorted((f["rule"], f["file"], f["line"]) for f in found)
+    want = sorted((r, f"{c}/{f}", n) for c, (_, es) in cases.items() for r, f, n in es)
+    assert got == want, {"missing": sorted(set(want) - set(got)), "unexpected": sorted(set(got) - set(want))}
+    assert not [f for f in found if f["sev"] in ("CRITICAL", "HIGH")], "new rules start at MEDIUM"
+
+
+GO_HEAD = 'package tools\n\nimport (\n\t"fmt"\n\t"os/exec"\n)\n\n'
+CP = 'const { exec, execSync, execFile } = require("child_process");\n'
+WRAPPERS = {
+    "catch_go_func": ({"run.go": GO_HEAD + 'func shell(line string) error {\n\treturn exec.Command("sh", "-c", line).Run()\n}\n\n'
+                                 'func Ping(host string) error {\n\treturn shell("ping -c1 " + host)\n}\n'},
+                      [("GO-CMD-WRAPPER", "run.go", 13)]),
+    "catch_go_sibling_file": ({"exec.go": GO_HEAD + 'func Runf(format string, a ...any) error {\n\tc := exec.Command("bash", "-c", fmt.Sprintf(format, a...))\n'
+                                          '\treturn c.Run()\n}\n',
+                               "disk.go": 'package tools\n\nfunc Mount(dev string) error {\n\treturn Runf("mount %s /mnt", dev)\n}\n'},
+                              [("GO-CMD-WRAPPER", "disk.go", 4)]),
+    "catch_go_method_local": ({"svc.go": GO_HEAD + 'type Host struct{}\n\nfunc (h *Host) sh(cmd string, dir string) error {\n\tfull := "cd " + dir + " && " + cmd\n'
+                                         '\treturn exec.CommandContext(ctx, "/bin/sh", "-c", full).Run()\n}\n\n'
+                                         'func (h *Host) Unzip(name string) error {\n\tline := fmt.Sprintf("unzip %s", name)\n\treturn h.sh(line, "/tmp")\n}\n'},
+                              [("GO-CMD-WRAPPER", "svc.go", 17)]),
+    "clean_go_constant": ({"run.go": GO_HEAD + 'const reload = "nginx -s reload"\n\nfunc shell(line string) error {\n\treturn exec.Command("sh", "-c", line).Run()\n}\n\n'
+                                     'func Reload() error {\n\tcheck := "nginx -t"\n\tif err := shell(check); err != nil {\n\t\treturn err\n\t}\n'
+                                     '\treturn shell(reload)\n}\n\nfunc Wait(n int) error {\n\treturn shell(fmt.Sprintf("sleep %d", n))\n}\n'}, []),
+    "clean_go_arg_list": ({"run.go": GO_HEAD + 'func run(name string, args ...string) error {\n\treturn exec.Command(name, args...).Run()\n}\n\n'
+                                     'func Ping(host string) error {\n\treturn run("ping", "-c1", host)\n}\n'}, []),
+    "clean_go_positional": ({"run.go": GO_HEAD + 'func script(file string) error {\n\treturn exec.Command("sh", "-c", "cat \\"$1\\"", "sh", file).Run()\n}\n\n'
+                                       'func Show(f string) error {\n\treturn script(f)\n}\n'}, []),
+    "catch_py_func": ({"a.py": "import subprocess\n\ndef sh(cmd, cwd=None):\n    return subprocess.run(cmd, shell=True, cwd=cwd)\n\n"
+                               "def archive(name):\n    sh(f'tar czf out.tgz {name}')\n"}, [("PY-CMD-WRAPPER", "a.py", 7)]),
+    "catch_py_import": ({"proc.py": "import os\n\ndef launch(prefix, line):\n    full = prefix + ' ' + line\n    os.system(full)\n",
+                         "jobs.py": "from .proc import launch\n\ndef convert(path):\n    launch('nice', line='convert ' + path)\n"},
+                        [("PY-CMD-WRAPPER", "jobs.py", 4)]),
+    "catch_py_method": ({"a.py": "from subprocess import check_output\n\nclass Box:\n    def _sh(self, cmd):\n        return check_output(cmd, shell=True)\n\n"
+                                 "    def size(self, d):\n        q = 'du -s %s' % d\n        return self._sh(q)\n"}, [("PY-CMD-WRAPPER", "a.py", 9)]),
+    "clean_py_constant": ({"a.py": "import subprocess\nSYNC = 'sync'\n\ndef sh(cmd):\n    subprocess.run(cmd, shell=True)\n\n"
+                                   "def flush():\n    q = 'df -h'\n    sh(q)\n    sh(SYNC)\n    sh('ls ' + '-l')\n"}, []),
+    "clean_py_list": ({"a.py": "import subprocess\n\ndef run(args):\n    subprocess.run(args)\n\ndef f(name):\n    run(['tar', name])\n"}, []),
+    "clean_py_quoted": ({"a.py": "import shlex, subprocess\n\ndef sh(cmd):\n    subprocess.run(cmd, shell=True)\n\n"
+                                 "def f(name):\n    sh('tar czf o.tgz ' + shlex.quote(name))\n"}, []),
+    "clean_py_other_class": ({"a.py": "import subprocess\n\nclass A:\n    def run(self, cmd):\n        subprocess.run(cmd, shell=True)\n\n"
+                                      "class B:\n    def run(self, job):\n        return job\n\n    def go(self, job):\n        return self.run(job)\n"}, []),
+    "catch_js_func": ({"a.js": CP + "function sh(cmd, cb) {\n  exec(cmd, { cwd: '/srv' }, cb);\n}\n\n"
+                               "module.exports.tag = (name) => {\n  sh(`git tag ${name}`, () => {});\n};\n"}, [("JS-CMD-WRAPPER", "a.js", 7)]),
+    "catch_js_arrow_import": ({"shell.ts": 'import { execSync } from "node:child_process";\nexport const run = (line: string, quiet = true) => {\n'
+                                           '  return execSync(line).toString();\n};\n',
+                               "git.ts": 'import { run } from "./shell";\nexport function show(ref: string) {\n  return run("git show " + ref);\n}\n'},
+                              [("JS-CMD-WRAPPER", "git.ts", 3)]),
+    "catch_js_method_spawn": ({"a.js": 'const { spawn } = require("child_process");\nclass Host {\n  shell(cmd) {\n    return spawn(cmd, { shell: true });\n  }\n\n'
+                                       '  ping(host) {\n    const line = "ping " + host;\n    return this.shell(line);\n  }\n}\n'},
+                              [("JS-CMD-WRAPPER", "a.js", 9)]),
+    "clean_js_constant": ({"a.js": CP + 'const LIST = "ls -la";\nfunction sh(cmd) {\n  return execSync(cmd);\n}\nsh("git status");\nsh(LIST);\nsh(`pwd`);\n'}, []),
+    "clean_js_args": ({"a.js": CP + "function git(args, cb) {\n  execFile('git', args, cb);\n}\nfunction tag(n, cb) {\n  git(['tag', n], cb);\n}\n"}, []),
+    "clean_js_regex_exec": ({"a.js": CP + "function match(text) {\n  return /v(\\d+)/.exec(text);\n}\nfunction major(v) {\n  return match(v);\n}\n"}, []),
+}
+
+
+def test_command_wrappers():
+    """A function that hands a parameter to a shell is itself a sink: calls to it with a non-constant argument, in the
+    same file or package, are flagged. Constant calls and argument-list wrappers are not."""
+    check_cases(WRAPPERS, "GO-CMD-WRAPPER", "PY-CMD-WRAPPER", "JS-CMD-WRAPPER")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
