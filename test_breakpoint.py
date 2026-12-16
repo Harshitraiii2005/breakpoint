@@ -1471,6 +1471,124 @@ def test_new_checks_stay_fast_on_hostile_files():
         assert not [f for f in found if f.rule == "BREAKPOINT-FILE-ERROR"], name
 
 
+def rule_hits(files, *rules):
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files)
+        return sorted((f["rule"], f["file"], f["line"]) for f in findings_of(d) if f["rule"] in rules)
+
+
+def test_111_auth_decorators_and_docstring_routes():
+    head = "from flask import Blueprint\nbp = Blueprint('x', __name__)\n\n"
+    deco = "@bp.route('/{0}', methods=['POST'])\n{1}def {0}():\n    return save()\n\n"
+    ok = "".join(deco.format(n, g) for n, g in (("widgets", "@admins_only\n"), ("parts", "@login_optional\n"), ("bolts", "@csrf.exempt\n@staff_member\n"),
+                                                ("nuts", "@requires_roles('editor')\n")))
+    ok += "@signed_in\n" + deco.format("gears", "")
+    bad = deco.format("cogs", "") + deco.format("rods", "@rate_limited\n") + deco.format("pins", "@cache.memoize\n")
+    doc = 'def build(app):\n    """Example:\n\n    @app.route("/thing", methods=["POST"])\n    def thing(): ...\n    """\n    return app\n'
+    assert rule_hits({"ok.py": head + ok, "doc.py": "from flask import Flask\n" + doc}, "API-NO-AUTH") == []
+    assert len(rule_hits({"bad.py": head + bad}, "API-NO-AUTH")) == 3
+    gate = "@bp.before_request\ndef gate():\n    {}\n\n"
+    assert rule_hits({"gated.py": head + gate.format("check_session()") + bad}, "API-NO-AUTH") == []
+    assert len(rule_hits({"timed.py": head + gate.format("start_timer()") + bad}, "API-NO-AUTH")) == 3
+
+
+def contract(files, calls):
+    """The calls that no route matches; calls: [(method, url)]."""
+    js = "".join(f"await api.{m}(`{u}`);\n" for m, u in calls)
+    return [calls[n - 1] for n in sorted(n for _, _, n in rule_hits({**files, "web/src/api.ts": js}, "CONTRACT-MISSING-ROUTE", "CONTRACT-METHOD-MISMATCH"))]
+
+
+def test_111_go_routers():
+    chained = ('package shop\n\nimport "net/http"\n\ntype Module struct{}\n\nfunc (m *Module) Routes(r *httpx.Router) {\n'
+               '\tg := r.Group("/carts")\n\tg.GET("", m.list)\n\tg.POST("/:id/items", m.add)\n'
+               '\tr.With(limit(5), log).POST("/coupons/redeem", m.redeem)\n\tr.Optional().GET("/offers", m.offers)\n'
+               '\tlimited := r.With(limit(1))\n\tadmin := limited.Group("/admin")\n\tadmin.DELETE("/carts", m.wipe)\n}\n')
+    good = [("get", "/api/carts"), ("post", "/api/carts/${id}/items"), ("post", "/api/coupons/redeem"), ("get", "/api/offers"), ("delete", "/api/admin/carts")]
+    bad = [("get", "/api/wishlists"), ("post", "/api/coupons/cancel"), ("post", "/api/offers")]
+    assert contract({"shop/module.go": chained}, good + bad) == bad
+    chi = ('package main\n\nimport "github.com/go-chi/chi/v5"\n\nfunc routes() {\n\tr := chi.NewRouter()\n\tr.Route("/api", func(r chi.Router) {\n'
+           '\t\tr.Get("/ping", ping)\n\t\tr.Route("/teams/{id}", func(r chi.Router) {\n\t\t\tr.Get("/", team)\n\t\t\tr.With(auth).Put("/name", rename)\n\t\t})\n\t})\n'
+           '\tr.Get("/about", about)\n}\n')
+    good = [("get", "/api/ping"), ("get", "/api/teams/${id}"), ("put", "/api/teams/${id}/name"), ("get", "/about")]
+    bad = [("get", "/api/teams/${id}/nickname"), ("get", "/teams")]
+    assert contract({"main.go": chi}, good + bad) == bad
+    mounted = ('package main\n\nimport "github.com/go-chi/chi/v5"\n\nfunc main() {\n\troot := chi.NewRouter()\n\troot.Mount("/v9/books", books())\n}\n\n'
+               'func books() chi.Router {\n\tr := chi.NewRouter()\n\tr.Get("/latest", latest)\n\treturn r\n}\n')
+    assert contract({"main.go": mounted}, [("get", "/v9/books/latest"), ("get", "/v9/books/oldest")]) == [("get", "/v9/books/oldest")]
+
+
+def test_111_flask_class_routes():
+    api = ('from flask import Blueprint\nfrom flask_restx import Api, Namespace, Resource\nfrom .boxes import boxes_ns\n'
+           'bp = Blueprint("api", __name__, url_prefix="/api/v1")\nrest = Api(bp)\nrest.add_namespace(boxes_ns, "/boxes")\n')
+    boxes = ('from flask_restx import Namespace, Resource\nboxes_ns = Namespace("boxes")\n\n@boxes_ns.route("")\nclass Boxes(Resource):\n'
+             '    def get(self):\n        return []\n\n    @staff_only\n    def post(self):\n        return {}\n\n\n@boxes_ns.route("/<box_id>")\n@boxes_ns.param("box_id", "id")\n'
+             'class Box(Resource):\n    def patch(self, box_id):\n        return {}\n')
+    good = [("get", "/api/v1/boxes"), ("post", "/api/v1/boxes"), ("patch", "/api/v1/boxes/${id}")]
+    bad = [("delete", "/api/v1/boxes/${id}"), ("get", "/api/v1/crates")]
+    assert contract({"app/api.py": api, "app/boxes.py": boxes}, good + bad) == bad
+
+
+def test_111_query_glued_to_a_path():
+    app = "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/api/v1/notes')\ndef notes():\n    return []\n"
+    assert contract({"main.py": app}, [("get", "/api/v1/notes${query}"), ("get", "/api/v1/memos${query}")]) == [("get", "/api/v1/memos${query}")]
+
+
+def test_111_unawaited_follows_the_import():
+    files = {"lib/lang/server.ts": "export async function useWords(ns) {\n  return load(ns);\n}\n",
+             "lib/lang/client.ts": 'export { useWords } from "some-words";\n',
+             "lib/store/index.ts": "export async function openStore() {\n  return connect();\n}\n",
+             "a.tsx": 'import { useWords } from "@/lib/lang/client";\nconst { t } = useWords();\n',
+             "b.tsx": 'import {\n  useWords,\n} from "some-words";\nconst { t } = useWords();\n',
+             "c.tsx": 'import { useWords } from "@/lib/lang/server";\nconst { t } = useWords();\n',
+             "d.ts": 'import { openStore } from "../lib/store";\nconst { rows } = openStore();\n',
+             "e.ts": "const { rows } = openStore();\n"}
+    assert [f for _, f, _ in rule_hits(files, "JS-UNAWAITED")] == ["c.tsx", "d.ts", "e.ts"]
+
+
+def test_111_go_ignored_values_that_are_not_errors():
+    src = ('package a\n\nimport (\n\t"net/http"\n\t"strings"\n\n\t"corp.dev/app/internal/names"\n)\n\nfunc split(s string) (string, bool) { return s, true }\n\n'
+           'func run(c *gin.Context, v any) {\n%s}\n')
+    ok = ['k, _, _ := strings.Cut("a=b", "=")', 'k, _ := strings.CutPrefix(k, "a")', 'u, _ := c.Get("user")', "b, _ := split(k)",
+          "n, _ := names.Parts(k)", 'x, _ := c.Value("trx").(*Trx)']
+    bad = ['r, _ := http.Get("https://x.dev")', "f, _ := os.Open(k)", "m, _ := names.Parse(k)", "z, _ := store.Fetch(k)"]
+    body = "".join(f"\t{x}\n" for x in ok + bad)
+    names = 'package names\n\nfunc Parts(s string) (base, ext string) { return s, "" }\n\nfunc Parse(s string) (string, error) { return s, nil }\n'
+    first = src.split("%s")[0].count("\n") + 1 + len(ok)
+    got = rule_hits({"a/run.go": src % body, "internal/names/names.go": names}, "GO-IGNORED-ERR")
+    assert got == [("GO-IGNORED-ERR", "a/run.go", first + i) for i in range(len(bad))], got
+
+
+def test_111_startup_panics_eval_receivers_and_test_fixtures():
+    assert rule_hits({"a/x.go": "package a\n\nfunc MustLoad() {\n\tpanic(err)\n}\n",
+                      "a/y.go": "package a\n\nfunc load() {\n\tpanic(err)\n}\n"}, "GO-PANIC") == [("GO-PANIC", "a/y.go", 4)]
+    js = "await this.redis.eval(script, 1);\nscope.$eval(x);\neval(body);\nwindow.eval(body);\nglobalThis.eval(body);\n"
+    assert [n for _, _, n in rule_hits({"a.js": js}, "JS-EVAL")] == [3, 4, 5]
+    pk = "import pickle\n\ndef f(x):\n    return pickle.loads(x)\n"
+    assert rule_hits({"tests/test_a.py": pk, "app.py": pk}, "PY-UNSAFE-DESERIALIZE") == [("PY-UNSAFE-DESERIALIZE", "app.py", 4)]
+
+
+def test_111_fixture_secrets():
+    real = "xoxb-7391048265-Qm8Zr2LpVx9Tn4Ks"
+    files = {"tests/test_bot.py": f"a = 'xoxb-1234-5678-abcdefghijkl'\nk = 'sk-CANARY-DO-NOT-EXPOSE-98431'\nb = '{real}'\n",
+             "bot.py": f"b = '{real}'\n",
+             "db/seed-data.json": '{"user": "a", "password": "harbor77x"}\n',
+             "config.json": '{"user": "a", "password": "harbor77x"}\n',
+             "src/server.rs": 'fn a() { let j = r#"{"access_token":"qk7391zz"}"#; }\n\n#[cfg(test)]\nmod tests {\n    fn b() { let j = r#"{"access_token":"qk7391zz"}"#; }\n}\n'}
+    got = rule_hits(files, "SECRET")
+    assert ("SECRET", "bot.py", 1) in got and ("SECRET", "tests/test_bot.py", 3) in got and ("SECRET", "config.json", 1) in got, got
+    assert not [g for g in got if g[1:] in (("tests/test_bot.py", 1), ("tests/test_bot.py", 2), ("db/seed-data.json", 1), ("src/server.rs", 5))], got
+
+
+def test_111_checks_stay_fast_on_hostile_files():
+    for name, text in {"deco.py": "from flask import x\n" + "@a.route('/x', methods=['POST'])\n" * 9000,
+                       "cls.py": "from flask import x\n" + "@a.route('/x')\nclass A:\n" * 9000,
+                       "chain.go": "package a\nfunc f(r *x.Router) {\n" + "\tr" + ".With(a(b(c)))" * 9000 + "\n}\n",
+                       "ignored.go": "package a\nfunc f() {\n" + "\ta, _ := b.C(d)\n" * 9000 + "}\n"}.items():
+        t = time.time()
+        rule_hits({name: text})
+        assert time.time() - t < 10, (name, time.time() - t)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

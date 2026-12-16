@@ -99,7 +99,9 @@ class Route:
 
 
 TEST_DIRS = {"test", "tests", "__tests__", "spec", "e2e", "cypress", "fixtures", "testutil", "testutils", "testdata", "__mocks__",
-             ".maestro", "playwright"}
+             ".maestro", "playwright", "e2e_tests", "e2e-tests", "integration_tests", "integration-tests"}
+FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")     # in a test file, not a real key
+SEED_DATA = re.compile(r"(?i)(?:^|[/._-])(?:seeds?|fixtures?|snapshots?|mocks?)(?=[/._-])[^/]*(?:/.*)?\.(?:json|ya?ml|csv|sql|toml|xml)$")
 LOCALE_DIR = re.compile(r"(?i)(?:^|/)(?:locales?|langs?|i18n|l10n|translations?|messages)/")
 MIGRATION_DIR = re.compile(r"(?:^|/)(?:alembic|migrations?)/")
 TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: never handles attacker input
@@ -243,7 +245,7 @@ PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder",
 
 # (regex, severity, rule, message, fix, skip_if_line_matches, skip_in_tests)
 JS_RULES = [
-    (r"\beval\s*\(", "HIGH", "JS-EVAL", "eval() executes arbitrary code", "Remove eval; use JSON.parse or a safe parser", None, True),
+    (r"(?<![\w$.])eval\s*\(|\b(?:window|globalThis|self|global|top|parent)\.eval\s*\(", "HIGH", "JS-EVAL", "eval() executes arbitrary code", "Remove eval; use JSON.parse or a safe parser", None, True),
     (r"new\s+Function\s*\(", "HIGH", "JS-NEW-FUNCTION", "new Function() is eval in disguise", "Avoid dynamic code generation", None, True),
     (r"\.innerHTML\s*=|document\.write\s*\(", "HIGH", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
     (r"dangerouslySetInnerHTML", "MEDIUM", "JS-XSS-REACT", "dangerouslySetInnerHTML bypasses React escaping", "Sanitize input or render as React nodes", None, True),
@@ -641,7 +643,9 @@ def compile_rules(rules):
 JS_C, GO_C, RS_C, ANY_C, TS_C = map(compile_rules, (JS_RULES, GO_RULES, RS_RULES, ANY_RULES, TS_ONLY))
 
 RE_FASTAPI = re.compile(r"""@(\w+)\.(get|post|put|patch|delete)\(\s*["']([^"']*)["']""")
-RE_FLASK = re.compile(r"""@(\w+)\.route\(\s*["']([^"']+)["'](?:[^)]*?methods\s*=\s*\[([^\]]*)\])?""")
+RE_FLASK = re.compile(r"""@(\w+)\.route\(\s*["']([^"']*)["'](?:[^)]*?methods\s*=\s*\[([^\]]*)\])?""")
+RE_FLASK_NS = re.compile(r"""\b(\w+)\s*=\s*Namespace\(\s*["']([\w/-]+)["']|\.add_namespace\(\s*(\w+)\s*,\s*(?:path\s*=\s*)?["']([^"']*)["']""")
+RE_FLASK_RESOURCE = re.compile(r"""\.add_resource\(\s*[\w.]+\s*,\s*((?:["'][^"'\n]+["']\s*,?\s*){1,9})""")
 RE_EXPRESS = re.compile(r"""\b(\w+)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]""")
 RE_APIROUTER = re.compile(r"""\b(\w+)\s*=\s*APIRouter\([^)]*?prefix\s*=\s*["']([^"']+)["']""")
 RE_INCLUDE = re.compile(r"""(?:include_router|register_blueprint)\(\s*([\w.]+)[^)]*?prefix\s*=\s*["']([^"']+)["']""")
@@ -657,6 +661,12 @@ ASYNC_DEF_RX = re.compile(r"\basync\s+function\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\
                           r"^[ \t]*(?:(?:public|private|protected|static|override)\s+)*async\s+\*?\s*([\w$]+)\s*[(<]", re.M)
 SYNC_DEF_RX = re.compile(r"(?<!async )\bfunction\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\s*(?!async\b)(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[\w$]+\s*=>)|"
                          r"^[ \t]*(?:(?:public|private|protected|static|override|get|set)\s+)*([\w$]+)\s*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{;]*)?\{", re.M)
+JS_IMPORT = re.compile(r"""\bimport\s+(?:type\s+)?([\w$]+)?\s*,?\s*(?:\{([^{}]*)\})?\s*from\s*["']([^"'\n]+)["']""")
+_GO_PARENS = r"\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)"
+GO_SIGNATURE = re.compile(r"(?m)^(?:func\s+(?:\([^()\n]*\)\s*)?|[ \t]+)(\w+)(?:\[[^\]\n]*\])?" + _GO_PARENS + r"\s*\(((?:[^()\n]|\([^()\n]*\))+)\)\s*(?:\{|$)")
+# a bool, a rune size or a file extension in the last place; `v.(T)` gives a bool; a context's Get("key") gives a bool
+GO_NOT_ERROR = re.compile(r"\b(?:strings|bytes)\.Cut\w*\(|\b(?:filepath|path)\.Split\(|\butf8\.Decode\w*\(|\bdebug\.ReadBuildInfo\(|"
+                          r"\)\.\([\w.*\[\]{}]+\)\s*$|\b(?:c|ctx|gc|gctx|ginCtx)\.Get\(\s*\"[^\"/]*\"\s*\)\s*$")
 JS_KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return", "with", "constructor", "super", "await", "new", "typeof"}
 _CALLEE = r"(?:this\s*\.\s*)?([\w$]+)\s*(?:<[^;()]{0,300}?>)?\s*\("   # obj.keys(): another receiver's method, never ours
 UNAWAITED_DESTRUCT = re.compile(r"\b(?:const|let|var)\s*(\{[^{}]*\}|\[[^\[\]]*\])\s*=\s*" + _CALLEE)
@@ -724,6 +734,13 @@ BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run 
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
 RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
                          r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
+# the same through a chain: r.With(mw).Group("/x"), x := r.With(mw), r.Optional().POST("/y", h)
+_GO_CHAIN = r"((?:\.\w+\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\)){0,300}\)){%d,5})"
+RE_GO_GROUP_CHAIN = re.compile(r"\b(\w+)\s*:?=\s*(\w+)" + _GO_CHAIN % 1)
+RE_GO_ROUTE_CHAIN = re.compile(RE_GO_ROUTE.pattern.replace(r"\b(\w+)", r"\b(\w+)" + _GO_CHAIN % 0, 1).replace('(/[^"]*)', '(/[^"]*|)'))
+RE_GO_PREFIX = re.compile(r'\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
+RE_GO_SUBROUTER = re.compile(r'\.Route\(\s*"([^"]*)"\s*,\s*func\(')      # chi, fiber: routes inside sit under the prefix
+GO_ROUTER_PARAM = re.compile(r"(?m)^func [^\n]*\b\w+\s+\*?(?:\w+\.)?\w*Router(?:Group)?\b")     # a project's own router type
 # a router made in this file; routes on anything else (a func parameter) sit under a prefix built elsewhere
 RE_GO_ROOT = re.compile(r"\b(\w+)\s*:?=\s*&?(?:gin|chi|mux|echo|fiber|http|web|beego)\.(?:New\w*|Default)\(")
 GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux|beego/beego|astaxie/beego)|"net/http"')
@@ -740,6 +757,8 @@ EXPRESS_AUTH = re.compile(AUTH_RX.pattern + r"|valid|role|admin|require\w*user|e
 PY_AUTH_SCOPE = re.compile(r"\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:APIRouter|Router)\s*\(|APIRouter\([^)]*dependencies\s*=|"
                            r"^class\s+\w+\([^)]*\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:Controller|View|Router|Resource|Endpoint)\b",
                            re.M)
+GUARD_DECORATOR = re.compile(r"(?i)^\s*@[\w.]*(?:log(?:ged)?_?in|sign(?:ed)?_?in|admin|(?<![a-z])(?:role|staff|member|owner|scope|acl|auth)|permission|"
+                             r"privilege|verified|restricted)")
 AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
                          r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify")
 
@@ -1032,6 +1051,12 @@ def html_clean_names(src, code, seed):
     return out
 
 
+@functools.lru_cache(maxsize=8)
+def file_level_auth(src):
+    return bool(re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src) or PY_AUTH_SCOPE.search(src) or
+                any(AUTH_RX.search(m.group(1)) for m in re.finditer(r"(?m)^[ \t]*@\w+\.before_request\b((?:\n[^\n]*){1,10})", src)))
+
+
 class Scanner:
     def __init__(self, root: Path, exclude=()):
         self.root = root.resolve()
@@ -1132,6 +1157,7 @@ class Scanner:
             for f in fs:
                 self.push(f)
         self.check_js_unawaited()
+        self.drop_go_non_errors()
         self.check_cmd_wrappers()
         self.phase("API surface + frontend/backend contract")
         self.extract_routes()
@@ -1150,8 +1176,12 @@ class Scanner:
             return
         test = self.is_test(p)
         locale = bool(LOCALE_DIR.search(self.rel(p)))      # "password": "Password" is a UI label
+        data = bool(SEED_DATA.search(self.rel(p)))         # made-up users, not credentials for anything
+        m = re.search(r"(?m)^\s*#\[cfg\(test\)\]\s*\n\s*mod\b", src) if p.suffix == ".rs" else None
+        rust_tests = src.count("\n", 0, m.end()) if m else len(src)      # Rust keeps unit tests at the end of the file
         lines = src.splitlines()
         for i, line in enumerate(lines, 1):
+            test = test or i > rust_tests
             long = len(line) > 600     # minified code or data: provider formats are exact, the generic pattern is noise
             for label, rx, sev in SECRET_RX:
                 if long and label in ("Hardcoded credential", "Possible hardcoded credential", "Database URL with a password"):
@@ -1167,7 +1197,7 @@ class Scanner:
                         continue    # a bare header: PEM prefix checks, formatting code, editor placeholders
                 elif any(w in m.group(0).lower() for w in PLACEHOLDER) or re.search(r"(?i)placeholder", ctx):
                     continue
-                if test and re.search(r"([A-Za-z0-9])\1{5,}", m.group(0)):
+                if test and (re.search(r"([A-Za-z0-9])\1{5,}", m.group(0)) or FAKE_VALUE.search(m.group(0))):
                     continue        # sk_live_AAAAAAAA in a unit test: a made-up fixture
                 if label == "API secret key" and not re.search(r"\d", m.group(0)):
                     continue        # real keys are random; "sk-myApiKeyToAccessMyInstance" is a hint text
@@ -1187,7 +1217,7 @@ class Scanner:
                 if label == "Azure storage account key" and "devstoreaccount1" in ctx:
                     continue        # the storage emulator's published development key
                 if label in ("Hardcoded credential", "Possible hardcoded credential"):
-                    if test or locale or re.search(r"environ|getenv|process\.env", line):
+                    if test or locale or data or re.search(r"environ|getenv|process\.env", line):
                         continue    # test fixtures and translations are not credentials
                     if re.fullmatch(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+", m.group(1)):
                         continue    # a dotted expression (tab.isSecret, config.password), not a value
@@ -1358,7 +1388,7 @@ class Scanner:
                     self.add("HIGH", "PY-CMD-INJECTION", p, ln, f"{name}() runs through a shell", "Use subprocess.run([...]) without shell")
                 if name.startswith("subprocess.") and isinstance(kw.get("shell"), ast.Constant) and kw["shell"].value is True:
                     self.add("HIGH", "PY-SHELL-TRUE", p, ln, "subprocess with shell=True", "Pass an args list, drop shell=True")
-                if name in ("pickle.load", "pickle.loads", "marshal.loads", "shelve.open"):
+                if name in ("pickle.load", "pickle.loads", "marshal.loads", "shelve.open") and not self.is_test(p):
                     self.add("HIGH", "PY-UNSAFE-DESERIALIZE", p, ln, f"{name}() on untrusted data allows code execution", "Use JSON or a safe format")
                 if name == "yaml.load" and "Loader" not in kw and len(node.args) < 2:
                     self.add("HIGH", "PY-YAML-LOAD", p, ln, "yaml.load without a safe Loader", "Use yaml.safe_load")
@@ -1695,8 +1725,9 @@ class Scanner:
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if rule == "JS-LOCALHOST" and dev_config or rule == "JS-CONSOLE" and not browser or \
-                            rule == "GO-PANIC" and next((f for ln, f in reversed(go_funcs) if ln <= i), "") in ("main", "init"):
-                        # a failed start-up in main()/init() is not library or service code
+                            rule == "GO-PANIC" and re.match(
+                                r"(?:main|init|[mM]ust\w*)$", next((f for ln, f in reversed(go_funcs) if ln <= i), "")):
+                        # a failed start-up in main()/init() or a Must* helper is not library or service code
                         continue
                     if rule in INJECTION_RULES and (tooling or rule.endswith("SQLI") and admin_sql(text[m.start():])
                                                     or rule == "GO-SQLI" and (go_bound_sql(line[m.start():])
@@ -2281,17 +2312,19 @@ class Scanner:
 
     def check_js_unawaited(self):
         """A call to an async function whose result is used as if it were the value: destructured, or read as an object."""
-        asyncs, syncs, files = set(), set(), []
+        asyncs, syncs, files = defaultdict(list), set(), []
         for p, src in self.text.items():
             if p.suffix in JS_EXT and not self.is_test(p) and not is_generated(p, src):
                 code = views(src, "js")[0]
                 files.append((p, code))
-                asyncs.update(n for m in ASYNC_DEF_RX.finditer(code) for n in m.groups() if n)
+                for n in {n for m in ASYNC_DEF_RX.finditer(code) for n in m.groups() if n}:
+                    asyncs[n].append(p.relative_to(self.root))
                 syncs.update(n for m in SYNC_DEF_RX.finditer(code) for n in m.groups() if n)
-        only = asyncs - syncs - JS_KEYWORDS     # a name with any non-async definition anywhere is ambiguous: skip it
-        if not only:
+        found = asyncs.keys() - syncs - JS_KEYWORDS     # a name with any non-async definition anywhere is ambiguous: skip it
+        if not found:
             return
         for p, code in files:
+            only = found - self.imported_elsewhere(p, found, asyncs)
             for m in UNAWAITED_DESTRUCT.finditer(code):
                 if m.group(2) in only:
                     self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
@@ -2309,9 +2342,57 @@ class Scanner:
                              f"{name}() is async, but {var} is used without await: it is a Promise, not the value",
                              "await the call")
 
+    def imported_elsewhere(self, p, names, defs):
+        """Names this file imports from a module that holds none of the async definitions: a package, or another variant."""
+        out = set()
+        for m in JS_IMPORT.finditer(self.text[p]):
+            last = re.sub(r"\.(?:[cm]?[jt]sx?|vue|svelte)$", "", m.group(3).rstrip("/").split("/")[-1])
+            if last in ("", ".", "..", "index"):
+                continue
+            for part in ((m.group(1) or "") + "," + (m.group(2) or "")).split(","):
+                local = part.split()[-1] if part.split() else ""
+                if local in names and not any(last == f.stem or last in f.parts[:-1] for f in defs[local]):
+                    out.add(local)
+        return out
+
+    def drop_go_non_errors(self):
+        """GO-IGNORED-ERR matches `x, _ := f()`. Drop it when the last result is known not to be an error."""
+        hits = [f for f in self.findings if f.rule == "GO-IGNORED-ERR"]
+        if not hits:
+            return
+        sigs = defaultdict(set)     # function name -> {(folder, its last result is an error)}
+        for p, src in self.text.items():
+            if p.suffix == ".go":
+                for m in GO_SIGNATURE.finditer(views(src, "go")[0]):
+                    sigs[m.group(1)].add((p.parent.name, m.group(2).split(",")[-1].split()[-1:] == ["error"]))
+
+        @functools.lru_cache(maxsize=None)
+        def code_lines(file):
+            return views(self.text[self.root / file], "go")[1].splitlines()
+
+        @functools.lru_cache(maxsize=None)
+        def imports(file, pkg):
+            return re.search(rf'(?m)^\s*(?:import\s+)?(?:{re.escape(pkg)}\s+"|"(?:[^"\n]*/)?{re.escape(pkg)}")', self.text[self.root / file])
+
+        def harmless(f):
+            src, line = self.text[self.root / f.file], code_lines(f.file)[f.line - 1]
+            if GO_NOT_ERROR.search(line) or '"github.com/gin-gonic/gin"' in src and re.search(r",\s*_\s*:?=\s*\w+\.Get\(\s*[\w.\"]+\s*\)\s*$", line):
+                return True
+            m = re.search(r",\s*_\s*:?=\s*(?:([\w.]+)\.)?(\w+)\(", line)
+            if not m:
+                return False
+            known, pkg = sigs.get(m.group(2), set()), m.group(1)
+            if pkg and imports(f.file, pkg):
+                known = {k for k in known if k[0] == pkg}    # an imported package: only its own functions count
+            return bool(known) and not any(err for _, err in known)
+        # ponytail: a method is matched by name, so a project method returning a bool can hide a library method's error
+        drop = {id(f) for f in hits if harmless(f)}
+        self.findings = [f for f in self.findings if id(f) not in drop]
+
     # ------------------------------------------------------------ routes
     def extract_routes(self):
-        inc_module, router_prefix, express_use = {}, {}, {}
+        inc_module, router_prefix, express_use, ns_prefix = {}, {}, {}, {}
+        go_mounts = any(p.suffix == ".go" and ".Mount(" in src for p, src in self.text.items())     # a router made here may sit under a prefix
         repo_express = any('"express"' in src for q, src in self.text.items() if q.name == "package.json")
         for p, src in self.text.items():
             if p.suffix == ".py":
@@ -2320,6 +2401,11 @@ class Scanner:
                     router_prefix[(p, m.group(1))] = m.group(2)
                 for m in RE_BLUEPRINT.finditer(src) if "Blueprint" in src else ():
                     router_prefix[(p, m.group(1))] = m.group(2)
+                for m in RE_FLASK_NS.finditer(src) if "amespace(" in src else ():
+                    if m.group(3):
+                        ns_prefix[m.group(3)] = m.group(4)
+                    else:
+                        ns_prefix.setdefault(m.group(1), "/" + m.group(2).strip("/"))
                 if "include_router" not in src and "register_blueprint" not in src:
                     continue
                 imported = {}   # local name -> module it came from, so include_router(users_router) finds users.py
@@ -2353,10 +2439,16 @@ class Scanner:
                 self.routes.append(Route("ANY", norm_path("/api/" + path), p, 1))
                 continue
             if p.suffix == ".py":
+                for m in RE_FLASK_RESOURCE.finditer(src) if ".add_resource(" in src else ():
+                    for path in re.findall(r"""["']([^"']+)["']""", m.group(1)):
+                        self.routes.append(Route("ANY", norm_path(path), p, src.count("\n", 0, m.start()) + 1, floating=True))
                 if not (RE_FASTAPI.search(src) or RE_FLASK.search(src)):   # C-speed precheck; most files have no routes
                     continue
                 stem = p.stem
+                code = views(src, "py")[0].splitlines()
                 for i, line in enumerate(lines, 1):
+                    if "@" not in line or "@" not in code[i - 1]:     # a route in a docstring or a comment is an example
+                        continue
                     m = RE_FASTAPI.search(line)
                     if m:
                         var, method, path = m.groups()
@@ -2368,26 +2460,40 @@ class Scanner:
                     m = RE_FLASK.search(line)
                     if m:
                         var, path, methods = m.groups()
+                        verbs = self.class_verbs(lines, i)
+                        if verbs is not None:       # Flask-RESTX: the methods of a Resource class, under a namespace
+                            self.routes += [Route(v.upper(), norm_path(ns_prefix.get(var, "") + path), p, i, floating=True) for v in verbs]
+                            continue
                         ms = re.findall(r"[A-Za-z]+", methods) if methods else ["GET"]
                         own = inc_module.get(stem) or router_prefix.get((p, var), "")   # register_blueprint prefix overrides
                         for me in ms:
                             self.routes.append(Route(me.upper(), norm_path(own + path), p, i))
                             self.check_py_auth(p, lines, i, me.upper(), own + path)
-            elif p.suffix == ".go" and GO_ROUTER_PKG.search(src):
-                code = views(src, "go")[1]
+            elif p.suffix == ".go" and (GO_ROUTER_PKG.search(src) or GO_ROUTER_PARAM.search(src)):
+                blank, code = views(src, "go")
                 parent = {m[1]: (m[2], m[3]) for m in RE_GO_GROUP.finditer(code)}
-                roots = set(RE_GO_ROOT.findall(code))
+                for m in RE_GO_GROUP_CHAIN.finditer(code):
+                    parts = RE_GO_PREFIX.findall(m[3])
+                    if parts or re.match(r"\.(?:With|Use|Optional)\(", m[3]):
+                        parent[m[1]] = (m[2], "".join(parts))
+                roots = set() if go_mounts else set(RE_GO_ROOT.findall(code))
+                spans = [(m.start(), closes(blank, code.find("(", m.start())), m[1]) for m in first(RE_GO_SUBROUTER.finditer(code))]
 
                 def prefix(var, depth=0):
                     if var not in parent or depth > 20:    # the root, or a cycle
                         return "", var
                     up, part = parent[var]
+                    if up == var:       # r := r.Group("/x")
+                        return part, var
                     pre, root = prefix(up, depth + 1)
                     return pre + part, root
-                for m in RE_GO_ROUTE.finditer(code):
-                    var, verb, inline, path, gorilla = m.groups()
+                for m in RE_GO_ROUTE_CHAIN.finditer(code):
+                    var, chain, verb, inline, path, gorilla = m.groups()
                     method = inline or gorilla or ("ANY" if verb.startswith("Handle") else verb)
                     pre, root = prefix(var)
+                    pre = "".join(part for a, b, part in spans if a < m.start() < b) + pre + "".join(RE_GO_PREFIX.findall(chain))
+                    if not path and not pre:
+                        continue        # Header.Get(""), not a route
                     self.routes.append(Route(method.upper(), norm_path(pre + path), p, code.count("\n", 0, m.start()) + 1,
                                              floating=root not in roots))
                 for m in RE_BEEGO.finditer(code):
@@ -2571,12 +2677,29 @@ class Scanner:
                 break
         return 0
 
+    @staticmethod
+    def class_verbs(lines, i):
+        """The HTTP verbs a class defines, when the decorator on line i sits on a class; None when it sits on a function."""
+        at = next((k for k in range(i, min(i + 12, len(lines))) if re.match(r"\s*(?:class|def|async\s+def)\s", lines[k])), None)
+        if at is None or not lines[at].lstrip().startswith("class"):
+            return None
+        indent, out = len(lines[at]) - len(lines[at].lstrip()), []
+        for ln in lines[at + 1:]:
+            if ln.strip() and len(ln) - len(ln.lstrip()) <= indent and not ln.lstrip().startswith((")", "#")):
+                break
+            if m := re.match(r"\s*(?:async\s+)?def\s+(get|post|put|patch|delete)\(", ln):
+                out.append(m.group(1))
+        return out
+
     def check_py_auth(self, p, lines, i, method, path):
         if self.is_test(p):
             return
-        src = self.text[p]
-        if re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src) or PY_AUTH_SCOPE.search(src):
-            return      # router- or controller-level auth covers every route in the file
+        if file_level_auth(self.text[p]):
+            return      # router-, controller- or blueprint-level auth covers every route in the file
+        near = list(itertools.takewhile(lambda x: not re.match(r"\s*(?:async\s+)?def\s", x), lines[i:i + 12]))
+        above = list(itertools.takewhile(lambda x: x.lstrip().startswith("@"), reversed(lines[max(0, i - 13):i - 1])))
+        if any(GUARD_DECORATOR.match(x) for x in near + above):
+            return
         deco = "\n".join(lines[i - 1:i + 4])
         deco = deco[:deco.index(")\n") + 1] if ")\n" in deco else deco
         if re.search(r"dependencies\s*=\s*\[\s*[^\]\s]", deco):
@@ -2599,6 +2722,7 @@ class Scanner:
                     continue
                 url = re.sub(r"^https?://[^/]+", "", url)
                 url = re.sub(r"^\$\{[^}]*\}(?=/)", "", url)
+                url = re.sub(r"(?<=\w)\$\{[^{}]*\}$", "", url)       # /posts${query}: a query string, not a segment
                 if not url.startswith("/"):
                     continue
                 method = (m.group(2) or m.group(3) or "").upper()
