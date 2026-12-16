@@ -1,0 +1,478 @@
+{
+ "random20": [
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-px83-2m6m-7frj",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-hg5r-vq93-9fv6",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-25gq-j9jx-43pg",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-2f54-p244-32q6",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-88j4-pcx8-q4q3",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-w584-2h2r-2hvf",
+   "verdict": "pending"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-rqhx-647v-wx32",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-g9g6-qhrc-p3qc",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "umami-software/umami",
+   "ghsa": "GHSA-8www-cffh-4q98",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-2cr5-465m-rwj9",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-f75j-4cw6-rmx4",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-97vv-f6qq-6842",
+   "verdict": "pending"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-gmfw-g93r-vg53",
+   "verdict": "pending"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-2m9v-5q2g-58vq",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-2fcr-jfvc-vgg2",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-fj8v-hjwv-qm88",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-rvqx-wpfh-mfx7",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "louislam/uptime-kuma",
+   "ghsa": "GHSA-23q2-5gf8-gjpp",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "ghsa": "GHSA-vvxm-vxmr-624h",
+   "verdict": "out-of-scope"
+  },
+  {
+   "repo": "outline/outline",
+   "ghsa": "GHSA-f28f-75h4-499q",
+   "verdict": "out-of-scope"
+  }
+ ],
+ "census": [
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-5grx-v727-qmq6",
+   "summary": "An SQL injection issue related to the orderBy clause.",
+   "cwes": [
+    "CWE-89"
+   ],
+   "rules": [
+    "GO-SQLI",
+    "JS-SQLI",
+    "PY-SQLI"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "ff549a47937c1314e6ee08453a1d2128242440cd",
+     "parent": "034158771695b8dd696d37f7ca6b8bd77c05ba0a",
+     "files_changed": 12,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-f8ch-w75v-c847",
+   "summary": "Arbitrary file write vulnerability in 1Panel ",
+   "cwes": [
+    "CWE-77"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "PY-CMD-INJECTION",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "e037b69f52799e110af8e98f39a3627ad0285ea6",
+     "parent": "34498392dc1305fd60564f23bc52301f07530180",
+     "files_changed": 7,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "ghsa": "GHSA-p9xf-74xh-mhw5",
+   "summary": "Command injection in Firewall ip functionality",
+   "cwes": [
+    "CWE-77",
+    "CWE-78"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "PY-CMD-INJECTION",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "caught",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "caught",
+   "commits": [
+    {
+     "fix": "e17b80cff4975ee343568ff526b62319f499005d",
+     "parent": "1d6f1b0ef302dad2f6dd1e6bb23f6d5b86c74e59",
+     "files_changed": 12,
+     "hits": [],
+     "mapped_rule_in_changed_files": [
+      [
+       "GO-SHELL",
+       "backend/app/service/container.go",
+       566
+      ]
+     ],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": true
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-6c6r-5xr4-cr5m",
+   "summary": "Cross-repository issue/comment attachment re-linking can expose private attachment content",
+   "cwes": [
+    "CWE-639",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "de4b8277e9cb576f2315fb03b5ab6478b42a1d31",
+     "parent": "acbc75e2bdb9db8899ce800de9f59b710f62b429",
+     "files_changed": 93,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "f69e15afe7496cc62e96dab244629c69eb31a7bf",
+     "parent": "d2bd1589fedd4baa371d5c8d9a1872d9a2cf3cba",
+     "files_changed": 93,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-j2w3-9c3r-g83q",
+   "summary": "Private Repository Metadata Remains Accessible After Access Revocation",
+   "cwes": [
+    "CWE-200",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "362539b78e50dfcc4bd1b9368fdd2a1b8cab0129",
+     "parent": "66a3723cbb1d2224be9dc62483902b6b2df226c0",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "500a09e044156d7a8d6eb58d67a28b8a1512c887",
+     "parent": "bfebc4b0e172cf4a261b920c59f16eb8954e673a",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-q9pg-jj6x-j9p6",
+   "summary": "Missing Authorization and Authorization Bypass Through User-Controlled Key and Incorrect Permission Assignment for Critical Resource and Exposure of Sensitive Information to an Unauthorized Actor in code.gitea.io/gitea",
+   "cwes": [
+    "CWE-200",
+    "CWE-639",
+    "CWE-732",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "ab10e37acf7fabf7829a485cc3e13d118638a856",
+     "parent": "f7bc6b89c1f41749624b5ca443cf93406dce56be",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "f7fd51022495737cf960b8c4053a27d69148f664",
+     "parent": "38a582475374dd85206968162566c31dd27b47d3",
+     "files_changed": 2,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-rcr6-4jqh-j84m",
+   "summary": "Remote Code Execution via diffpatch Git Hook Installation",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "470d34b1de87d901bd9135564d5ee18c0d339e82",
+     "parent": "3e6cb7c16b837e993f90dbe1ff06dd5726b74588",
+     "files_changed": 5,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    },
+    {
+     "fix": "d7bc52beeadff4be5f5690de4d5de42abd10affe",
+     "parent": "ccd38f9a701da4ca7e0bc096674420717ee40c0d",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-v73x-hx65-6pf4",
+   "summary": "Unauthorized Access to Labels of Private Organizations",
+   "cwes": [
+    "CWE-200",
+    "CWE-862"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "99f8b3d9a1d32f4c39828e07971455a18191e0b9",
+     "parent": "f6e2ca4388a531c4a5996fc8043c38f1cf57897f",
+     "files_changed": 16,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "ghsa": "GHSA-v96j-25gv-g2w9",
+   "summary": "Unauthenticated ReDoS via CODEOWNERS pattern matching allows denial of service",
+   "cwes": [
+    "CWE-306",
+    "CWE-400"
+   ],
+   "rules": [
+    "API-NO-AUTH"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "ea35af1b68d57522c7686618bd61d3216d91589f",
+     "parent": "e2fbfc8730f589235932d8d694db5d6e07ae091b",
+     "files_changed": 3,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "ghsa": "GHSA-3645-fxcv-hqr4",
+   "summary": "Remote Code Execution in CSV Agent",
+   "cwes": [
+    "CWE-94"
+   ],
+   "rules": [
+    "GO-SHELL",
+    "JS-CMD-INJECTION",
+    "JS-EVAL",
+    "JS-NEW-FUNCTION",
+    "PY-CMD-INJECTION",
+    "PY-EVAL",
+    "PY-SHELL-TRUE"
+   ],
+   "verdict": "missed",
+   "lenient": "missed",
+   "verdict_api_patches_only": "missed",
+   "lenient_api_patches_only": "missed",
+   "commits": [
+    {
+     "fix": "d8c6480daa17b2f2af0b5470cdf5c3d28dc9e508",
+     "parent": "ac0c451de7f08e6c5cbf04758bb5d04f57a65ce6",
+     "files_changed": 4,
+     "hits": [],
+     "mapped_rule_in_changed_files": [],
+     "api_patches_only": {
+      "missing_patches": 0,
+      "hits": [],
+      "mapped": false
+     }
+    }
+   ]
+  }
+ ]
+}

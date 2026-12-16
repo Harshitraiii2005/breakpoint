@@ -68,14 +68,18 @@ def sample():
 
 
 def estimate():
-    rows, pop = list(csv.DictReader((B / "newrules110_labels.csv").open())), Counter(f["rule"] for f in population())
-    out = {}
+    """first: the required sample, drawn at commit 79d49f1, before any false positive was fixed. final: the frozen rules on the
+    same 20 repos. training: the frozen rules on seven checkouts of the 51 advisories' own repos, so not evidence about new code."""
+    rows, out = list(csv.DictReader((B / "newrules110_labels.csv").open())), {}
+    final = Counter(f["rule"] for f in population())
     for rule in RULES:
-        ls = [r["label"] for r in rows if r["rule"] == rule]
-        tp = ls.count("TP")
-        out[rule] = {"new": rule in NEW, "findings": pop[rule], "n": len(ls), "tp": tp, "unclear": ls.count("UNCLEAR"),
-                     "precision_strict": round(tp / len(ls), 3) if ls else None, "ci95": wilson(tp, len(ls)) if ls else None}
-        print(rule, out[rule])
+        out[rule] = {"new": rule in NEW, "final_findings_on_20_repos": final[rule]}
+        for kind in ("first", "training"):
+            ls = [r["label"] for r in rows if r["rule"] == rule and r["sample"] == kind]
+            tp = ls.count("TP")
+            out[rule][kind] = {"n": len(ls), "tp": tp, "unclear": ls.count("UNCLEAR"), "ci95": wilson(tp, len(ls))}
+        print(f"{rule:24} first {out[rule]['first']['tp']}/{out[rule]['first']['n']}  final findings {final[rule]}  "
+              f"training {out[rule]['training']['tp']}/{out[rule]['training']['n']}")
     (B / "newrules110_precision.json").write_text(json.dumps(out, indent=1) + "\n")
 
 

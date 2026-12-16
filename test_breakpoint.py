@@ -1220,6 +1220,10 @@ def check_cases(cases, *rules):
     want = sorted((r, f"{c}/{f}", n) for c, (_, es) in cases.items() for r, f, n in es)
     assert got == want, {"missing": sorted(set(want) - set(got)), "unexpected": sorted(set(got) - set(want))}
     assert not [f for f in found if f["sev"] in ("CRITICAL", "HIGH")], "new rules start at MEDIUM"
+    low = {f["rule"] for f in found if f["sev"] == "LOW"}       # demoted after the 1.1.0 precision sample
+    assert low <= {"JS-CMD-WRAPPER", "API-AUTH-INCONSISTENT", "JS-XSS-TEMPLATE"}, low
+    assert all(f["sev"] == "LOW" for f in found if f["rule"] in ("JS-CMD-WRAPPER", "API-AUTH-INCONSISTENT")), found
+    assert all(f["sev"] == ("LOW" if "other_value" in f["file"] else "MEDIUM") for f in found if f["rule"] == "JS-XSS-TEMPLATE"), found
 
 
 GO_HEAD = 'package tools\n\nimport (\n\t"fmt"\n\t"os/exec"\n)\n\n'

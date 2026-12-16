@@ -1858,12 +1858,15 @@ class Scanner:
             return src.count("\n", 0, i) + 1
         if p.suffix in (".vue", ".svelte") and re.search(r"v-html|\{@html", src):
             clean = html_clean_names(src, code, sanitized_vars(raw))
+            # a file that sanitizes or highlights somewhere usually did so here too, through a prop or callback: LOW
+            cared = re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js|\bshiki\b", src) or \
+                re.search(r"\bnew\s+MarkdownIt\(", src) and not re.search(r"\bhtml\s*:\s*true", src)
             for m in re.finditer(r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src):
                 expr = next(g for g in m.groups() if g is not None).strip()
                 if SANITIZER.search(expr) or re.search(r"(?i)purify|sanitiz|escapehtml", expr) or clean & set(re.findall(r"[\w$]+", expr)) or \
                         re.fullmatch(r"""(["'`])[^"'`$]*\1|[\w$.]*\bt\(\s*(["'`])[^"'`$]*\2\s*\)""", expr):
                     continue
-                self.add("MEDIUM", "JS-XSS-TEMPLATE", p, line(m.start()),
+                self.add("LOW" if cared else "MEDIUM", "JS-XSS-TEMPLATE", p, line(m.start()),
                          f"{'v-html' if m.group(3) is None else '{@html}'} renders raw HTML: XSS if any part is user-controlled",
                          "Sanitize (DOMPurify) or render it as text")
         for m in IFRAME_SANDBOX.finditer(src):
@@ -2057,7 +2060,7 @@ class Scanner:
     def check_cmd_wrappers(self):
         """A function that passes a parameter to a shell is a sink too: a call to it with a non-constant argument is command
         injection waiting for input. One level, inside one file or package (Go: a directory; Python and JS: a sibling file
-        it imports). MEDIUM: whether the argument carries input is for the reader to check."""
+        it imports). Whether the argument carries input is for the reader to check; JS is LOW (0 of 6 on real repos, 1.1.0)."""
         groups = {".py": [], ".go": defaultdict(list), "js": []}
         for p, src in self.text.items():
             if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
@@ -2074,7 +2077,7 @@ class Scanner:
         self.js_wrappers(groups["js"])
 
     def wrapper_found(self, lang, p, line, name):
-        self.add("MEDIUM", f"{lang}-CMD-WRAPPER", p, line, f"{name}() runs its argument through a shell, and this call builds that "
+        self.add("LOW" if lang == "JS" else "MEDIUM", f"{lang}-CMD-WRAPPER", p, line, f"{name}() runs its argument through a shell, and this call builds that "
                  "argument from a variable: command injection if any part is input", "Pass an argument list without a shell, or quote / allow-list the value")
 
     def py_wrappers(self, files):
@@ -2461,7 +2464,7 @@ class Scanner:
                 if re.search(r"(?i)(?://|#|\*).*(?:unauthenticated|no auth|without auth|\bpublic\b|intentional)", "\n".join(lines[max(0, line - 4):line])):
                     continue        # the code says it is open on purpose
                 if not ok and not maybe and (self.rel(p), line) not in had:
-                    self.add("MEDIUM", "API-AUTH-INCONSISTENT", p, line, f"{label} has no auth check, but {checked} of the "
+                    self.add("LOW", "API-AUTH-INCONSISTENT", p, line, f"{label} has no auth check, but {checked} of the "
                              f"{len(handlers)} handlers in this file do", "Add the same check, or confirm this route is meant to be public")
 
     def py_handlers(self, p, src, covered):

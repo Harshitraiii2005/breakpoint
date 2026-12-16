@@ -1,0 +1,258 @@
+{
+ "GO-CMD-WRAPPER": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 2,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.0945,
+    0.9055
+   ]
+  }
+ },
+ "PY-CMD-WRAPPER": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  }
+ },
+ "JS-CMD-WRAPPER": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 6,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.3903
+   ]
+  },
+  "training": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  }
+ },
+ "JS-IFRAME-SANDBOX": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 2,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "training": {
+   "n": 4,
+   "tp": 3,
+   "unclear": 1,
+   "ci95": [
+    0.3006,
+    0.9544
+   ]
+  }
+ },
+ "JS-EMBED-URL": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 1,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "training": {
+   "n": 1,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "JS-MARKDOWN-RAW": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 1,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "GO-SQL-DYNAMIC": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 1,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "training": {
+   "n": 1,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "JS-REMOTE-EXEC": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 1,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "API-AUTH-INCONSISTENT": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 1,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "training": {
+   "n": 6,
+   "tp": 3,
+   "unclear": 1,
+   "ci95": [
+    0.1876,
+    0.8124
+   ]
+  }
+ },
+ "WS-NO-AUTH": {
+  "new": true,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 1,
+   "tp": 1,
+   "unclear": 0,
+   "ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "JS-XSS-TEMPLATE": {
+  "new": false,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 4,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "training": {
+   "n": 3,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": [
+    0.0,
+    0.5615
+   ]
+  }
+ },
+ "ML-LLM-OUTPUT-EXEC": {
+  "new": false,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  }
+ },
+ "ML-LLM-DANGEROUS-FLAG": {
+  "new": false,
+  "final_findings_on_20_repos": 0,
+  "first": {
+   "n": 0,
+   "tp": 0,
+   "unclear": 0,
+   "ci95": null
+  },
+  "training": {
+   "n": 3,
+   "tp": 3,
+   "unclear": 0,
+   "ci95": [
+    0.4385,
+    1.0
+   ]
+  }
+ }
+}

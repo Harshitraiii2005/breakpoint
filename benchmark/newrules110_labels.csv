@@ -1,0 +1,39 @@
+sample,rule,repo,file,line,label,reason
+first,API-AUTH-INCONSISTENT,Mintplex-Labs/anything-llm,server/endpoints/api/system/index.js,18,FP,open on purpose: a comment says so and points to SECURITY.md
+first,GO-SQL-DYNAMIC,pocket-id/pocket-id,backend/internal/utils/list_request_util.go,141,FP,column name comes from an allow-list map; values are bound
+first,JS-CMD-WRAPPER,Mintplex-Labs/anything-llm,collector/utils/WhisperProviders/ffmpeg/index.js,42,FP,the path is the output of a fixed which/where command
+first,JS-CMD-WRAPPER,karakeep-app/karakeep,packages/benchmarks/src/startContainers.ts,90,FP,benchmark tooling; the directory is the package's own
+first,JS-CMD-WRAPPER,louislam/uptime-kuma,extra/release/prepare-release.mjs,65,FP,release script run by a maintainer; no outside input
+first,JS-CMD-WRAPPER,louislam/uptime-kuma,extra/release/prepare-release.mjs,66,FP,release script run by a maintainer; no outside input
+first,JS-CMD-WRAPPER,louislam/uptime-kuma,extra/release/prepare-release.mjs,67,FP,release script run by a maintainer; no outside input
+first,JS-CMD-WRAPPER,louislam/uptime-kuma,server/monitor-types/real-browser-monitor-type.js,119,FP,the variable was set to a literal on the line above
+first,JS-EMBED-URL,karakeep-app/karakeep,apps/web/components/dashboard/preview/AssetContentSection.tsx,74,FP,a helper builds an app URL from an asset id
+first,JS-IFRAME-SANDBOX,karakeep-app/karakeep,apps/web/components/dashboard/preview/content-renderers/InstagramRenderer.tsx,66,FP,"src is always on instagram.com, another origin"
+first,JS-IFRAME-SANDBOX,karakeep-app/karakeep,apps/web/components/dashboard/preview/content-renderers/TikTokRenderer.tsx,57,FP,"src is always on tiktok.com, another origin"
+first,JS-XSS-TEMPLATE,hoppscotch/hoppscotch,packages/hoppscotch-common/src/components/aichat/Message.vue,88,FP,value is sanitized by DOMPurify before it reaches the ref
+first,JS-XSS-TEMPLATE,hoppscotch/hoppscotch,packages/hoppscotch-common/src/components/app/Markdown.vue,2,FP,markdown-it with HTML off escapes it
+first,JS-XSS-TEMPLATE,hoppscotch/hoppscotch,packages/hoppscotch-common/src/components/collections/documentation/sections/CurlView.vue,106,FP,highlight.js escapes its input
+first,JS-XSS-TEMPLATE,mealie-recipes/mealie,frontend/app/components/global/SafeMarkdown.vue,2,FP,rendered by the project's sanitizing helper
+training,API-AUTH-INCONSISTENT,open-webui/open-webui,backend/open_webui/routers/memories.py,18,TP,anyone can trigger an embedding call (published: GHSA-m69w-p7m4-585j)
+training,API-AUTH-INCONSISTENT,open-webui/open-webui,backend/open_webui/routers/retrieval.py,2607,FP,registered only when ENV is dev
+training,API-AUTH-INCONSISTENT,langflow-ai/langflow,src/backend/base/langflow/api/v1/endpoints.py,841,TP,unauthenticated file upload; upstream later added the check
+training,API-AUTH-INCONSISTENT,langflow-ai/langflow,src/backend/base/langflow/api/v1/models.py,96,TP,upstream later added the same check the other routes had
+training,API-AUTH-INCONSISTENT,langflow-ai/langflow,src/backend/base/langflow/api/v1/store.py,42,FP,returns one public feature flag
+training,API-AUTH-INCONSISTENT,langflow-ai/langflow,src/backend/base/langflow/api/v1/store.py,144,UNCLEAR,a public tag list; the code does not say whether that is intended
+training,WS-NO-AUTH,open-webui/open-webui,backend/open_webui/socket/main.py,787,TP,broadcasts to a room without looking up the user (published: GHSA-gmfw-g93r-vg53)
+training,JS-REMOTE-EXEC,open-webui/open-webui,src/lib/components/chat/Chat.svelte,628,TP,code from a socket event runs through new Function (published: GHSA-cm35-v4vp-5xvx)
+training,JS-IFRAME-SANDBOX,open-webui/open-webui,src/lib/components/chat/FileNav/FilePreview.svelte,403,TP,published: GHSA-3xpf-xq7r-v8c5
+training,JS-IFRAME-SANDBOX,open-webui/open-webui,src/lib/components/chat/FileNav/PortPreview.svelte,271,TP,published: GHSA-jmc6-2wr8-h3wj
+training,JS-IFRAME-SANDBOX,open-webui/open-webui,src/lib/components/chat/Messages/Citations/CitationModal.svelte,166,TP,"srcdoc of a retrieved document, with scripts and same-origin (old commit)"
+training,JS-IFRAME-SANDBOX,outline/outline,(withheld),(withheld),UNCLEAR,(withheld)
+training,JS-EMBED-URL,outline/outline,shared/editor/components/PDF.tsx,106,TP,published: GHSA-w826-vphp-43r6
+training,JS-MARKDOWN-RAW,langflow-ai/langflow,(withheld),(withheld),TP,(withheld)
+training,ML-LLM-DANGEROUS-FLAG,langflow-ai/langflow,src/lfx/src/lfx/components/langchain_utilities/csv_agent.py,90,TP,published: GHSA-3645-fxcv-hqr4
+training,ML-LLM-DANGEROUS-FLAG,langflow-ai/langflow,src/lfx/src/lfx/components/langchain_utilities/csv_agent.py,123,TP,"same flag, second method (published: GHSA-3645-fxcv-hqr4)"
+training,ML-LLM-DANGEROUS-FLAG,langflow-ai/langflow,(withheld),(withheld),TP,(withheld)
+training,GO-SQL-DYNAMIC,1Panel-dev/1Panel,backend/app/repo/common.go,101,TP,request order string goes into ORDER BY (published: GHSA-5grx-v727-qmq6)
+training,GO-CMD-WRAPPER,1Panel-dev/1Panel,backend/utils/cmd/cmd.go,16,FP,only forwards its own parameter to the next wrapper
+training,GO-CMD-WRAPPER,1Panel-dev/1Panel,backend/utils/cmd/cmd.go,62,TP,builds a docker exec line from its parameters and runs it in bash
+training,JS-XSS-TEMPLATE,open-webui/open-webui,src/lib/components/chat/FileNav/FilePreview.svelte,312,FP,sanitized in the parent component
+training,JS-XSS-TEMPLATE,open-webui/open-webui,src/lib/components/chat/FileNav/FilePreview.svelte,503,FP,shiki escapes its input
+training,JS-XSS-TEMPLATE,open-webui/open-webui,src/lib/components/chat/FileNav/NotebookView.svelte,359,FP,shiki escapes its input
