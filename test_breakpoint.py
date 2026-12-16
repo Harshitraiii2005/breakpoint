@@ -1456,11 +1456,15 @@ def test_new_checks_stay_fast_on_hostile_files():
     go = 'package a\nimport (\n"gorm.io/gorm"\n"github.com/gin-gonic/gin"\n"os/exec"\n)\nfunc z(q string) {\nexec.Command("sh","-c",q)\n'
     parts = {"a.svelte": (js, "<embed src={"), "b.svelte": (js, "sandbox={`a"), "a.js": (js, "function f(a){exec(a);"), "b.js": (js, "router.get('/a',"),
              "c.js": (js, "ws.onmessage = (e)=>{eval(e);"), "a/a.go": (go, "exec.Command("), "b/b.go": (go, "db.Order(a+\n"), "c/c.go": (go, 'r.GET("/x", ')}
-    with tempfile.TemporaryDirectory() as d:
-        make_repo(d, {k: h + x * (120_000 // len(x)) for k, (h, x) in parts.items()})
+    for name, (head, x) in parts.items():
+        p, sc = Path("/repo") / name, breakpoint_scan.Scanner(Path("/repo"))
+        sc.text[p] = head + x * (120_000 // len(x))
         t = time.time()
-        assert not [f for f in findings_of(d) if f["rule"] == "BREAKPOINT-FILE-ERROR"]
-        assert time.time() - t < 20, time.time() - t
+        found = breakpoint_scan.scan_one((Path("/repo"), p, sc.text[p]))
+        sc.check_cmd_wrappers()
+        sc.check_auth_consistency()
+        assert time.time() - t < 10, (name, time.time() - t)
+        assert not [f for f in found if f.rule == "BREAKPOINT-FILE-ERROR"], name
 
 
 if __name__ == "__main__":

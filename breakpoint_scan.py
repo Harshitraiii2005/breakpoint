@@ -1883,6 +1883,7 @@ class Scanner:
             self.add("MEDIUM", "JS-IFRAME-SANDBOX", p, line(m.start()), "iframe sandbox has both allow-scripts and allow-same-origin: content "
                      "from this origin can run with the app's session and remove its own sandbox", "Drop allow-same-origin, or serve the content from another origin")
         if not re.search(r"createObjectURL|\bprotocol\b|\^https\?|startsWith\(\s*[\"'`](?:https?:|/|blob:)", strs):
+            url_checked = set(re.findall(r"([\w$]+)\s*=(?=[^\n]{0,200}(?i:safe|sanitiz|valid))", src)) if re.search(r"<(?:embed|object)\b", src) else set()
             for m in first(re.finditer(r"<(?:embed|object)\b", src), 100):
                 nxt = src.find("<", m.end(), m.end() + 1500)
                 a = re.compile(r"\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:(\{)|\"([^\"\n]{0,500})\")").search(src, m.end(), nxt if nxt > 0 else m.end() + 1500)
@@ -1894,7 +1895,7 @@ class Scanner:
                 head = re.match(r"""["'`]([^"'`$]*)""", expr)
                 names = set(re.findall(r"[A-Za-z_$][\w$]*", expr))
                 imported = {n for n in names if re.search(rf"\bimport\s+{re.escape(n)}\s+from\b", src)}
-                checked = any(re.search(rf"\b{re.escape(n)}\s*=\s*[^\n]{{0,200}}(?i:safe|sanitiz|valid)", src) for n in names)
+                checked = names & url_checked
                 if not names or re.fullmatch(r"[\w$.]+\(.*\)", expr, re.S):
                     continue        # a helper that builds the URL: its scheme is decided there
                 if head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
