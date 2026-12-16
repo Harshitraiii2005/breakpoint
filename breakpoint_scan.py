@@ -929,6 +929,16 @@ def py_constant(e, env, depth=0):
     return False
 
 
+# text a tool call, an SSE stream or a socket peer wrote, in Python
+REMOTE_TEXT = re.compile(r"\.tool_calls\b|\.function\.arguments\b|\b\w*(?:ws|websocket|socket)\.(?:receive(?:_text|_json|_bytes)?|recv)\(|\bSSEClient\(|"
+                         r"\ba?iter_sse\(|\b(?:sio|socketio)\.(?:on|event)\b|\bin (?:self\.)?_?(?:ws|websocket):")
+REMOTE_STREAM = re.compile(r"\bSSEClient\(|\ba?iter_sse\(")
+PY_REPLS = ("PythonREPL", "PythonREPLTool", "PythonAstREPLTool")
+JS_EXEC_SINK = re.compile(r"(?<![\w$.])(?:window\.|globalThis\.)?eval\s*\(|\bnew\s+(?:Async)?Function\s*\(|\.runPython(?:Async)?\s*\(|\bvm\.run\w*\s*\(|"
+                          r"(?:(?<![\w$.])|\b(?:child_process|cp)\.)exec(?:Sync)?\s*\(")
+JS_LLM_REPLY = re.compile(r"\.choices\s*\[[^\]]*\]\s*\??\.\s*(?:message|delta|text)\b|\.output_text\b|\.tool_calls\b|\.function\.arguments\b")
+JS_MESSAGE = re.compile(r"""\b\w*(?i:socket|ws|io|sio|channel)\w*(?:\?)?\.(?:on|once)\(\s*["'`][\w:.-]+["'`]\s*,\s*|\.onmessage\s*=\s*|"""
+                        r"""\b\w*(?i:socket|ws|es|source|sse|stream)\w*\.addEventListener\(\s*["'`][\w:.-]+["'`]\s*,\s*""")
 IFRAME_SANDBOX = re.compile(r"""\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*[`"']([^`}]*?)[`"']\s*\})|setAttribute\(\s*["']sandbox["']\s*,\s*["'`]([^"'`]*)["'`]""")
 MARKDOWN_LIB = re.compile(r"(?i)[\"'](?:markdown-it|katex|rehype-raw|react-markdown|marked|showdown|remark[\w-]*)(?:/[\w./-]+)?[\"']")
 MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]*?\b(rehypeRaw)\b|\bnew\s+MarkdownIt\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|\bmarkdownit\((?:[^()]|\([^()]*\))*?\bhtml\s*:\s*true\b|"
@@ -1462,6 +1472,12 @@ class Scanner:
             return "" if not isinstance(c, ast.Call) or not isinstance(c.func, ast.Attribute) or \
                 dotted(c.func.value).endswith("autograd") else c.func.attr
         for n in nodes:
+            if isinstance(n, ast.Dict):     # opts = {"allow_dangerous_code": True}; create_agent(**opts)
+                for k, v in zip(n.keys, n.values):
+                    if isinstance(k, ast.Constant) and k.value in ("allow_dangerous_code", "allow_dangerous_deserialization") and \
+                            isinstance(v, ast.Constant) and v.value is True:
+                        self.add("MEDIUM", "ML-LLM-DANGEROUS-FLAG", p, k.lineno, f"{k.value}=True (passed through a dict) lets model "
+                                 "output or a crafted file run code", "Drop the flag, or make it an explicit opt-in that defaults to off")
             if not isinstance(n, ast.Call):
                 continue
             name, kw = qualified(n.func, aliases), {k.arg: k.value for k in n.keywords if k.arg}
@@ -1522,10 +1538,14 @@ class Scanner:
                          "the test rows leak into the preprocessing", "Split first, fit on the training set, then transform both")
 
     def check_llm_output(self, p, tree, nodes, aliases):
-        """An LLM's reply reaching eval/exec, a shell, or SQL text, directly or through local variables in the same
-        function. Whoever can put text in front of the model (a document, a web page, a user) then writes that code."""
-        if not LLM_REPLY.search(ast.unparse(tree)):
+        """Text an LLM or a remote peer wrote (a reply, a tool call's arguments, an SSE event, a WebSocket or Socket.IO
+        message) reaching eval/exec, a shell, a Python REPL or SQL text, directly or through local variables in the same
+        function. Whoever can put text in front of the model, or on the socket, then writes that code."""
+        whole = ast.unparse(tree)
+        if not (LLM_REPLY.search(whole) or REMOTE_TEXT.search(whole)):
             return
+        repls = {t.id for n in nodes if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) and
+                 dotted(n.value.func).split(".")[-1] in PY_REPLS for t in n.targets if isinstance(t, ast.Name)}
         scopes = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
         for scope in [tree] + [n for n in nodes if isinstance(n, scopes[:2])]:
             body, todo, tainted = [], [s for s in scope.body if not isinstance(s, scopes)], set()
@@ -1535,7 +1555,14 @@ class Scanner:
                 todo += [c for c in ast.iter_child_nodes(n) if not isinstance(c, scopes)]
 
             def reply(e):
-                return bool(LLM_REPLY.search(ast.unparse(e))) or any(isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(e))
+                text = ast.unparse(e)
+                return bool(LLM_REPLY.search(text) or REMOTE_TEXT.search(text)) or any(isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(e))
+            if any(re.search(r"\bsio\.(?:on|event)\b|\bsocketio\.(?:on|event)\b", ast.unparse(d)) for d in getattr(scope, "decorator_list", ())):
+                tainted |= {a.arg for a in scope.args.args if a.arg not in ("self", "sid", "environ")}
+            for n in body:      # for event in SSEClient(url) / async for message in websocket
+                if isinstance(n, (ast.For, ast.AsyncFor)) and (REMOTE_STREAM.search(ast.unparse(n.iter)) or isinstance(n, ast.AsyncFor)
+                                                               and re.fullmatch(r"(?:self\.)?_?(?:ws|websocket)", dotted(n.iter))):
+                    tainted |= {x.id for x in ast.walk(n.target) if isinstance(x, ast.Name)}
             for a in sorted((n for n in body if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and n.value is not None),
                             key=lambda n: n.lineno):
                 if reply(a.value):
@@ -1546,13 +1573,20 @@ class Scanner:
                     continue
                 raw, name = dotted(c.func), qualified(c.func, aliases)
                 last = raw.split(".")[-1]
+                if name.startswith("subprocess.") and isinstance(c.args[0], ast.List) and c.args[0].elts and \
+                        isinstance(c.args[0].elts[0], ast.Constant) and not re.search(r"sh$", str(c.args[0].elts[0].value)):
+                    continue        # ["grep", text]: an argument of a fixed program, not a command
                 kind = "code execution" if name in ("eval", "exec") else \
+                    "code execution" if last == "run" and (raw.split(".")[0] in repls or isinstance(c.func, ast.Attribute) and
+                                                           isinstance(c.func.value, ast.Call) and dotted(c.func.value.func).split(".")[-1] in PY_REPLS) else \
                     "a shell command" if name in ("os.system", "os.popen") or name.startswith("subprocess.") else \
                     "SQL" if last in ("execute", "executemany", "executescript", "read_sql", "read_sql_query") or raw in ("text", "sqlalchemy.text") \
                     else None
                 if kind and reply(c.args[0]):
-                    self.add("MEDIUM", "ML-LLM-OUTPUT-EXEC", p, c.lineno, f"Text an LLM generated becomes {kind} in {name}(): a prompt "
-                             "injection in anything the model reads turns into that", "Never run model output; parse it into an "
+                    who = "an LLM generated" if LLM_REPLY.search(whole) else "from a model, stream or socket"
+                    self.add("MEDIUM", "ML-LLM-OUTPUT-EXEC", p, c.lineno, f"Text {who} becomes {kind} in {name}(): a prompt "
+                             "injection in anything the model reads turns into that" if LLM_REPLY.search(whole) else
+                             f"Text {who} becomes {kind} in {name}(): whoever sends it runs code here", "Never run model output; parse it into an "
                              "allow-listed action, or run it in a sandbox (and SQL as a read-only user)")
 
     # ------------------------------------------------------------ line rules
@@ -1704,6 +1738,51 @@ class Scanner:
                 self.add("MEDIUM", "JS-UNHANDLED-PROMISE", p, code.count("\n", 0, m.start()) + 1,
                          "Promise chain without .catch(): unhandled rejection", "Add .catch() or use try/await")
         self.check_js_html(p, src, code)
+        self.check_js_remote_exec(p, src, code)
+
+    def check_js_remote_exec(self, p, src, code):
+        """A WebSocket/Socket.IO/SSE message, or a model's reply or tool call, reaching eval, new Function, a shell or a
+        Python runtime in the same function. The handler may be inline or named."""
+        if not JS_EXEC_SINK.search(code) or not (JS_MESSAGE.search(src) or JS_LLM_REPLY.search(src)):
+            return
+        strs, fns, scopes = views(src, "js")[1], list(js_functions(code)), []
+        for m in JS_MESSAGE.finditer(strs):
+            h = re.match(r"(?:async\s*)?(?:function\b[^(]*)?\(|(?:async\s+)?([\w$]+)\s*(=>)?", code[m.end():m.end() + 200])
+            if not h:
+                continue
+            if h.group(1) and not h.group(2):       # socket.on("x", handler)
+                scopes += [(set(params), a, b) for n, params, a, b in fns if n == h.group(1)]
+                continue
+            if h.group(2):
+                params, at = [h.group(1)], m.end() + h.end()
+            else:
+                params, at = [x for _, a in split_args(code, code, m.end() + h.end()) for x in JS_IDENT.findall(a)], close_paren(code, m.end() + h.end())
+            brace = code.find("{", at)
+            if brace < 0 or code[at:brace].strip(" \n\t=>"):
+                end = code.find("\n", at) if "\n" in code[at:] else len(code)
+                scopes.append((set(params), at, end))
+                continue
+            depth, j = 1, brace + 1
+            while j < min(len(code), brace + 60000) and depth:
+                depth += (code[j] == "{") - (code[j] == "}")
+                j += 1
+            scopes.append((set(params), brace, j))
+        scopes += [(set(), a, b) for _, _, a, b in fns if JS_LLM_REPLY.search(strs, a, b)]
+        for params, a, b in scopes:
+            names = set(params)
+            for _ in range(3):      # const { data } = event; const p = JSON.parse(e.data)
+                for d in re.finditer(r"\b(?:const|let|var)\s+(?:([\w$]+)|\{([^}]*)\}|\[([^\]]*)\])\s*(?::[^=\n]+)?=\s*([^\n;]*)", strs[a:b]):
+                    if js_inputs(d.group(4)) & names or JS_LLM_REPLY.search(d.group(4)):
+                        names |= set(re.findall(r"[\w$]+", d.group(1) or d.group(2) or d.group(3) or ""))
+            for c in JS_EXEC_SINK.finditer(code, a, b):
+                if "exec" in c.group(0) and not JS_CHILD_PROC.search(src):
+                    continue
+                args = split_args(code, strs, c.end())
+                args = args if "Function" in c.group(0) else args[:1]
+                if any(js_inputs(t) & names or JS_LLM_REPLY.search(t) for _, t in args):
+                    self.add("MEDIUM", "JS-REMOTE-EXEC", p, code.count("\n", 0, c.start()) + 1, "Text from a socket, stream or model reply is "
+                             "run as code: whoever sends it, or prompts the model, runs code here", "Send data, not code: dispatch to a fixed "
+                             "set of actions, or run it in a sandboxed iframe or worker")
 
     def check_js_html(self, p, src, code):
         """Markup sinks: {@html}/v-html, iframe sandbox, <embed>/<object> URLs, markdown renderers with raw HTML on."""

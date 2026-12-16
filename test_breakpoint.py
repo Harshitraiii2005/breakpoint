@@ -1335,6 +1335,43 @@ def test_framework_sinks():
     check_cases(FRAMEWORK, "JS-XSS-TEMPLATE", "JS-IFRAME-SANDBOX", "JS-EMBED-URL", "JS-MARKDOWN-RAW", "GO-SQL-DYNAMIC")
 
 
+REMOTE_EXEC = {
+    "catch_tool_call": ({"a.py": "import json, subprocess\n\ndef step(msg):\n    call = msg.tool_calls[0]\n    args = json.loads(call.function.arguments)\n"
+                                 "    return subprocess.run(args['cmd'], shell=True)\n"}, [("ML-LLM-OUTPUT-EXEC", "a.py", 6)]),
+    "catch_websocket": ({"a.py": "async def loop(websocket):\n    while True:\n        job = await websocket.receive_json()\n        exec(job['code'])\n"},
+                        [("ML-LLM-OUTPUT-EXEC", "a.py", 4)]),
+    "catch_socketio": ({"a.py": "import socketio\nsio = socketio.AsyncServer()\n\n@sio.on('run')\nasync def run(sid, data):\n    src = data.get('src')\n    return eval(src)\n"},
+                       [("ML-LLM-OUTPUT-EXEC", "a.py", 7)]),
+    "catch_sse": ({"a.py": "from sseclient import SSEClient\n\ndef follow(url, ns):\n    for event in SSEClient(url):\n        body = event.data\n        exec(body, ns)\n"},
+                  [("ML-LLM-OUTPUT-EXEC", "a.py", 6)]),
+    "catch_repl": ({"a.py": "from langchain_experimental.utilities import PythonREPL\n\ndef answer(llm, q):\n    repl = PythonREPL()\n    code = llm.invoke(q).content\n"
+                            "    return repl.run(code)\n"}, [("ML-LLM-DANGEROUS-FLAG", "a.py", 4), ("ML-LLM-OUTPUT-EXEC", "a.py", 6)]),
+    "catch_flag_in_kwargs": ({"a.py": "def build(llm, df):\n    opts = {'verbose': True, 'allow_dangerous_code': True}\n    return create_df_agent(llm, df, **opts)\n"},
+                             [("ML-LLM-DANGEROUS-FLAG", "a.py", 2)]),
+    "clean_ws_dispatch": ({"a.py": "ACTIONS = {}\n\nasync def loop(websocket):\n    job = await websocket.receive_json()\n    ACTIONS[job['name']](job)\n    exec(SETUP)\n"}, []),
+    "clean_tool_args_list": ({"a.py": "import json, subprocess\n\ndef step(msg):\n    args = json.loads(msg.tool_calls[0].function.arguments)\n"
+                                      "    return subprocess.run(['grep', args['q'], 'notes.txt'])\n"}, []),
+    "clean_flag_off": ({"a.py": "def build(llm, df, ok):\n    a = {'allow_dangerous_code': False}\n    b = {'allow_dangerous_code': ok}\n    return a, b\n"}, []),
+    "catch_js_socket": ({"a.ts": "import { io } from 'socket.io-client';\nconst socket = io();\nsocket.on('execute', async (msg, cb) => {\n"
+                                 "  const fn = new Function(`return (async () => { ${msg.code} })()`);\n  cb(await fn());\n});\n"}, [("JS-REMOTE-EXEC", "a.ts", 4)]),
+    "catch_js_named_handler": ({"A.svelte": "<script>\n  const onEvent = (event) => {\n    const { type, data } = event;\n    if (type === 'run') {\n      eval(data.code);\n    }\n  };\n"
+                                            "  socket.on('events', onEvent);\n</script>\n"}, [("JS-REMOTE-EXEC", "A.svelte", 5)]),
+    "catch_js_sse": ({"a.js": "const es = new EventSource('/stream');\nes.onmessage = (e) => {\n  const p = JSON.parse(e.data);\n  window.eval(p.script);\n};\n"},
+                     [("JS-REMOTE-EXEC", "a.js", 4)]),
+    "catch_js_llm": ({"a.js": "import { exec } from 'child_process';\nexport async function act(client, q) {\n  const r = await client.chat.completions.create(q);\n"
+                              "  const cmd = r.choices[0].message.content;\n  exec(cmd);\n}\n"}, [("JS-REMOTE-EXEC", "a.js", 5)]),
+    "clean_js_dispatch": ({"a.js": "ws.onmessage = (e) => {\n  const m = JSON.parse(e.data);\n  handlers[m.type]?.(m);\n};\nconst tpl = new Function('a', 'return a + 1');\n"}, []),
+    "clean_js_regex": ({"a.js": "socket.on('line', (text) => {\n  const m = /^v(\\d+)/.exec(text);\n  show(m);\n});\n"}, []),
+    "clean_js_fixed": ({"a.js": "import { exec } from 'child_process';\nsocket.on('restart', (msg) => {\n  exec('systemctl restart app', () => log(msg));\n});\n"}, []),
+}
+
+
+def test_remote_text_executed():
+    """Text from a model, a tool call, an SSE stream or a WebSocket/Socket.IO message that reaches eval, exec, a shell or
+    a Python REPL. Dispatch tables, argument lists and fixed commands in the same handlers are not flagged."""
+    check_cases(REMOTE_EXEC, "ML-LLM-OUTPUT-EXEC", "JS-REMOTE-EXEC", "ML-LLM-DANGEROUS-FLAG")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
