@@ -273,3 +273,16 @@ Written and committed on 2026-12-17, before any holdout-4 candidate was checked 
 - **Planted bugs, strict:** 72 of 159 for both, the same 72.
 - **Disclosure:** 1 TP (a workflow script injection) is withheld in `holdout4_labels.csv`. It has not been reported to the maintainers yet.
 - **Holdout 4 is used up.**
+
+## 1.1.2 and holdout 5
+
+Written and committed on 2026-12-17, before any holdout-5 candidate was checked and before any 1.1.2 rule change. On holdout 4, 3 of 19 sampled HIGH and CRITICAL findings outside dependency CVEs were right. 1.1.2 works on the three groups behind that: `JS-XSS-SINK`, the SQL rules (`JS-SQLI`, `GO-SQLI`, `PY-SQLI`) and `API-NO-AUTH`. Over all earlier label sets, the SQL rules and `API-NO-AUTH` have no TP at all.
+
+- **Repos:** 8, two per web stack, chosen by `holdout5_select.py` with holdout 2's rule and seed 42.
+- **Planted bugs:** the same 12 mutators, plus two new ones, because none of the 12 plants an XSS and `delete-auth` finds few sites. `text-to-html` turns `x.textContent = value` into `innerHTML`. `delete-guard` removes a login decorator or middleware from one route. Up to 20 each, drawn and committed before any rule change. The total over the original 12 is reported apart, so it stays comparable.
+- **No scan before the freeze,** and no holdout-5 code is read until then.
+- **Measurement, done once,** 1.1.1 (commit `fd50abc`) against 1.1.2, static scans. Every finding of either version goes into one of two pools. Up to 60 are drawn from each (seed 42), shuffled together, and labelled with the version hidden:
+  - **Pool A, blocking findings (primary):** HIGH and CRITICAL in either version, outside `DEP-VULN`. Reported: precision of what each version puts at HIGH or CRITICAL.
+  - **Pool B, the three groups:** any severity above INFO. Reported: precision per group and version, at MEDIUM and above.
+- **What could go wrong is measured too:** every real finding that 1.1.2 drops or lowers is listed, and planted-bug recall is reported per mutator. A finding lowered in severity still counts as reported.
+- **Decided in advance:** if a group is right less than half the time at MEDIUM and above in 1.1.2's sample, with at least 5 labelled, it ships at LOW. That changes the severity only, is made after the measurement, and is reported as such. No other rule change follows the measurement.

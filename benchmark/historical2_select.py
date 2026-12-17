@@ -72,7 +72,7 @@ def used():
         if f.name != "historical2.json":
             walk(json.loads(f.read_text()))
     for f in [*B.glob("*.md"), *B.glob("*select.py"), B.parent / "CHANGELOG.md", B.parent / "README.md"]:
-        if f.name in (Path(__file__).name, "holdout4_select.py"):  # a script's own candidate list
+        if f.name in (Path(__file__).name, "holdout4_select.py", "holdout5_select.py"):  # a script's own candidate list
             continue
         names |= {m.lower() for m in re.findall(r"\b([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\b", f.read_text())}
     return names

@@ -224,9 +224,32 @@ def cors_wildcard(f, line, lines, i):
         return re.sub(r"AllowOrigins\s*:\s*[^,}]+", 'AllowOrigins: []string{"*"}, AllowCredentials: true', line, count=1)
 
 
+# 13. render text as HTML (1.1.2, holdout 5: no earlier mutator plants an XSS)
+def text_to_html(f, line, lines, i):
+    m = re.search(r"\.(textContent|innerText)\s*=(?!=)\s*(.+?);?\s*$", line) if f.endswith(JS) else None
+    if m and re.search(r"[A-Za-z_$]", re.sub(r"'[^']*'|\"[^\"]*\"|`[^`$]*`|\b(?:null|undefined|true|false)\b", "", m.group(2))):
+        return line[:m.start(1)] + "innerHTML" + line[m.end(1):]       # only when the value isn't a plain literal
+
+
+# 14. delete a login check on one route: a decorator above/below @x.route, or a middleware argument
+GUARD = r"(?:\w+\.)*(?:login_\w+|\w*_login|\w*auth\w*|admins?_\w+|\w*[Aa]uth\w*|isAdmin\w*|requireAdmin\w*|protect|ensure\w+|jwt\w*)"
+
+
+def delete_guard(f, line, lines, i):
+    near = "\n".join(lines[max(0, i - 4):i] + lines[i + 1:i + 5])
+    if f.endswith(".py"):
+        if re.match(r"\s*@" + GUARD + r"(?:\(.*\))?\s*$", line) and re.search(r"@\w+\.(?:route|get|post|put|patch|delete)\(", near):
+            return ""
+    elif f.endswith(JS) and re.search(r"\b(?:app|router|\w*[Rr]outer)\.(?:post|put|patch|delete)\(\s*[`'\"]", line):
+        m = re.search(r",\s*" + GUARD + r"(?:\([^()]*\))?(?=\s*,)", line)
+        if m:
+            return line[:m.start()] + line[m.end():]
+
+
 MUTATORS = {
     "remove-await": remove_await, "frontend-method": frontend_method, "rename-route": rename_route,
     "delete-auth": delete_auth, "param-to-fstring": param_to_fstring, "drop-timeout": drop_timeout,
     "bare-except": bare_except, "debug-true": debug_true, "unpin-dependency": unpin_dependency,
     "delete-user": delete_user, "expose-db-port": expose_db_port, "cors-wildcard": cors_wildcard,
+    "text-to-html": text_to_html, "delete-guard": delete_guard,
 }
