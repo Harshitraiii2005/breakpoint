@@ -1,0 +1,2578 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/lib/apiRateLimit.ts",
+  "line": 230,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/podcasts/models.py",
+  "line": 281,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/episode_profiles.py",
+  "line": 290,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/controllers/MiscController.js",
+  "line": 88,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/controllers/AuthorController.js",
+  "line": 209,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/plugins/axios.js",
+  "line": 76,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/db.js",
+  "line": 32,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/domain/notebook.py",
+  "line": 312,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/services/lifecycleEmails/lifecycleEmailService.ts",
+  "line": 228,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/index.ts",
+  "line": 96,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    96
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/key_provider.py",
+  "line": 333,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/api/gsc/connect.ts",
+  "line": 22,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/scanner/PodcastScanner.js",
+  "line": 276,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notebooks.py",
+  "line": 466,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notebooks.py",
+  "line": 168,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/provision.py",
+  "line": 36,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/pages/item/_id/index.vue",
+  "line": 166,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Database.js",
+  "line": 867,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "JS-SQLI",
+    867
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/settings/organization/components/Invitations.tsx",
+  "line": 116,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/api/sites/getFavicon.ts",
+  "line": 9,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 801,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 374,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/public/sw.js",
+  "line": 129,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/src/app/[locale]/(home)/tools/(social-media-tools)/components/PostGenerator.tsx",
+  "line": 35,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 152,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 120,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 100,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/Api.js",
+  "line": 124,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/src/app/[locale]/(home)/tools/(social-media-tools)/components/PageNameGenerator.tsx",
+  "line": 43,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 346,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/subscribe/components/PricingCards.tsx",
+  "line": 143,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 476,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 301,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 623,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/src/app/[site]/api-playground/utils/endpointConfig.ts",
+  "line": 110,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 71,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 54,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "binwiederhier/ntfy",
+  "file": "web/src/app/AccountApi.js",
+  "line": 310,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 92,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/API.js",
+  "line": 108,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/blueprints/admin/routes.py",
+  "line": 970,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/credentials.py",
+  "line": 486,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    486
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/api/credentials.ts",
+    233
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 355,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/renders.routes.js",
+  "line": 114,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/link.routes.js",
+  "line": 35,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 87,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    37
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/api/transformations.ts",
+    13
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/sources.py",
+  "line": 940,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    940
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 262,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/episode_profiles.py",
+  "line": 119,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/embedding_rebuild.py",
+  "line": 128,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    128
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/lib/api/embedding.ts",
+    76
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/sources.py",
+  "line": 1331,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    1331
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/domain.routes.js",
+  "line": 55,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    54
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/renders.routes.js",
+  "line": 29,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/credentials.py",
+  "line": 531,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    531
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    "frontend/src/lib/api/credentials.ts",
+    243
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 168,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 259,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/health.routes.js",
+  "line": 5,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/routers/ApiRouter.js",
+  "line": 309,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 373,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "statping-ng/statping-ng",
+  "file": "handlers/routes.go",
+  "line": 36,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 343,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Auth.js",
+  "line": 323,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Auth.js",
+  "line": 464,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m064-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 34,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m065-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "database/database.go",
+  "line": 655,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    655
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m066-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m067-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 42,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    42
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m068-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 48,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    48
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m069-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 28,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    28
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m070-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 92,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    92
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m071-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "database/database.go",
+  "line": 659,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    659
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m072-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 86,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    86
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m073-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m074-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/incidents/database.go",
+  "line": 98,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    98
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m075-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m076-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/users/database.go",
+  "line": 42,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    42
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m077-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/notifications/database.go",
+  "line": 48,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    48
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m078-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database_hits.go",
+  "line": 31,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    31
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m079-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/groups/database.go",
+  "line": 53,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    53
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/checkins/database.go",
+  "line": 59,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    59
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m081-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/messages/database.go",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m082-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "statping-ng/statping-ng",
+  "file": "types/notifications/database.go",
+  "line": 39,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    39
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m083-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 326,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m084-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/src/lib/hooks/use-notebook-chat.ts",
+  "line": 33,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m085-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/components/app/MediaPlayerContainer.vue",
+  "line": 538,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m086-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 1659,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m087-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 387,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m088-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "binwiederhier/ntfy",
+  "file": "cluster/client.go",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "GO-NO-TIMEOUT",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m089-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 111,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m090-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/companions/overseerr.py",
+  "line": 89,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m091-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/components/modals/item/tabs/Match.vue",
+  "line": 426,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m092-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 376,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m093-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/webVitals.ts",
+  "line": 19,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m094-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/src/lib/api/client.ts",
+  "line": 27,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "JS-NO-TIMEOUT",
+    26
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m095-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/model_discovery.py",
+  "line": 462,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m096-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "spliit-app/spliit",
+  "file": "playwright.config.ts",
+  "line": 19,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m097-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/services/lifecycleEmails/platformDetect.ts",
+  "line": 134,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m098-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/src/pages/Help.vue",
+  "line": 1677,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m099-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/layouts/default.vue",
+  "line": 96,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/managers/NotificationManager.js",
+  "line": 225,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m101-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/src/analytics-script/utils.ts",
+  "line": 60,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m102-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "advplyr/audiobookshelf",
+  "file": "client/players/PlayerHandler.js",
+  "line": 321,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m103-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/utils/session_cache.py",
+  "line": 143,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    143
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m104-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 713,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    713
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m105-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 210,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    210
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m106-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/domain/notebook.py",
+  "line": 63,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m107-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "open_notebook/ai/connection_tester.py",
+  "line": 154,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    154
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m108-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 176,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    176
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m109-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/notes.py",
+  "line": 182,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    182
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m110-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 388,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    388
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m111-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/komga.py",
+  "line": 130,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    130
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m112-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/insights.py",
+  "line": 38,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    38
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m113-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/romm.py",
+  "line": 507,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    507
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m114-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/jinja_filters.py",
+  "line": 85,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    85
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m115-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 415,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    415
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m116-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 332,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    332
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m117-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/models.py",
+  "line": 208,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    208
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m118-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/transformations.py",
+  "line": 82,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    82
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m119-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "commands/embedding_commands.py",
+  "line": 638,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    638
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m120-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/media/client_base.py",
+  "line": 665,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    665
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m121-bare-except",
+  "mutator": "bare-except",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/services/ombi_client.py",
+  "line": 129,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    129
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m122-bare-except",
+  "mutator": "bare-except",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/routers/chat.py",
+  "line": 266,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    266
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m123-debug-true",
+  "mutator": "debug-true",
+  "repo": "wizarrrr/wizarr",
+  "file": "app/config.py",
+  "line": 252,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m124-debug-true",
+  "mutator": "debug-true",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/libs/expressFileupload/index.js",
+  "line": 10,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m125-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "server/package.json",
+  "line": 72,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    72
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m126-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 102,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m127-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m128-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 80,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    80
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m129-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 49,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    49
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m130-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 25,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    25
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m131-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "wizarrrr/wizarr",
+  "file": "pyproject.toml",
+  "line": 8,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m132-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 68,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m133-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/package.json",
+  "line": 102,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    102
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m134-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 38,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m135-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/package.json",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    37
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m136-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "spliit-app/spliit",
+  "file": "package.json",
+  "line": 73,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    73
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m137-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 51,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    51
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m138-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 49,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    49
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m139-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "pyproject.toml",
+  "line": 44,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m140-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m141-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "statping-ng/statping-ng",
+  "file": "frontend/package.json",
+  "line": 35,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    35
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m142-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/package.json",
+  "line": 61,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    61
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m143-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "rybbit-io/rybbit",
+  "file": "docs/package.json",
+  "line": 51,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    51
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m144-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "lfnovo/open-notebook",
+  "file": "frontend/package.json",
+  "line": 46,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    46
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m145-delete-user",
+  "mutator": "delete-user",
+  "repo": "rybbit-io/rybbit",
+  "file": "client/Dockerfile",
+  "line": 58,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "client/Dockerfile",
+    65
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m146-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.mariadb.yml",
+  "line": 39,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    41
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m147-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.mariadb.yml",
+  "line": 22,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    24
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m148-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "spliit-app/spliit",
+  "file": "compose.e2e.yaml",
+  "line": 46,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    48
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m149-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.postgres.yml",
+  "line": 22,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    24
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m150-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "rybbit-io/rybbit",
+  "file": "docker-compose.cloud.yml",
+  "line": 80,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    82
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m151-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "spliit-app/spliit",
+  "file": "compose.yaml",
+  "line": 16,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    18
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m152-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.sqlite-redis.yml",
+  "line": 19,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    21
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m153-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "thedevs-network/kutt",
+  "file": "docker-compose.postgres.yml",
+  "line": 38,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    40
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m154-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/cors.py",
+  "line": 71,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CFG-CORS-WILDCARD",
+    71
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m155-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "advplyr/audiobookshelf",
+  "file": "server/Server.js",
+  "line": 261,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    262
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m156-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "thedevs-network/kutt",
+  "file": "server/routes/link.routes.js",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m157-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "lfnovo/open-notebook",
+  "file": "api/main.py",
+  "line": 342,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CFG-CORS-WILDCARD",
+    342
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m158-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "thedevs-network/kutt",
+  "file": "server/server.js",
+  "line": 31,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ }
+]

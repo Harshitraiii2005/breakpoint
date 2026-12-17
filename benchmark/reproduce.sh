@@ -53,6 +53,15 @@ for v in v108 v110; do    # finished advisories are skipped: move the committed 
 done
 python3 newrules110.py estimate
 
+echo "== 1.1.1 (commit fd50abc): holdout 4, then post-hoc on the 20 earlier repos (checkouts in work/pinned)"
+python3 holdout.py scan 4        # extracts work/breakpoint_scan.v110.py and .v111.py from their commits
+python3 holdout.py estimate 4
+for v in v110 v111; do
+  python3 mutators/run.py run HOLDOUT4 work/breakpoint_scan.$v.py $v
+  python3 mutators/strict.py HOLDOUT4 work/breakpoint_scan.$v.py $v
+done
+python3 labelled.py work/breakpoint_scan.v111.py
+
 echo "== strict mutation scoring (REPORT.md, Correction)"
 python3 mutators/strict.py SEALED work/breakpoint_scan.v103.py frozen
 for v in v104 v105; do python3 mutators/strict.py SEALED work/breakpoint_scan.$v.py $v; done

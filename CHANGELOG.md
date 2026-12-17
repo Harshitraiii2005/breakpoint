@@ -2,7 +2,7 @@
 
 ## 1.1.1 (2026-12-17)
 
-Fewer false alarms. No new rules. On the 20 repos used to find these fixes, 55 of 111 labelled false positives are gone and no labelled true positive was lost; that result is post-hoc. See `benchmark/REPORT.md`.
+Fewer false alarms. No new rules. On the 20 repos used to find these fixes, 55 of 111 labelled false positives are gone and no labelled true positive was lost; that result is post-hoc. On 8 new repos it removed 13 findings, all false, and changed neither overall precision nor planted-bug recall. See `benchmark/REPORT.md`.
 
 - `API-NO-AUTH` reads the decorators around a Flask or FastAPI route (`@admins_only`, `@login_optional`, `@staff_member`) and a blueprint's `before_request` check. A route shown in a docstring is no longer taken for code.
 - `CONTRACT-*` reads more routers, so fewer existing routes are reported as missing:

@@ -353,6 +353,58 @@ Ranges are 95% Wilson intervals. Strict and lenient mean the same as in every ea
 
 Files: [historical2.json](historical2.json), [historical2_results.v108.json](historical2_results.v108.json), [historical2_results.v110.json](historical2_results.v110.json), [historical2_types.csv](historical2_types.csv), [historical_results.v108.json](historical_results.v108.json), [historical_results.v110.json](historical_results.v110.json), [newrules110_precision.json](newrules110_precision.json), [newrules110_labels.csv](newrules110_labels.csv).
 
+## 1.1.1 and holdout 4
+
+**1.1.1's fixes were right every time they fired, but on new repos they rarely fire.** 1.1.1 adds no rules. It removes false positives whose causes were known from the earlier labels. On 8 repos no version had scanned, it removed 13 of 1.1.0's 2,472 findings. All 13 were false positives, and it added none.
+
+| Holdout 4, blind | 1.1.0 | 1.1.1 |
+|---|---|---|
+| **Findings removed (primary measure)** | | **13, all 13 false positives** (95% CI 77–100%) |
+| Findings added | | 0 |
+| Precision, population-weighted | 86.8% (62.7–100) | 85.9% (61.7–100) |
+| Planted bugs caught, strict | 72 of 159 | 72 of 159, the same 72 |
+| Labelled findings | 120 | 120 |
+
+- **Overall precision did not change.** 13 findings are 0.5% of the total. The small drop is sampling noise: nothing real was removed.
+- **Don't read 86% as better than holdout 3's 48%.** These are different repos, and two things inflate it. 361 of 1.1.1's findings are dependency CVEs, all right in the sample. Another 499 are loose `==` in one vendored copy of CodeMirror in statping-ng, which count as true because the condition is there.
+
+**High-severity code findings are still mostly wrong.** Dependency CVEs hide this, so here they are apart (1.1.1's sample, unweighted):
+
+| Sampled findings | Right |
+|---|---|
+| HIGH and CRITICAL, dependency CVEs | 42 of 42 |
+| HIGH and CRITICAL, everything else | **3 of 19** |
+| MEDIUM, without dependency CVEs | 14 of 25 |
+| LOW | 22 of 28 |
+
+This split was made after seeing the labels. It was not in the protocol. The 16 wrong ones:
+- **`JS-XSS-SINK`, 8 of 8 wrong:** fixed icon markup, literal messages, generated SVG, and HTML from the app's own server. One is a comparison, `innerHTML ===`, which the rule reads as an assignment.
+- **SQL rules, 4 of 4 wrong:** values escaped with `sequelize.escape`, and a variable that only ever holds one of two literals.
+- **The rest:** throwaway databases in a devcontainer and an e2e file (2), a development config class (1), and an `exec` of a constant in a test (1).
+
+`API-NO-AUTH` (MEDIUM) was wrong 9 times out of 9: auth applied to the whole app or a whole mounted router from another file, middleware listed on a later line, and routes that are public on purpose.
+
+**On the 20 earlier repos (post-hoc, where the causes came from):**
+
+| | 1.1.0 | 1.1.1 |
+|---|---|---|
+| Labelled false positives still reported | 111 | 56 |
+| Labelled true positives still reported | 302 | 302 |
+| Planted bugs, SEALED / holdout 2 / holdout 3 | 81 / 58 / 84 | 81 / 58 / 86 |
+
+That halving did not carry over. The causes were real, but many belonged to a single repo: one translation hook in karakeep made 345 of the findings 1.1.1 removes, and CTFd and changedetection.io made most of the `API-NO-AUTH` ones. Holdout 4 has its own causes. Fixing the false positives of the last repos does not predict much about the next ones.
+
+**What went wrong:**
+- **A first version of one fix hid a real bug.** It skipped every `panic` in `main.go`. The demo caught it (96 of 97), and it was reverted before the freeze.
+- **Some planted bugs that 1.0.7 caught are no longer caught.** On holdout 3, 1.0.7 caught 88, 1.1.0 caught 84 and 1.1.1 catches 86. The 4 lost are SQL built only from constants, which 1.0.8 stopped flagging. Holdout 3 was not re-run for 1.0.8 or 1.1.0 at the time, so this went unnoticed.
+- **Labelling was only partly blind.** The sample didn't show the version, but the labeller, an AI model, also wrote the fixes and could recognise what they target. No person has checked the labels.
+- **The order can't be checked from outside.** The repos, the planted bugs, the measurement and the freeze (`fd50abc`, sha256 in `env.json`) were committed in that order, but nothing was pushed.
+- **Slow files:** a file with thousands of `func f(` still takes about 40 s, the same as 1.1.0. Thousands of route decorators now take 2 s instead of over 30 s.
+
+**Verdict on 1.1.1:** safe, and better on the repos it was built from, with no measurable change on new ones. The next gain is in high-severity code findings: `JS-XSS-SINK`, the SQL rules and `API-NO-AUTH`. Holdout 4 is now used up, so that work needs a new holdout.
+
+Files: [holdout4_repos.json](holdout4_repos.json), [holdout4_precision.json](holdout4_precision.json), [holdout4_labels.csv](holdout4_labels.csv), [holdout4_mutations.json](holdout4_mutations.json), and the `*_mutation_results.v110.json` and `.v111.json` files. `labelled.py` makes the post-hoc comparison.
+
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:

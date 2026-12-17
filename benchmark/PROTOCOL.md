@@ -264,3 +264,12 @@ Written and committed on 2026-12-17, before any holdout-4 candidate was checked 
   - **Planted bugs:** strict mutation recall for both versions. It must not fall.
 - **Expected:** with this many labels, only a precision change of 15 points or more could be told apart from noise. That is why the removed findings are the primary measure.
 - **After the measurement** no rule changes in 1.1.1. A bug found then is fixed in a later version and reported.
+
+### Holdout 4 results (measured once, 2026-12-17)
+
+- **Order:** sealed at `b35104b`, frozen at `fd50abc` (13:45:49 +0530), then scanned. Nothing was pushed, so the order can't be checked from GitHub.
+- **Primary:** 13 findings removed, all labelled, 13 FPs (Wilson 77.2-100%). The aim of at least 90% was met on the point estimate; the interval goes below it. 0 added.
+- **Precision:** 1.1.0 86.8% (62.7-100), 1.1.1 85.9% (61.7-100). Not a measurable difference.
+- **Planted bugs, strict:** 72 of 159 for both, the same 72.
+- **Disclosure:** 1 TP (a workflow script injection) is withheld in `holdout4_labels.csv`. It has not been reported to the maintainers yet.
+- **Holdout 4 is used up.**
