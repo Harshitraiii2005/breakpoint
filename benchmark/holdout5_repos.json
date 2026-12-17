@@ -1,0 +1,411 @@
+{
+ "selected_on": "2026-12-17",
+ "seed": 42,
+ "rule": "Full-stack app; backend in FastAPI, Flask, Express, Next.js or Go (checked in the dependency file); JS/TS frontend in the same repo; at least one Dockerfile; 50-3,000 tracked files at the pinned commit; pushed in the last 2 years; not archived; never scanned by breakpoint before. Not in repos.json.",
+ "pick": "two per stack: random.Random(42).sample(passers sorted by name, 2)",
+ "repos": [
+  {
+   "name": "OpenBMB/ChatDev",
+   "stars": 34982,
+   "url": "https://github.com/OpenBMB/ChatDev",
+   "branch": "main",
+   "sha": "464a681ba7bda869db97a50c5fa707c9a0fb57a0",
+   "files": 620,
+   "pushed_at": "2026-11-06",
+   "stack": "Python",
+   "backend_evidence": "pyproject.toml: \"fastapi==0.124.0\",",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "simple-login/app",
+   "stars": 7204,
+   "url": "https://github.com/simple-login/app",
+   "branch": "master",
+   "sha": "8f9f795286d7e4ba7f9c00f3b0f124d6ee1ed33e",
+   "files": 1607,
+   "pushed_at": "2026-12-16",
+   "stack": "Python",
+   "backend_evidence": "pyproject.toml: \"flask ~= 3.1.3\",",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "semaphoreui/semaphore",
+   "stars": 14570,
+   "url": "https://github.com/semaphoreui/semaphore",
+   "branch": "develop",
+   "sha": "693b3dfa7fe7ed5eb4daca198088e49ec58823d7",
+   "files": 2414,
+   "pushed_at": "2026-12-16",
+   "stack": "Go",
+   "backend_evidence": "go.mod: module github.com/semaphoreui/semaphore",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "go-shiori/shiori",
+   "stars": 11895,
+   "url": "https://github.com/go-shiori/shiori",
+   "branch": "master",
+   "sha": "aebb4021a56048eed4c8feb325399be5f46e5470",
+   "files": 538,
+   "pushed_at": "2026-10-26",
+   "stack": "Go",
+   "backend_evidence": "go.mod: module github.com/go-shiori/shiori",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "bluewave-labs/Checkmate",
+   "stars": 11181,
+   "url": "https://github.com/bluewave-labs/Checkmate",
+   "branch": "develop",
+   "sha": "75c41ba15ae0aab461e5e01851db13906ec82dda",
+   "files": 1144,
+   "pushed_at": "2026-12-16",
+   "stack": "Express",
+   "backend_evidence": "server/package.json: \"express\": \"5.3.0\",",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "seerr-team/seerr",
+   "stars": 13551,
+   "url": "https://github.com/seerr-team/seerr",
+   "branch": "develop",
+   "sha": "62f45d2b1fd4b697697d2b0af81c4d9f548fad6d",
+   "files": 991,
+   "pushed_at": "2026-12-17",
+   "stack": "Express",
+   "backend_evidence": "package.json: \"express\": \"5.2.1\",",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "pdovhomilja/nextcrm-app",
+   "stars": 755,
+   "url": "https://github.com/pdovhomilja/nextcrm-app",
+   "branch": "main",
+   "sha": "230ed195f89b0bd97dfac54bf6bc3598cff6835a",
+   "files": 2315,
+   "pushed_at": "2026-12-17",
+   "stack": "Next.js",
+   "backend_evidence": "package.json: \"next\": \"^16.4.5\",",
+   "set": "HOLDOUT5"
+  },
+  {
+   "name": "AykutSarac/jsoncrack.com",
+   "stars": 44730,
+   "url": "https://github.com/AykutSarac/jsoncrack.com",
+   "branch": "main",
+   "sha": "bf642ceb1a49fdf87a800c1c86c181b61f1d6499",
+   "files": 211,
+   "pushed_at": "2026-12-13",
+   "stack": "Next.js",
+   "backend_evidence": "apps/www/package.json: \"next\": \"16.3.5\",",
+   "set": "HOLDOUT5"
+  }
+ ],
+ "candidates": {
+  "Python": [
+   {
+    "name": "flaskbb/flaskbb",
+    "stars": 2663,
+    "url": "https://github.com/flaskbb/flaskbb",
+    "branch": "master",
+    "sha": "e7b220e0a17e66a31a5bc2b88029483c9dabc882",
+    "files": 510,
+    "pushed_at": "2026-12-11",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"Flask>=3.1.3\","
+   },
+   {
+    "name": "simple-login/app",
+    "stars": 7204,
+    "url": "https://github.com/simple-login/app",
+    "branch": "master",
+    "sha": "8f9f795286d7e4ba7f9c00f3b0f124d6ee1ed33e",
+    "files": 1607,
+    "pushed_at": "2026-12-16",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"flask ~= 3.1.3\","
+   },
+   {
+    "name": "arc53/DocsGPT",
+    "stars": 18418,
+    "url": "https://github.com/arc53/DocsGPT",
+    "branch": "main",
+    "sha": "af73adae508efce9a189b7065ce05227f9540ac6",
+    "files": 4274,
+    "pushed_at": "2026-12-17",
+    "reason": "4274 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "ckan/ckan",
+    "stars": 5174,
+    "url": "https://github.com/ckan/ckan",
+    "branch": "master",
+    "sha": "adccb51b09609d4ef25a92a0f3e504189291130a",
+    "files": 2297,
+    "pushed_at": "2026-12-16",
+    "stack": "Python",
+    "backend_evidence": "requirements.txt: #   flask-babel"
+   },
+   {
+    "name": "Skyvern-AI/skyvern",
+    "stars": 23703,
+    "url": "https://github.com/Skyvern-AI/skyvern",
+    "branch": "main",
+    "sha": "571973a2c7509a344429fca7b75860531bc3056b",
+    "files": 5781,
+    "pushed_at": "2026-12-17",
+    "reason": "5781 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "fossasia/open-event-server",
+    "stars": 3000,
+    "url": "https://github.com/fossasia/open-event-server",
+    "branch": "development",
+    "reason": "archived"
+   },
+   {
+    "name": "OpenBMB/ChatDev",
+    "stars": 34982,
+    "url": "https://github.com/OpenBMB/ChatDev",
+    "branch": "main",
+    "sha": "464a681ba7bda869db97a50c5fa707c9a0fb57a0",
+    "files": 620,
+    "pushed_at": "2026-11-06",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"fastapi==0.124.0\","
+   },
+   {
+    "name": "assafelovic/gpt-researcher",
+    "stars": 31211,
+    "url": "https://github.com/assafelovic/gpt-researcher",
+    "branch": "main",
+    "sha": "149aadd22b24f0cd3043d461a3591dea09e2b257",
+    "files": 1004,
+    "pushed_at": "2026-12-16",
+    "stack": "Python",
+    "backend_evidence": "pyproject.toml: \"fastapi>=0.104.1\","
+   }
+  ],
+  "Go": [
+   {
+    "name": "gotify/server",
+    "stars": 16559,
+    "url": "https://github.com/gotify/server",
+    "branch": "master",
+    "sha": "a1ae83a8dfbeaf1b3583a1a3d43d68e6fd3cccb6",
+    "files": 286,
+    "pushed_at": "2026-12-16",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/gotify/server/v3"
+   },
+   {
+    "name": "go-shiori/shiori",
+    "stars": 11895,
+    "url": "https://github.com/go-shiori/shiori",
+    "branch": "master",
+    "sha": "aebb4021a56048eed4c8feb325399be5f46e5470",
+    "files": 538,
+    "pushed_at": "2026-10-26",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/go-shiori/shiori"
+   },
+   {
+    "name": "photoview/photoview",
+    "stars": 6580,
+    "url": "https://github.com/photoview/photoview",
+    "branch": "master",
+    "sha": "36b3069c861e2c724bd0fe088217d1346dc58be0",
+    "files": 573,
+    "pushed_at": "2026-12-11",
+    "stack": "Go",
+    "backend_evidence": "api/go.mod: module github.com/photoview/photoview/api"
+   },
+   {
+    "name": "semaphoreui/semaphore",
+    "stars": 14570,
+    "url": "https://github.com/semaphoreui/semaphore",
+    "branch": "develop",
+    "sha": "693b3dfa7fe7ed5eb4daca198088e49ec58823d7",
+    "files": 2414,
+    "pushed_at": "2026-12-16",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/semaphoreui/semaphore"
+   },
+   {
+    "name": "owncast/owncast",
+    "stars": 11762,
+    "url": "https://github.com/owncast/owncast",
+    "branch": "develop",
+    "sha": "c0c4689007dfe879712a1f39a335cc84cc0f388a",
+    "files": 2236,
+    "pushed_at": "2026-12-17",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module github.com/owncast/owncast"
+   },
+   {
+    "name": "miniflux/v2",
+    "stars": 10043,
+    "url": "https://github.com/miniflux/v2",
+    "branch": "main",
+    "sha": "d6a0075bc202e744d57faefefef616372dccf143",
+    "files": 750,
+    "pushed_at": "2026-12-17",
+    "stack": "Go",
+    "backend_evidence": "go.mod: module miniflux.app/v2"
+   }
+  ],
+  "Express": [
+   {
+    "name": "louislam/dockge",
+    "stars": 25029,
+    "url": "https://github.com/louislam/dockge",
+    "branch": "master",
+    "sha": "0329dabb5003f206d4fd9f7403a6af26d7138497",
+    "files": 152,
+    "pushed_at": "2026-10-23",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"~4.21.2\","
+   },
+   {
+    "name": "seerr-team/seerr",
+    "stars": 13551,
+    "url": "https://github.com/seerr-team/seerr",
+    "branch": "develop",
+    "sha": "62f45d2b1fd4b697697d2b0af81c4d9f548fad6d",
+    "files": 991,
+    "pushed_at": "2026-12-17",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"5.2.1\","
+   },
+   {
+    "name": "bluewave-labs/Checkmate",
+    "stars": 11181,
+    "url": "https://github.com/bluewave-labs/Checkmate",
+    "branch": "develop",
+    "sha": "75c41ba15ae0aab461e5e01851db13906ec82dda",
+    "files": 1144,
+    "pushed_at": "2026-12-16",
+    "stack": "Express",
+    "backend_evidence": "server/package.json: \"express\": \"5.3.0\","
+   },
+   {
+    "name": "getmaxun/maxun",
+    "stars": 18659,
+    "url": "https://github.com/getmaxun/maxun",
+    "branch": "develop",
+    "sha": "c20573d94c0c2aaca551941d2ade4d9bcd9f8b86",
+    "files": 291,
+    "pushed_at": "2026-12-14",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"^4.17.2\","
+   },
+   {
+    "name": "automatisch/automatisch",
+    "stars": 14046,
+    "url": "https://github.com/automatisch/automatisch",
+    "branch": "main",
+    "sha": "41f3c56a163103cae761bb44f03638cb84e859ee",
+    "files": 3226,
+    "pushed_at": "2026-02-11",
+    "reason": "3226 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "thelounge/thelounge",
+    "stars": 6385,
+    "url": "https://github.com/thelounge/thelounge",
+    "branch": "master",
+    "sha": "70db8bcb6faf98e9c2a09018e26c28ae3eaa0b09",
+    "files": 404,
+    "pushed_at": "2026-12-17",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "heyform/heyform",
+    "stars": 9113,
+    "url": "https://github.com/heyform/heyform",
+    "branch": "next",
+    "sha": "999ff0555f2275b6d2d57e45299b87c0ffc72461",
+    "files": 2328,
+    "pushed_at": "2026-12-17",
+    "stack": "Express",
+    "backend_evidence": "package.json: \"express\": \"4.19.2\","
+   }
+  ],
+  "Next.js": [
+   {
+    "name": "boxyhq/saas-starter-kit",
+    "stars": 4974,
+    "url": "https://github.com/boxyhq/saas-starter-kit",
+    "branch": "main",
+    "sha": "abc9b686823cbfb4973c79bc36fea37a3244be6c",
+    "files": 327,
+    "pushed_at": "2026-07-20",
+    "reason": "no Dockerfile"
+   },
+   {
+    "name": "CapSoftware/Cap",
+    "stars": 26711,
+    "url": "https://github.com/CapSoftware/Cap",
+    "branch": "main",
+    "sha": "f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090",
+    "files": 6780,
+    "pushed_at": "2026-12-17",
+    "reason": "6780 tracked files (outside 50-3,000)"
+   },
+   {
+    "name": "midday-ai/midday",
+    "stars": 15157,
+    "url": "https://github.com/midday-ai/midday",
+    "branch": "main",
+    "sha": "51587319f26a0ffaa9dfccab1920373cb65689b7",
+    "files": 2508,
+    "pushed_at": "2026-06-13",
+    "stack": "Next.js",
+    "backend_evidence": "apps/website/package.json: \"next\": \"16.2.1\","
+   },
+   {
+    "name": "reworkd/AgentGPT",
+    "stars": 36265,
+    "url": "https://github.com/reworkd/AgentGPT",
+    "branch": "main",
+    "reason": "archived"
+   },
+   {
+    "name": "Dokploy/dokploy",
+    "stars": 39105,
+    "url": "https://github.com/Dokploy/dokploy",
+    "branch": "canary",
+    "reason": "already in the benchmark"
+   },
+   {
+    "name": "pdovhomilja/nextcrm-app",
+    "stars": 755,
+    "url": "https://github.com/pdovhomilja/nextcrm-app",
+    "branch": "main",
+    "sha": "230ed195f89b0bd97dfac54bf6bc3598cff6835a",
+    "files": 2315,
+    "pushed_at": "2026-12-17",
+    "stack": "Next.js",
+    "backend_evidence": "package.json: \"next\": \"^16.4.5\","
+   },
+   {
+    "name": "AykutSarac/jsoncrack.com",
+    "stars": 44730,
+    "url": "https://github.com/AykutSarac/jsoncrack.com",
+    "branch": "main",
+    "sha": "bf642ceb1a49fdf87a800c1c86c181b61f1d6499",
+    "files": 211,
+    "pushed_at": "2026-12-13",
+    "stack": "Next.js",
+    "backend_evidence": "apps/www/package.json: \"next\": \"16.3.5\","
+   },
+   {
+    "name": "noodle-run/noodle",
+    "stars": 12133,
+    "url": "https://github.com/noodle-run/noodle",
+    "branch": "main",
+    "reason": "archived"
+   }
+  ]
+ }
+}
