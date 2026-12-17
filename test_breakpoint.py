@@ -1528,6 +1528,12 @@ def test_111_flask_class_routes():
     assert contract({"app/api.py": api, "app/boxes.py": boxes}, good + bad) == bad
 
 
+def test_111_wildcards_alone_do_not_match():
+    go = 'package a\n\nimport "net/http"\n\nfunc routes(r *httpx.Router) {\n\tr.POST("/:kind/export", export)\n\tr.GET("/hints/:id", hint)\n}\n'
+    good, bad = [("get", "/api/hints/${id}"), ("post", "/api/notes/export")], [("post", "/api/hints/${id}")]
+    assert contract({"a/r.go": go}, good + bad) == bad
+
+
 def test_111_query_glued_to_a_path():
     app = "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/api/v1/notes')\ndef notes():\n    return []\n"
     assert contract({"main.py": app}, [("get", "/api/v1/notes${query}"), ("get", "/api/v1/memos${query}")]) == [("get", "/api/v1/memos${query}")]

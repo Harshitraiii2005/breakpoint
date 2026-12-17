@@ -43,7 +43,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -166,7 +166,10 @@ def norm_path(path: str) -> str:
 
 def route_match(a: str, b: str) -> bool:
     sa, sb = a.strip("/").split("/"), b.strip("/").split("/")
-    return len(sa) == len(sb) and all(x == y or x == "{}" or y == "{}" for x, y in zip(sa, sb))
+    if len(sa) != len(sb) or not all(x == y or x == "{}" or y == "{}" for x, y in zip(sa, sb)):
+        return False
+    # /hints/{} is not /{}/export: wildcards that only meet the other side's literals match anything
+    return any(x == y != "{}" for x, y in zip(sa, sb)) or not ({"{}"} < set(sa) and {"{}"} < set(sb))
 
 
 def nseg(path: str) -> int:

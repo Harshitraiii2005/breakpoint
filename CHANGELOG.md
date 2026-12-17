@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 (2026-12-17)
+
+Fewer false alarms. No new rules. On the 20 repos used to find these fixes, 55 of 111 labelled false positives are gone and no labelled true positive was lost; that result is post-hoc. See `benchmark/REPORT.md`.
+
+- `API-NO-AUTH` reads the decorators around a Flask or FastAPI route (`@admins_only`, `@login_optional`, `@staff_member`) and a blueprint's `before_request` check. A route shown in a docstring is no longer taken for code.
+- `CONTRACT-*` reads more routers, so fewer existing routes are reported as missing:
+  - Go: chained calls (`r.With(mw).POST(...)`, `r.Optional().Group(...)`), chi and fiber sub-routers (`r.Route("/x", func(r chi.Router) {...})`), mounted routers, and a project's own router type.
+  - Flask: Flask-RESTX `Resource` classes under a namespace, and `add_resource`.
+  - Frontend: a query string glued to a path (`/posts${query}`).
+  - A call whose only match was a wildcard against a wildcard is now reported.
+- `JS-UNAWAITED` follows the import. A synchronous `useX` from a package is no longer mistaken for an async `useX` defined elsewhere in the repo.
+- `GO-IGNORED-ERR` skips values that aren't errors: `strings.Cut`, type assertions, a context's `Get`, and project functions whose last result isn't an `error`.
+- `SECRET` skips obviously fake keys in test files, passwords in seed and snapshot data files, and Rust `#[cfg(test)]` modules. A realistic key in a test is still reported.
+- `JS-EVAL` no longer fires on another object's `.eval()` (Redis, Angular). `PY-UNSAFE-DESERIALIZE` skips tests. `GO-PANIC` skips `Must*` helpers. `e2e_tests/` and `integration_tests/` count as test folders.
+- Faster on a file with thousands of route decorators: 2 s instead of over 30 s.
+
 ## 1.1.0 (2026-12-16)
 
 New rules written from 51 published advisories. They start at MEDIUM or LOW, so none of them blocks the default gate. On the 20 benchmark repos the final rules report nothing, so their precision on new code is unknown. They did not raise recall on 50 advisories held out from the rule work: 1 of 13 in scope, the same as 1.0.8. See `benchmark/REPORT.md`.

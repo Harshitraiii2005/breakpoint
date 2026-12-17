@@ -3,6 +3,8 @@ Holdout 2: the same procedure for 1.0.4 vs 1.0.5 (holdout2-freeze) on holdout2_r
 Holdout 3: 1.0.6 (v1.0.6) vs 1.0.7 (holdout3-freeze) on holdout3_repos.json's web strand: add "3". Then
        python3 benchmark/holdout.py newrules 3   labels_holdout3_newrules_private.csv: up to 10 findings per rule new in
                                               1.0.7, from 1.0.7's scans of both strands (infra repos are scanned here)
+Holdout 4: 1.1.0 (5ab30e8) vs 1.1.1 (its freeze commit) on holdout4_repos.json: add "4". The sample also holds what the
+       fixes removed (up to 40) and added (up to 20), mixed in so that a row doesn't say which group it is from.
 
 usage: python3 benchmark/holdout.py scan      raw/<repo>.holdout.<v103|v104>.deps.json (local, sha256 in raw/SHA256SUMS)
        python3 benchmark/holdout.py sample    labels_holdout_private.csv (pooled, shuffled, no version) +
@@ -30,16 +32,19 @@ V104 = ("holdout-freeze", "1971b6cb5bb20ad760407942703f884477f175a835d4e1a7edba0
 V105 = ("holdout2-freeze", "holdout2_scanner_sha256")    # sha256 recorded in env.json at the freeze
 V106 = ("v1.0.6", "715c41b19c2525c5909fbbfa6b258be5af9cf6e9d4ba80c9260608327f917238")
 V107 = ("holdout3-freeze", "holdout3_scanner_sha256")
+V110 = ("5ab30e8", "historical2_scanner_sha256")
+V111 = ("FREEZE111", "holdout4_scanner_sha256")
 SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2, "3" = holdout 3
-VERSIONS = {"": {"v103": V103, "v104": V104}, "2": {"v104": V104, "v105": V105}, "3": {"v106": V106, "v107": V107}}[SET]
-BUDGET, CRIT_CAP = 25, 8
+VERSIONS = {"": {"v103": V103, "v104": V104}, "2": {"v104": V104, "v105": V105}, "3": {"v106": V106, "v107": V107},
+            "4": {"v110": V110, "v111": V111}}[SET]
+BUDGET, CRIT_CAP = 15 if SET == "4" else 25, 8
 NAME = f"holdout{SET}"
 LABELS, KEY = B / f"labels_{NAME}_private.csv", B / f"{NAME}_key_private.json"
 
 
 def dev(strand="HOLDOUT3"):
     if SET:
-        return [r for r in json.loads((B / f"holdout{SET}_repos.json").read_text())["repos"] if r["set"] in ("HOLDOUT2", strand)]
+        return [r for r in json.loads((B / f"holdout{SET}_repos.json").read_text())["repos"] if r["set"] in ("HOLDOUT2", "HOLDOUT4", strand)]
     return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == "DEV"]
 
 
@@ -83,6 +88,12 @@ def scan(repos=None, versions=None):
             print(f"{r['name']:38} {v} {len(json.loads(out.read_text())['findings'])}")
 
 
+def changed():
+    """Holdout 4: (what only 1.1.0 reports, what only 1.1.1 reports), sorted."""
+    at = [{(r["name"], f["rule"], f["file"], f["line"]): f for r in dev() for f in findings(r["name"], v)} for v in VERSIONS]
+    return [sorted((k, a[k]) for k in a.keys() - b.keys()) for a, b in (at, at[::-1])]
+
+
 def sample():
     assert not LABELS.exists(), "the holdout sample is drawn once"
     pooled, key = {}, defaultdict(list)
@@ -93,6 +104,12 @@ def sample():
                 pooled.setdefault(k, {"repo": r["name"], "rule": f["rule"], "severity": f["sev"], "file": f["file"],
                                       "line": f["line"], "message": f["msg"], "label": "", "reason": ""})
                 key[k].append(v)
+    if SET == "4":
+        for group, n, pop in zip(("removed", "added"), (40, 20), changed()):
+            for k, f in random.Random(42).sample(pop, min(n, len(pop))):
+                pooled.setdefault(k, {"repo": k[0], "rule": f["rule"], "severity": f["sev"], "file": f["file"],
+                                      "line": f["line"], "message": f["msg"], "label": "", "reason": ""})
+                key[k].append(group)
     rows = list(pooled.items())
     random.Random(42).shuffle(rows)
     with open(LABELS, "w", newline="") as fh:
@@ -126,6 +143,11 @@ def estimate():
                   for mode in ("strict", "lenient")}
         out[v]["sample"] = sample_stat(mine)
         out[v]["by_rule"] = {k: sample_stat(x) for k, x in sorted(by_rule.items())}
+    if SET == "4":
+        for group, pop in zip(("removed", "added"), changed()):
+            mine = [x for x in labels if group in key[x["id"]]]
+            out[group] = {"findings": len(pop), **sample_stat(mine), "tp": [[x["repo"], x["rule"]] for x in mine if x["label"] == "TP"]}
+            print(group, out[group])
     (B / f"{NAME}_precision.json").write_text(json.dumps(out, indent=1) + "\n")
     with open(B / f"{NAME}_labels.csv", "w", newline="") as fh:     # public copy: withheld rows lose file, line and reason
         w = csv.DictWriter(fh, [*labels[0], "versions"])
