@@ -36,7 +36,7 @@ V106 = ("v1.0.6", "715c41b19c2525c5909fbbfa6b258be5af9cf6e9d4ba80c9260608327f917
 V107 = ("holdout3-freeze", "holdout3_scanner_sha256")
 V110 = ("5ab30e8", "historical2_scanner_sha256")
 V111 = ("fd50abc", "holdout4_scanner_sha256")
-V112 = ("FREEZE112", "holdout5_scanner_sha256")
+V112 = ("holdout5-freeze", "holdout5_scanner_sha256")
 SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2, "3" = holdout 3
 VERSIONS = {"": {"v103": V103, "v104": V104}, "2": {"v104": V104, "v105": V105}, "3": {"v106": V106, "v107": V107},
             "4": {"v110": V110, "v111": V111}, "5": {"v111": V111, "v112": V112}}[SET]
