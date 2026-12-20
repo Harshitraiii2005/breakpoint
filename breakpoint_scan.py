@@ -43,7 +43,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -250,7 +250,7 @@ PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder",
 JS_RULES = [
     (r"(?<![\w$.])eval\s*\(|\b(?:window|globalThis|self|global|top|parent)\.eval\s*\(", "HIGH", "JS-EVAL", "eval() executes arbitrary code", "Remove eval; use JSON.parse or a safe parser", None, True),
     (r"new\s+Function\s*\(", "HIGH", "JS-NEW-FUNCTION", "new Function() is eval in disguise", "Avoid dynamic code generation", None, True),
-    (r"\.innerHTML\s*=|document\.write\s*\(", "HIGH", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
+    (r"\.innerHTML\s*=(?!=)|document\.write\s*\(", "HIGH", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
     (r"dangerouslySetInnerHTML", "MEDIUM", "JS-XSS-REACT", "dangerouslySetInnerHTML bypasses React escaping", "Sanitize input or render as React nodes", None, True),
     (r"(?<![=!<>])(?:==|!=)(?!=)", "LOW", "JS-LOOSE-EQ", "Loose equality (==/!=) coerces types", "Use === / !==", r"[=!]=\s*null\b", True),
     (r"\bconsole\.(?:log|debug)\(", "INFO", "JS-CONSOLE", "console.log left in code", "Remove or use a real logger", None, True),
@@ -263,7 +263,7 @@ JS_RULES = [
     (r"parseInt\(\s*[^,()]+\)", "LOW", "JS-PARSEINT", "parseInt without radix", "parseInt(x, 10)", None, True),
     (r"\.forEach\(\s*async", "MEDIUM", "JS-ASYNC-FOREACH", "async callback in forEach is never awaited", "Use for...of with await, or Promise.all(map())", None, True),
     (r"""origin\s*:\s*["']\*["']""", "MEDIUM", "JS-CORS-STAR", "CORS origin '*'", "Whitelist exact origins", None, True),
-    (r"""\.(?:query|execute|raw)\(\s*(?:`[^`]*\$\{|["'][^"']*["']\s*\+)""", "CRITICAL", "JS-SQLI", "SQL built with string interpolation: SQL injection", "Use parameterized queries", None, True),
+    (r"""\.(?:query|execute|raw)\(\s*(?:`[^`]*\$\{|(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\+)""", "CRITICAL", "JS-SQLI", "SQL built with string interpolation: SQL injection", "Use parameterized queries", None, True),
     (r"""\bexec(?:Sync)?\(\s*(?:`[^`]*\$\{|["'][^"']*["']\s*\+)""", "HIGH", "JS-CMD-INJECTION", "Shell command built from interpolated input", "Use execFile with an args array", None, True),
     (r"Math\.random\(\)", "MEDIUM", "JS-WEAK-RANDOM", "Math.random used for a security value", "Use crypto.randomUUID / crypto.getRandomValues", r"^(?!.*(?i:token|secret|password|session|nonce)).*$", True),
     (r"rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED", "HIGH", "JS-TLS-OFF", "TLS verification disabled", "Remove; fix the certificate instead", None, True),
@@ -433,12 +433,6 @@ SANITIZER = re.compile(r"(?i)dompurify|\bsanitiz\w*\(|\bescape(?:html|_?text)?\(
 STATIC_LIST = re.compile(r"(?:Array\.from\(\s*\{\s*length|\[\s*\.\.\.\s*(?:new\s+)?Array\(|\bnew Array\(|\bArray\(\s*\w+\s*\)\.fill|\[\s*\d+(?:\s*,\s*\d+)+\s*\])[^\n]*\.map\($")
 
 
-def safe_html(rhs):
-    """innerHTML = "" / a constant / sanitized output / another element's HTML: no new input reaches the sink."""
-    return bool(re.match(r"""\s*(?:(["'])[^"'$]*\1|``)\s*;?\s*$""", rhs) or
-                re.search(r"(?i)sanitiz|dompurify|purify|escapehtml", rhs) or re.search(r"\.(?:inner|outer)HTML\b", rhs))
-
-
 ASSIGNED = re.compile(r"(?<![.\w])(\w+)\s*(?::[^=\n]*)?=(?![=>])")
 
 
@@ -569,10 +563,15 @@ def go_consts(strs):
     as a variable or parameter: a local that shadows a const may hold input."""
     names = {n for blk in re.findall(r"(?ms)^\s*const\s*\((.*?)^\s*\)", strs) for n in re.findall(r"(?m)^\s*(\w+)", blk)}
     names |= set(re.findall(r"(?m)^\s*const\s+(\w+)", strs))
-    bound = {n for lhs in re.findall(r"([\w \t,]+):=", strs) for n in re.findall(r"\w+", lhs)}
+    bound = {n for lhs in re.findall(r"(?<![\w \t,])([\w \t,]+):=", strs) for n in re.findall(r"\w+", lhs)}
     bound |= set(re.findall(r"\bvar\s+(\w+)", strs))
     bound |= {n for ps in re.findall(r"\bfunc\s*(?:\([^)]*\)\s*)?\w*\s*\(([^)]*)\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
-    return names - bound
+    lit = {}    # kind := "int"; if big { kind = "bigint" }: every value the file gives it is a literal
+    for n, rhs in re.findall(r"(?m)^[ \t]*(?:var[ \t]+)?(\w+)(?:[ \t]+string)?[ \t]*\+?:?=(?!=)[ \t]*(.*)$", strs):
+        lit[n] = lit.get(n, True) and bool(re.fullmatch(r'"(?:[^"\\]|\\.)*"|`[^`]*`', rhs.strip()))
+    elsewhere = {n for lhs in re.findall(r"(?<![\w \t,])([\w \t]+(?:,[\w \t]+)+):?=", strs) for n in re.findall(r"\w+", lhs)} | set(re.findall(r"&(\w+)", strs)) | \
+        {n for ps in re.findall(r"\bfunc\s*(?:\([^)]*\)\s*)?\w*\s*\(([^)]*)\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
+    return names - bound | {n for n, ok in lit.items() if ok} - elsewhere
 
 
 def go_const_sql(line, at, consts):
@@ -584,7 +583,7 @@ def go_const_sql(line, at, consts):
 
 
 REQ_INPUT = r"\b(?:req|request)\s*\.\s*(?:query|params|body|headers|cookies)\b"
-JS_TAINT = re.compile(r"\b(?:const|let|var)\s+(?:(\w+)|\{([^}]*)\})\s*=\s*(?:await\s+)?" + REQ_INPUT)
+JS_TAINT = re.compile(r"\b(?:const|let|var)\s+(?:(\w+)|\{([^}]{0,1000})\})\s*=\s*(?:await\s+)?" + REQ_INPUT)
 EXPRESS_SINK = re.compile(r"\b(?:res|response)\s*(?:\.\s*(?:status|set|type|header|cookie)\s*\([^()]*\)\s*)*\.\s*"
                           r"(send|write|end|redirect|sendFile|download)\s*\(|\bfs(?:\.promises)?\s*\.\s*(readFile|readFileSync|"
                           r"createReadStream|writeFile|writeFileSync|appendFile|unlink|unlinkSync|rm|rmSync)\s*\(")
@@ -761,9 +760,15 @@ PY_AUTH_SCOPE = re.compile(r"\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w
                            r"^class\s+\w+\([^)]*\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:Controller|View|Router|Resource|Endpoint)\b",
                            re.M)
 GUARD_DECORATOR = re.compile(r"(?i)^\s*@[\w.]*(?:log(?:ged)?_?in|sign(?:ed)?_?in|admin|(?<![a-z])(?:role|staff|member|owner|scope|acl|auth)|permission|"
-                             r"privilege|verified|restricted)")
+                             r"privilege|verified|restricted|\w+_only\b)")
+# what app.use(...) takes to check the login of everything after it, and what only looks like it (a router, a session store)
+JS_MOUNT_GUARD = re.compile(r"(?i)auth|jwt|passport\.authenticate|(?:require|ensure|check|verify|is)_?(?:\w*user|login|logged|admin|session|token|access)|protect|api_?key")
+JS_NOT_GUARD = re.compile(r"(?i)rout(?:e|er)s?\b|initialize|controller|tonodehandler|csrf|^\s*(?:require\(|express)|cors\(|optional")
+JS_MOUNT_WORDS = {"", "this", "router", "app", "api", "routes", "index", "express", "require", "default", "bind"}
+APP_REJECTS = re.compile(r"\babort\(\s*40[13]|,\s*40[13]\b|unauthorized\(|redirect\([^\n]*(?i:log_?in|sign_?in)")     # a before_request that turns a visitor away
+JS_BODY_AUTH = re.compile(r"(?i)\breq(?:uest)?\??\.(?:user|session|auth\w*)\b|\bres(?:ponse)?\.locals\.(?:user|session)|\b40[13]\b|authoriz|(?:get|require|validate)_?\w*(?:session|user)\(|verify\w*\(")
 AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
-                         r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify")
+                         r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify|invit|new-?password|/setup|onboard|captcha")
 
 
 NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")   # distroless :nonroot, *-unprivileged, Chainguard
@@ -1034,6 +1039,211 @@ def js_rhs(code, i):
     return max(j, stop)
 
 
+# the text before a spliced piece puts it where a value goes ("a = ", "LIKE '%", "VALUES (1, "), not a table, column or clause
+SQL_VALUE_AT = re.compile(r"(?is)(?:[=<>]|\b(?:i?like|between|limit|offset)|\bin\s*\()\s*%?$|\bvalues\b[^;]*$")
+
+
+def splice_sev(pieces):
+    """Severity of SQL spliced from (text before the piece, 0 fixed | 1 unknown | 2 request input): CRITICAL when input is
+    spliced, or anything unknown sits where a value goes; MEDIUM for an unknown table, column or clause, which takes no
+    placeholder and usually comes from code; None when every piece is fixed."""
+    live = [(t, o) for t, o in pieces if o]
+    if any(o == 2 or t.count("'") % 2 or SQL_VALUE_AT.search(t) for t, o in live):
+        return "CRITICAL"
+    return "MEDIUM" if live else None
+
+
+SQL_IDENT_MSG = "SQL text is spliced from a variable where a table, column or clause goes: SQL injection if it can carry input"
+JS_TOK = re.compile(r"""//[^\n]*|/\*[\s\S]*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`|(?<![\w$.])[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*""")
+JS_WORDS = JS_KEYWORDS | {"true", "false", "null", "undefined", "let", "const", "var", "in", "of", "instanceof", "async", "void",
+                          "else", "JSON", "Object", "Array", "String", "Boolean", "NaN", "Infinity"}
+# a path whose value is never outside text: the page's own origin, a size or count, an element's own serialized HTML, config
+JS_FIXED_PATH = re.compile(r"(?:^|\.)location\.(?:origin|host|hostname|port|protocol)$|\.(?:length|size|status|ok|(?:inner|outer)HTML|"
+                           r"(?:offset|client|scroll)(?:Width|Height))$|^process\.env\.|^import\.meta\.|^[A-Z][A-Z0-9_]{2,}$")
+# a call whose result is a number, encoded or escaped, or a translation: its arguments don't matter (for t(), they do)
+JS_CLEAN_CALL = re.compile(r"(?:^|\.)(?:Number|parseInt|parseFloat|Math\.\w+|toFixed|getTime|esc|esc[A-Z_]\w*|(?:\w*_)?(?:escape|e?scape[A-Z_]\w*|encode\w*)|"
+                           r"\w*Escape\w*|\w*[sS]anitiz\w*|\w*[pP]urify(?:\.\w+)?)$")
+JS_T_CALL = re.compile(r"^(?:this\.)?(?:i18n\.)?\$?t$")
+JS_INPUT = re.compile(r"^(?:ctx\.)?req(?:uest)?\.(?:query|params|body|headers|cookies)\b|^(?:window\.)?(?:local|session)Storage\b|(?:^|\.)location\.(?:hash|search)\b|URLSearchParams$|\bsearchParams\b|"
+                      r"^(?:e|ev|evt|event|msg|message)\.(?:originalEvent\.)?data\b|^(?:res|resp|response|xhr)\.(?:data|text|json|body|response\w*)\b|^fetch$|^axios\b")
+JS_MARKERS = re.compile(r"""[\w$.]{1,80}\.map\([^()`"']{0,60}(?:\([^()]{0,60}\))?\s*=>\s*(?:"\?"|'\?'|`\(?\??\)?`|`\$\$\{[^}`]{1,40}\}`)\s*\)""")   # ids.map(() => "?")
+
+
+def js_template(s, i):
+    """A template literal whose "`" ends at i: (end, [(text start, "${" at, expression end)])."""
+    parts, at = [], i
+    while m := re.compile(r"\\.|`|\$\{", re.S).search(s, i):
+        i = m.end()
+        if m.group(0) == "`":
+            return i, parts
+        if m.group(0) == "${":
+            depth = 1
+            while depth and (t := re.compile(r"""[{}`]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""").search(s, i)):
+                i = t.end()
+                if t.group(0) == "`":
+                    i = js_template(s, i)[0]
+                depth += {"{": 1, "}": -1}.get(t.group(0), 0)
+            if depth:
+                break
+            parts.append((at, m.start(), i - 1))
+            at = i
+    return len(s), parts
+
+
+def js_refs(s, depth=0):
+    """Dotted names whose value can end up in the expression s: not string text, object keys, conditions or what a cleaning call takes."""
+    if depth > 5 or len(s) > 6000:
+        return ["?"]
+    out, i = [], 0
+    while m := JS_TOK.search(s, i):
+        i, tok = m.end(), re.sub(r"[\s?]", "", m.group(0))
+        if tok[0] == "`":
+            i, parts = js_template(s, i)
+            for _, a, b in parts:
+                out += js_refs(s[a + 2:b], depth + 1)
+        elif tok[0] not in "\"'/" and tok.split(".")[0] not in JS_WORDS:
+            after = s[i:i + 200].lstrip()
+            if after.startswith(":") and s[:m.start()].rstrip()[-1:] in ("{", ","):
+                continue        # an object key
+            if re.match(r"""(?:[^?:+,(){}`\[\]"']|"[^"]*"|'[^']*')*\?(?![?.])""", after):
+                continue        # cond ? a : b
+            if after.startswith("("):
+                if JS_CLEAN_CALL.search(tok):
+                    i = closes(TOKEN_RX["js"].sub(lambda x: " " * len(x[0]), s), s.index("(", i)) + 1
+                    continue
+                if JS_T_CALL.search(tok):
+                    continue
+            out.append(tok)
+    return out
+
+
+@functools.lru_cache(maxsize=4)
+def js_bindings(src):
+    """(name -> where each expression assigned to it starts, names that are also bound another way or changed in place):
+    parameters, destructuring, loops, catch, imports, arr.push(x), obj.k = x."""
+    code = views(src, "js")[0]
+    assigns, other = defaultdict(list), set()
+    for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\s*(?::[^=\n;(){}]{0,80})?(?:\+|\|\||\?\?)?=(?![=>])", code):
+        assigns[m.group(1)].append(m.end())
+    names = lambda x: re.findall(r"(?:^|[,{\[(:]|\.\.\.)\s*([A-Za-z_$][\w$]*)", x)     # noqa: E731
+    for m in re.finditer(r"(\b(?:if|while|switch)\s*)?\(([^()]{1,2000})\)\s*(?::[^={;\n]{1,100})?(?:=>|\{)", code):
+        if not m.group(1):
+            other.update(names(m.group(2)))
+    other.update(re.findall(r"([A-Za-z_$][\w$]*)\s*=>", code))
+    pairs = brackets(code)
+    for m in re.finditer(r"\b(?:const|let|var)\s*(?=[{\[])", code):       # const { a, b: c } = x
+        end = pairs.get(m.end(), 0)
+        if 0 < end - m.end() < 2000 and re.match(r"\s*(?::[^=\n;]{0,80})?=(?![=>])", code[end + 1:end + 100]):
+            other.update(names(code[m.end():end]))
+    other.update(re.findall(r"\bfor\s*(?:await\s*)?\(\s*(?:const|let|var)\s+([\w$]+)\s+(?:of|in)\b", code))
+    other.update(re.findall(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\[[^\]\n]{0,80}\]|\??\.[\w$]+){0,4}(?:(?:\[[^\]\n]{0,80}\]|\.[\w$]+)\s*\+?=(?![=>])|\.(?:push|unshift|splice|set|append)\()", code))
+    other.update(re.findall(r"\bObject\.assign\(\s*([\w$]+)", code))
+    for m in re.finditer(r"""\bimport\s+([^;"']{1,600}?)\s+from\s*["']([^"']+)["']""", src):
+        if not re.search(r"\.svg\b|[?&]raw\b|^~icons/", m.group(2)):     # an icon file is markup from the repo
+            other.update(re.findall(r"[\w$]+", m.group(1)))
+        else:
+            assigns.setdefault(m.group(1).strip(), [])
+    asked = {x.split("=")[0].split(":")[-1].strip(" .\n\t") for m in JS_TAINT.finditer(code) if m.group(2) for x in m.group(2).split(",")}
+    return dict(assigns), other, asked - set(assigns)       # const { id } = req.query
+
+
+def js_origin(expr, src, depth=0, me=""):
+    """Where the text an expression yields can come from: 0 fixed in this file, 2 outside (the URL, a response, a message,
+    storage, the request), 1 not visible here. A local is followed through every value the file assigns to it."""
+    level = 0
+    for path in js_refs(JS_MARKERS.sub('""', expr)):
+        root = path.split(".")[0]
+        if root != me and not JS_FIXED_PATH.search(path):
+            level = max(level, 2 if JS_INPUT.search(path) else js_name_origin(src, root, depth))
+            if level == 2:
+                break
+    return level
+
+
+@functools.lru_cache(maxsize=4096)
+def js_name_origin(src, name, depth):
+    assigns, other, asked = js_bindings(src)
+    if name in asked:
+        return 2
+    at = assigns.get(name)
+    if at is None or depth > 4 or len(at) > 30:
+        return 1
+    code = views(src, "js")[0]
+    level = max((js_origin(src[i:js_rhs(code, i)], src, depth + 1, name) for i in at), default=0)
+    # bound in several places: only a name bound once proves which value this is
+    return max(level, 1) if name in other and level < 2 else 1 if level == 2 and (len(at) > 1 or name in other) else level
+
+
+def js_pieces(expr, src):
+    """[(SQL text before it, origin)] for each value spliced into a template or a "..." + x expression."""
+    blank, out, text, last = TOKEN_RX["js"].sub(lambda m: re.sub(r"\S", " ", m[0]), expr), [], "", 0
+    pairs, cuts, j = brackets(blank), [], 0
+    while m := re.compile(r"[+(\[{]").search(blank, j):
+        j = m.end()
+        if m.group(0) == "+":
+            cuts.append(m.start())
+        else:
+            j = pairs.get(m.start(), m.start()) + 1
+    for cut in [*cuts, len(expr)]:
+        part, last = expr[last:cut].strip(), cut + 1
+        if part[:1] == "`":
+            end, parts = js_template(part, 1)
+            for a, b, c in parts:
+                text += part[a:b]
+                out.append((text, js_origin(part[b + 2:c], src)))
+                text += "x"
+            text += part[parts[-1][2] + 1 if parts else 1:end - 1]
+        elif re.fullmatch(r"""(["'])(?:\\.|(?!\1).)*\1""", part, re.S):
+            text += part[1:-1]
+        elif part:
+            out.append((text, js_origin(part, src)))
+            text += "x"
+    return out
+
+
+GO_INPUT = re.compile(r"\.URL\.Query\(|\.(?:FormValue|PostFormValue|PathValue)\(|\bc(?:tx)?\.(?:Query|Param|PostForm|DefaultQuery|QueryParam|FormValue)\(|\bmux\.Vars\(|\bchi\.URLParam\(")
+GO_CLEAN = re.compile(r"(?<![\w.])(?!strconv\.)(?:\w{1,40}\.){0,4}\w{0,40}(?:[qQ]uote|[eE]scape|[sS]anitiz|[nN]ormaliz|[pP]laceholder)\w{0,40}\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)")
+
+
+def go_inputs(strs):
+    """Names that hold a request, or a value read from one on the line that assigns it."""
+    return set(re.findall(r"\b(\w+)\s+(?:\*http\.Request|\*gin\.Context|echo\.Context|\*?fiber\.Ctx)\b", strs)) | \
+        {m.group(1) for m in re.finditer(r"(?m)^[ \t]*(\w+)(?:,[ \t]*\w+)?[ \t]*:?=(?!=)([^\n]*)", strs) if GO_INPUT.search(m.group(2))}
+
+
+def go_pieces(sql, consts, inputs=frozenset()):
+    """The same for a Go SQL expression: fmt.Sprintf("... %s", x) or "..." + x. None when it can't be read."""
+    def origin(a):
+        a = GO_CLEAN.sub('""', a)
+        return 0 if not go_dynamic(a, {}, consts) else 2 if GO_INPUT.search(a) or inputs & set(re.findall(r"(?<![\w.])\w+", GO_LITERAL.sub("", a))) else 1
+    out, text = [], ""
+    f = re.match(r'\s*fmt\.Sprintf\(\s*("(?:[^"\\]|\\.)*"|`[^`]*`)', sql)
+    if f:
+        args, pos = go_call_args(sql, sql.index("(")), 0
+        if args is None:
+            return None
+        args = iter(args[1:])
+        for v in re.finditer(r"%[-+# 0-9.*\[\]]*([a-zA-Z%])", f.group(1)):
+            text += f.group(1)[pos:v.start()] + "x"
+            pos = v.end()
+            if v.group(1) != "%" and (a := next(args, "")) and v.group(1) not in "dboxXeEfFgGt":
+                out.append((text[:-1], origin(a)))
+        return out
+    blank = GO_LITERAL.sub(lambda m: " " * len(m[0]), sql)
+    depth, last = 0, 0
+    for j, c in enumerate(blank + "+"):
+        depth += (c in "([{") - (c in ")]}")
+        if c == "+" and depth == 0:
+            part, last = sql[last:j].strip(), j + 1
+            if re.fullmatch(GO_LITERAL, part):
+                text += part[1:-1]
+            elif part:
+                inner = go_pieces(part, consts, inputs) if part.startswith("fmt.Sprintf(") else None
+                out += [(text + t, o) for t, o in inner] if inner is not None else [(text, origin(part))]
+                text += "x"
+    return out
+
+
 def html_clean_names(src, code, seed):
     """Names that hold escaped or sanitized HTML: assigned (through refs, computed values and other such names) from a
     sanitizer, an escaping renderer or highlighter, a function that sanitizes, or a helper imported from a sanitizing module."""
@@ -1058,6 +1268,11 @@ def html_clean_names(src, code, seed):
 def file_level_auth(src):
     return bool(re.search(r"dependencies\s*=\s*\[\s*(?:Depends|Security)", src) or PY_AUTH_SCOPE.search(src) or
                 any(AUTH_RX.search(m.group(1)) for m in re.finditer(r"(?m)^[ \t]*@\w+\.before_request\b((?:\n[^\n]*){1,10})", src)))
+
+
+@functools.lru_cache(maxsize=8)
+def py_some_auth(src):
+    return any(GUARD_DECORATOR.match(x) for x in src.splitlines()) or bool(re.search(r"(?:Depends|Security)\(\s*[\w.]*(?i:user|auth|admin|login|permission|token|api_?key)", src))
 
 
 class Scanner:
@@ -1344,6 +1559,43 @@ class Scanner:
         def sqli_at(a, line):
             return not ADMIN_SQL.match(text_of(a, line)) and built(a, line)
 
+        def sql_parts(e, line, depth=0):
+            """The SQL text of e in order: str for fixed text, 0 | 1 | 2 for a spliced value (fixed, unknown, request input)."""
+            if isinstance(e, ast.Constant):
+                return [str(e.value)]
+            if isinstance(e, ast.JoinedStr):
+                return [x for v in e.values for x in (sql_parts(v.value, line, depth + 1) if isinstance(v, ast.FormattedValue) else [str(v.value)])]
+            if isinstance(e, ast.BinOp) and isinstance(e.op, ast.Add) and depth < 40:
+                return sql_parts(e.left, line, depth + 1) + sql_parts(e.right, line, depth + 1)
+            if isinstance(e, ast.Name) and depth < 40 and (h := history(e.id, line)) and built(e, line):
+                if ("parts", e.id, line) not in memo:
+                    memo["parts", e.id, line] = [x for ln, v, _ in h[:40] for x in sql_parts(v, ln, depth + 1)][:80]
+                return memo["parts", e.id, line]
+            mod = isinstance(e, ast.BinOp) and isinstance(e.op, ast.Mod)
+            if mod and isinstance(e.left, ast.Constant) or is_format(e):
+                args = [k.value for k in e.keywords] + e.args if not mod else e.right.elts if isinstance(e.right, ast.Tuple) else [e.right]
+                vals = [max((x for x in sql_parts(a, line, depth + 1) if isinstance(x, int)), default=0) for a in args]
+                text = re.split(r"%(?:\(\w+\))?[-#0-9. +]*[sdrif]" if mod else r"\{[^{}]*\}", str(e.left.value if mod else e.func.value.value))
+                # ponytail: keyword arguments are not matched to their {name}, the worst one counts for every slot
+                each = vals if len(vals) == len(text) - 1 and not (not mod and e.keywords) else [max(vals, default=0)] * (len(text) - 1)
+                return [x for t, v in zip(text, [*each, None]) for x in (t, v) if x is not None]
+            if not dyn(e, line):
+                return [0]
+            if isinstance(e, ast.Name) and depth < 40 and (h := history(e.id, line)):      # t = request.args["t"]
+                if ("from", e.id, line) not in memo:
+                    memo["from", e.id, line] = [max((x for ln, v, _ in h[:40] for x in sql_parts(v, ln, depth + 1) if isinstance(x, int)), default=1)]
+                return memo["from", e.id, line]
+            return [2 if re.search(r"\brequest\.(?:args|form|json|values|data|GET|POST|query_params|path_params|cookies|headers|get_json)\b", ast.unparse(e)) else 1]
+
+        def sql_sev(e, line):
+            text, pieces = "", []
+            for x in sql_parts(e, line):
+                if isinstance(x, int):
+                    pieces.append((text, x))
+                    x = "x"
+                text += x
+            return splice_sev(pieces) or "CRITICAL"
+
         nodes = list(ast.walk(tree))     # walk once; every pass below reuses it
         classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
         in_class = {id(s) for c in classes for s in c.body}
@@ -1415,6 +1667,8 @@ class Scanner:
                         # built elsewhere, values bound here: often a clause builder, so only the spliced pieces can carry input
                         self.add("MEDIUM", "PY-SQLI", p, ln, "SQL text is spliced from variables while its values are bound: "
                                  "check that no spliced piece (column, key, clause) can carry input", "Bind values; allow-list identifiers")
+                    elif sql_sev(node.args[0], ln) == "MEDIUM":
+                        self.add("MEDIUM", "PY-SQLI", p, ln, SQL_IDENT_MSG, "Allow-list the identifier")
                     else:
                         self.add("CRITICAL", "PY-SQLI", p, ln, "SQL built with string formatting: SQL injection", "Use bound parameters")
             elif isinstance(node, ast.Compare):
@@ -1709,12 +1963,12 @@ class Scanner:
         dev_config = ".config." in p.name      # vite/next/webpack config: localhost there is the dev proxy
         go_funcs = [(src.count("\n", 0, m.start()) + 1, m.group(1)) for m in re.finditer(r"(?m)^func\s+(?:\([^)]*\)\s*)?(\w+)", src)] \
             if lang == "go" else []
-        consts = go_consts(strs_src) if lang == "go" else set()
+        consts, inputs = (go_consts(strs_src), go_inputs(strs_src)) if lang == "go" else (set(), set())
         # console is the logger in Node services (stdout -> log collector); only browser code should drop it
         browser = p.suffix in {".jsx", ".tsx", ".vue", ".svelte"} or \
             bool(BROWSER_IMPORT.search(src) or BROWSER_GLOBAL.search(code_src))
         clean_vars = sanitized_vars(raw) if lang == "js" else set()
-        long_lines = []
+        long_lines, starts = [], [0, *(m.end() for m in re.finditer("\n", src))]
         for i, line in enumerate(raw, 1):
             if len(line) > LINE_LIMIT:      # minified/generated: too noisy for the line rules
                 long_lines.append(i)
@@ -1736,10 +1990,41 @@ class Scanner:
                                                     or rule == "GO-SQLI" and (go_bound_sql(line[m.start():])
                                                                               or go_const_sql(text, m.start(), consts))):
                         continue
-                    if rule == "JS-XSS-SINK" and safe_html(line[m.end():]) or rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
+                    if rule == "JS-XSS-SINK" and re.search(r"(?i)sanitiz|purify|escapehtml", line[m.end():]) or \
+                            rule == "JS-BLANK-REL" and rel_in_tag(raw, i):
                         continue
                     if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and sanitized_sink(raw, i, line[m.end():], clean_vars):
                         continue    # the value is sanitized (DOMPurify, an escape helper) before it is rendered
+                    at = starts[i - 1] + m.end() if i <= len(starts) else 0
+                    if rule == "JS-XSS-REACT" and (h := re.compile(r"[^;]{0,200}?__html\s*:").match(src, at)):
+                        expr = src[h.end():js_rhs(code_src, h.end())]
+                        if re.search(r"""\.replace\(\s*(?:/<|["']<)""", expr) or not js_origin(expr, src):
+                            continue    # fixed in this file, or "<" is escaped (JSON in a script tag)
+                    if rule == "JS-XSS-SINK":
+                        origin = js_origin(src[at:js_rhs(code_src, at)], src)
+                        if not origin:
+                            continue    # only text fixed in this file reaches the sink
+                        if origin == 1:
+                            sev, msg = "MEDIUM", "Raw HTML sink, and this file doesn't show where the value comes from: XSS if any part is user-controlled"
+                        else:
+                            msg = "Raw HTML sink fed from outside the page's code (URL, response, message or storage): XSS"
+                    if rule == "JS-SQLI":
+                        if MIGRATION_DIR.search(self.rel(p)):
+                            continue    # as for PY-SQLI and Go: migrations splice names from code
+                        args = split_args(code_src, src, src.index("(", starts[i - 1] + m.start()) + 1)
+                        sev = splice_sev(js_pieces(args[0][1], src)) if args else sev
+                        if not sev:
+                            continue
+                        if sev == "MEDIUM":
+                            msg, fix = SQL_IDENT_MSG, "Allow-list the identifier"
+                    if rule == "GO-SQLI":
+                        args = go_call_args(text, text.index("(", m.start()))
+                        sql = next((a for a in args or () if re.match(r'\s*(?:["`]|fmt\.Sprintf\()', a)), None)
+                        if sql is not None and (pieces := go_pieces(sql, consts, inputs)) is not None:
+                            if not (sev := splice_sev(pieces)):
+                                continue
+                            if sev == "MEDIUM":
+                                msg, fix = SQL_IDENT_MSG, "Allow-list the identifier"
                     if rule == "JS-KEY-INDEX" and (w := "\n".join(raw[max(0, i - 4):i])).rfind(".map(") >= 0 and \
                             STATIC_LIST.search(w[:w.rfind(".map(") + 5]):
                         continue    # Array.from({length: n}) skeletons never reorder
@@ -2034,6 +2319,8 @@ class Scanner:
                 if not expr or not go_dynamic(expr, state, consts) or re.match(r"[&*]|map\[|clause\.|func\b|\w+(?:\.\w+)?\{", expr) or \
                         c.group(1) == "Group" and recv and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1)):
                     continue
+                if go_pieces(expr, consts) and not splice_sev(go_pieces(expr, consts)):
+                    continue        # "LOWER(name) " + normalizeDirection(d)
                 names = set(re.findall(r"(?<![\w.\"])[A-Za-z_]\w*", GO_LITERAL.sub(" ", expr)))
                 stringy = re.search(r'"\s*\+|\+\s*"|fmt\.Sprintf\(|\bstring\(', expr) or names & text_vars
                 if c.group(1) not in ("Order", "Group") and not stringy or c.group(1) in ("Order", "Group") and "(" in expr and not stringy:
@@ -2054,8 +2341,8 @@ class Scanner:
         literal text it was built from). Migrations are skipped, as for PY-SQLI: they splice table names from code."""
         if MIGRATION_DIR.search(self.rel(p)):
             return
-        consts = go_consts(strs)
-        lines, state, cont = strs.splitlines(), {}, 0
+        consts, inputs = go_consts(strs), go_inputs(strs)
+        lines, state, cont, names_only = strs.splitlines(), {}, 0, set()
         for i, line in enumerate(lines):
             if line.startswith("func"):
                 state, cont = {}, 0
@@ -2063,7 +2350,9 @@ class Scanner:
             kind, text = state.get(m.group(2), ("dyn", "")) if m else ("dyn", "")
             sqlish = m and (SQL_FRAGMENT if m.group(1) in ("Where", "Having", "Order", "Joins") else SQL_STATEMENT).search(text)
             if kind == "built" and sqlish:
-                if m.group(3) == ",":   # values bound at the call: only the spliced pieces can carry input
+                if m.group(2) in names_only and m.group(3) != ",":
+                    self.add("MEDIUM", "GO-SQLI", p, i + 1, SQL_IDENT_MSG, "Allow-list the identifier")
+                elif m.group(3) == ",":   # values bound at the call: only the spliced pieces can carry input
                     self.add("MEDIUM", "GO-SQLI", p, i + 1, "SQL text is spliced from variables while its values are bound: "
                              "check that no spliced piece (column, clause) can carry input", "Bind values; allow-list identifiers")
                 else:
@@ -2084,6 +2373,11 @@ class Scanner:
             refs = [state[w] for w in set(re.findall(r"(?<![\w.])\w+", rhs)) if w in state]  # incl. the old value
             text = " ".join([a or b for a, b in re.findall(r'"((?:[^"\\]|\\.)*)"|`([^`]*)`', top)] + [t for _, t in refs])
             stringy = bool(re.search(r'["`]|\bfmt\.Sprintf\(', top)) or any(k == "built" for k, _ in refs)
+            old_ok = op != "+=" or var in names_only
+            names_only.discard(var)     # names_only: built, but only tables, columns or clauses were spliced, never a value
+            if old_ok and dyn and (pieces := go_pieces(rhs, consts, inputs)) and splice_sev(pieces) != "CRITICAL" and \
+                    all(w in names_only or state[w][0] != "built" for w in set(re.findall(r"(?<![\w.])\w+", rhs)) if w in state):
+                names_only.add(var)
             if op == "+=":
                 old = state.get(var, ("dyn", ""))
                 state[var] = ("built" if dyn or old[0] == "built" else old[0], old[1] + " " + text)
@@ -2393,6 +2687,52 @@ class Scanner:
         self.findings = [f for f in self.findings if id(f) not in drop]
 
     # ------------------------------------------------------------ routes
+    @functools.cached_property
+    def auth_elsewhere(self):
+        """Login checks applied to routes written in another file: (folders whose Python app has an auth middleware, Python modules
+        included with dependencies, classes that inject the user themselves or through a base, JS files mounted behind a check)."""
+        dirs, mods, bases, signed, mounts, behind = [], set(), {}, set(), defaultdict(set), set()
+        norm = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())     # noqa: E731
+        for p, src in self.text.items():
+            if self.is_test(p):
+                continue
+            if p.suffix == ".py":
+                if re.search(r"(?:\.add_middleware\(|\bMiddleware\()\s*[\w.]*(?i:auth|jwt|login|api_?key|token)", src) or \
+                        "@app.before_request" in src and any(APP_REJECTS.search(b) for b in re.findall(
+                            r"(?m)^[ \t]*@app\.before_request\b((?:\n[^\n]*){1,15})", re.sub(r"#[^\n]*", "", src))):
+                    dirs.append(p.parent)
+                if "include_router" in src:
+                    mods |= {w for m in re.finditer(r"include_router\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)", src)
+                             if "dependencies" in m.group(1) for w in re.findall(r"\w+", m.group(1).split(",")[0])} - {"router", "app", "api"}
+                for m in re.finditer(r"(?m)^class\s+(\w+)\(([^)]*)\)\s*:", src) if "Depends(" in src or "Controller" in src else ():
+                    body = src[m.end():m.end() + 4000]
+                    bases.setdefault(m.group(1), set()).update(re.findall(r"\w+", m.group(2)))
+                    if re.search(r"(?:Depends|Security)\(\s*[\w.]*(?i:user|auth|admin|login|permission|token|api_?key)", re.split(r"\n(?=\S)", body)[0]):
+                        signed.add(m.group(1))
+            elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and ".use(" in src:
+                code, files, guarded = views(src, "js")[0], {}, set()
+                for m in re.finditer(r"""\b(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*["']([^"']+)["']|\bimport\s+(?:\*\s+as\s+)?(\w+)[^;"']{0,200}?from\s*["']([^"']+)["']""", src):
+                    parts = [x for x in re.sub(r"\.[cm]?[jt]s$", "", m.group(2) or m.group(4)).split("/") if x not in (".", "..", "index")]
+                    files[m.group(1) or m.group(3)] = norm(parts[-1]) if parts else ""
+                for m in first(re.finditer(r"\b(\w+)\.use\(", code)):
+                    args = [a for _, a in split_args(code, src, m.end())]
+                    path = bool(args and re.match(r"""\s*(?:["'`/]|\[)""", args[0]))
+                    at = next((k for k, a in enumerate(args) if k >= path and JS_MOUNT_GUARD.search(a) and not JS_NOT_GUARD.search(a)), None)
+                    if at is not None and not path and at == len(args) - 1:
+                        guarded.add(m.group(1))     # router.use(requireAuth): everything mounted on it after this line
+                    after = args[at + 1:] if at is not None else args[path:] if m.group(1) in guarded else []
+                    behind |= {files.get(w) or norm(w) for a in after for w in re.findall(r"\w+", a)} - JS_MOUNT_WORDS
+                    mounts[self.js_module(p)] |= {files[w] for a in args[path:] for w in re.findall(r"\w+", a) if files.get(w)}
+        while more := {c for c, b in bases.items() if c not in signed and b & signed}:
+            signed |= more
+        while more := {x for b in behind for x in mounts.get(b, ())} - behind:      # app.use(auth, routes); routes/index mounts the rest
+            behind |= more
+        return dirs, mods, signed, behind
+
+    @staticmethod
+    def js_module(p):
+        return re.sub(r"[^a-z0-9]", "", (p.parent.name if p.stem == "index" else p.stem).lower())
+
     def extract_routes(self):
         inc_module, router_prefix, express_use, ns_prefix = {}, {}, {}, {}
         go_mounts = any(p.suffix == ".go" and ".Mount(" in src for p, src in self.text.items())     # a router made here may sit under a prefix
@@ -2520,6 +2860,8 @@ class Scanner:
                 async_safe = "express-async-errors" in src or self.express_major(p) >= 5   # 5 forwards rejections to next()
                 idx = [(src.count("\n", 0, m.start()) + 1, m) for m in RE_EXPRESS.finditer(src)]   # path may sit on the next line
                 idx = [(i, m) for i, m in idx if m.group(1) in ("app", "router") or m.group(1).lower().endswith("router")]
+                outside = self.js_module(p) in self.auth_elsewhere[3]
+                some = sum(any(AUTH_GUARD.search(a) for _, a in split_args(code, code, code.find("(", m.start()) + 1)[1:-1]) for _, m in idx)
                 for k, (i, m) in enumerate(idx):
                     var, method, path = m.groups()
                     prefix = ""
@@ -2530,14 +2872,15 @@ class Scanner:
                     self.routes.append(Route(method.upper(), norm_path(full), p, i))
                     rest = code[m.end():close_paren(code, m.end())]     # this route call's arguments only
                     h = re.search(r"\basync\b|\bfunction\b|\([\w\s,{}]*\)\s*=>|\b\w+\s*=>", rest)
-                    head = rest[:h.start()] if h else rest.split("\n")[0]       # the middleware between path and handler
+                    head = rest[:h.start()] if h else rest      # the middleware between path and handler
                     if h and h.group(0) == "async" and re.search(r"\bawait\b", rest) and not re.search(r"\btry\s*\{", rest) and not async_safe and not self.is_test(p):
                         self.add("MEDIUM", "API-ASYNC-NO-CATCH", p, i,
                                  f"Express async handler {method.upper()} {full} has no try/catch: a rejection hangs the request",
                                  "Wrap in try/catch -> next(err), or use express-async-errors")
-                    if method.lower() in ("post", "put", "patch", "delete") and not has_auth_use and \
-                            not EXPRESS_AUTH.search(head) and not AUTH_EXEMPT.search(full):
-                        self.add("MEDIUM", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
+                    if method.lower() in ("post", "put", "patch", "delete") and not has_auth_use and not self.is_test(p) and (not outside or 2 * some >= len(idx)) and \
+                            not EXPRESS_AUTH.search(head) and not (h and JS_BODY_AUTH.search(rest, h.start())) and not AUTH_EXEMPT.search(full):
+                        # no guard in the whole file: the check is usually where the router is mounted
+                        self.add("MEDIUM" if some and not outside else "LOW", "API-NO-AUTH", p, i, f"{method.upper()} {full} has no visible auth middleware",
                                  "Add authentication/authorization or confirm it is intentionally public")
 
     # ------------------------------------------------------------ authorization
@@ -2697,8 +3040,14 @@ class Scanner:
     def check_py_auth(self, p, lines, i, method, path):
         if self.is_test(p):
             return
-        if file_level_auth(self.text[p]):
-            return      # router-, controller- or blueprint-level auth covers every route in the file
+        dirs, mods, signed, _ = self.auth_elsewhere
+        some, outside = py_some_auth(self.text[p]), p.stem in mods or any(p.is_relative_to(d) for d in dirs)
+        if file_level_auth(self.text[p]) or outside and not some:
+            return      # router-, controller-, blueprint- or app-level auth covers every route in the file
+        if signed and lines[i - 1][:1].isspace():       # a method: the class or one of its bases injects the user
+            cls = next((m for x in reversed(lines[:i - 1]) if (m := re.match(r"class\s+(\w+)\(([^)]*)", x))), None)
+            if cls and signed & set(re.findall(r"\w+", cls.group(0))):
+                return
         near = list(itertools.takewhile(lambda x: not re.match(r"\s*(?:async\s+)?def\s", x), lines[i:i + 12]))
         above = list(itertools.takewhile(lambda x: x.lstrip().startswith("@"), reversed(lines[max(0, i - 13):i - 1])))
         if any(GUARD_DECORATOR.match(x) for x in near + above):
@@ -2708,11 +3057,12 @@ class Scanner:
         if re.search(r"dependencies\s*=\s*\[\s*[^\]\s]", deco):
             return      # route-level dependencies=[require(...)]
         window = "\n".join(lines[max(0, i - 4):i - 1] + lines[i:i + 10])
+        sev = "MEDIUM" if some and not outside else "LOW"     # no guard in the whole file: usually checked where it is mounted
         if method in ("POST", "PUT", "PATCH", "DELETE") and not AUTH_RX.search(window) and not AUTH_EXEMPT.search(path):
-            self.add("MEDIUM", "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
+            self.add(sev, "API-NO-AUTH", p, i, f"{method} {path} has no visible auth dependency",
                      "Add Depends(current_user) / login_required, or confirm it is intentionally public")
         elif method == "GET" and re.search(r"(?i)admin|internal|debug", path) and not AUTH_RX.search(window):
-            self.add("MEDIUM", "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
+            self.add(sev, "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
 
     def extract_calls(self):
         for p, src in self.text.items():

@@ -1,0 +1,10 @@
+$ python3 benchmark/labelled.py benchmark/work/breakpoint_scan.v111.py
+1.1.0 {'TP': 342, 'FP': 157, 'UNCLEAR': 1} findings: 13449
+benchmark/work/breakpoint_scan.v111.py {'TP': 342, 'FP': 89, 'UNCLEAR': 1} findings: 12740
+removed: [('JS-UNAWAITED', 345), ('GO-IGNORED-ERR', 149), ('API-NO-AUTH', 78), ('CONTRACT-METHOD-MISMATCH', 67), ('CONTRACT-MISSING-ROUTE', 52), ('API-UNUSED-ROUTE', 32), ('SECRET', 22), ('GO-PANIC', 9), ('JS-EVAL', 6), ('JS-LOCALHOST', 6), ('JS-CMD-INJECTION', 2), ('PY-UNSAFE-DESERIALIZE', 2)] 
+added: [('API-UNUSED-ROUTE', 60), ('CONTRACT-MISSING-ROUTE', 1)]
+$ python3 benchmark/labelled.py breakpoint_scan.py
+1.1.0 {'TP': 342, 'FP': 157, 'UNCLEAR': 1} findings: 13449
+breakpoint_scan.py {'TP': 342, 'FP': 74, 'UNCLEAR': 1} findings: 12573
+removed: [('JS-UNAWAITED', 345), ('API-NO-AUTH', 203), ('GO-IGNORED-ERR', 149), ('CONTRACT-METHOD-MISMATCH', 67), ('CONTRACT-MISSING-ROUTE', 52), ('API-UNUSED-ROUTE', 32), ('JS-XSS-REACT', 22), ('SECRET', 22), ('JS-XSS-SINK', 14), ('GO-PANIC', 9), ('JS-EVAL', 6), ('JS-LOCALHOST', 6), ('GO-SQLI', 5), ('JS-CMD-INJECTION', 2), ('JS-SQLI', 2), ('PY-UNSAFE-DESERIALIZE', 2)] 
+added: [('API-UNUSED-ROUTE', 60), ('CONTRACT-MISSING-ROUTE', 1), ('JS-XSS-SINK', 1)]

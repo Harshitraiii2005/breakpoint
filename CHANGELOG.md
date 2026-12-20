@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 (2026-12-17)
+
+Fewer wrong findings from the XSS, SQL and missing-auth rules. No new rules. On the repos used to find these fixes, labelled false positives fell from 89 to 74 and no labelled true positive was lost; that result is post-hoc. See `benchmark/REPORT.md`.
+
+- `JS-XSS-SINK` follows the value through the file. Markup fixed in the file is not flagged: literals, constants, icon files, counts, the page's own origin, an element's own HTML, escaped values. A value from the URL, a response, a message or storage is HIGH. Anything else is now MEDIUM, "this file doesn't show where the value comes from". A comparison (`innerHTML === x`) is no longer taken for an assignment.
+- `JS-XSS-REACT` skips fixed values, translations, and JSON with `<` escaped.
+- `JS-SQLI`, `GO-SQLI` and `PY-SQLI` look at where the spliced piece sits. Request input, or anything unknown where a value goes, is CRITICAL. An unknown table, column or clause is MEDIUM. Constants, numbers, quoted or escaped values and `?` lists are not flagged.
+- `JS-SQLI` now sees `"... = '" + x + "'"`. The quote inside the string used to hide it.
+- `API-NO-AUTH` looks for the check in other files: an auth middleware on the FastAPI or Flask app, `include_router(..., dependencies=[...])`, a controller base class that injects the user, an Express router mounted behind a guard. It reads all middleware of an Express route, not just the first line, and the handler's own body.
+- `API-NO-AUTH` is MEDIUM when another route in the file has a guard, LOW when none has. Invitation, set-up and new-password routes are treated as public, and test files are skipped.
+
 ## 1.1.1 (2026-12-17)
 
 Fewer false alarms. No new rules. On the 20 repos used to find these fixes, 55 of 111 labelled false positives are gone and no labelled true positive was lost; that result is post-hoc. On 8 new repos it removed 13 findings, all false, and changed neither overall precision nor planted-bug recall. See `benchmark/REPORT.md`.

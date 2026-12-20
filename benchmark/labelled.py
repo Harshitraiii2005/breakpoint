@@ -2,7 +2,7 @@
 
 usage: python3 benchmark/labelled.py SCANNER [-v]     -v lists every FP still reported and every TP lost against 1.1.0
 
-Labels: the four public files plus the private ones when present. Rows without a file (withheld) are skipped.
+Labels: the six public files plus the private ones when present. Rows without a file (withheld) are skipped.
 Repos: work/pinned at the pinned commits, static scan only, so DEP-VULN is left out.
 """
 import csv
@@ -13,7 +13,7 @@ from collections import Counter
 from pathlib import Path
 
 B = Path(__file__).resolve().parent
-FILES = ["labels.csv", "labels_posthoc.csv", "holdout_labels.csv", "holdout2_labels.csv", "holdout3_labels.csv"]
+FILES = ["labels.csv", "labels_posthoc.csv", "holdout_labels.csv", "holdout2_labels.csv", "holdout3_labels.csv", "holdout4_labels.csv"]
 
 
 def labels():
@@ -29,6 +29,7 @@ def scan(scanner):
     got, tmp = set(), B / "work" / "labelled.json"
     for repo in sorted({k[0] for k in labels()}):
         d = B / "work" / "pinned" / repo.replace("/", "__")
+        d = d if d.exists() else B / "work" / repo.replace("/", "__")     # holdout 4
         if not d.exists():
             continue
         p = subprocess.run([sys.executable, scanner, "scan", str(d), "--format", "json", "-o", str(tmp)], capture_output=True, text=True)

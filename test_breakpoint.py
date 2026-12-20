@@ -512,7 +512,7 @@ def test_llm_prompt_fences_file_content():
 
 def test_inferred_api_findings_report_but_do_not_block():
     """CONTRACT-* and API-NO-AUTH infer a bug from cross-file route resolution, and were right 0 of 21 and 0 of 8 times
-    on the SEALED labels. They are reported at MEDIUM, so they don't block the release gate unless a team opts in."""
+    on the SEALED labels. They are reported at MEDIUM or lower (API-NO-AUTH is LOW in a file with no guard at all, 1.1.2), so they don't block the release gate unless a team opts in."""
     files = {
         "api/main.py": "from fastapi import FastAPI\napp = FastAPI()\n\n\n@app.get('/users/{uid}')\n"
                        "def get_user(uid):\n    return {}\n\n\n@app.post('/admin/purge')\ndef purge():\n    return {}\n",
@@ -525,7 +525,7 @@ def test_inferred_api_findings_report_but_do_not_block():
         code, out, _ = run(d, "--format", "json")
         sev = {(f["rule"], f["sev"]) for f in json.loads(out)["findings"] if f["rule"].startswith(("CONTRACT", "API-NO"))}
         assert sev == {("CONTRACT-MISSING-ROUTE", "MEDIUM"), ("CONTRACT-METHOD-MISMATCH", "MEDIUM"),
-                       ("API-NO-AUTH", "MEDIUM")}, sev
+                       ("API-NO-AUTH", "LOW")}, sev
         assert code == 0, out
         Path(d, ".breakpoint.toml").write_text('[severity]\n"CONTRACT-*" = "HIGH"\n')     # opt back in
         assert run(d)[0] == 1
@@ -657,11 +657,11 @@ GO_SQL_CONST = {   # a query call whose SQL text is concatenated on the call lin
 def test_go_sqli_constant_operands():
     """SQL concatenated on the query line from literals and consts (file-level, function-level, a const block, with a
     ctx argument) carries no input: not flagged. A variable, a parameter, a call result, a local that shadows a const,
-    or a const next to a variable: still CRITICAL."""
+    or a const next to a variable: still reported, CRITICAL unless it is only a table name of unknown origin (1.1.2)."""
     with tempfile.TemporaryDirectory() as d:
         make_repo(d, {f"svc/{k}": "package svc\n\n" + v for k, v in GO_SQL_CONST.items()})
         got = sorted((f["file"][4:], f["sev"]) for f in findings_of(d) if f["rule"] == "GO-SQLI")
-        assert got == sorted((k, "CRITICAL") for k in GO_SQL_CONST if k.startswith("catch_")), got
+        assert got == sorted((k, "MEDIUM" if k == "catch_param.go" else "CRITICAL") for k in GO_SQL_CONST if k.startswith("catch_")), got
 
 
 def test_more_secret_providers():
@@ -1593,6 +1593,142 @@ def test_111_checks_stay_fast_on_hostile_files():
         t = time.time()
         rule_hits({name: text})
         assert time.time() - t < 10, (name, time.time() - t)
+
+
+def sev_hits(files, *rules):
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files)
+        return {(f["file"], f["line"]): f["sev"] for f in findings_of(d) if f["rule"] in rules}
+
+
+def test_112_fixed_markup_is_not_xss():
+    ok = [
+        'if (a.innerHTML === b.innerHTML) pick(a);',
+        'el.innerHTML = "<span class=\\"hint\\">Pick a colour</span>";',
+        'const tick = `<svg width="4"></svg>`; function f() { btn.innerHTML = tick; }',
+        'function f(kind) { let note = ""; if (kind) { note = "No rows"; } else { note = "No columns"; } el.innerHTML = `<p>${note}</p>`; }',
+        'const before = btn.innerHTML; btn.innerHTML = "Saving"; setTimeout(() => { btn.innerHTML = before; }, 9);',
+        'logo.innerHTML = `<img src="${window.location.origin}/logo.png">`;',
+        'el.innerHTML = `<b>${rows.length} of ${Math.round(total.toFixed(1))}</b>`;',
+        'el.innerHTML = ready\n  ? "<i>on</i>"\n  : "<i>off</i>";',
+        'el.innerHTML = `<p>${esc(name)}</p>`;',
+    ]
+    for code in ok:
+        assert sev_hits({"web/a.js": code + "\n"}, "JS-XSS-SINK") == {}, code
+    react = 'const schema = { "@type": "Thing", name: "Lamp", url: `${SITE_URL}/lamp` };\n' \
+            'export const A = () => <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;\n' \
+            'export const B = (p) => <script dangerouslySetInnerHTML={{ __html: JSON.stringify(p.data).replace(/</g, "\\\\u003c") }} />;\n'
+    assert sev_hits({"web/a.jsx": 'import { SITE_URL } from "./site";\n' + react}, "JS-XSS-REACT") == {}
+
+
+def test_112_xss_still_reported():
+    medium = [
+        'function f(msg) { el.innerHTML = msg; }',
+        'el.innerHTML = el.innerHTML + comment.body;',
+        'function f(w) { const parts = []; parts.push(w.text); el.innerHTML = parts.join(""); }',
+        'let out = "<ul>"; for (const u of users) { out += `<li>${u.name}</li>`; } el.innerHTML = out;',
+        'const label = "x"; function g(label) { el.innerHTML = label; }',
+        'el.innerHTML = `<p>${"ok"}</p><b>${user.name}</b>`;',
+        'import { row } from "./rows"; el.innerHTML = row(user);',
+        'const cfg = { title: "a" }; cfg.title = input.value; el.innerHTML = cfg.title;',
+        'let { label } = props; el.innerHTML = label;',
+    ]
+    high = [
+        'const q = new URLSearchParams(location.search).get("q"); el.innerHTML = `Results for ${q}`;',
+        'window.addEventListener("message", (event) => { el.innerHTML = event.data; });',
+        'async function f() { const res = await fetch("/x"); el.innerHTML = await res.text(); }',
+        'async function f() { const r = await axios.get("/x"); document.write(r.data); }',
+        'el.innerHTML = localStorage.getItem("draft");',
+    ]
+    for code in medium:
+        assert list(sev_hits({"web/a.js": code + "\n"}, "JS-XSS-SINK").values()) == ["MEDIUM"], code
+    for code in high:
+        assert list(sev_hits({"web/a.js": code + "\n"}, "JS-XSS-SINK").values()) == ["HIGH"], code
+    page = 'export default ({ post }) => <script dangerouslySetInnerHTML={{ __html: JSON.stringify({ t: post.title }) }} />;\n'
+    assert sev_hits({"web/a.jsx": page}, "JS-XSS-REACT") == {("web/a.jsx", 1): "MEDIUM"}
+
+
+def test_112_sql_splices():
+    js_ok = ['const TABLE = "notes"; db.query(`SELECT * FROM ${TABLE} WHERE id = $1`, [id]);',
+             'const safe = db.escape(q); db.query(`SELECT * FROM t WHERE a = ${safe}`);',
+             'db.query(`SELECT * FROM t WHERE a = ${mysql.escapeId(q)}`);',
+             'db.query(`SELECT * FROM t LIMIT ${Number(n)}`);',
+             'db.query(`SELECT * FROM t WHERE id IN (${ids.map(() => "?").join(",")})`, ids);']
+    for code in js_ok:
+        assert sev_hits({"srv/a.js": code + "\n"}, "JS-SQLI") == {}, code
+    for code, sev in (('db.query(`SELECT * FROM t WHERE a = ${a}`);', "CRITICAL"), ('db.query(`SELECT * FROM t WHERE a = \'${req.query.a}\'`);', "CRITICAL"),
+                      ('db.query("SELECT * FROM t WHERE a = \'" + a + "\'");', "CRITICAL"), ('db.query(`SELECT * FROM t WHERE a LIKE \'%${a}%\'`);', "CRITICAL"),
+                      ('db.query(`SELECT * FROM ${req.query.t}`);', "CRITICAL"), ('db.query(`SELECT * FROM ${table}`);', "MEDIUM"),
+                      ('db.query(`SELECT * FROM t ORDER BY ${col} LIMIT 5`);', "MEDIUM"), ('db.query(`SELECT * FROM t WHERE ${cond} AND b = $1`, [b]);', "MEDIUM"),
+                      ('db.query(`SELECT * FROM ${table} WHERE a = ${a}`);', "CRITICAL")):
+        assert list(sev_hits({"srv/a.js": code + "\n"}, "JS-SQLI").values()) == [sev], code
+    go = 'package x\n\nfunc f(db *sql.DB, big bool, name string, table string) {\n\t%s\n}\n'
+    for code, sev in (('kind := "int"\n\tif big {\n\t\tkind = "bigint"\n\t}\n\tdb.Exec(fmt.Sprintf("UPDATE t SET a = CAST(a AS %s)", kind))', []),
+                      ('db.Query("SELECT * FROM " + table)', ["MEDIUM"]), ('db.Query(fmt.Sprintf("SELECT * FROM %s", table))', ["MEDIUM"]),
+                      ('db.Query("SELECT * FROM t WHERE a = \'" + name + "\'")', ["CRITICAL"]), ('db.Query(fmt.Sprintf("SELECT * FROM t WHERE a = \'%s\'", name))', ["CRITICAL"]),
+                      ('db.Query(fmt.Sprintf("SELECT * FROM %s WHERE a = %s", table, name))', ["CRITICAL"]),
+                      ('db.Query("SELECT * FROM " + pq.QuoteIdentifier(table))', [])):
+        assert list(sev_hits({"a.go": go % code}, "GO-SQLI").values()) == sev, code
+    for code, sev in (('cur.execute(f"SELECT * FROM {table}")', "MEDIUM"), ('cur.execute(f"SELECT * FROM t WHERE a = {a}")', "CRITICAL"),
+                      ('cur.execute("SELECT * FROM t WHERE a = \'%s\'" % a)', "CRITICAL"), ('cur.execute("SELECT * FROM " + table)', "MEDIUM"),
+                      ('cur.execute("SELECT * FROM t WHERE a = " + a)', "CRITICAL"), ('cur.execute(f"SELECT * FROM {request.args[\'t\']}")', "CRITICAL"),
+                      ('cur.execute("SELECT * FROM {} WHERE a = \'{}\'".format(table, a))', "CRITICAL")):
+        assert list(sev_hits({"a.py": f"def f(cur, table, a):\n    {code}\n"}, "PY-SQLI").values()) == [sev], code
+
+
+EXPRESS_HEAD = 'const express = require("express");\nconst router = express.Router();\n'
+
+
+def test_112_auth_somewhere_else():
+    late = EXPRESS_HEAD + 'router.post(\n  "/widgets",\n  render("x"),\n  wrap(auth.jwt),\n  wrap(widgets.add)\n);\n'
+    assert sev_hits({"srv/widgets.js": late}, "API-NO-AUTH") == {}
+    open_ = EXPRESS_HEAD + 'router.post("/widgets", widgets.add);\n'
+    for mount in ('app.use("/api", requireAuth, widgetRoutes);', 'app.use(requireAuth);\napp.use("/api", widgetRoutes);',
+                  'app.use(\n  "/api",\n  checkJwt(opts),\n  widgetRoutes\n);'):
+        main = f'const express = require("express");\nconst widgetRoutes = require("./routes/widgets");\nconst app = express();\n{mount}\n'
+        assert sev_hits({"srv/app.js": main, "srv/routes/widgets.js": open_}, "API-NO-AUTH") == {}, mount
+    for mount in ('app.use("/api", widgetRoutes);', 'app.use(passport.initialize());\napp.use("/api", widgetRoutes);',
+                  'app.use("/admin", requireAuth, adminRoutes);\napp.use("/api", widgetRoutes);'):
+        main = f'const express = require("express");\nconst widgetRoutes = require("./routes/widgets");\nconst adminRoutes = require("./routes/other");\nconst app = express();\n{mount}\n'
+        assert len(sev_hits({"srv/app.js": main, "srv/routes/widgets.js": open_}, "API-NO-AUTH")) == 1, mount
+    inline = EXPRESS_HEAD + 'router.post("/widgets", async (req, res) => {\n  if (!req.user) return res.sendStatus(401);\n  save();\n});\n'
+    assert sev_hits({"srv/widgets.js": inline}, "API-NO-AUTH") == {}
+    api = 'from fastapi import APIRouter\nrouter = APIRouter()\n\n@router.post("/widgets")\ndef add(w: dict):\n    return save(w)\n'
+    main = 'from fastapi import FastAPI\nfrom api.routers import widgets\napp = FastAPI()\n'
+    assert sev_hits({"api/main.py": main + "app.add_middleware(\n    KeyAuthMiddleware,\n)\n", "api/routers/widgets.py": api}, "API-NO-AUTH") == {}
+    assert sev_hits({"api/main.py": main + "app.include_router(widgets.router, dependencies=[Depends(user)])\n", "api/routers/widgets.py": api}, "API-NO-AUTH") == {}
+    assert len(sev_hits({"api/main.py": main + "app.add_middleware(GZipMiddleware)\n", "api/routers/widgets.py": api}, "API-NO-AUTH")) == 1
+    base = 'class Base:\n    db = Depends(get_db)\n\nclass Signed(Base):\n    user = Depends(get_current_user)\n\nclass Crud(Signed):\n    pass\n'
+    cls = 'from fastapi import APIRouter\nrouter = APIRouter()\n\n@controller(router)\nclass C({}):\n    @router.post("/widgets")\n    def add(self, w):\n        return save(w)\n'
+    assert sev_hits({"api/base.py": base, "api/w.py": cls.format("Crud")}, "API-NO-AUTH") == {}
+    assert len(sev_hits({"api/base.py": base, "api/w.py": cls.format("Base")}, "API-NO-AUTH")) == 1
+
+
+def test_112_no_auth_severity_follows_the_file():
+    """A route without a guard next to guarded ones is an oversight (MEDIUM); a file with no guard at all usually has it elsewhere (LOW)."""
+    mixed = EXPRESS_HEAD + 'router.post("/a", requireAuth, a.add);\nrouter.post("/b", b.add);\n'
+    assert sev_hits({"srv/w.js": mixed}, "API-NO-AUTH") == {("srv/w.js", 4): "MEDIUM"}
+    assert sev_hits({"srv/w.js": EXPRESS_HEAD + 'router.post("/b", b.add);\n'}, "API-NO-AUTH") == {("srv/w.js", 3): "LOW"}
+    py = "from flask import Blueprint\nbp = Blueprint('x', __name__)\n\n{}@bp.route('/b', methods=['POST'])\ndef b():\n    return save()\n"
+    guarded = "@bp.route('/a', methods=['POST'])\n@login_required\ndef a():\n    return save()\n\n"
+    assert list(sev_hits({"w.py": py.format(guarded)}, "API-NO-AUTH").values()) == ["MEDIUM"]
+    assert list(sev_hits({"w.py": py.format("")}, "API-NO-AUTH").values()) == ["LOW"]
+    for path in ("/invitation/accept", "/new-password", "/setup/first-run"):
+        assert sev_hits({"srv/w.js": EXPRESS_HEAD + f'router.post("{path}", a.add);\n'}, "API-NO-AUTH") == {}, path
+
+
+def test_112_app_wide_auth_must_reject():
+    """A hook that only loads the user protects nothing, and app-wide protection doesn't hide a route whose neighbours have their own guard."""
+    routes = "from flask import Blueprint\nbp = Blueprint('x', __name__)\n\n{}@bp.route('/b', methods=['POST'])\ndef b():\n    return save()\n"
+    guarded = routes.format("@bp.route('/a', methods=['POST'])\n@login_required\ndef a():\n    return save()\n\n")
+    app = "from flask import Flask\napp = Flask(__name__)\n\n@app.before_request\ndef hook():\n    {}\n"
+    loads, rejects = "g.pop('_login_user', None)  # the login is checked again", "if not current_user.is_authenticated:\n        abort(401)"
+    hits = lambda a, r: list(sev_hits({"svc/__init__.py": app.format(a), "svc/w.py": r}, "API-NO-AUTH").values())     # noqa: E731
+    assert (hits(loads, routes.format("")), hits(loads, guarded)) == (["LOW"], ["MEDIUM"])
+    assert (hits(rejects, routes.format("")), hits(rejects, guarded)) == ([], ["LOW"])
+    main = 'const express = require("express");\nconst w = require("./w");\nconst app = express();\napp.use("/api", requireAuth, w);\n'
+    js = EXPRESS_HEAD + 'router.post("/a", requireAdmin, a.add);\nrouter.post("/b", b.add);\n'
+    assert sev_hits({"srv/app.js": main, "srv/w.js": js}, "API-NO-AUTH") == {("srv/w.js", 4): "LOW"}
 
 
 if __name__ == "__main__":

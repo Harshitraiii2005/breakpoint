@@ -1,0 +1,2 @@
+# benchmark data quotes lines of public repos, dummy credentials included
+exclude = ["benchmark/*_mutations.json"]

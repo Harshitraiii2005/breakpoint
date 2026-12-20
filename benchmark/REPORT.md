@@ -405,6 +405,23 @@ That halving did not carry over. The causes were real, but many belonged to a si
 
 Files: [holdout4_repos.json](holdout4_repos.json), [holdout4_precision.json](holdout4_precision.json), [holdout4_labels.csv](holdout4_labels.csv), [holdout4_mutations.json](holdout4_mutations.json), and the `*_mutation_results.v110.json` and `.v111.json` files. `labelled.py` makes the post-hoc comparison.
 
+## 1.1.2 and holdout 5
+
+### Recorded before the freeze
+
+Written on 2026-12-20, before any holdout-5 code was read or scanned. Everything here is post-hoc, on repos already used.
+
+- **The gate as first written:** all tests pass on Python 3.11, 3.12 and 3.13; results on the original 51 advisories unchanged; no planted-bug loss beyond six known `rename-route` hits on holdout 4. Those six sites were never real catches: `API-NO-AUTH` happened to fire next to them.
+- **1.1.2 failed it.** On the old repos, the new `text-to-html` mutator is caught 34 times out of 40, against 36 for 1.1.1. The two lost sites:
+  - changedetection.io, `browser-steps.js:52`: a countdown. The file only sets it to 0 or 500 and subtracts 1.
+  - rybbit, `SpinningGlobe.tsx:561`: `tooltipStyles`, a block of CSS written as a constant in the same file.
+- **Neither value can be controlled by an attacker,** so putting it into `innerHTML` opens no hole. Not flagging values fixed in the file is what 1.1.2 set out to do.
+- **The gate was then amended** to allow these two sites by name. The maintainer decided this before the unseen repos were read. Recall on this mutator stays recorded as 34 of 40.
+- **The rest of the gate passed:** 56 of 56 tests on each Python; 0 of 51 advisory verdicts changed; `delete-guard` caught 21 of 40 by both versions; SEALED 93, holdout 2 76 and holdout 3 93 (near-rule count), the same as 1.1.1.
+- **On the labels of the 28 earlier repos:** 1.1.1 still reports 89 labelled false positives and 342 labelled true positives; 1.1.2 reports 74 and 342.
+
+Evidence: `evidence/v112_*.txt`.
+
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:

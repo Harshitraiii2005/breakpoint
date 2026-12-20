@@ -1,0 +1,5 @@
+planted bugs on old sets, near-rule count; results in benchmark/*_mutation_results.v11[12].json
+sealed 178 1.1.1: 93 1.1.2: 93 lost: []
+holdout2 140 1.1.1: 76 1.1.2: 76 lost: []
+holdout3 157 1.1.1: 93 1.1.2: 93 lost: []
+holdout4 159 1.1.1: 79 1.1.2: 73 lost: ['m041-rename-route', 'm044-rename-route', 'm047-rename-route', 'm051-rename-route', 'm052-rename-route', 'm054-rename-route']

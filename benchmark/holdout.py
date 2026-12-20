@@ -5,6 +5,8 @@ Holdout 3: 1.0.6 (v1.0.6) vs 1.0.7 (holdout3-freeze) on holdout3_repos.json's we
                                               1.0.7, from 1.0.7's scans of both strands (infra repos are scanned here)
 Holdout 4: 1.1.0 (5ab30e8) vs 1.1.1 (its freeze commit) on holdout4_repos.json: add "4". The sample also holds what the
        fixes removed (up to 40) and added (up to 20), mixed in so that a row doesn't say which group it is from.
+Holdout 5: 1.1.1 vs 1.1.2 (its freeze commit) on holdout5_repos.json: add "5". Sampled by pool, not by repo: up to 60
+       blocking findings and up to 60 others of the three rule groups 1.1.2 works on.
 
 usage: python3 benchmark/holdout.py scan      raw/<repo>.holdout.<v103|v104>.deps.json (local, sha256 in raw/SHA256SUMS)
        python3 benchmark/holdout.py sample    labels_holdout_private.csv (pooled, shuffled, no version) +
@@ -34,9 +36,10 @@ V106 = ("v1.0.6", "715c41b19c2525c5909fbbfa6b258be5af9cf6e9d4ba80c9260608327f917
 V107 = ("holdout3-freeze", "holdout3_scanner_sha256")
 V110 = ("5ab30e8", "historical2_scanner_sha256")
 V111 = ("fd50abc", "holdout4_scanner_sha256")
+V112 = ("FREEZE112", "holdout5_scanner_sha256")
 SET = sys.argv[2] if len(sys.argv) > 2 else ""      # "" = holdout 1, "2" = holdout 2, "3" = holdout 3
 VERSIONS = {"": {"v103": V103, "v104": V104}, "2": {"v104": V104, "v105": V105}, "3": {"v106": V106, "v107": V107},
-            "4": {"v110": V110, "v111": V111}}[SET]
+            "4": {"v110": V110, "v111": V111}, "5": {"v111": V111, "v112": V112}}[SET]
 BUDGET, CRIT_CAP = 15 if SET == "4" else 25, 8
 NAME = f"holdout{SET}"
 LABELS, KEY = B / f"labels_{NAME}_private.csv", B / f"{NAME}_key_private.json"
@@ -44,7 +47,7 @@ LABELS, KEY = B / f"labels_{NAME}_private.csv", B / f"{NAME}_key_private.json"
 
 def dev(strand="HOLDOUT3"):
     if SET:
-        return [r for r in json.loads((B / f"holdout{SET}_repos.json").read_text())["repos"] if r["set"] in ("HOLDOUT2", "HOLDOUT4", strand)]
+        return [r for r in json.loads((B / f"holdout{SET}_repos.json").read_text())["repos"] if r["set"] in ("HOLDOUT2", "HOLDOUT4", "HOLDOUT5", strand)]
     return [r for r in json.loads((B / "repos.json").read_text())["repos"] if r["set"] == "DEV"]
 
 
@@ -158,6 +161,81 @@ def estimate():
         print(v, out[v]["strict"]["overall"], out[v]["sample"]["strict"])
 
 
+GROUPS = {"JS-XSS-SINK": "JS-XSS-SINK", "JS-SQLI": "SQL", "GO-SQLI": "SQL", "PY-SQLI": "SQL", "API-NO-AUTH": "API-NO-AUTH"}
+BLOCKING = ("CRITICAL", "HIGH")
+
+
+def pools():
+    """Holdout 5: {"A": {key: severity per version}, "B": ...}. A: HIGH or CRITICAL in either version, outside DEP-VULN; B: the
+    rest of the three groups, any severity above INFO. Plus the finding itself, for the label sheet."""
+    sev, info = defaultdict(dict), {}
+    for r in dev():
+        for v in VERSIONS:
+            for f in findings(r["name"], v):
+                k = (r["name"], f["rule"], f["file"], f["line"])
+                if f["rule"] != "DEP-VULN" and (f["rule"] in GROUPS or f["sev"] in BLOCKING):
+                    sev[k][v] = min(sev[k].get(v, f["sev"]), f["sev"], key=SEVS.index)
+                    info[k] = f
+    for r in dev():         # a finding that blocks in one version keeps its severity in the other
+        for v in VERSIONS:
+            for f in findings(r["name"], v):
+                k = (r["name"], f["rule"], f["file"], f["line"])
+                if k in sev:
+                    sev[k].setdefault(v, f["sev"])
+    out = {"A": {}, "B": {}}
+    for k in sorted(sev):
+        out["A" if set(sev[k].values()) & set(BLOCKING) else "B"][k] = sev[k]
+    return out, info
+
+
+def sample5():
+    assert not LABELS.exists(), "the holdout sample is drawn once"
+    both, info = pools()
+    keys = [k for pop in both.values() for k in random.Random(42).sample(list(pop), min(60, len(pop)))]
+    random.Random(42).shuffle(keys)
+    with open(LABELS, "w", newline="") as fh:       # no version, no pool and no severity: they would tell the versions apart
+        w = csv.DictWriter(fh, ["id", "repo", "rule", "file", "line", "label", "reason", "withhold"])
+        w.writeheader()
+        w.writerows({"id": i, "repo": k[0], "rule": k[1], "file": k[2], "line": k[3]} for i, k in enumerate(keys))
+    print(len(keys), "rows to label; population", {p: len(x) for p, x in both.items()})
+
+
+def estimate5():
+    labels = list(csv.DictReader(open(LABELS)))
+    assert all(x["label"] in ("TP", "FP", "UNCLEAR") for x in labels), "label every row first"
+    lab = {(x["repo"], x["rule"], x["file"], int(x["line"])): x for x in labels}
+    both, _ = pools()
+
+    def stat(v, want):
+        """Precision of the findings version v reports and want(key, severity) keeps, weighted by pool."""
+        strata = []
+        for pop in both.values():
+            mine = [k for k in pop if v in pop[k] and want(k, pop[k][v])]
+            strata.append((len(mine), [lab[k] for k in mine if k in lab]))
+        rows = [x for _, r in strata for x in r]
+        return {"findings": sum(n for n, _ in strata), **{m: stratified(strata, m == "lenient") for m in ("strict", "lenient")}, "sample": sample_stat(rows)}
+    out = {}
+    for v in VERSIONS:
+        out[v] = {"blocking": stat(v, lambda k, s: s in BLOCKING),
+                  **{g: {"medium_up": stat(v, lambda k, s, g=g: GROUPS.get(k[1]) == g and s != "LOW"),
+                         "all": stat(v, lambda k, s, g=g: GROUPS.get(k[1]) == g)} for g in dict.fromkeys(GROUPS.values())}}
+    old, new = VERSIONS
+    moved = [(k, p[k].get(old), p[k].get(new)) for p in both.values() for k in p if p[k].get(old) != p[k].get(new)]
+    out["changed"] = {"dropped": sum(b is None for _, _, b in moved), "added": sum(a is None for _, a, _ in moved),
+                      "labels": [[lab[k]["label"], lab[k]["repo"], k[1], a, b] for k, a, b in moved if k in lab]}
+    (B / f"{NAME}_precision.json").write_text(json.dumps(out, indent=1) + "\n")
+    where = {k: p for p in both.values() for k in p}
+    with open(B / f"{NAME}_labels.csv", "w", newline="") as fh:     # public copy: withheld rows lose file, line and reason
+        w = csv.DictWriter(fh, [*labels[0], *VERSIONS])
+        w.writeheader()
+        w.writerows({**x, **{v: where[k][k].get(v, "") for v in VERSIONS},
+                     **({"file": "[withheld until disclosed]", "line": "", "reason": "[withheld until disclosed]"} if x["withhold"] else {})} for k, x in lab.items())
+    for v in VERSIONS:
+        for name, x in [("blocking", out[v]["blocking"]), *((g, out[v][g]["medium_up"]) for g in dict.fromkeys(GROUPS.values()))]:
+            print(v, f"{name:12}", x["findings"], x["strict"], x["sample"]["strict"])
+    print({k: n for k, n in out["changed"].items() if k != "labels"})
+
+
 NEW_LABELS = B / "labels_holdout3_newrules_private.csv"
 
 
@@ -201,5 +279,5 @@ def newrules_estimate():
 
 
 if __name__ == "__main__":
-    {"scan": scan, "sample": sample, "estimate": estimate, "newrules": newrules,
+    {"scan": scan, "sample": sample5 if SET == "5" else sample, "estimate": estimate5 if SET == "5" else estimate, "newrules": newrules,
      "newrules_estimate": newrules_estimate}[sys.argv[1]]()
