@@ -990,11 +990,11 @@ def real_dir(d):
     return d.resolve()
 
 
-def list_files(root: Path, exclude=()):
+def list_files(root: Path, exclude=(), trust=True):
     """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
     rels = []
     try:
-        rels = [f for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0") if f]
+        rels = [f for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0") if f] if trust else []
     except (OSError, subprocess.SubprocessError):
         pass
     if not rels:    # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
@@ -1040,8 +1040,8 @@ def read_source(p: Path):
 
 def scan_one(args):
     """Per-file checks. Module-level so it can run in a worker process."""
-    root, p, src = args
-    sc = Scanner(root)
+    root, p, src, trust = args
+    sc = Scanner(root, trust=trust)
     sc.text[p] = src
     try:
         with warnings.catch_warnings():
@@ -1050,7 +1050,7 @@ def scan_one(args):
             if not is_agent_file(sc.rel(p)):    # agent files get the stricter AGENT-HIDDEN-TEXT check instead
                 sc.check_hidden_unicode(p, src)
             if is_generated(p, src):
-                return sc.findings
+                return sc.findings, sc.ignored
             if p.suffix == ".py":
                 sc.check_python(p, src)
             if p.suffix in CODE_EXT:
@@ -1062,7 +1062,7 @@ def scan_one(args):
     except Exception as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
         sc.add("MEDIUM", "BREAKPOINT-FILE-ERROR", p, 0, f"breakpoint could not fully analyze this file ({type(e).__name__}: {e})",
                "Report it; this file's code checks are incomplete")
-    return sc.findings
+    return sc.findings, sc.ignored
 
 
 # ---------------------------------------------------------------- command wrappers: one call level
@@ -1492,7 +1492,8 @@ def py_some_auth(src):
 
 
 class Scanner:
-    def __init__(self, root: Path, exclude=()):
+    def __init__(self, root: Path, exclude=(), trust=True):
+        self.trust, self.ignored = trust, 0     # trust: honour the repo's breakpoint-ignore comments and .gitignore
         self.root = root.resolve()
         self.exclude = list(exclude)
         self.findings, self.seen = [], set()
@@ -1528,7 +1529,9 @@ class Scanner:
                 ls = self.lines[path] = src.splitlines()
             if 0 < line <= len(ls):
                 code = ls[line - 1]
-                if re.search(r"breakpoint[-: ]ignore", code):
+                if self.trust and re.search(r"breakpoint[-: ]ignore", code):
+                    self.seen.add(key)
+                    self.ignored += 1
                     return
         self.seen.add(key)
         fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
@@ -1549,7 +1552,7 @@ class Scanner:
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         self.phase("indexing repository")
-        self.files = list_files(self.root, self.exclude)
+        self.files = list_files(self.root, self.exclude, self.trust)
         self.names = {p.name for p in self.files}
         self.text, other = {}, []
         closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
@@ -1579,7 +1582,7 @@ class Scanner:
                      f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}")
         self.stats["files"] = len(self.text)
 
-        items = [(self.root, p, s) for p, s in self.text.items()]
+        items = [(self.root, p, s, self.trust) for p, s in self.text.items()]
         parallel = jobs > 1 and len(items) >= 200      # below that, process start-up costs more than it saves
         self.phase(f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})")
         results = None
@@ -1589,7 +1592,8 @@ class Scanner:
                     results = list(ex.map(scan_one, items, chunksize=32))
             except (OSError, BrokenProcessPool):     # sandboxed CI without multiprocessing: fall back to serial
                 results = None
-        for fs in results if results is not None else map(scan_one, items):
+        for fs, ignored in results if results is not None else map(scan_one, items):
+            self.ignored += ignored
             for f in fs:
                 self.push(f)
         self.check_js_unawaited()
@@ -4558,6 +4562,10 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
     print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {RESET}" for s in SEVERITIES), file=out)
     print(f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
           f"{extra} | {elapsed:.1f}s", file=out)
+    if "hidden" in stats:
+        n, x = stats["hidden"], stats["excluded"]
+        print(f"  {n} finding{'s' * (n != 1)} and {x} file{'s' * (x != 1)} hidden by this repo's own config and ignore comments; "
+              "--untrusted shows them", file=out)
     blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
     print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){RESET}" if blockers
           else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}", file=out)
@@ -4588,6 +4596,8 @@ def main(argv=None):
     sp = sub.add_parser("scan", help="scan a project directory")
     sp.add_argument("path", nargs="?", default=".")
     sp.add_argument("--config", help="config file (default: PATH/.breakpoint.toml)")
+    sp.add_argument("--untrusted", action="store_true",
+                    help="scanning code you don't trust: ignore its .breakpoint.toml, breakpoint-ignore comments and .gitignore")
     sp.add_argument("--format", choices=["text", "json", "sarif"], default="text")
     sp.add_argument("--json", action="store_const", const="json", dest="format", help="same as --format json")
     sp.add_argument("-o", "--output", help="write the report to this file instead of stdout")
@@ -4616,7 +4626,7 @@ def main(argv=None):
     if not root.is_dir():
         stop(f"not a directory: {root}")
     try:
-        cfg = load_config(root, a.config)
+        cfg = load_config(root, a.config) if a.config or not a.untrusted else {}
     except (OSError, ValueError) as e:
         stop(f"bad config: {e}")
     fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()
@@ -4650,7 +4660,7 @@ def main(argv=None):
             exclude.append(Path(own).resolve().relative_to(root.resolve()).as_posix())
 
     t0 = time.monotonic()
-    sc = Scanner(root, exclude)
+    sc = Scanner(root, exclude, not a.untrusted)
     try:
         sc.run_static(max(1, a.jobs))
         if a.url:
@@ -4662,9 +4672,10 @@ def main(argv=None):
     except KeyboardInterrupt:
         return 130
 
-    fs = []
+    fs, hidden = [], sc.ignored
     for f in sc.findings:
         if any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
+            hidden += 1
             continue
         for pat, sev in overrides.items():
             if fnmatch.fnmatch(f.rule, pat):
@@ -4704,6 +4715,9 @@ def main(argv=None):
         sc.stats["outside_diff"] = len(fs) - len(kept)
         fs = kept
     fs.sort(key=lambda f: (RANK[f.sev], f.file, f.line))
+    left_out = len(list_files(sc.root, (), sc.trust)) - len(list_files(sc.root, cfg["exclude"], sc.trust)) if cfg.get("exclude") else 0
+    if hidden or left_out:
+        sc.stats["hidden"], sc.stats["excluded"] = hidden, left_out
 
     out = open(a.output, "w", encoding="utf-8") if a.output else sys.stdout
     try:

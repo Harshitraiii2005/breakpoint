@@ -1465,7 +1465,7 @@ def test_new_checks_stay_fast_on_hostile_files():
         p, sc = Path("/repo") / name, breakpoint_scan.Scanner(Path("/repo"))
         sc.text[p] = head + x * (120_000 // len(x))
         t = time.time()
-        found = breakpoint_scan.scan_one((Path("/repo"), p, sc.text[p]))
+        found, _ = breakpoint_scan.scan_one((Path("/repo"), p, sc.text[p], True))
         sc.check_cmd_wrappers()
         sc.check_auth_consistency()
         assert time.time() - t < 10, (name, time.time() - t)
@@ -1971,6 +1971,24 @@ def test_113_output_cannot_be_forged():
             Path(d, ".breakpoint.toml").write_text(bad)
             code, out, err = scan_raw(d)
             assert code == 2 and b"\x1b" not in err and not re.search(rb"(?m)^\s*::", err), err
+
+
+def test_113_a_repo_cannot_silence_the_scan_unnoticed():
+    """What a repo's own config and ignore comments hide is counted next to the verdict; --untrusted ignores them, and .gitignore."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": "x = eval(y)\n", "b.py": "x = eval(y)  # breakpoint-ignore\n", "c/c.py": "x = eval(y)\n",
+                      "d.py": "import pickle\nx = pickle.loads(y)\n", ".gitignore": "d.py\n", "web/r.js": "x = eval(y); // breakpoint-ignore\n",
+                      ".breakpoint.toml": 'disable = ["PY-EVAL"]\nexclude = ["c/*"]\nfail_on = "CRITICAL"\n'})
+        if shutil.which("git"):
+            subprocess.run(["git", "-C", d, "init", "-q"], check=True)
+        code, out, _ = scan_raw(d)
+        assert code == 0 and b"hidden by this repo" in out and b"3 findings and 1 file" in out and b"--untrusted" in out, out
+        code, out, _ = scan_raw(d, "--untrusted")
+        assert code == 1 and b"hidden by" not in out, out
+        found = {(f["rule"], f["file"]) for f in json.loads(scan_raw(d, "--untrusted", "--json")[1])["findings"]}
+        assert {("PY-EVAL", "a.py"), ("PY-EVAL", "b.py"), ("PY-EVAL", "c/c.py"), ("PY-UNSAFE-DESERIALIZE", "d.py"), ("JS-EVAL", "web/r.js")} <= found, found
+        make_repo(d, {f"m/f{i}.py": "x = eval(y)  # breakpoint-ignore\n" for i in range(220)} | {".breakpoint.toml": ""})     # worker processes count too
+        assert b"222 findings" in scan_raw(d)[1]
 
 
 if __name__ == "__main__":
