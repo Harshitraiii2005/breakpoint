@@ -4526,6 +4526,16 @@ def load_baseline(path):
 
 
 # ---------------------------------------------------------------- output
+UNPRINTABLE = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\ud800-\udfff\U000E0000-\U000E01EF]")
+
+
+def plain(s):
+    """Text from the scanned repo, safe to print: control, reordering and invisible characters are shown as escapes, and
+    nothing in it reads as a CI command (GitHub acts on a line that starts with ::, and on ##[ or ##vso[ anywhere)."""
+    s = UNPRINTABLE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(s))
+    return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
+
+
 def report_text(fs, stats, min_sev, fail_on, elapsed, out):
     shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
     print(BANNER, file=out)
@@ -4535,10 +4545,10 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
             continue
         print(f"{COLOR[sev]} {sev} {RESET} {BOLD}{len(group)}{RESET}", file=out)
         for f in group:
-            loc = f"{f.file}:{f.line}" if f.line else f.file
-            print(f"  {DIM}{f.rule:<24}{RESET} {loc}\n    {f.msg}", file=out)
+            loc = plain(f"{f.file}:{f.line}" if f.line else f.file)
+            print(f"  {DIM}{f.rule:<24}{RESET} {loc}\n    {plain(f.msg)}", file=out)
             if f.fix:
-                print(f"    {GREEN}fix:{RESET} {f.fix}", file=out)
+                print(f"    {GREEN}fix:{RESET} {plain(f.fix)}", file=out)
         print(file=out)
     counts = Counter(f.sev for f in fs)
     extra = "".join(f" | {stats[k]} {label}" for k, label in (("probed", "endpoints probed"), ("deps", "dependencies checked"),
@@ -4596,39 +4606,44 @@ def main(argv=None):
     sp.add_argument("--model", default=os.environ.get("BREAKPOINT_MODEL", "claude-sonnet-5-5"))
     sp.add_argument("--no-color", action="store_true")
     a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):     # a name this terminal's encoding lacks is escaped, not a crash
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
 
+    def stop(why):
+        ap.exit(2, f"breakpoint: {plain(why)}\n")
     root = Path(a.path)
     if not root.is_dir():
-        ap.exit(2, f"breakpoint: not a directory: {root}\n")
+        stop(f"not a directory: {root}")
     try:
         cfg = load_config(root, a.config)
     except (OSError, ValueError) as e:
-        ap.exit(2, f"breakpoint: bad config: {e}\n")
+        stop(f"bad config: {e}")
     fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()
     min_sev = (a.min_severity or str(cfg.get("min_severity", "INFO"))).upper()
     overrides = {k: str(v).upper() for k, v in cfg.get("severity", {}).items()}
     bad = [s for s in (fail_on, min_sev, *overrides.values()) if s not in RANK]
     if bad:
-        ap.exit(2, f"breakpoint: unknown severity {bad[0]!r} (use one of {', '.join(SEVERITIES)})\n")
+        stop(f"unknown severity {bad[0]!r} (use one of {', '.join(SEVERITIES)})")
     changed = None
     if a.diff:      # resolve before the scan so a bad ref fails fast
         try:
             changed = changed_lines(root, a.diff)
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             detail = ((getattr(e, "stderr", "") or str(e)).strip().splitlines() or ["git failed"])[0]
-            ap.exit(2, f"breakpoint: --diff {a.diff} failed: {detail}\n")
+            stop(f"--diff {a.diff} failed: {detail}")
     if a.fuzz and not a.url:
-        ap.exit(2, "breakpoint: --fuzz needs --url\n")
+        stop("--fuzz needs --url")
     if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
         disable_color()
 
     baseline = a.baseline or (cfg.get("baseline") and root / str(cfg["baseline"]))   # config path: relative to the repo
     if baseline and not a.baseline and (why := off_limits(root.resolve(), root.resolve() / str(cfg["baseline"]))):
-        ap.exit(2, f"breakpoint: bad config: baseline {why}\n")
+        stop(f"bad config: baseline {why}")
     for target in filter(None, (a.output, a.write_baseline)):       # the repo can't choose where our report is written
         t = Path(os.path.abspath(target))
         if t.is_symlink() and real_dir(t.parent).is_relative_to(root.resolve()) and not t.resolve().is_relative_to(root.resolve()):
-            ap.exit(2, f"breakpoint: {target} is a link in the scanned folder that points outside it; not writing there\n")
+            stop(f"{target} is a link in the scanned folder that points outside it; not writing there")
     exclude = list(cfg.get("exclude", []))
     for own in (baseline, a.write_baseline):    # never scan breakpoint's own output
         if own and Path(own).resolve().is_relative_to(root.resolve()):
@@ -4663,7 +4678,7 @@ def main(argv=None):
         try:
             known = load_baseline(baseline)
         except (OSError, ValueError, KeyError, TypeError) as e:
-            ap.exit(2, f"breakpoint: bad baseline {baseline}: {e}\n")
+            stop(f"bad baseline {baseline}: {e}")
         kept = []
         for f in fs:    # a Counter, so 2 accepted copies of a line never hide a 3rd new one
             if known[f.fp] > 0 and not f.rule.startswith("BREAKPOINT-"):

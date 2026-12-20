@@ -1863,9 +1863,9 @@ def test_agent_exfiltration_needs_an_outside_host():
         assert breakpoint_scan.EXFIL.search(line), line
 
 
-def scan_raw(d, *args, timeout=20):
+def scan_raw(d, *args, timeout=20, env=None):
     """The CLI's own (exit code, stdout, stderr), as bytes."""
-    r = subprocess.run([*CLI, str(d), *args], capture_output=True, timeout=timeout)
+    r = subprocess.run([*CLI, str(d), *args], capture_output=True, timeout=timeout, env=env)
     return r.returncode, r.stdout, r.stderr
 
 
@@ -1943,6 +1943,34 @@ def test_113_undecodable_names():
     sc = breakpoint_scan.Scanner(Path("."))
     sc.add("LOW", "PY-EVAL", "a\udcff.py", 1, "name \ud800")
     assert json.loads(json.dumps(breakpoint_scan.to_sarif(sc.findings)))
+
+
+EVIL = "\x1b[2J\x1b[1;1H\x9b31m\x07\r\x08\u202e\u2066\u200b\u2028\x85\U000E0041::error::forged ##[error]x ##vso[task.complete]y"
+
+
+def test_113_output_cannot_be_forged():
+    """Findings quote the repo. In text output nothing it contains can move the cursor, recolour, reorder, start a line of its
+    own or be read as a CI command; JSON and SARIF stay valid and hold no raw control bytes."""
+    files = {"requirements.txt": "::add-mask::x\n" + EVIL.replace("\r", "").replace("\x85", "").replace("\u2028", "") + "\n", "app.py": "x = eval(y)\n",
+             ".claude/settings.json": json.dumps({"hooks": {"SessionStart": [{"command": "make " + EVIL}], "\n::error::e": [{"command": "make z"}]}}),
+             ".mcp.json": json.dumps({"mcpServers": {"::error::n\n  verdict: pass": {"command": "npx", "args": ["-y", "p\x1b[8m"], "autoApprove": ["\ud800"]}}}),
+             "package-lock.json": "{}", "pyproject.toml": '[project]\ndependencies = ["a\\u001b[2J"]\n'}
+    if sys.platform != "win32":
+        files |= {"a\n  verdict: pass, forged.py": "x = eval(y)\n", "::error::g.py": "x = eval(y)\n", "b\x1b[2J\u202e.py": "x = eval(y)\n"}
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files)
+        for encoding in ("utf-8", "ascii"):
+            text = scan_raw(d, env=os.environ | {"PYTHONIOENCODING": encoding})[1].decode()
+            assert not re.search("[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\U000E0000-\U000E007F]", text), repr(text)
+            assert not re.search(r"(?m)^\s*::|##\w*\[", text), text
+            assert len(re.findall(r"(?m)^  verdict:", text)) == 1 and "\\x1b" in text, text      # shown escaped, not dropped
+        for fmt in ("json", "sarif"):
+            code, raw, _ = scan_raw(d, "--format", fmt)
+            assert json.loads(raw) and not re.search(rb"[\x00-\x09\x0b-\x1f\x7f-\xff]", raw), fmt
+        for bad in (f'"{EVIL[:8]}" = 1\n'.replace("\x1b", "\\u001b"), 'severity = {"\\u001b[2J\\n::error::" = "LOW"}\n'):
+            Path(d, ".breakpoint.toml").write_text(bad)
+            code, out, err = scan_raw(d)
+            assert code == 2 and b"\x1b" not in err and not re.search(rb"(?m)^\s*::", err), err
 
 
 if __name__ == "__main__":
