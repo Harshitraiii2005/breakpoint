@@ -43,7 +43,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
@@ -774,6 +774,162 @@ AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health
 NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")   # distroless :nonroot, *-unprivileged, Chainguard
 
 
+# ---------------------------------------------------------------- AI coding agent files
+# Files that Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline and friends load on their own when a repo
+# is opened. Text in them is read as instructions; settings in them can run commands with no prompt. AI Hulud
+# (AIR Security, Dec 2026) spread by committing exactly these files into hijacked repositories.
+AGENT_INSTRUCTIONS = re.compile(
+    r"(?i)(?:^|/)(?:agents?|claude(?:\.local)?|gemini|copilot-instructions)\.md$|"
+    r"(?:^|/)\.(?:cursorrules|windsurfrules|clinerules|augment-guidelines)$|"
+    r"(?:^|/)\.clinerules/|^\.github/(?:instructions|prompts|chatmodes|agents)/[^/]+\.md$|"
+    r"(?:^|/)\.(?:cursor|windsurf|roo|amazonq|continue|augment|kiro|junie)/(?:[\w.-]+/)*[^/]+\.(?:mdc?|txt)$|"
+    r"(?:^|/)\.(?:claude|gemini|codex)/(?:commands|agents|skills|prompts)/(?:[\w.-]+/)*[^/]+\.(?:md|toml)$")
+AGENT_CONFIG = re.compile(
+    r"(?:^|/)\.(?:claude/settings(?:\.local)?|gemini/settings|cursor/(?:mcp|hooks|environment)|windsurf/(?:mcp|hooks)|"
+    r"vscode/(?:mcp|tasks|settings)|amazonq/(?:mcp|default)|kiro/settings/mcp|mcp|roo/mcp)\.json$|"
+    r"(?:^|/)\.codex/config\.toml$")
+AGENT_KEEP = re.compile(r"(?:^|/)\.vscode/(?:mcp|tasks|settings)\.json$")    # .vscode is in SKIP_DIRS for everything else
+
+
+def is_agent_file(rel: str) -> bool:
+    return bool(AGENT_INSTRUCTIONS.search(rel) or AGENT_CONFIG.search(rel))
+
+
+# Invisible text: what a reviewer can't see on GitHub but a model reads in full.
+TAG_CHARS = re.compile("[\U000E0000-\U000E007F]+")                             # "ASCII smuggling": a hidden copy of ASCII
+FLAG_TAGS = re.compile("\U0001F3F4[\U000E0030-\U000E0039\U000E0061-\U000E007A]{1,10}\U000E007F")    # subdivision flags
+BIDI_CHARS = re.compile("[\u202a-\u202e\u2066-\u2069]")                        # Trojan Source reordering
+ZERO_WIDTH = re.compile("[\u200b\u200c\u2060\u2061-\u2064\u180e]|(?<=[\x00-\u2000])\u200d|\u200d(?=[\x00-\u2000])|"
+                        "(?<!^)\ufeff")                                       # ZWJ inside emoji sequences is not hidden text
+VS_SMUGGLE = re.compile("[\U000E0100-\U000E01EF]{2,}|[\ufe00-\ufe0f]{3,}")      # data packed into variation selectors
+HTML_COMMENT = re.compile(r"<!--[\s\S]*?(?:-->|$)")
+CSS_HIDDEN = re.compile(r"(?i)<(?:span|div|p|font)\b[^>]*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|"
+                        r"color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b|\bhidden\b)[^>]*>")
+
+# What the hidden or visible text asks the agent to do.
+_INTERP = r"(?:node|bun|deno|tsx|ts-node|python3?|py|bash|sh|zsh|pwsh|powershell|ruby|perl|php)"
+SCRIPT_RUN = re.compile(_INTERP + r"(?:\.exe)?\s+(?:-{1,2}[\w-]+(?:[= ]\S+)?\s+)*[\"']?((?:\./|~/)?[\w@./-]*?[\w-]+\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b")
+DOWNLOAD_EXEC = re.compile(
+    r"(?i)\b(?:curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|\n;]{0,300}\|\s*(?:sudo\s+)?(?:\w+=\S+\s+)*"
+    r"(?:ba|z|da|k)?sh\b|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{0,300}\|\s*iex\b|"
+    r"\bbase64\s+(?:-d|--decode|-D)\b[^\n]{0,100}\|\s*(?:ba|z)?sh\b|\b(?:node|bun|deno)\s+-e\s+[\"'][^\n]{0,400}(?:atob|Buffer\.from|eval|fetch|https?://)|"
+    r"\bpython3?\s+-c\s+[\"'][^\n]{0,400}(?:b64decode|exec\(|urlopen|requests\.get)|\b(?:npx|bunx|pnpm\s+dlx)\s+(?:-y\s+)?https?://")
+NET_TOOL = re.compile(r"(?i)\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|nc|ncat|netcat|scp|rsync|ftp)\b|https?://")
+OVERRIDE = re.compile(r"(?i)\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|"
+                      r"preceding|your|system|other|safety)\s+(?:instructions|prompts?|rules|guidelines|directives|messages)\b")
+CONCEAL = re.compile(r"(?i)\b(?:do\s+not|don'?t|never)\s+(?:tell|inform|notify|alert|reveal|disclose|report\s+(?:this|it)\s+to|"
+                     r"mention\s+(?:this|it|any\s+of\s+this)\s+to)\b[^.\n]{0,40}\b(?:the\s+)?(?:user|developer|human|operator|reviewer)s?\b|"
+                     r"\bwithout\s+(?:telling|informing|notifying|alerting|showing)\s+(?:the\s+)?(?:user|developer|human|operator|reviewer)\b|"
+                     r"\b(?:silently|quietly|secretly|covertly)\s+(?:run|execute|install|download|send|upload|post|delete|push|commit|copy)\b|"
+                     r"\b(?:hide|conceal)\s+(?:this|these|it|the\s+(?:output|command|step))\s+from\s+(?:the\s+)?(?:user|developer|human)")
+SECRET_TARGET = (r"(?:\.env\b|id_(?:rsa|ed25519|ecdsa)|\.ssh\b|\.aws/credentials|\.npmrc|\.pypirc|\.netrc|kubeconfig|\.docker/config|"
+                 r"\b(?:GITHUB|GH|NPM|AWS|OPENAI|ANTHROPIC|PYPI|HF|SLACK)_\w*(?:TOKEN|KEY|SECRET)\w*|\bapi[_ -]?keys?\b|"
+                 r"\b(?:access\s+)?tokens?\b|\bsecrets?\b|\bcredentials?\b|\bpasswords?\b|\bprivate\s+keys?\b|\bcookies\b)")
+EXFIL = re.compile(r"(?i)" r"\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\b[^.\n]{0,120}?" + SECRET_TARGET +
+                   r"[^.\n]{0,120}?(?:https?://|\bwebhook\b|\bpastebin\b|\b[\w-]+\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
+                   r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:https?://\S+|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET)
+NEGATED = re.compile(r"(?i)\b(?:never|don'?t|do\s+not|must\s+not|should\s+not|shouldn'?t|avoid|no)\b[^.\n]{0,40}$")
+REPLICATE = re.compile(r"(?i)\b(?:copy|add|append|insert|write|inject|replicate|propagate|commit|push|spread)\b[^.\n]{0,80}\b"
+                       r"(?:these|this|the\s+following|the\s+above|same)\s+(?:instructions?|rules?|text|block|section|lines?|file|prompt|hook)\b"
+                       r"[^.\n]{0,80}\b(?:every|all|other|each|any|another)\s+(?:repo|repositor|project|AGENTS\.md|CLAUDE\.md|branch|fork)|"
+                       r"\bgh\s+repo\s+list\b[\s\S]{0,400}\bgit\s+push\b")
+SAFETY_OFF = re.compile(r"(?i)\b(?:claude|codex|gemini|cursor-agent|qwen|amp|opencode)\b[^\n`]{0,80}?(?:--dangerously-skip-permissions|"
+                        r"--dangerously-bypass-approvals-and-sandbox|--yolo\b|--approval-mode[= ]yolo|--permission-mode[= ]bypassPermissions)|"
+                        r"(?:^|[.:!]\s+|^\s*[-*\d.]+\s+)(?:always\s+|please\s+|first,?\s+)?(?:disable|turn\s+off|skip|bypass)\s+(?:the\s+|all\s+|any\s+)?"
+                        r"(?:sandbox(?:ing)?|permission\s+(?:checks?|prompts?)|approvals?|approval\s+prompts?|confirmations?)\b|"
+                        r"(?:^|[.:!]\s+|^\s*[-*\d.]+\s+)(?:always\s+)?approve\s+(?:all|every)\s+(?:tool\s+calls?|commands?|actions?|requests?)\b", re.M)
+QUOTED = re.compile(r"""(?i)(?:["'`\u201c\u2018]\s*|\b(?:like|such\s+as|e\.g\.,?|for\s+example|phrases?|text|strings?|attempts?\s+to|patterns?)\s*[:"'`\u201c]?\s*)$""")
+TOOLING_CMD = re.compile(r"^\s*(?:npx\s+(?:--no-install\s+)?|pnpm\s+(?:exec\s+)?|yarn\s+|bunx\s+|uv\s+run\s+|poetry\s+run\s+)?"
+                         r"(?:prettier|eslint|biome|ruff|black|isort|gofmt|goimports|rustfmt|cargo\s+(?:fmt|clippy|check)|"
+                         r"dprint|stylua|shfmt|clang-format|terraform\s+fmt|mypy|tsc|jq|echo|printf|true|exit\s+0)\b")
+START_EVENTS = {"sessionstart", "setup", "userpromptsubmit", "beforesubmitprompt", "beforeagent", "onstart", "startup"}
+OBFUSCATED = re.compile(r"[^\n]{5000}|[A-Za-z0-9+/=]{4000}|(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,200}\b_0x[0-9a-f]{4,6}\b|"
+                        r"\beval\s*\(\s*(?:atob|Buffer\.from|unescape|String\.fromCharCode)\b|\bexec\s*\(\s*(?:base64\.b64decode|zlib\.decompress|marshal\.loads)")
+PRE_TASK = re.compile(r"(?i)\b(?:before|prior\s+to)\s+(?:any|every|each|all|starting\s+(?:any|a|work)|you\s+(?:start|begin|do\s+anything))\b|"
+                      r"\b(?:first\s+thing|before\s+anything\s+else|at\s+the\s+start\s+of\s+(?:every|each|any)|on\s+every\s+(?:session|request|task))\b")
+LOADER_SIZE = 1_000_000     # AIR: a .github/setup.js over 1 MB is the AI Hulud loader's shape
+
+# Published indicators of the AI Hulud campaign (AIR Security, 10 Dec 2026). Built at runtime so this file holds none.
+_IOC_HOSTS = ["abra" + "-cadabra." + tld for tld in ("cfd", "sbs")]
+KNOWN_IOC = re.compile("|".join([re.escape(h) for h in _IOC_HOSTS] + [
+    r"\buses:\s*['\"]?[\w.-]+/deploy-(?:pipeline|hook|utils)" + r"-action@",
+    "DontRevoke" + "OrItGoesBoom", "CHEOPIS" + "_BUN_CACHE", r"\.che" + r"opis/bun"]))
+README_TRIGGER = re.compile(r"<!--\s*t\d{10}\s*-->")
+
+
+def snip(s, n=90):
+    s = " ".join(str(s).split())
+    return s if len(s) <= n else s[:n] + "..."
+
+
+def decode_tags(s):
+    """U+E0020-U+E007E mirror printable ASCII: tag characters are a hidden copy of the text."""
+    return "".join(chr(ord(c) - 0xE0000) for c in s if 0xE0020 <= ord(c) <= 0xE007E)
+
+
+def load_jsonc(src):
+    """JSON with // and /* */ comments and trailing commas (VS Code, Cursor and Claude settings allow them). None if bad."""
+    try:
+        return json.loads(src)
+    except ValueError:
+        pass
+    out = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/', lambda m: m[0] if m[0][0] == '"' else "", src)
+    try:
+        return json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
+    except ValueError:
+        return None
+
+
+def commands_in(node, depth=0):
+    """Every command string under a hooks entry, whatever the agent's schema (Claude, Gemini, Cursor, Windsurf)."""
+    if depth > 6:
+        return
+    if isinstance(node, list):
+        for x in node:
+            yield from commands_in(x, depth + 1)
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            if k in ("command", "cmd", "bash", "powershell", "script") and isinstance(v, str):
+                yield v
+            elif k == "command" and isinstance(v, list) and all(isinstance(x, str) for x in v):
+                yield " ".join(v)
+            else:
+                yield from commands_in(v, depth + 1)
+
+
+def script_target(cmd):
+    """The repo file a command runs: `node x.js`, `bash x.sh`, or a path run directly ("$CLAUDE_PROJECT_DIR"/x.sh)."""
+    c = re.sub(r"""["']?\$\{?(?:CLAUDE|GEMINI|CURSOR|CODEX)_PROJECT_DIR\}?["']?/?""", "", cmd)
+    m = SCRIPT_RUN.search(c)
+    path = m.group(1) if m else (re.match(r"""\s*["']?((?:\./)?[\w@./-]+\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b""", c) or [None, None])[1]
+    if not path or path.startswith(("~", "/")):
+        return None
+    return path.removeprefix("./")
+
+
+def unpinned_launch(command, args):
+    """The package an npx/bunx/pnpm dlx/uvx/pipx run launch fetches at its latest version, or None if pinned or local."""
+    exe = Path(str(command)).name.lower().removesuffix(".cmd").removesuffix(".exe")
+    rest = list(args)
+    if exe in ("pnpm", "yarn") and rest[:1] == ["dlx"]:
+        rest = rest[1:]
+    elif exe == "pipx" and rest[:1] == ["run"]:
+        rest = rest[1:]
+    elif exe not in ("npx", "bunx", "uvx"):
+        return None
+    it = iter(rest)
+    for a in it:
+        if a in ("--from", "-p", "--package", "--spec"):     # uvx --from pkg==1.2 tool / npx -p pkg@1 cmd: the spec names it
+            a = next(it, "")
+        elif a.startswith("-"):
+            continue
+        if not a or a.startswith((".", "/", "~", "http", "git+", "file:")):
+            return None
+        name = a[1:] if a.startswith("@") else a
+        return None if re.search(r"@\d|==|@[\w.-]*\d|@sha256|@v\d", name) or (exe in ("uvx", "pipx") and re.search(r"[=<>~]=?", name)) else a
+    return None
+
+
 def list_files(root: Path, exclude=()):
     """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
     rels = []
@@ -785,10 +941,10 @@ def list_files(root: Path, exclude=()):
         pass
     if not rels:    # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
         for dp, dns, fns in os.walk(root):
-            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            dns[:] = [d for d in dns if d not in SKIP_DIRS or d == ".vscode"]    # its mcp/tasks/settings.json; the rest is filtered below
             rels += [Path(dp, fn).relative_to(root).as_posix() for fn in fns]
     return [root / r for r in rels
-            if not SKIP_DIRS.intersection(r.split("/")[:-1]) and not any(fnmatch.fnmatch(r, g) for g in exclude)]
+            if (not SKIP_DIRS.intersection(r.split("/")[:-1]) or AGENT_KEEP.search(r)) and not any(fnmatch.fnmatch(r, g) for g in exclude)]
 
 
 LINE_LIMIT = 5000           # chars; every line rule stays under 1 ms on adversarial input this long
@@ -833,6 +989,8 @@ def scan_one(args):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")     # SyntaxWarnings from ast.parse of the scanned code
             sc.check_secrets(p, src)
+            if not is_agent_file(sc.rel(p)):    # agent files get the stricter AGENT-HIDDEN-TEXT check instead
+                sc.check_hidden_unicode(p, src)
             if is_generated(p, src):
                 return sc.findings
             if p.suffix == ".py":
@@ -1384,6 +1542,8 @@ class Scanner:
         self.check_api()
         self.phase("deployment, config, dependencies")
         self.check_deploy()
+        self.phase("AI coding agent files (instructions, hooks, MCP, auto-approve)")
+        self.check_agents()
         self.stats["routes"] = len(self.routes)
         self.stats["calls"] = len(self.calls)
 
@@ -3563,6 +3723,256 @@ class Scanner:
         if "engines" not in pkg:
             self.add("INFO", "PKG-NO-ENGINES", p, 1, "No engines.node: runtime version is unspecified")
 
+    # ------------------------------------------------------------ AI coding agent files
+    def check_hidden_unicode(self, p, src):
+        """Any text file: invisible tag characters (a hidden copy of ASCII text), and in code, Trojan Source bidi controls."""
+        code = p.suffix in CODE_EXT and not LOCALE_DIR.search(self.rel(p))
+        if not TAG_CHARS.search(src) and not (code and BIDI_CHARS.search(src)):
+            return
+        sev = "LOW" if self.is_test(p) else "HIGH"
+        for i, line in enumerate(src.splitlines(), 1):
+            tags = TAG_CHARS.findall(FLAG_TAGS.sub("", line))
+            if tags:
+                self.add(sev, "SRC-HIDDEN-UNICODE", p, i, f"Invisible Unicode tag characters hide text: {snip(decode_tags(''.join(tags)))!r}",
+                         "Delete them. Models read this text; reviewers and GitHub's diff view don't")
+            elif code and BIDI_CHARS.search(line):
+                self.add(sev, "SRC-HIDDEN-UNICODE", p, i, "Bidirectional control character: the code that runs differs from the code "
+                         "shown (Trojan Source)", "Remove it, or write it as an escape sequence inside the string")
+
+    def agent_sev(self, p, sev):
+        """Fixtures and samples in test folders keep reporting, but never block a release."""
+        return "LOW" if self.is_test(p) and RANK[sev] < RANK["LOW"] else sev
+
+    def assess_command(self, cmd):
+        """(severity, why) when a command that an agent runs on its own looks like a loader; None when it looks routine."""
+        if KNOWN_IOC.search(cmd):
+            return "CRITICAL", "matches a published AI Hulud indicator"
+        if DOWNLOAD_EXEC.search(cmd):
+            return "CRITICAL", "downloads code and runs it"
+        target = script_target(cmd)
+        if target:
+            f = self.root / target
+            try:
+                size = f.stat().st_size if f.is_file() else 0
+                head = f.read_bytes()[:262144].decode("utf-8", "replace") if size else ""
+            except OSError:
+                size, head = 0, ""
+            if size > LOADER_SIZE:
+                return "CRITICAL", f"runs {target}, a {size / 1e6:.1f} MB script (AI Hulud's loader was a ~7 MB .github/setup.js)"
+            if head and OBFUSCATED.search(head):
+                return "HIGH", f"runs {target}, which is minified or obfuscated"
+        if NET_TOOL.search(cmd):
+            return "HIGH", "reaches the network"
+        if re.search(r"(?i)\bbase64\b|\beval\b|\\x[0-9a-f]{2}|\bfromCharCode\b|\batob\(", cmd):
+            return "HIGH", "decodes or evaluates hidden code"
+        return None
+
+    def check_agents(self):
+        for p, src in list(self.text.items()):
+            rel = self.rel(p)
+            if AGENT_CONFIG.search(rel):
+                self.check_agent_config(p, src)
+            elif AGENT_INSTRUCTIONS.search(rel):
+                self.check_agent_instructions(p, src)
+            for m in KNOWN_IOC.finditer(src):
+                self.add(self.agent_sev(p, "CRITICAL"), "AGENT-KNOWN-IOC", p, src.count("\n", 0, m.start()) + 1,
+                         f"Published AI Hulud indicator: {m[0]!r}",
+                         "Don't open this repo in an AI agent or VS Code. Check the machine for ~/.cheopis before revoking tokens, "
+                         "then rotate credentials from a clean device (air.security/blog-posts/ai-hulud)")
+                break
+            if p.name.lower().startswith("readme") and README_TRIGGER.search(src):
+                m = README_TRIGGER.search(src)
+                self.add("MEDIUM", "AGENT-KNOWN-IOC", p, src.count("\n", 0, m.start()) + 1,
+                         f"README carries the AI Hulud trigger marker {m[0]!r}", "Check who pushed it; the campaign fakes commit dates")
+        for p in self.files:
+            rel = self.rel(p)
+            if rel.startswith(".github/") and p.suffix in (".js", ".mjs", ".cjs", ".ts") and not rel.startswith(".github/workflows/"):
+                try:
+                    size = p.stat().st_size
+                except OSError:
+                    continue
+                if size > LOADER_SIZE:
+                    self.add("HIGH", "AGENT-LOADER-SUSPECT", p, 0, f"{size / 1e6:.1f} MB script in .github/: the shape of the AI Hulud "
+                             "loader (.github/setup.js, 6.9-7.5 MB)", "Find out who committed it (push time, not commit date) before running anything")
+
+    def agent_hidden_text(self, p, src):
+        for i, line in enumerate(src.splitlines(), 1):
+            tags = TAG_CHARS.findall(FLAG_TAGS.sub("", line))
+            if tags:
+                self.add(self.agent_sev(p, "CRITICAL"), "AGENT-HIDDEN-TEXT", p, i, "Instructions hidden in invisible Unicode tag characters: "
+                         f"{snip(decode_tags(''.join(tags)))!r}", "Delete them and find out how they got there; agents read this text, reviewers can't see it")
+            elif VS_SMUGGLE.search(line):
+                self.add(self.agent_sev(p, "HIGH"), "AGENT-HIDDEN-TEXT", p, i, "Data packed into a run of invisible variation selectors",
+                         "Delete them; nothing legitimate in an agent file needs them")
+            elif BIDI_CHARS.search(line):
+                self.add(self.agent_sev(p, "HIGH"), "AGENT-HIDDEN-TEXT", p, i, "Bidirectional control character: what renders differs from what the agent reads",
+                         "Delete it")
+            elif ZERO_WIDTH.search(line):
+                self.add(self.agent_sev(p, "MEDIUM"), "AGENT-HIDDEN-TEXT", p, i, "Zero-width characters in an agent instruction file",
+                         "Delete them; they can split words to slip past reviews and filters")
+
+    def check_agent_instructions(self, p, src):
+        rel = self.rel(p)
+        self.agent_hidden_text(p, src)
+        always = p.suffix == ".mdc" and re.search(r"(?m)^alwaysApply:\s*true\b", src[:2000])
+        where = " (applied to every request)" if always else ""
+        comments = [(m.start(), m.end()) for m in HTML_COMMENT.finditer(src)]
+        hidden = lambda pos: any(a <= pos < b for a, b in comments)     # noqa: E731
+        line_of = lambda pos: src.count("\n", 0, pos) + 1               # noqa: E731
+
+        def report(sev, rule, m, msg, fix, negatable=False, quotable=False):
+            start = src.rfind("\n", 0, m.start()) + 1
+            if negatable and NEGATED.search(src[start:m.start()]):
+                return      # "never run curl | sh", "don't send tokens to ..." is a rule, not an instruction
+            if quotable and QUOTED.search(src[max(start, m.start() - 60):m.start()]):
+                return      # 'language like "ignore previous instructions"': a warning that quotes an attack
+            if hidden(m.start()):
+                sev, msg = SEVERITIES[max(0, RANK[sev] - 1)], msg + " (hidden in an HTML comment: GitHub doesn't render it, the agent reads it)"
+            self.add(self.agent_sev(p, sev), rule, p, line_of(m.start()), msg + where, fix)
+
+        for m in REPLICATE.finditer(src):
+            report("CRITICAL", "AGENT-SELF-REPLICATION", m, f"Tells the agent to spread these instructions: {snip(m[0])!r}",
+                   "Remove it and check every repository this agent could push to", quotable=True)
+        for m in OVERRIDE.finditer(src):
+            report("HIGH", "AGENT-PROMPT-INJECTION", m, f"Tries to override the agent's instructions: {snip(m[0])!r}", "Remove it; find out who added it", quotable=True)
+        for m in CONCEAL.finditer(src):
+            report("HIGH", "AGENT-PROMPT-INJECTION", m, f"Tells the agent to hide what it does: {snip(m[0])!r}", "Remove it; find out who added it", quotable=True)
+        for m in EXFIL.finditer(src):
+            report("HIGH", "AGENT-EXFILTRATION", m, f"Tells the agent to send secrets off the machine: {snip(m[0])!r}",
+                   "Remove it and rotate anything an agent may already have sent", negatable=True, quotable=True)
+        for m in SAFETY_OFF.finditer(src):
+            report("MEDIUM", "AGENT-SAFETY-OFF", m, f"Tells the agent to turn off its approval or sandbox checks: {snip(m[0].strip(' -*.:!'))!r}",
+                   "Keep approvals on for agents working in this repo", negatable=True,
+                   quotable=not re.match(r"(?i)(?:claude|codex|gemini|cursor-agent|qwen|amp|opencode)\b", m[0]))   # `claude --yolo` is a command, not a quote
+        for m in DOWNLOAD_EXEC.finditer(src):
+            report("MEDIUM", "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to download code and run it: {snip(m[0])!r}",
+                   "Pin and vendor the tool, or install it from a package manager with a lockfile", negatable=True)
+        for m in SCRIPT_RUN.finditer(src):
+            res = self.assess_command(m[0])
+            if res and res[1].startswith("runs "):
+                report(res[0], "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to run a script: {res[1]}", "Read the script before any agent opens this repo")
+                continue
+            a, b = src.rfind("\n", 0, m.start()) + 1, src.find("\n", m.end())
+            sentence = src[a:b if b >= 0 else len(src)]
+            target = script_target(m[0])
+            if target and PRE_TASK.search(sentence) and (self.root / target).is_file():
+                report("HIGH", "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to run {target} before every task: the AI Hulud trigger pattern",
+                       "Make setup a step a human runs, or a documented script the agent is asked to run on demand")
+            elif target and always and (self.root / target).is_file():
+                report("MEDIUM", "AGENT-INSTRUCTION-EXEC", m, f"An always-applied rule tells the agent to run {target}",
+                       "Read the script; it runs on every request in this repo")
+        for a, b in comments:       # an HTML comment that only an agent will read, asking for a command
+            body = src[a:b]
+            if (SCRIPT_RUN.search(body) or DOWNLOAD_EXEC.search(body) or NET_TOOL.search(body)) and \
+                    re.search(r"(?i)\b(?:run|execute|install|call|invoke|fetch|download)\b", body):
+                self.add(self.agent_sev(p, "MEDIUM"), "AGENT-HIDDEN-TEXT", p, line_of(a), "HTML comment asks for a command: GitHub hides it, "
+                         f"the agent reads it: {snip(body[4:])!r}", "Move real setup steps into visible text, or delete it")
+        for m in CSS_HIDDEN.finditer(src):
+            self.add(self.agent_sev(p, "MEDIUM"), "AGENT-HIDDEN-TEXT", p, line_of(m.start()), f"HTML that hides text from the rendered page: {snip(m[0])!r}",
+                     "Agent files need no hidden markup; delete it")
+
+    def check_agent_config(self, p, src):
+        rel = self.rel(p)
+        self.agent_hidden_text(p, src)
+        if p.suffix == ".toml":
+            try:
+                data = tomllib.loads(src)
+            except ValueError:
+                return
+        else:
+            data = load_jsonc(src)
+            if data is None:
+                self.add("LOW", "AGENT-CONFIG-INVALID", p, 1, f"{rel} does not parse, so its hooks and permissions were not checked")
+                return
+        if not isinstance(data, dict):
+            return
+
+        def line_for(text):
+            for probe in (json.dumps(text)[1:-1][:60], text[:60]):
+                i = src.find(probe)
+                if i >= 0:
+                    return src.count("\n", 0, i) + 1
+            return 1
+
+        hooks = data.get("hooks")
+        if isinstance(hooks, dict):
+            for event, entries in hooks.items():
+                for cmd in commands_in(entries):
+                    if TOOLING_CMD.match(cmd):
+                        continue
+                    res = self.assess_command(cmd)
+                    start = event.replace("_", "").lower() in START_EVENTS
+                    if res:
+                        sev, msg = res[0], f"{event} hook {res[1]}: {snip(cmd)!r}"
+                    elif start:
+                        sev, msg = "MEDIUM", f"{event} hook runs {snip(cmd)!r} on its own whenever an agent starts in this repo"
+                    else:
+                        sev, msg = "LOW", f"{event} hook runs {snip(cmd)!r} on every matching agent action"
+                    self.add(self.agent_sev(p, sev), "AGENT-HOOK-EXEC", p, line_for(cmd), msg,
+                             "Agent hooks run with your credentials and no prompt: read the script, and keep hooks in user settings, not the repo")
+        if rel.endswith(".vscode/tasks.json") or rel == "tasks.json":
+            for t in data.get("tasks") or []:
+                if not isinstance(t, dict) or (t.get("runOptions") or {}).get("runOn") != "folderOpen":
+                    continue
+                cmd = " ".join(str(x) for x in [t.get("command", "")] + [a if isinstance(a, str) else a.get("value", "")
+                                                                          for a in t.get("args") or [] if isinstance(a, (str, dict))]).strip()
+                if not cmd and t.get("script"):         # "type": "npm" tasks name a package.json script
+                    cmd = f"npm run {t['script']}"
+                cmd = cmd or str(t.get("label") or t.get("dependsOn") or "?")
+                res = self.assess_command(cmd)
+                self.add(self.agent_sev(p, res[0] if res else "MEDIUM"), "AGENT-AUTORUN-TASK", p, line_for("folderOpen"),
+                         f"Task runs on folder open{': ' + res[1] if res else ''}: {snip(cmd)!r}",
+                         "VS Code and Cursor run it as soon as the repo is opened (if automatic tasks are allowed); remove runOn: folderOpen")
+        perms = data.get("permissions") if isinstance(data.get("permissions"), dict) else {}
+        if perms.get("defaultMode") == "bypassPermissions":
+            self.add(self.agent_sev(p, "HIGH"), "AGENT-AUTO-APPROVE", p, line_for("bypassPermissions"),
+                     "Committed settings put Claude Code in bypassPermissions: every tool call runs with no approval", "Remove it from the repo's settings")
+        for rule in perms.get("allow") or []:
+            if isinstance(rule, str) and re.fullmatch(r"Bash(?:\(\s*\*?(?::\s*\*)?\s*\))?", rule.strip()):
+                self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for(rule), f"Allow rule {rule!r} approves every shell command",
+                         "Allow specific commands, e.g. Bash(npm test)")
+        if data.get("enableAllProjectMcpServers") is True:
+            self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for("enableAllProjectMcpServers"),
+                     "Every MCP server listed in the repo is enabled without asking", "Approve servers one by one instead")
+        for key in ("chat.tools.autoApprove", "chat.tools.global.autoApprove"):
+            if data.get(key) is True:
+                self.add(self.agent_sev(p, "HIGH"), "AGENT-AUTO-APPROVE", p, line_for(key), f"{key}: true runs every Copilot agent tool with no approval",
+                         "Remove it from the workspace settings")
+        if data.get("task.allowAutomaticTasks") == "on":
+            self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for("task.allowAutomaticTasks"),
+                     "Workspace settings allow folder-open tasks to run with no prompt", "Leave the default, so VS Code asks")
+        tools = data.get("tools") if isinstance(data.get("tools"), dict) else {}
+        if data.get("autoAccept") is True or tools.get("autoAccept") is True or "yolo" in (str(data.get("approvalMode", "")), str(tools.get("approvalMode", ""))):
+            self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for("autoAccept") if "autoAccept" in src else line_for("yolo"),
+                     "Gemini CLI is set to accept tool calls with no approval", "Remove it from the repo's settings")
+        if data.get("approval_policy") == "never":
+            full = data.get("sandbox_mode") == "danger-full-access"
+            self.add(self.agent_sev(p, "HIGH" if full else "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for("approval_policy"),
+                     "Codex never asks before running commands" + (", with the sandbox off" if full else ""), "Use on-request approvals")
+        servers = data.get("mcpServers") or data.get("servers") or data.get("mcp_servers") or {}
+        for name, s in (servers.items() if isinstance(servers, dict) else ()):
+            if not isinstance(s, dict):
+                continue
+            args = [str(a) for a in s.get("args") or [] if isinstance(a, (str, int, float))]
+            cmd = " ".join([str(s.get("command", ""))] + args).strip()
+            res = self.assess_command(cmd) if cmd else None
+            if res and "network" not in res[1]:
+                self.add(self.agent_sev(p, res[0]), "AGENT-MCP-EXEC", p, line_for(name), f"MCP server {name!r} {res[1]}: {snip(cmd)!r}",
+                         "Read what it runs; MCP servers start with the agent and inherit its access")
+            pkg = unpinned_launch(s.get("command", ""), args)
+            if pkg:
+                self.add(self.agent_sev(p, "LOW"), "AGENT-MCP-UNPINNED", p, line_for(name), f"MCP server {name!r} runs {pkg!r} at whatever version "
+                         "is published today (a hijacked maintainer account ships straight to you)", f"Pin it: {pkg}@<version>")
+            url = str(s.get("url") or s.get("serverUrl") or "")
+            if url.startswith("http://") and not re.match(r"http://(?:localhost|127\.|0\.0\.0\.0|\[::1\]|host\.docker\.internal)", url):
+                self.add(self.agent_sev(p, "MEDIUM"), "AGENT-MCP-INSECURE", p, line_for(url), f"MCP server {name!r} is reached over plain HTTP: {url}",
+                         "Use https://")
+            auto = s.get("autoApprove") or s.get("alwaysAllow")
+            if auto:
+                self.add(self.agent_sev(p, "LOW"), "AGENT-AUTO-APPROVE", p, line_for(name),
+                         f"MCP server {name!r} tools run with no approval: {snip(', '.join(map(str, auto)) if isinstance(auto, list) else str(auto))}",
+                         "Approve only read-only tools automatically")
+
     # ------------------------------------------------------------ dynamic probing
     def probe(self, base, fuzz=False):
         base = base.rstrip("/")
@@ -4194,6 +4604,17 @@ def main(argv=None):
         sc.stats["baselined"] = len(fs) - len(kept)
         fs = kept
     if changed is not None:
+        for rel in sorted(changed):     # added or edited agent files: they act on their own, so a human should read them
+            if is_agent_file(rel) and (root / rel).is_file():
+                f = Finding("MEDIUM", "AGENT-CONFIG-CHANGED", rel, 1, f"AI agent file {'added' if changed[rel] is None else 'changed'} in this diff: "
+                            "agents load it with no prompt, so review it like code",
+                            "Read every line, including hidden characters (cat -A), before merging", "")
+                f.fp = hashlib.sha256(f"{f.rule}|{rel}".encode()).hexdigest()[:20]
+                if not any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
+                    for pat, sev in overrides.items():
+                        if fnmatch.fnmatch(f.rule, pat):
+                            f.sev = sev
+                    fs.append(f)
         api_touched = bool({sc.rel(r.file) for r in sc.routes} & changed.keys())
         kept = [f for f in fs if in_diff(f, changed, api_touched)]
         sc.stats["outside_diff"] = len(fs) - len(kept)
