@@ -1,0 +1,20 @@
+VULNERABLE git fsmonitor runs code 1
+VULNERABLE git clean filter runs code with --diff 0
+VULNERABLE git external diff / textconv runs code 0
+VULNERABLE symlink to a file outside is read 1
+VULNERABLE symlinked config echoes outside text /T/poc8wzfmdvh/s2/.breakpoint.toml (allowed: ['baseline', 'disable', 'exclude', 'fail_on', 'min_severity', 'severity'])
+
+VULNERABLE FIFO hangs the scan HANG
+VULNERABLE FIFO as config hangs HANG
+ok         unreadable file crashes 1
+VULNERABLE file name output injection: newline 1
+VULNERABLE file name output injection: ansi 1
+ok         file name output injection: gha 1
+VULNERABLE file name output injection: bidi 1
+VULNERABLE finding text: ANSI 
+ok         finding text: ##[ / ##vso[ commands 
+ok         json invalid or raw control bytes 1
+ok         sarif invalid or raw control bytes 1
+VULNERABLE undecodable file name crashes ["UnicodeEncodeError: 'utf-8' codec can't encode character '\\udcff' in position 3: surrogates not allowed"]
+VULNERABLE repo's own config silences everything, unannounced 0
+VULNERABLE repo's own ignore comments, unannounced 0

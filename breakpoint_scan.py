@@ -29,6 +29,7 @@ import itertools
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -942,13 +943,58 @@ def unpinned_launch(command, args):
     return None
 
 
+@functools.lru_cache(maxsize=None)
+def git_env(root):
+    """Environment for git in the scanned folder. A copied folder brings its own .git/config and hooks, and git runs programs
+    they name (fsmonitor, filters, hooks, transports): every one of those is switched off here."""
+    off = {"core.fsmonitor": "false", "core.hooksPath": os.devnull}
+    env = os.environ | {
+        "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"}
+    out = subprocess.run(["git", "-C", str(root), "config", "--list", "--show-scope", "--name-only", "-z"], env=env, capture_output=True,
+                         encoding="utf-8", errors="surrogateescape", timeout=30, check=True).stdout.split("\0")
+    for scope, key in zip(out[::2], out[1::2]):
+        if scope in ("local", "worktree") and (m := re.fullmatch(r"(?s)(filter\..*\.)(?:clean|smudge|process|required)", key)):
+            off |= {m[1] + "clean": "", m[1] + "smudge": "", m[1] + "process": "", m[1] + "required": "false"}
+    kept = env.get("GIT_CONFIG_COUNT", "")      # the user's own (CI sets safe.directory this way)
+    kept = int(kept) if kept.isdecimal() else 0
+    env["GIT_CONFIG_COUNT"] = str(kept + len(off))
+    for i, (k, v) in enumerate(off.items(), kept):
+        env |= {f"GIT_CONFIG_KEY_{i}": k, f"GIT_CONFIG_VALUE_{i}": v}
+    return env
+
+
+def git_out(root, *args):
+    """What a git command in the scanned folder prints; raises CalledProcessError if it fails."""
+    return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], env=git_env(root), capture_output=True,
+                          encoding="utf-8", errors="surrogateescape", timeout=120, check=True).stdout
+
+
+def off_limits(root, p):
+    """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a pipe
+    or device (reading one can block for ever)."""
+    try:
+        mode = p.lstat().st_mode
+        if stat.S_ISLNK(mode) or not real_dir(p.parent).is_relative_to(root):
+            if not p.resolve().is_relative_to(root):
+                return "is a link to a place outside the scanned folder, so it was not opened"
+            mode = p.stat().st_mode
+        if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode):
+            return "is not a regular file, so it was not opened"
+    except (OSError, RuntimeError):       # gone, unreadable, or a link loop: reading it says so
+        pass
+    return None
+
+
+@functools.lru_cache(maxsize=4096)
+def real_dir(d):
+    return d.resolve()
+
+
 def list_files(root: Path, exclude=()):
     """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
     rels = []
     try:
-        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"],
-                             capture_output=True, encoding="utf-8", errors="surrogateescape", timeout=120, check=True)
-        rels = [f for f in out.stdout.split("\0") if f]
+        rels = [f for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0") if f]
     except (OSError, subprocess.SubprocessError):
         pass
     if not rels:    # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
@@ -1485,7 +1531,7 @@ class Scanner:
                 if re.search(r"breakpoint[-: ]ignore", code):
                     return
         self.seen.add(key)
-        fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode()).hexdigest()[:20]
+        fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
         self.findings.append(Finding(sev, rule, f, line or 0, msg, fix, fp))
 
     def is_test(self, p):
@@ -1506,8 +1552,10 @@ class Scanner:
         self.files = list_files(self.root, self.exclude)
         self.names = {p.name for p in self.files}
         self.text, other = {}, []
-        for p in self.files:
-            s, problem = read_source(p)
+        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
+        self.files = [p for p in self.files if p not in closed]
+        for p in [*closed, *self.files]:
+            s, problem = (None, closed[p]) if p in closed else read_source(p)
             if s is not None and len(s) <= CODE_LIMIT:
                 self.text[p] = s
                 if problem:
@@ -3310,8 +3358,7 @@ class Scanner:
         git_tracked = set()
         if (root / ".git").exists():
             try:
-                out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, timeout=60)
-                git_tracked = set(out.stdout.split("\0"))
+                git_tracked = set(git_out(root, "ls-files", "-z").split("\0"))
             except (OSError, subprocess.SubprocessError):
                 pass
         gi = self.text.get(root / ".gitignore")
@@ -3765,7 +3812,7 @@ class Scanner:
         if target:
             f = self.root / target
             try:
-                size = f.stat().st_size if f.is_file() else 0
+                size = f.stat().st_size if f.is_file() and not off_limits(self.root, f) else 0
                 head = f.read_bytes()[:262144].decode("utf-8", "replace") if size else ""
             except OSError:
                 size, head = 0, ""
@@ -4398,6 +4445,8 @@ def rule_ids():
 
 def load_config(root: Path, path=None):
     p = Path(path) if path else root / ".breakpoint.toml"
+    if not path and (why := off_limits(root.resolve(), root.resolve() / p.name)):
+        raise ValueError(f"{p} {why}")
     if not p.is_file():
         if path:
             raise ValueError(f"{p} not found")
@@ -4422,8 +4471,7 @@ def load_config(root: Path, path=None):
 def changed_lines(root: Path, ref: str):
     """{repo-relative file: set of changed lines, or None for a new untracked file} since merge-base(ref, HEAD)."""
     def git(*args):
-        return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
-                              encoding="utf-8", errors="replace", timeout=120, check=True).stdout
+        return git_out(root, *args)
     try:
         git("rev-parse", "--is-inside-work-tree")
     except subprocess.CalledProcessError:
@@ -4437,7 +4485,7 @@ def changed_lines(root: Path, ref: str):
     except subprocess.CalledProcessError:
         base = ref      # unrelated history or shallow clone: diff against the ref itself
     changed, cur = {}, None
-    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", "--relative", "--src-prefix=a/", "--dst-prefix=b/",
+    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--relative", "--src-prefix=a/", "--dst-prefix=b/",
                     base, "--").splitlines():
         if line.startswith("+++ "):
             cur = line[6:] if line.startswith("+++ b/") else None   # '+++ /dev/null' = deleted
@@ -4509,7 +4557,7 @@ def to_sarif(fs):
     level = {"CRITICAL": "error", "HIGH": "error", "MEDIUM": "warning", "LOW": "note", "INFO": "note"}
     results = []
     for f in fs:
-        loc = {"artifactLocation": {"uri": urllib.parse.quote(f.file) if f.file != "-" else "."}}
+        loc = {"artifactLocation": {"uri": urllib.parse.quote(f.file, errors="surrogateescape") if f.file != "-" else "."}}
         if f.line:
             loc["region"] = {"startLine": f.line}
         results.append({"ruleId": f.rule, "level": level[f.sev],
@@ -4574,7 +4622,13 @@ def main(argv=None):
     if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
         disable_color()
 
-    baseline = a.baseline or (cfg.get("baseline") and root / cfg["baseline"])   # config path: relative to the repo
+    baseline = a.baseline or (cfg.get("baseline") and root / str(cfg["baseline"]))   # config path: relative to the repo
+    if baseline and not a.baseline and (why := off_limits(root.resolve(), root.resolve() / str(cfg["baseline"]))):
+        ap.exit(2, f"breakpoint: bad config: baseline {why}\n")
+    for target in filter(None, (a.output, a.write_baseline)):       # the repo can't choose where our report is written
+        t = Path(os.path.abspath(target))
+        if t.is_symlink() and real_dir(t.parent).is_relative_to(root.resolve()) and not t.resolve().is_relative_to(root.resolve()):
+            ap.exit(2, f"breakpoint: {target} is a link in the scanned folder that points outside it; not writing there\n")
     exclude = list(cfg.get("exclude", []))
     for own in (baseline, a.write_baseline):    # never scan breakpoint's own output
         if own and Path(own).resolve().is_relative_to(root.resolve()):
@@ -4624,7 +4678,7 @@ def main(argv=None):
                 f = Finding("MEDIUM", "AGENT-CONFIG-CHANGED", rel, 1, f"AI agent file {'added' if changed[rel] is None else 'changed'} in this diff: "
                             "agents load it with no prompt, so review it like code",
                             "Read every line, including hidden characters (cat -A), before merging", "")
-                f.fp = hashlib.sha256(f"{f.rule}|{rel}".encode()).hexdigest()[:20]
+                f.fp = hashlib.sha256(f"{f.rule}|{rel}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
                 if not any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
                     for pat, sev in overrides.items():
                         if fnmatch.fnmatch(f.rule, pat):
