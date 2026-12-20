@@ -422,6 +422,58 @@ Written on 2026-12-20, before any holdout-5 code was read or scanned. Everything
 
 Evidence: `evidence/v112_*.txt`.
 
+### Holdout 5 results (measured once)
+
+**1.1.2 blocks on fewer wrong findings, but the three groups it works on did not become accurate.** At MEDIUM and above, none of 1.1.2's 14 labelled findings in them was right. 8 repos no version had scanned, 1.1.1 against 1.1.2, labelled with the version hidden.
+
+| Holdout 5, blind | 1.1.1 | 1.1.2 |
+|---|---|---|
+| Blocking findings (HIGH and CRITICAL, no dependency CVEs) | 111 | 93 |
+| **Precision of blocking findings (primary), population-weighted** | 21.7% (14.4–28.9) | **27.1% (18.2–36.0)** |
+| Blocking findings labelled right | 13 of 60 | 13 of 48 |
+| `JS-XSS-SINK`, MEDIUM and above | 0 of 11 | 0 of 9 |
+| SQL rules, MEDIUM and above | 0 of 1 | 0 of 1 |
+| `API-NO-AUTH`, MEDIUM and above | 6 of 14 | 0 of 4 |
+| `API-NO-AUTH`, any severity | 6 of 14 | 6 of 13 |
+| Planted bugs caught, strict, original 12 types | 70 of 179 | 70 of 179, the same 70 |
+| Planted bugs caught, strict, 2 new types | 16 of 28 | 13 of 28 |
+| Planted bugs caught, strict, all | 86 of 207 (41.5%) | 83 of 207 (40.1%) |
+
+- **The gain is not proven.** The two intervals overlap. Both versions found the same 13 right ones; 1.1.2 blocks on 18 fewer findings. The 12 of those that were sampled were all wrong.
+- **No real finding was dropped, but six real ones were lowered.** In ChatDev no route checks who calls, so 1.1.2 reports its missing auth at LOW: without any guarded route in a file, it assumes the app is open on purpose. Six of those eight routes really do write or delete stored files. 1.1.1 had them at MEDIUM.
+- **What 1.1.2 still reports at MEDIUM under `API-NO-AUTH` was wrong 4 times out of 4:** two routes guarded by a decorator the rule doesn't know, a signed Twilio webhook, and an Apple webhook that checks a shared secret in the body.
+- **`JS-XSS-SINK`:** the 11 sampled are vendored Vue and DataTables code (10, one of them a choice between two fixed strings) and fixed markup in an extension (1). 1.1.2 drops the two fixed ones and lowers the rest to MEDIUM.
+
+- **The three planted bugs only 1.1.1 catches** are `text-to-html` sites in ChatDev's `TutorialView.vue` (62, 68, 70). The value is a translated button label, `t('tutorial.copy')`. 1.1.2 skips translations on purpose, and an attacker can't control them.
+
+| Planted bug | Sites | 1.1.1 | 1.1.2 |
+|---|---|---|---|
+| `param-to-fstring` | 20 | 20 | 20 |
+| `bare-except` | 20 | 20 | 20 |
+| `unpin-dependency` | 20 | 13 | 13 |
+| `delete-guard` (new) | 20 | 8 | 8 |
+| `text-to-html` (new) | 8 | 8 | 5 |
+| `expose-db-port` | 6 | 6 | 6 |
+| `cors-wildcard` | 3 | 3 | 3 |
+| `remove-await` | 20 | 3 | 3 |
+| `delete-user` | 9 | 2 | 2 |
+| `frontend-method` | 20 | 2 | 2 |
+| `rename-route` | 20 | 1 | 1 |
+| `delete-auth`, `drop-timeout`, `debug-true` | 41 | 0 | 0 |
+
+**`SECRET` is now the biggest source of wrong blocking findings.** It makes 64 of 1.1.2's 93, and 28 of the 31 sampled were wrong. 21 of those 28 come from one repo: semaphore's local QA scripts log in as `admin` / `admin123`. Without those 21, 13 of 27 blocking findings are right. This split was made after seeing the labels.
+
+**Decided in advance, and triggered:** a group right less than half the time at MEDIUM and above, with at least 5 labelled, ships at LOW. `JS-XSS-SINK` is 0 of 9, so it does. The SQL rules (1 labelled) and `API-NO-AUTH` (4 labelled) have too few labels to trigger it.
+
+**What went wrong:**
+- **Labelling was only partly blind.** The sheet hides version, pool and severity, but the labeller, an AI model, also wrote the fixes. No person has checked the labels.
+- **One repo dominates.** 58 of 1.1.2's 93 blocking findings are in semaphore.
+- **The SQL rules were barely tested:** 5 findings, 1 labelled.
+- **The order can't be checked from outside** until the branch is pushed. The repos and planted bugs were sealed at `9fd5c34`, 1.1.2 was frozen at `2b7be37` (tag `holdout5-freeze`, sha256 in `env.json`), then scanned.
+- **Disclosure:** 9 labelled rows are withheld in `holdout5_labels.csv`. They have not been reported to the maintainers yet.
+
+Holdout 5 is used up. Files: [holdout5_repos.json](holdout5_repos.json), [holdout5_precision.json](holdout5_precision.json), [holdout5_labels.csv](holdout5_labels.csv), [holdout5_mutations.json](holdout5_mutations.json), `holdout5_mutation_results.v111.json` and `.v112.json`, [evidence/v112_holdout5_estimate.txt](evidence/v112_holdout5_estimate.txt).
+
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:

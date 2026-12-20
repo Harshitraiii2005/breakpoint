@@ -286,3 +286,14 @@ Written and committed on 2026-12-17, before any holdout-5 candidate was checked 
   - **Pool B, the three groups:** any severity above INFO. Reported: precision per group and version, at MEDIUM and above.
 - **What could go wrong is measured too:** every real finding that 1.1.2 drops or lowers is listed, and planted-bug recall is reported per mutator. A finding lowered in severity still counts as reported.
 - **Decided in advance:** if a group is right less than half the time at MEDIUM and above in 1.1.2's sample, with at least 5 labelled, it ships at LOW. That changes the severity only, is made after the measurement, and is reported as such. No other rule change follows the measurement.
+
+### Holdout 5 results (measured once)
+
+- **Order:** sealed at `9fd5c34`, frozen at `2b7be37` (tag `holdout5-freeze`), then scanned. The planted-bug gate was amended before the freeze; REPORT.md says how and why.
+- **One difference from the plan:** the scans ran with `--deps`, not static. `DEP-VULN` is left out of both pools, so no number depends on it.
+- **Primary:** precision of blocking findings 21.7% (14.4-28.9) for 1.1.1, 27.1% (18.2-36.0) for 1.1.2. The intervals overlap.
+- **Dropped or lowered real findings:** none dropped; 6 `API-NO-AUTH` lowered from MEDIUM to LOW.
+- **Planted bugs, strict:** original 12 mutators 70 of 179 for both; all 14, 86 and 83 of 207.
+- **The rule decided in advance** is triggered for `JS-XSS-SINK` (0 of 9 right at MEDIUM and above). Not for SQL (1 labelled) or `API-NO-AUTH` (4 labelled).
+- **Disclosure:** 9 TPs are withheld in `holdout5_labels.csv`, not reported to the maintainers yet.
+- **Holdout 5 is used up.**

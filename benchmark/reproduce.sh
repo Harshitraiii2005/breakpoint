@@ -62,6 +62,14 @@ for v in v110 v111; do
 done
 python3 labelled.py work/breakpoint_scan.v111.py
 
+echo "== 1.1.2 (tag holdout5-freeze): holdout 5"
+python3 holdout.py scan 5        # extracts work/breakpoint_scan.v111.py and .v112.py from git
+python3 holdout.py estimate 5
+for v in v111 v112; do
+  python3 mutators/run.py run HOLDOUT5 work/breakpoint_scan.$v.py $v
+  python3 mutators/strict.py HOLDOUT5 work/breakpoint_scan.$v.py $v
+done
+
 echo "== strict mutation scoring (REPORT.md, Correction)"
 python3 mutators/strict.py SEALED work/breakpoint_scan.v103.py frozen
 for v in v104 v105; do python3 mutators/strict.py SEALED work/breakpoint_scan.$v.py $v; done

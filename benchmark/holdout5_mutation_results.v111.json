@@ -1,0 +1,3428 @@
+[
+ {
+  "id": "m000-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "plugins/oxo-erp-connector/customers.ts",
+  "line": 67,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m001-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/TaskDetails.vue",
+  "line": 382,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m002-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/shoot.cjs",
+  "line": 51,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m003-remove-await",
+  "mutator": "remove-await",
+  "repo": "seerr-team/seerr",
+  "file": "server/migration/postgres/1734786061496-InitialMigration.ts",
+  "line": 148,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m004-remove-await",
+  "mutator": "remove-await",
+  "repo": "seerr-team/seerr",
+  "file": "server/lib/availabilitySync.ts",
+  "line": 1101,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    1101
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m005-remove-await",
+  "mutator": "remove-await",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/worker/worker.job-scheduler.ts",
+  "line": 274,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m006-remove-await",
+  "mutator": "remove-await",
+  "repo": "go-shiori/shiori",
+  "file": "internal/view/assets/js/client/shiori-api.js",
+  "line": 715,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m007-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/gulp-gpt-translate.js",
+  "line": 37,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m008-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "lib/auth-guards.ts",
+  "line": 14,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    14
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m009-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 495,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m010-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "lib/mcp/tools/projects.ts",
+  "line": 353,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m011-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "actions/crm/activities/create-activity.ts",
+  "line": 35,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m012-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/verify.cjs",
+  "line": 126,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-UNAWAITED",
+    126
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m013-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/verify.cjs",
+  "line": 58,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m014-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 739,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m015-remove-await",
+  "mutator": "remove-await",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/service/networkProviders/ProxyResolver.ts",
+  "line": 74,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m016-remove-await",
+  "mutator": "remove-await",
+  "repo": "seerr-team/seerr",
+  "file": "server/api/servarr/radarr.ts",
+  "line": 282,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m017-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "app/[locale]/(routes)/layout.tsx",
+  "line": 130,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m018-remove-await",
+  "mutator": "remove-await",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "lib/plugins/prisma-extension.ts",
+  "line": 75,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m019-remove-await",
+  "mutator": "remove-await",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/shoot.cjs",
+  "line": 86,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m020-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "seerr-team/seerr",
+  "file": "src/components/ManageSlideOver/index.tsx",
+  "line": 215,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    215
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m021-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/shoot-docs.cjs",
+  "line": 17,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m022-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "simple-login/app",
+  "file": "static/js/index.js",
+  "line": 90,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    89
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m023-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "seerr-team/seerr",
+  "file": "src/components/Settings/SettingsJobsCache/index.tsx",
+  "line": 266,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    266
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m024-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/lib/api.js",
+  "line": 5,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m025-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/TemplateForm.vue",
+  "line": 1656,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m026-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/TaskLogView.vue",
+  "line": 460,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m027-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/ChangePasswordForm.vue",
+  "line": 64,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    64
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m028-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "seerr-team/seerr",
+  "file": "src/components/Settings/SettingsJobsCache/index.tsx",
+  "line": 240,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    240
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m029-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 699,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m030-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "seerr-team/seerr",
+  "file": "src/components/RequestModal/TvRequestModal.tsx",
+  "line": 141,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    141
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m031-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "go-shiori/shiori",
+  "file": "internal/view/assets/js/client/shiori-api.js",
+  "line": 1283,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m032-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/shoot-run.cjs",
+  "line": 12,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "SECRET",
+    12
+   ],
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    12
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 2,
+  "strict": false
+ },
+ {
+  "id": "m033-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "seerr-team/seerr",
+  "file": "bin/duplicate-detector/utils.mjs",
+  "line": 93,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m034-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/views/project/Templates.vue",
+  "line": 535,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m035-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/check-masking.cjs",
+  "line": 34,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "SECRET",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m036-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "simple-login/app",
+  "file": "static/js/index.js",
+  "line": 186,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "CONTRACT-METHOD-MISMATCH",
+    185
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m037-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 133,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m038-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/SystemInfoDialog.vue",
+  "line": 415,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m039-frontend-method",
+  "mutator": "frontend-method",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/TaskLogView.vue",
+  "line": 577,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m040-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/uploads.py",
+  "line": 9,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    9
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m041-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/artifacts.py",
+  "line": 68,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    68
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m042-rename-route",
+  "mutator": "rename-route",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/app.ts",
+  "line": 61,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    61
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m043-rename-route",
+  "mutator": "rename-route",
+  "repo": "semaphoreui/semaphore",
+  "file": "api/router.go",
+  "line": 188,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m044-rename-route",
+  "mutator": "rename-route",
+  "repo": "semaphoreui/semaphore",
+  "file": "api/router.go",
+  "line": 184,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m045-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/vuegraphs.py",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m046-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/tools.py",
+  "line": 50,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    50
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m047-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/tools.py",
+  "line": 20,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    20
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m048-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 303,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    303
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m049-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/batch.py",
+  "line": 14,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    14
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m050-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/user/index.ts",
+  "line": 756,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    755
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m051-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/execute.py",
+  "line": 14,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    14
+   ]
+  ],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "CONTRACT-MISSING-ROUTE",
+    "frontend/src/pages/LaunchView.vue",
+    1867
+   ]
+  ],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m052-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/settings/index.ts",
+  "line": 600,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m053-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/utils/demoMode.ts",
+  "line": 81,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m054-rename-route",
+  "mutator": "rename-route",
+  "repo": "semaphoreui/semaphore",
+  "file": "api/router.go",
+  "line": 189,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m055-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/auth.ts",
+  "line": 725,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m056-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/config_schema_router.py",
+  "line": 45,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    45
+   ],
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    45
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 2,
+  "strict": false
+ },
+ {
+  "id": "m057-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/user/index.ts",
+  "line": 684,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    683
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m058-rename-route",
+  "mutator": "rename-route",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/tools.py",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m059-rename-route",
+  "mutator": "rename-route",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/blocklist.ts",
+  "line": 315,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m060-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 183,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    183
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m061-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 112,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m062-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/tools.py",
+  "line": 50,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    50
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m063-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 159,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m064-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 158,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m065-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 440,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m066-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 124,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m067-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 282,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m068-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "semaphoreui/semaphore",
+  "file": "api/router.go",
+  "line": 214,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m069-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 174,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m070-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 261,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m071-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 175,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m072-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "semaphoreui/semaphore",
+  "file": "api/router.go",
+  "line": 177,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m073-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 178,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m074-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 172,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m075-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 202,
+  "detected": true,
+  "near": [
+   [
+    "INFO",
+    "API-UNUSED-ROUTE",
+    202
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m076-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 176,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m077-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 161,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m078-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 156,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m079-delete-auth",
+  "mutator": "delete-auth",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/index.ts",
+  "line": 157,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m080-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "go-shiori/shiori",
+  "file": "internal/database/pg.go",
+  "line": 128,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    128
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m081-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/global_runner.go",
+  "line": 24,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    24
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m082-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/SqlDb.go",
+  "line": 339,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    339
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m083-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/integration_group.go",
+  "line": 77,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    77
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m084-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/integration_call.go",
+  "line": 144,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    144
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m085-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/template.go",
+  "line": 344,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    344
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m086-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/global_runner.go",
+  "line": 199,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    199
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m087-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/repository.go",
+  "line": 36,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m088-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/SqlDb.go",
+  "line": 644,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    644
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m089-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/option.go",
+  "line": 40,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    40
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m090-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/task.go",
+  "line": 317,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    317
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m091-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/template.go",
+  "line": 355,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    355
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m092-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/task.go",
+  "line": 315,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    315
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m093-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/integration_call.go",
+  "line": 134,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    134
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m094-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "go-shiori/shiori",
+  "file": "internal/database/mysql.go",
+  "line": 125,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    125
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m095-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/task.go",
+  "line": 334,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    334
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m096-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/repository.go",
+  "line": 43,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    43
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m097-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/migration_2_20_12.go",
+  "line": 130,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    130
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m098-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/task.go",
+  "line": 321,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    321
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m099-param-to-fstring",
+  "mutator": "param-to-fstring",
+  "repo": "semaphoreui/semaphore",
+  "file": "db/sql/environment.go",
+  "line": 138,
+  "detected": true,
+  "near": [
+   [
+    "CRITICAL",
+    "GO-SQLI",
+    138
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m100-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/check-run-panel.cjs",
+  "line": 225,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m101-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/shoot-docs.cjs",
+  "line": 114,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m102-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 317,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m103-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 125,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m104-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 80,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m105-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/shoot-docs.cjs",
+  "line": 84,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m106-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/check-run-panel.cjs",
+  "line": 197,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m107-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "seerr-team/seerr",
+  "file": "server/routes/settings/index.ts",
+  "line": 208,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m108-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/check-run-panel.cjs",
+  "line": 175,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m109-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/domain/connect/connect-api.service.ts",
+  "line": 180,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m110-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/agent-stand/shoot-log.cjs",
+  "line": 60,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m111-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "lib/plugins/http.ts",
+  "line": 83,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m112-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "seerr-team/seerr",
+  "file": "src/components/Settings/SettingsJellyfin.tsx",
+  "line": 26,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m113-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 70,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m114-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 104,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m115-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/service/networkProviders/DockerProvider.ts",
+  "line": 126,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m116-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "app/[locale]/(routes)/admin/crm-settings/_actions/crm-settings.ts",
+  "line": 133,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m117-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/wf-stand/shoot-run.cjs",
+  "line": 20,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m118-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "go-shiori/shiori",
+  "file": "internal/view/assets/js/vue.js",
+  "line": 8051,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m119-drop-timeout",
+  "mutator": "drop-timeout",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/whats-new-stand/check.cjs",
+  "line": 809,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m120-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "runtime/node/splitter.py",
+  "line": 183,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    183
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m121-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "functions/edge_processor/transformers.py",
+  "line": 153,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    153
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m122-bare-except",
+  "mutator": "bare-except",
+  "repo": "simple-login/app",
+  "file": "app/admin/custom_domain_search.py",
+  "line": 374,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    374
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m123-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "utils/workspace_scanner.py",
+  "line": 44,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    44
+   ],
+   [
+    "MEDIUM",
+    "PY-SWALLOWED",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m124-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "tools/sync_vuegraphs.py",
+  "line": 46,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    46
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m125-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/routes/execute_sync.py",
+  "line": 256,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    256
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m126-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "runtime/node/executor/agent_executor.py",
+  "line": 964,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    964
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m127-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "runtime/node/agent/providers/openai_provider.py",
+  "line": 670,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    670
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m128-bare-except",
+  "mutator": "bare-except",
+  "repo": "simple-login/app",
+  "file": "app/mail_sender.py",
+  "line": 304,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    304
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m129-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "functions/function_calling/deep_research.py",
+  "line": 629,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    629
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m130-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "functions/function_calling/deep_research.py",
+  "line": 38,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    38
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m131-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "runtime/node/agent/tool/tool_manager.py",
+  "line": 84,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    84
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m132-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/services/workflow_storage.py",
+  "line": 76,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    76
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m133-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "utils/function_catalog.py",
+  "line": 155,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    155
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m134-bare-except",
+  "mutator": "bare-except",
+  "repo": "simple-login/app",
+  "file": "email_handler.py",
+  "line": 2473,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    2473
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m135-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "functions/function_calling/code_executor.py",
+  "line": 58,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    58
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m136-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/services/prompt_channel.py",
+  "line": 118,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    118
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m137-bare-except",
+  "mutator": "bare-except",
+  "repo": "simple-login/app",
+  "file": "app/mail_sender.py",
+  "line": 186,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    186
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m138-bare-except",
+  "mutator": "bare-except",
+  "repo": "OpenBMB/ChatDev",
+  "file": "server/services/workflow_storage.py",
+  "line": 138,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    138
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m139-bare-except",
+  "mutator": "bare-except",
+  "repo": "simple-login/app",
+  "file": "app/pgp_utils.py",
+  "line": 72,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "PY-BARE-EXCEPT",
+    72
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m140-debug-true",
+  "mutator": "debug-true",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "client/src/Utils/logger.ts",
+  "line": 9,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m141-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "AykutSarac/jsoncrack.com",
+  "file": "apps/vscode/package.json",
+  "line": 92,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    92
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m142-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "simple-login/app",
+  "file": "pyproject.toml",
+  "line": 159,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m143-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenBMB/ChatDev",
+  "file": "pyproject.toml",
+  "line": 38,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m144-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/package.json",
+  "line": 49,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    49
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m145-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "client/package.json",
+  "line": 68,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    68
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m146-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "client/package.json",
+  "line": 46,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    46
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m147-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/package.json",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    32
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m148-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "simple-login/app",
+  "file": "pyproject.toml",
+  "line": 80,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m149-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "AykutSarac/jsoncrack.com",
+  "file": "apps/www/package.json",
+  "line": 34,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m150-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "package.json",
+  "line": 81,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    81
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m151-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "simple-login/app",
+  "file": "pyproject.toml",
+  "line": 65,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m152-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "package.json",
+  "line": 127,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    127
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m153-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "seerr-team/seerr",
+  "file": "package.json",
+  "line": 113,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    113
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m154-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenBMB/ChatDev",
+  "file": "requirements.txt",
+  "line": 8,
+  "detected": true,
+  "near": [
+   [
+    "LOW",
+    "DEP-UNPINNED",
+    8
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 1,
+  "strict": false
+ },
+ {
+  "id": "m155-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "OpenBMB/ChatDev",
+  "file": "pyproject.toml",
+  "line": 43,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m156-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "simple-login/app",
+  "file": "pyproject.toml",
+  "line": 71,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m157-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "client/package.json",
+  "line": 41,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    41
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m158-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "client/package.json",
+  "line": 56,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    56
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m159-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "package.json",
+  "line": 40,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    40
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m160-unpin-dependency",
+  "mutator": "unpin-dependency",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "package.json",
+  "line": 139,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DEP-WILDCARD",
+    139
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m161-delete-user",
+  "mutator": "delete-user",
+  "repo": "semaphoreui/semaphore",
+  "file": "deployment/docker/helper/Dockerfile",
+  "line": 23,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    26
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m162-delete-user",
+  "mutator": "delete-user",
+  "repo": "OpenBMB/ChatDev",
+  "file": "Dockerfile",
+  "line": 57,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "Dockerfile",
+    63
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m163-delete-user",
+  "mutator": "delete-user",
+  "repo": "semaphoreui/semaphore",
+  "file": "deployment/docker/server/powershell/Dockerfile",
+  "line": 40,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "deployment/docker/server/powershell/Dockerfile",
+    4
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m164-delete-user",
+  "mutator": "delete-user",
+  "repo": "semaphoreui/semaphore",
+  "file": "deployment/docker/job/Dockerfile",
+  "line": 61,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    64
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m165-delete-user",
+  "mutator": "delete-user",
+  "repo": "pdovhomilja/nextcrm-app",
+  "file": "Dockerfile",
+  "line": 129,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "Dockerfile",
+    137
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m166-delete-user",
+  "mutator": "delete-user",
+  "repo": "semaphoreui/semaphore",
+  "file": "deployment/docker/server/Dockerfile",
+  "line": 101,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "deployment/docker/server/Dockerfile",
+    109
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m167-delete-user",
+  "mutator": "delete-user",
+  "repo": "seerr-team/seerr",
+  "file": "Dockerfile",
+  "line": 36,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "Dockerfile",
+    68
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m168-delete-user",
+  "mutator": "delete-user",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "docker/Dockerfile",
+  "line": 51,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "docker/Dockerfile",
+    55
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m169-delete-user",
+  "mutator": "delete-user",
+  "repo": "semaphoreui/semaphore",
+  "file": "deployment/docker/runner/Dockerfile",
+  "line": 102,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [
+   [
+    "MEDIUM",
+    "DOCKER-ROOT",
+    "deployment/docker/runner/Dockerfile",
+    109
+   ]
+  ],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m170-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "docs/hosting/checkmate-so/docker-compose.yaml",
+  "line": 99,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    101
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m171-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/redis-sentinel-stand/docker-compose.yml",
+  "line": 7,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    9
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m172-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "docs/hosting/checkmate-so/docker-compose.yaml",
+  "line": 53,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    55
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m173-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/redis-sentinel-stand/docker-compose.yml",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    39
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m174-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "semaphoreui/semaphore",
+  "file": "AGENTS/tools/redis-sentinel-stand/docker-compose.yml",
+  "line": 16,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    18
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m175-expose-db-port",
+  "mutator": "expose-db-port",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "docker/docker-compose.yaml",
+  "line": 32,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "COMPOSE-DB-EXPOSED",
+    34
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m176-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/app.ts",
+  "line": 54,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    54
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m177-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "OpenBMB/ChatDev",
+  "file": "utils/middleware.py",
+  "line": 94,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "CFG-CORS-WILDCARD",
+    94
+   ],
+   [
+    "HIGH",
+    "PY-SYNTAX",
+    95
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m178-cors-wildcard",
+  "mutator": "cors-wildcard",
+  "repo": "bluewave-labs/Checkmate",
+  "file": "server/src/app.ts",
+  "line": 35,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "JS-CORS-STAR",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m179-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "OpenBMB/ChatDev",
+  "file": "frontend/src/pages/TutorialView.vue",
+  "line": 68,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    68
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m180-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "OpenBMB/ChatDev",
+  "file": "frontend/src/pages/TutorialView.vue",
+  "line": 62,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    62
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m181-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "go-shiori/shiori",
+  "file": "internal/view/assets/js/vue.js",
+  "line": 5693,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    5693
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m182-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "OpenBMB/ChatDev",
+  "file": "frontend/src/pages/TutorialView.vue",
+  "line": 70,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    70
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m183-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "AykutSarac/jsoncrack.com",
+  "file": "packages/jsoncrack-react/src/utils/calculateNodeSize.ts",
+  "line": 77,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    77
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m184-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "AykutSarac/jsoncrack.com",
+  "file": "apps/chrome-extension/src/content-script.tsx",
+  "line": 67,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    67
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m185-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/SingleLineEditable.vue",
+  "line": 143,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    143
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m186-text-to-html",
+  "mutator": "text-to-html",
+  "repo": "semaphoreui/semaphore",
+  "file": "web/src/components/SingleLineEditable.vue",
+  "line": 114,
+  "detected": true,
+  "near": [
+   [
+    "HIGH",
+    "JS-XSS-SINK",
+    114
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m187-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/pricing.py",
+  "line": 78,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m188-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/custom_domain.py",
+  "line": 30,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m189-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/alias.py",
+  "line": 177,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    176
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m190-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/developer/views/client_detail.py",
+  "line": 188,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    187
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m191-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/user.py",
+  "line": 42,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m192-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/setting.py",
+  "line": 45,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    44
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m193-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/notification.py",
+  "line": 64,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    63
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m194-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/export.py",
+  "line": 10,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m195-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/apple.py",
+  "line": 34,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m196-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/subdomain.py",
+  "line": 34,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    33
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m197-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/index.py",
+  "line": 247,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m198-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/alias_options.py",
+  "line": 14,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m199-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/mailbox_detail.py",
+  "line": 274,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m200-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/contact_detail.py",
+  "line": 24,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m201-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/alias.py",
+  "line": 208,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m202-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/notification.py",
+  "line": 12,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m203-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/api/views/phone.py",
+  "line": 13,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    12
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m204-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/enter_admin.py",
+  "line": 26,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    24
+   ],
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    24
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 2,
+  "lost_total": 0,
+  "strict": true
+ },
+ {
+  "id": "m205-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/mfa_setup.py",
+  "line": 20,
+  "detected": false,
+  "near": [],
+  "new_elsewhere": [],
+  "new_total": 0,
+  "lost_total": 0,
+  "strict": false
+ },
+ {
+  "id": "m206-delete-guard",
+  "mutator": "delete-guard",
+  "repo": "simple-login/app",
+  "file": "app/dashboard/views/mailbox.py",
+  "line": 37,
+  "detected": true,
+  "near": [
+   [
+    "MEDIUM",
+    "API-NO-AUTH",
+    36
+   ]
+  ],
+  "new_elsewhere": [],
+  "new_total": 1,
+  "lost_total": 0,
+  "strict": true
+ }
+]

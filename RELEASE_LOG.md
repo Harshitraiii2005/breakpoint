@@ -2,7 +2,7 @@
 
 Working memory of this release round, updated after every step. Every number names its evidence file.
 
-**Current phase:** A (freeze 1.1.2, holdout 5)
+**Current phase:** A, waiting for a decision (see Open issues)
 
 ## Gates, 1.1.2 (before the freeze)
 
@@ -14,6 +14,14 @@ Working memory of this release round, updated after every step. Every number nam
 | Planted bugs, 2 new mutators | no loss; **amended**: 2 named `text-to-html` sites | `text-to-html` 36 to 34 of 40, `delete-guard` 21 to 21 of 40 | pass as amended | `benchmark/evidence/v112_new_mutators.txt` |
 | Hostile files | no slower than 1.1.1 in kind | 21 of 22 within 1.5 s; `use2.js` over 40 s in both | known issue, C1 | `benchmark/evidence/v112_hostile.txt` |
 
+## Holdout 5 (measured once)
+
+| Measure | 1.1.1 | 1.1.2 | Evidence |
+|---|---|---|---|
+| Precision of blocking findings | 21.7% (14.4-28.9) | 27.1% (18.2-36.0) | `benchmark/evidence/v112_holdout5_estimate.txt` |
+| Planted bugs, strict, original 12 types | 70 of 179 | 70 of 179 | `benchmark/evidence/v112_holdout5_planted.txt` |
+| Planted bugs, strict, all 14 types | 86 of 207 | 83 of 207 | same |
+
 ## Decisions
 
 - **Gate amended, 2026-12-20, before any holdout-5 code was read or scanned.** The gate allowed no planted-bug loss beyond six `rename-route` hits. 1.1.2 also loses two `text-to-html` sites. Neither value can be controlled by an attacker, so the maintainer accepted both. Details in `benchmark/REPORT.md`, 1.1.2 and holdout 5.
@@ -21,5 +29,9 @@ Working memory of this release round, updated after every step. Every number nam
 - Nothing is merged or tagged for release before the maintainer replies "SHIP". The holdout freeze tag is local until the branches are pushed.
 
 ## Open issues
+
+- **Blocks phase B: `JS-XSS-SINK` must go to LOW.** PROTOCOL.md decided this in advance and holdout 5 triggered it (0 of 9 right). It changes 1.1.2's code after the freeze, so it needs the maintainer's word.
+- `SECRET` is the largest source of wrong blocking findings (28 of 31 sampled). Not to be changed in 1.1.2.
+- 9 withheld holdout-5 findings are not reported to their maintainers yet.
 
 - C1: `use2.js` takes over 40 s (1.1.1 and 1.1.2). To be fixed in 1.1.3.
