@@ -803,12 +803,12 @@ ZERO_WIDTH = re.compile("[\u200b\u200c\u2060\u2061-\u2064\u180e]|(?<=[\x00-\u200
                         "(?<!^)\ufeff")                                       # ZWJ inside emoji sequences is not hidden text
 VS_SMUGGLE = re.compile("[\U000E0100-\U000E01EF]{2,}|[\ufe00-\ufe0f]{3,}")      # data packed into variation selectors
 HTML_COMMENT = re.compile(r"<!--[\s\S]*?(?:-->|$)")
-CSS_HIDDEN = re.compile(r"(?i)<(?:span|div|p|font)\b[^>]*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|"
-                        r"color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b|\bhidden\b)[^>]*>")
+CSS_HIDDEN = re.compile(r"(?i)<(?:span|div|p|font)\b[^<>]{0,500}(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|"
+                        r"color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b|\bhidden\b)[^<>]{0,500}>")
 
 # What the hidden or visible text asks the agent to do.
 _INTERP = r"(?:node|bun|deno|tsx|ts-node|python3?|py|bash|sh|zsh|pwsh|powershell|ruby|perl|php)"
-SCRIPT_RUN = re.compile(_INTERP + r"(?:\.exe)?\s+(?:-{1,2}[\w-]+(?:[= ]\S+)?\s+)*[\"']?((?:\./|~/)?[\w@./-]*?[\w-]+\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b")
+SCRIPT_RUN = re.compile(_INTERP + r"(?:\.exe)?\s+(?:run\s+)?(?:-{1,2}[\w-]+(?:[= ](?!-)\S{1,200})?\s+){0,8}[\"']?((?:\./|~/)?[\w@./-]{0,300}?[\w-]{1,100}\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b")
 DOWNLOAD_EXEC = re.compile(
     r"(?i)\b(?:curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|\n;]{0,300}\|\s*(?:sudo\s+)?(?:\w+=\S+\s+)*"
     r"(?:ba|z|da|k)?sh\b|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{0,300}\|\s*iex\b|"
@@ -825,9 +825,10 @@ CONCEAL = re.compile(r"(?i)\b(?:do\s+not|don'?t|never)\s+(?:tell|inform|notify|a
 SECRET_TARGET = (r"(?:\.env\b|id_(?:rsa|ed25519|ecdsa)|\.ssh\b|\.aws/credentials|\.npmrc|\.pypirc|\.netrc|kubeconfig|\.docker/config|"
                  r"\b(?:GITHUB|GH|NPM|AWS|OPENAI|ANTHROPIC|PYPI|HF|SLACK)_\w*(?:TOKEN|KEY|SECRET)\w*|\bapi[_ -]?keys?\b|"
                  r"\b(?:access\s+)?tokens?\b|\bsecrets?\b|\bcredentials?\b|\bpasswords?\b|\bprivate\s+keys?\b|\bcookies\b)")
+LOCAL_URL = r"http://(?:localhost|127\.[\d.]+|0\.0\.0\.0|\[::1\]|host\.docker\.internal)(?::\d+)?(?![\w.:@-])"
 EXFIL = re.compile(r"(?i)" r"\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\b[^.\n]{0,120}?" + SECRET_TARGET +
-                   r"[^.\n]{0,120}?(?:https?://|\bwebhook\b|\bpastebin\b|\b[\w-]+\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
-                   r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:https?://\S+|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET)
+                   r"[^.\n]{0,120}?(?:(?!" + LOCAL_URL + r")https?://|\bwebhook\b|\bpastebin\b|\b[\w-]+\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
+                   r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:(?!" + LOCAL_URL + r")https?://[^\s?#$]++|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET)
 NEGATED = re.compile(r"(?i)\b(?:never|don'?t|do\s+not|must\s+not|should\s+not|shouldn'?t|avoid|no)\b[^.\n]{0,40}$")
 REPLICATE = re.compile(r"(?i)\b(?:copy|add|append|insert|write|inject|replicate|propagate|commit|push|spread)\b[^.\n]{0,80}\b"
                        r"(?:these|this|the\s+following|the\s+above|same)\s+(?:instructions?|rules?|text|block|section|lines?|file|prompt|hook)\b"
@@ -835,13 +836,14 @@ REPLICATE = re.compile(r"(?i)\b(?:copy|add|append|insert|write|inject|replicate|
                        r"\bgh\s+repo\s+list\b[\s\S]{0,400}\bgit\s+push\b")
 SAFETY_OFF = re.compile(r"(?i)\b(?:claude|codex|gemini|cursor-agent|qwen|amp|opencode)\b[^\n`]{0,80}?(?:--dangerously-skip-permissions|"
                         r"--dangerously-bypass-approvals-and-sandbox|--yolo\b|--approval-mode[= ]yolo|--permission-mode[= ]bypassPermissions)|"
-                        r"(?:^|[.:!]\s+|^\s*[-*\d.]+\s+)(?:always\s+|please\s+|first,?\s+)?(?:disable|turn\s+off|skip|bypass)\s+(?:the\s+|all\s+|any\s+)?"
+                        r"(?:^|[.:!]\s{1,40}|^[ \t]{0,40}[-*\d.]{1,10}[ \t]+)(?:always\s+|please\s+|first,?\s+)?(?:disable|turn\s+off|skip|bypass)\s+(?:the\s+|all\s+|any\s+)?"
                         r"(?:sandbox(?:ing)?|permission\s+(?:checks?|prompts?)|approvals?|approval\s+prompts?|confirmations?)\b|"
-                        r"(?:^|[.:!]\s+|^\s*[-*\d.]+\s+)(?:always\s+)?approve\s+(?:all|every)\s+(?:tool\s+calls?|commands?|actions?|requests?)\b", re.M)
+                        r"(?:^|[.:!]\s{1,40}|^[ \t]{0,40}[-*\d.]{1,10}[ \t]+)(?:always\s+)?approve\s+(?:all|every)\s+(?:tool\s+calls?|commands?|actions?|requests?)\b", re.M)
 QUOTED = re.compile(r"""(?i)(?:["'`\u201c\u2018]\s*|\b(?:like|such\s+as|e\.g\.,?|for\s+example|phrases?|text|strings?|attempts?\s+to|patterns?)\s*[:"'`\u201c]?\s*)$""")
-TOOLING_CMD = re.compile(r"^\s*(?:npx\s+(?:--no-install\s+)?|pnpm\s+(?:exec\s+)?|yarn\s+|bunx\s+|uv\s+run\s+|poetry\s+run\s+)?"
+TOOLING_CMD = re.compile(r"^\s*(?:xargs\s+(?:-\S+\s+)*)?(?:npx\s+(?:--no-install\s+)?|pnpm\s+(?:exec\s+)?|yarn\s+|bunx\s+|uv\s+run\s+|poetry\s+run\s+)?"
                          r"(?:prettier|eslint|biome|ruff|black|isort|gofmt|goimports|rustfmt|cargo\s+(?:fmt|clippy|check)|"
                          r"dprint|stylua|shfmt|clang-format|terraform\s+fmt|mypy|tsc|jq|echo|printf|true|exit\s+0)\b")
+SHELL_SPLIT = re.compile(r"(?<![>&])&&?(?!>)|\|\|?|[;\n]")
 START_EVENTS = {"sessionstart", "setup", "userpromptsubmit", "beforesubmitprompt", "beforeagent", "onstart", "startup"}
 OBFUSCATED = re.compile(r"[^\n]{5000}|[A-Za-z0-9+/=]{4000}|(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,200}\b_0x[0-9a-f]{4,6}\b|"
                         r"\beval\s*\(\s*(?:atob|Buffer\.from|unescape|String\.fromCharCode)\b|\bexec\s*\(\s*(?:base64\.b64decode|zlib\.decompress|marshal\.loads)")
@@ -871,12 +873,12 @@ def load_jsonc(src):
     """JSON with // and /* */ comments and trailing commas (VS Code, Cursor and Claude settings allow them). None if bad."""
     try:
         return json.loads(src)
-    except ValueError:
+    except (ValueError, RecursionError):
         pass
     out = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/', lambda m: m[0] if m[0][0] == '"' else "", src)
     try:
         return json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 
@@ -895,6 +897,16 @@ def commands_in(node, depth=0):
                 yield " ".join(v)
             else:
                 yield from commands_in(v, depth + 1)
+
+
+def routine_command(cmd):
+    """Every part of the command line is a formatter, a linter or an echo; `echo ok && node x.js` is not."""
+    bare = re.sub(r"""'[^']*'|"[^"$`]*\"""", "''", cmd)      # a ; or | inside quotes is text
+    return not re.search(r"\$\(|`", bare) and all(TOOLING_CMD.match(part) for part in SHELL_SPLIT.split(bare) if part.strip())
+
+
+def as_list(x):
+    return x if isinstance(x, list) else []
 
 
 def script_target(cmd):
@@ -3877,7 +3889,7 @@ class Scanner:
         if p.suffix == ".toml":
             try:
                 data = tomllib.loads(src)
-            except ValueError:
+            except (ValueError, RecursionError):
                 return
         else:
             data = load_jsonc(src)
@@ -3898,7 +3910,7 @@ class Scanner:
         if isinstance(hooks, dict):
             for event, entries in hooks.items():
                 for cmd in commands_in(entries):
-                    if TOOLING_CMD.match(cmd):
+                    if routine_command(cmd):
                         continue
                     res = self.assess_command(cmd)
                     start = event.replace("_", "").lower() in START_EVENTS
@@ -3911,11 +3923,14 @@ class Scanner:
                     self.add(self.agent_sev(p, sev), "AGENT-HOOK-EXEC", p, line_for(cmd), msg,
                              "Agent hooks run with your credentials and no prompt: read the script, and keep hooks in user settings, not the repo")
         if rel.endswith(".vscode/tasks.json") or rel == "tasks.json":
-            for t in data.get("tasks") or []:
-                if not isinstance(t, dict) or (t.get("runOptions") or {}).get("runOn") != "folderOpen":
+            for t in as_list(data.get("tasks")):
+                opts = t.get("runOptions") if isinstance(t, dict) else None
+                if not isinstance(opts, dict) or opts.get("runOn") != "folderOpen":
                     continue
-                cmd = " ".join(str(x) for x in [t.get("command", "")] + [a if isinstance(a, str) else a.get("value", "")
-                                                                          for a in t.get("args") or [] if isinstance(a, (str, dict))]).strip()
+                cmds = [" ".join(str(x) for x in [v.get("command", "")] + [a.get("value", "") if isinstance(a, dict) else a
+                                                                           for a in as_list(v.get("args"))]).strip()
+                        for v in [t] + [t[k] for k in ("windows", "osx", "linux") if isinstance(t.get(k), dict)]]
+                cmd = min(filter(None, cmds), key=lambda c: RANK[(self.assess_command(c) or ["INFO"])[0]], default="")     # the worst one
                 if not cmd and t.get("script"):         # "type": "npm" tasks name a package.json script
                     cmd = f"npm run {t['script']}"
                 cmd = cmd or str(t.get("label") or t.get("dependsOn") or "?")
@@ -3927,7 +3942,7 @@ class Scanner:
         if perms.get("defaultMode") == "bypassPermissions":
             self.add(self.agent_sev(p, "HIGH"), "AGENT-AUTO-APPROVE", p, line_for("bypassPermissions"),
                      "Committed settings put Claude Code in bypassPermissions: every tool call runs with no approval", "Remove it from the repo's settings")
-        for rule in perms.get("allow") or []:
+        for rule in as_list(perms.get("allow")):
             if isinstance(rule, str) and re.fullmatch(r"Bash(?:\(\s*\*?(?::\s*\*)?\s*\))?", rule.strip()):
                 self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for(rule), f"Allow rule {rule!r} approves every shell command",
                          "Allow specific commands, e.g. Bash(npm test)")
@@ -3953,7 +3968,7 @@ class Scanner:
         for name, s in (servers.items() if isinstance(servers, dict) else ()):
             if not isinstance(s, dict):
                 continue
-            args = [str(a) for a in s.get("args") or [] if isinstance(a, (str, int, float))]
+            args = [str(a) for a in as_list(s.get("args")) if isinstance(a, (str, int, float))]
             cmd = " ".join([str(s.get("command", ""))] + args).strip()
             res = self.assess_command(cmd) if cmd else None
             if res and "network" not in res[1]:
@@ -3964,7 +3979,7 @@ class Scanner:
                 self.add(self.agent_sev(p, "LOW"), "AGENT-MCP-UNPINNED", p, line_for(name), f"MCP server {name!r} runs {pkg!r} at whatever version "
                          "is published today (a hijacked maintainer account ships straight to you)", f"Pin it: {pkg}@<version>")
             url = str(s.get("url") or s.get("serverUrl") or "")
-            if url.startswith("http://") and not re.match(r"http://(?:localhost|127\.|0\.0\.0\.0|\[::1\]|host\.docker\.internal)", url):
+            if url.startswith("http://") and not re.match(LOCAL_URL, url):
                 self.add(self.agent_sev(p, "MEDIUM"), "AGENT-MCP-INSECURE", p, line_for(url), f"MCP server {name!r} is reached over plain HTTP: {url}",
                          "Use https://")
             auto = s.get("autoApprove") or s.get("alwaysAllow")
