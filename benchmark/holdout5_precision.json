@@ -1,0 +1,724 @@
+{
+ "v111": {
+  "blocking": {
+   "findings": 111,
+   "strict": {
+    "precision": 0.2167,
+    "ci95": [
+     0.144,
+     0.2893
+    ],
+    "population": 111
+   },
+   "lenient": {
+    "precision": 0.2167,
+    "ci95": [
+     0.144,
+     0.2893
+    ],
+    "population": 111
+   },
+   "sample": {
+    "strict": {
+     "tp": 13,
+     "n": 60,
+     "precision": 0.2167,
+     "ci95": [
+      0.1312,
+      0.3362
+     ]
+    },
+    "lenient": {
+     "tp": 13,
+     "n": 60,
+     "precision": 0.2167,
+     "ci95": [
+      0.1312,
+      0.3362
+     ]
+    }
+   }
+  },
+  "JS-XSS-SINK": {
+   "medium_up": {
+    "findings": 14,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.093
+     ],
+     "population": 14
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.093
+     ],
+     "population": 14
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 11,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2588
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 11,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2588
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 14,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.093
+     ],
+     "population": 14
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.093
+     ],
+     "population": 14
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 11,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2588
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 11,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2588
+      ]
+     }
+    }
+   }
+  },
+  "SQL": {
+   "medium_up": {
+    "findings": 5,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 5,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     }
+    }
+   }
+  },
+  "API-NO-AUTH": {
+   "medium_up": {
+    "findings": 14,
+    "strict": {
+     "precision": 0.4286,
+     "ci95": [
+      0.4286,
+      0.4286
+     ],
+     "population": 14
+    },
+    "lenient": {
+     "precision": 0.4286,
+     "ci95": [
+      0.4286,
+      0.4286
+     ],
+     "population": 14
+    },
+    "sample": {
+     "strict": {
+      "tp": 6,
+      "n": 14,
+      "precision": 0.4286,
+      "ci95": [
+       0.2138,
+       0.6741
+      ]
+     },
+     "lenient": {
+      "tp": 6,
+      "n": 14,
+      "precision": 0.4286,
+      "ci95": [
+       0.2138,
+       0.6741
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 14,
+    "strict": {
+     "precision": 0.4286,
+     "ci95": [
+      0.4286,
+      0.4286
+     ],
+     "population": 14
+    },
+    "lenient": {
+     "precision": 0.4286,
+     "ci95": [
+      0.4286,
+      0.4286
+     ],
+     "population": 14
+    },
+    "sample": {
+     "strict": {
+      "tp": 6,
+      "n": 14,
+      "precision": 0.4286,
+      "ci95": [
+       0.2138,
+       0.6741
+      ]
+     },
+     "lenient": {
+      "tp": 6,
+      "n": 14,
+      "precision": 0.4286,
+      "ci95": [
+       0.2138,
+       0.6741
+      ]
+     }
+    }
+   }
+  }
+ },
+ "v112": {
+  "blocking": {
+   "findings": 93,
+   "strict": {
+    "precision": 0.2708,
+    "ci95": [
+     0.1817,
+     0.36
+    ],
+    "population": 93
+   },
+   "lenient": {
+    "precision": 0.2708,
+    "ci95": [
+     0.1817,
+     0.36
+    ],
+    "population": 93
+   },
+   "sample": {
+    "strict": {
+     "tp": 13,
+     "n": 48,
+     "precision": 0.2708,
+     "ci95": [
+      0.1657,
+      0.41
+     ]
+    },
+    "lenient": {
+     "tp": 13,
+     "n": 48,
+     "precision": 0.2708,
+     "ci95": [
+      0.1657,
+      0.41
+     ]
+    }
+   }
+  },
+  "JS-XSS-SINK": {
+   "medium_up": {
+    "findings": 12,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.1179
+     ],
+     "population": 12
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.1179
+     ],
+     "population": 12
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 9,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2992
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 9,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2992
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 12,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.1179
+     ],
+     "population": 12
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.1179
+     ],
+     "population": 12
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 9,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2992
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 9,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.2992
+      ]
+     }
+    }
+   }
+  },
+  "SQL": {
+   "medium_up": {
+    "findings": 5,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 5,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.8588
+     ],
+     "population": 5
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 1,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.7935
+      ]
+     }
+    }
+   }
+  },
+  "API-NO-AUTH": {
+   "medium_up": {
+    "findings": 4,
+    "strict": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.0
+     ],
+     "population": 4
+    },
+    "lenient": {
+     "precision": 0.0,
+     "ci95": [
+      0,
+      0.0
+     ],
+     "population": 4
+    },
+    "sample": {
+     "strict": {
+      "tp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.4899
+      ]
+     },
+     "lenient": {
+      "tp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "ci95": [
+       0.0,
+       0.4899
+      ]
+     }
+    }
+   },
+   "all": {
+    "findings": 13,
+    "strict": {
+     "precision": 0.4615,
+     "ci95": [
+      0.4615,
+      0.4615
+     ],
+     "population": 13
+    },
+    "lenient": {
+     "precision": 0.4615,
+     "ci95": [
+      0.4615,
+      0.4615
+     ],
+     "population": 13
+    },
+    "sample": {
+     "strict": {
+      "tp": 6,
+      "n": 13,
+      "precision": 0.4615,
+      "ci95": [
+       0.2321,
+       0.7086
+      ]
+     },
+     "lenient": {
+      "tp": 6,
+      "n": 13,
+      "precision": 0.4615,
+      "ci95": [
+       0.2321,
+       0.7086
+      ]
+     }
+    }
+   }
+  }
+ },
+ "changed": {
+  "dropped": 3,
+  "added": 0,
+  "labels": [
+   [
+    "FP",
+    "AykutSarac/jsoncrack.com",
+    "JS-XSS-SINK",
+    "HIGH",
+    null
+   ],
+   [
+    "FP",
+    "go-shiori/shiori",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "go-shiori/shiori",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "go-shiori/shiori",
+    "JS-XSS-SINK",
+    "HIGH",
+    null
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "JS-XSS-SINK",
+    "HIGH",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "PY-SQLI",
+    "CRITICAL",
+    "MEDIUM"
+   ],
+   [
+    "FP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "FP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "TP",
+    "OpenBMB/ChatDev",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ],
+   [
+    "FP",
+    "bluewave-labs/Checkmate",
+    "API-NO-AUTH",
+    "MEDIUM",
+    null
+   ],
+   [
+    "FP",
+    "simple-login/app",
+    "API-NO-AUTH",
+    "MEDIUM",
+    "LOW"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,75 @@
+id,repo,rule,file,line,label,reason,withhold,v111,v112
+0,simple-login/app,API-NO-AUTH,app/api/views/apple.py,65,FP,webhook checks Apple's shared secret in the body,,MEDIUM,MEDIUM
+1,simple-login/app,PY-DEBUG-ON,oauth_tester.py,89,FP,"standalone OAuth test client for developers, not the app",,HIGH,HIGH
+2,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/shoot-docs.cjs,33,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+3,simple-login/app,SECRET,app/fake_data.py,320,FP,seed data for a local development database,,HIGH,HIGH
+4,go-shiori/shiori,JS-XSS-SINK,internal/view/assets/js/vue.js,7602,FP,Vue's own v-html code for SVG; the app never uses v-html,,HIGH,MEDIUM
+5,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/check-runner-tokens.cjs,28,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+6,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+7,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/check-prompt.py,74,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+8,semaphoreui/semaphore,SECRET,AGENTS/tools/help-stand/check-all-dialogs.cjs,69,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+9,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/DataTables-1.10.16/js/jquery.dataTables.js,5370,FP,re-assigns a header cell's own serialized HTML; no new input reaches the sink,,HIGH,MEDIUM
+10,semaphoreui/semaphore,SECRET,AGENTS/tools/help-stand/check-settings.cjs,46,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+11,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+12,semaphoreui/semaphore,SECRET,AGENTS/tools/whats-new-stand/seed.sh,31,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+13,semaphoreui/semaphore,SECRET,AGENTS/tools/redis-sentinel-stand/seed.sh,14,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+14,semaphoreui/semaphore,DOCKER-CURL-PIPE,deployment/docker/runner/Dockerfile,8,TP,install script piped to sh at build,,HIGH,HIGH
+15,simple-login/app,SECRET,app/fake_data.py,50,FP,seed data for a local development database,,HIGH,HIGH
+16,semaphoreui/semaphore,SECRET,AGENTS/tools/help-stand/check-disabled.cjs,39,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+17,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/DataTables-1.10.16/js/jquery.dataTables.js,5363,FP,re-assigns a header cell's own serialized HTML; no new input reaches the sink,,HIGH,MEDIUM
+18,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+19,semaphoreui/semaphore,COMPOSE-DOCKER-SOCK,examples/authentik_ldap/docker-compose.yml,53,TP,docker.sock mounted into the container,,HIGH,HIGH
+20,semaphoreui/semaphore,COMPOSE-LITERAL-PASSWORD,examples/authentik_ldap/docker-compose.yml,77,TP,fixed admin password in a deployment example,,HIGH,HIGH
+21,semaphoreui/semaphore,SECRET,AGENTS/tools/whats-new-stand/seed.sh,35,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+22,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/shoot.cjs,33,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+23,bluewave-labs/Checkmate,COMPOSE-DOCKER-SOCK,docs/hosting/checkmate-so/docker-compose.yaml,96,TP,docker.sock mounted into the container,,HIGH,HIGH
+24,bluewave-labs/Checkmate,SECRET,server/openapi.json,5999,FP,example value in the OpenAPI document,,HIGH,HIGH
+25,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+26,bluewave-labs/Checkmate,SECRET,server/src/db/migration/0018_splitNotificationAddress.ts,19,FP,"MongoDB field reference ($address) in a migration, not a credential",,HIGH,HIGH
+27,bluewave-labs/Checkmate,COMPOSE-DOCKER-SOCK,docs/hosting/checkmate-so/docker-compose.yaml,50,TP,docker.sock mounted into the container,,HIGH,HIGH
+28,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/datatables.js,3116,FP,"vendored DataTables writes cell data as HTML, but nothing in the repo calls it",,HIGH,MEDIUM
+29,go-shiori/shiori,JS-XSS-SINK,internal/view/assets/js/vue.js,9178,FP,"Vue's template compiler decoding entities in template source, which is already code",,HIGH,MEDIUM
+30,seerr-team/seerr,SECRET,[withheld until disclosed],,TP,[withheld until disclosed],1,HIGH,HIGH
+31,bluewave-labs/Checkmate,JS-TLS-OFF,server/src/service/networkProviders/HttpProvider.ts,42,TP,"agent with certificate checks off, used when a monitor's ignoreTlsErrors option is set (documented opt-in)",,HIGH,HIGH
+32,AykutSarac/jsoncrack.com,JS-XSS-SINK,apps/chrome-extension/src/content-script.tsx,108,FP,fixed markup,,HIGH,
+33,semaphoreui/semaphore,SECRET,AGENTS/tools/whats-new-stand/shoot-features.cjs,187,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+34,semaphoreui/semaphore,DOCKER-CURL-PIPE,deployment/docker/dredd/Dockerfile,8,TP,install script piped to sh at build,,HIGH,HIGH
+35,semaphoreui/semaphore,SECRET,AGENTS/tools/wf-stand/shoot-run.cjs,12,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+36,OpenBMB/ChatDev,API-NO-AUTH,server/config_schema_router.py,37,FP,POST used for a read-only schema lookup; nothing to protect,,MEDIUM,LOW
+37,semaphoreui/semaphore,COMPOSE-LITERAL-PASSWORD,AGENTS/tools/redis-sentinel-stand/docker-compose.yml,40,FP,QA stand database with no published port,,HIGH,HIGH
+38,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/datatables.js,2900,FP,"vendored DataTables writes cell data as HTML, but nothing in the repo calls it",,HIGH,MEDIUM
+39,OpenBMB/ChatDev,API-NO-AUTH,server/config_schema_router.py,45,FP,validates the document in the request and stores nothing,,MEDIUM,LOW
+40,go-shiori/shiori,JS-NEW-FUNCTION,internal/view/assets/js/vue.js,11507,FP,Vue's template compiler checks syntax this way; the function is built from template source and never called,,HIGH,HIGH
+41,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/shoot-docs.cjs,51,FP,"value is 'fake-tracker-token', a placeholder for a QA stand",,HIGH,HIGH
+42,semaphoreui/semaphore,SECRET,AGENTS/tools/wf-stand/seed-docs.sh,20,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+43,simple-login/app,PY-DEBUG-ON,server.py,52,FP,"only reached through local_main(), the local development entry point",,HIGH,HIGH
+44,semaphoreui/semaphore,SECRET,api/projects/projects.go,105,FP,"vault password of the built-in demo project, protects only demo content",,HIGH,HIGH
+45,semaphoreui/semaphore,SECRET,AGENTS/work/workflow-editor/mocks/workflow-editor/keys-wf.cjs,10,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+46,simple-login/app,API-NO-AUTH,app/api/views/user_info.py,111,FP,guarded by @require_api_sudo,,MEDIUM,MEDIUM
+47,semaphoreui/semaphore,SECRET,AGENTS/work/workflow-editor/mocks/workflow-editor/approve-wf.cjs,11,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+48,simple-login/app,API-NO-AUTH,app/phone/views/twilio_callback.py,37,FP,"guarded by @validate_twilio_request, which checks the signature",,MEDIUM,LOW
+49,simple-login/app,API-NO-AUTH,app/api/views/setting.py,128,FP,guarded by @require_api_sudo,,MEDIUM,MEDIUM
+50,semaphoreui/semaphore,SECRET,AGENTS/work/workflow-editor/mocks/workflow-editor/shoot-inputs.cjs,36,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+51,go-shiori/shiori,SECRET,internal/cmd/root.go,126,TP,"creates an owner account with a fixed, documented default password when the database is empty",,HIGH,HIGH
+52,go-shiori/shiori,COMPOSE-LITERAL-PASSWORD,docker-compose.yaml,62,FP,compose file marked for development only,,HIGH,HIGH
+53,simple-login/app,PY-SQLI,commands/mark_aliases_as_partner_created.py,37,FP,"one-off admin script; the spliced domains come from the app's own partner table, no request input",,CRITICAL,MEDIUM
+54,semaphoreui/semaphore,SECRET,AGENTS/tools/agent-stand/shoot-log.cjs,23,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+55,semaphoreui/semaphore,SECRET,AGENTS/tools/wf-stand/shoot-editor.cjs,14,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+56,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+57,go-shiori/shiori,JS-NEW-FUNCTION,internal/view/assets/js/vue.js,11516,FP,Vue's template compiler checks syntax this way; the function is built from template source and never called,,HIGH,HIGH
+58,go-shiori/shiori,JS-XSS-SINK,internal/view/assets/js/vue.js,11808,FP,one of two fixed strings,,HIGH,
+59,simple-login/app,SECRET,app/fake_data.py,299,FP,seed data for a local development database,,HIGH,HIGH
+60,bluewave-labs/Checkmate,API-NO-AUTH,server/test/unit/mcp/mcpRequestParts.test.ts,44,FP,route inside a unit test,,MEDIUM,
+61,OpenBMB/ChatDev,API-NO-AUTH,[withheld until disclosed],,TP,[withheld until disclosed],1,MEDIUM,LOW
+62,semaphoreui/semaphore,COMPOSE-LITERAL-PASSWORD,examples/openldap/docker-compose.yml,33,TP,fixed admin password in a deployment example,,HIGH,HIGH
+63,simple-login/app,API-NO-AUTH,app/auth/views/resend_activation.py,17,FP,"public by design: resend the activation mail, rate limited",,MEDIUM,MEDIUM
+64,semaphoreui/semaphore,DOCKER-CURL-PIPE,deployment/docker/server/Dockerfile,8,TP,install script piped to sh at build,,HIGH,HIGH
+65,seerr-team/seerr,SECRET,[withheld until disclosed],,TP,[withheld until disclosed],1,HIGH,HIGH
+66,simple-login/app,PY-UNSAFE-DESERIALIZE,[withheld until disclosed],,TP,[withheld until disclosed],1,HIGH,HIGH
+67,go-shiori/shiori,COMPOSE-LITERAL-PASSWORD,docker-compose.yaml,59,FP,compose file marked for development only,,HIGH,HIGH
+68,simple-login/app,SECRET,local_data/dkim.key,1,FP,"development key under local_data/, replaced by the operator's own",,CRITICAL,CRITICAL
+69,semaphoreui/semaphore,SECRET,AGENTS/tools/help-stand/check-locales.cjs,48,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH
+70,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/datatables.js,5382,FP,re-assigns a header cell's own serialized HTML; no new input reaches the sink,,HIGH,MEDIUM
+71,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/datatables.js,5375,FP,re-assigns a header cell's own serialized HTML; no new input reaches the sink,,HIGH,MEDIUM
+72,simple-login/app,JS-XSS-SINK,static/assets/plugins/datatables/datatables.js,4526,FP,"vendored DataTables writes cell data as HTML, but nothing in the repo calls it",,HIGH,MEDIUM
+73,semaphoreui/semaphore,SECRET,AGENTS/tools/whats-new-stand/seed.sh,37,FP,"throwaway login of a local QA stand in AGENTS/, protects nothing",,HIGH,HIGH

@@ -1,0 +1,14 @@
+v111 blocking     111 {'precision': 0.2167, 'ci95': [0.144, 0.2893], 'population': 111} {'tp': 13, 'n': 60, 'precision': 0.2167, 'ci95': [0.1312, 0.3362]}
+v111 JS-XSS-SINK  14 {'precision': 0.0, 'ci95': [0, 0.093], 'population': 14} {'tp': 0, 'n': 11, 'precision': 0.0, 'ci95': [0.0, 0.2588]}
+v111 SQL          5 {'precision': 0.0, 'ci95': [0, 0.8588], 'population': 5} {'tp': 0, 'n': 1, 'precision': 0.0, 'ci95': [0.0, 0.7935]}
+v111 API-NO-AUTH  14 {'precision': 0.4286, 'ci95': [0.4286, 0.4286], 'population': 14} {'tp': 6, 'n': 14, 'precision': 0.4286, 'ci95': [0.2138, 0.6741]}
+v112 blocking     93 {'precision': 0.2708, 'ci95': [0.1817, 0.36], 'population': 93} {'tp': 13, 'n': 48, 'precision': 0.2708, 'ci95': [0.1657, 0.41]}
+v112 JS-XSS-SINK  12 {'precision': 0.0, 'ci95': [0, 0.1179], 'population': 12} {'tp': 0, 'n': 9, 'precision': 0.0, 'ci95': [0.0, 0.2992]}
+v112 SQL          5 {'precision': 0.0, 'ci95': [0, 0.8588], 'population': 5} {'tp': 0, 'n': 1, 'precision': 0.0, 'ci95': [0.0, 0.7935]}
+v112 API-NO-AUTH  4 {'precision': 0.0, 'ci95': [0, 0.0], 'population': 4} {'tp': 0, 'n': 4, 'precision': 0.0, 'ci95': [0.0, 0.4899]}
+{'dropped': 3, 'added': 0}
+v111 blocking population 111 [('SECRET', 64), ('JS-XSS-SINK', 14), ('COMPOSE-LITERAL-PASSWORD', 12), ('JS-NEW-FUNCTION', 4), ('PY-DEBUG-ON', 3), ('COMPOSE-DOCKER-SOCK', 3), ('DOCKER-CURL-PIPE', 3), ('PY-SQLI', 3), ('JS-TLS-OFF', 2), ('GO-SQLI', 2), ('PY-UNSAFE-DESERIALIZE', 1)]
+   by repo [('semaphoreui/semaphore', 60), ('simple-login/app', 24), ('go-shiori/shiori', 13), ('bluewave-labs/Checkmate', 6), ('seerr-team/seerr', 5), ('AykutSarac/jsoncrack.com', 1), ('OpenBMB/ChatDev', 1), ('pdovhomilja/nextcrm-app', 1)]
+v112 blocking population 93 [('SECRET', 64), ('COMPOSE-LITERAL-PASSWORD', 12), ('JS-NEW-FUNCTION', 4), ('PY-DEBUG-ON', 3), ('COMPOSE-DOCKER-SOCK', 3), ('DOCKER-CURL-PIPE', 3), ('JS-TLS-OFF', 2), ('PY-SQLI', 1), ('PY-UNSAFE-DESERIALIZE', 1)]
+   by repo [('semaphoreui/semaphore', 58), ('simple-login/app', 12), ('go-shiori/shiori', 10), ('bluewave-labs/Checkmate', 6), ('seerr-team/seerr', 5), ('OpenBMB/ChatDev', 1), ('pdovhomilja/nextcrm-app', 1)]
+1.1.2 blocking sample: semaphore AGENTS/ SECRET Counter({'FP': 21}) ; all else Counter({'FP': 14, 'TP': 13})
