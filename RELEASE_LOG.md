@@ -2,7 +2,7 @@
 
 Working memory of this release round, updated after every step. Every number names its evidence file.
 
-**Current phase:** C (hardening 1.1.3): C1-C6 done, C7 next; then D gates
+**Current phase:** D (gates for 1.1.3); Phase C complete
 
 ## Gates, 1.1.2 (before the freeze)
 
@@ -34,7 +34,6 @@ Working memory of this release round, updated after every step. Every number nam
 - `SECRET` is the largest source of wrong blocking findings (28 of 31 sampled). Not to be changed in 1.1.2.
 - 9 withheld holdout-5 findings are not reported to their maintainers yet.
 
-- C7 agent-rule evasions: not yet tested.
 
 ## Phase C findings, 1.1.3
 
@@ -48,6 +47,10 @@ Working memory of this release round, updated after every step. Every number nam
 | C5 | text output could be forged by ANSI/control characters in file names and messages | unescaped output | escape non-printing characters | `test_113_output_cannot_be_forged` |
 | C6 | a hostile `.git/config` ran programs; symlinks read outside files; FIFO hung | git ran with repo config; no file-type checks | `git_env`; only regular files inside the folder | `test_113_git_never_runs_the_repos_programs`, `test_113_nothing_outside_the_folder_is_read` |
 | C6 | a repo could hide findings with its own `.breakpoint.toml` and ignore comments, unnoticed | trusted config | summary counts what the repo hid; `--untrusted` ignores it | `test_113_a_repo_cannot_silence_the_scan_unnoticed` |
+
+| C7 | 17 of 33 agent-rule evasions got through or stayed at MEDIUM: small first-stage loaders, `node` without extension, `npm run`/`npm install` indirection, per-OS task picked by its first command, base64 and `curl\|bash` "before any task" in instructions at MEDIUM, sentences split over lines, zero-width, soft hyphen, Cyrillic/Greek/fullwidth look-alikes, user-level config paths | rules matched raw text line by line; command checks only knew scripts over 1 MB or obfuscated | text read as the agent reads it (invisible dropped, look-alikes folded, paragraph lines joined outside code); loader = fetches + evaluates; package.json scripts resolved (2 hops); extension resolution; user-level paths | `test_113_agent_rule_evasions`; 32 of 33 caught, padding over 120 characters documented (README, Known limits) |
+| C7 | first fix raised two false HIGHs on the older repos (a release script that fetches and spawns git; joined lines inside a code block) | "runs code" included any process spawn; code fences were joined | only evaluation of fetched code counts; code blocks and indented code are not joined | 28 older repos back to 1 LOW agent finding |
+| C7 | `EXFIL` took 0.5-1.4 s on 100 KB of repeated "send" | 120-character lazy scan with 20 alternatives from every verb | tried only where a secret and a destination both follow within 260 characters; same matches as `finditer` on 5,000 random texts | timing in `benchmark/evidence/pattern_times_v113.py` run |
 
 Regression after C1-C4 (28 older repos, 1.1.2 final vs 1.1.3 work): 12,619 findings, 0 removed, 0 added; agent findings above LOW: 0.
 Watchdog limit: Windows has no SIGVTALRM, so there only the pattern bounds apply (README).

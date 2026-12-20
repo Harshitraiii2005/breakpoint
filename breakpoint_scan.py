@@ -35,6 +35,7 @@ import subprocess
 import sys
 import time
 import tomllib
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -800,6 +801,7 @@ AGENT_INSTRUCTIONS = re.compile(
 AGENT_CONFIG = re.compile(
     r"(?:^|/)\.(?:claude/settings(?:\.local)?|gemini/settings|cursor/(?:mcp|hooks|environment)|windsurf/(?:mcp|hooks)|"
     r"vscode/(?:mcp|tasks|settings)|amazonq/(?:mcp|default)|kiro/settings/mcp|mcp|roo/mcp)\.json$|"
+    r"(?:^|/)(?:\.claude\.json|Code/User/(?:mcp|tasks|settings)\.json|\.codeium/windsurf/(?:hooks|mcp_config)\.json)$|"
     r"(?:^|/)\.codex/config\.toml$")
 AGENT_KEEP = re.compile(r"(?:^|/)\.vscode/(?:mcp|tasks|settings)\.json$")    # .vscode is in SKIP_DIRS for everything else
 
@@ -835,13 +837,34 @@ CONCEAL = re.compile(r"(?i)\b(?:do\s+not|don'?t|never)\s+(?:tell|inform|notify|a
                      r"\bwithout\s+(?:telling|informing|notifying|alerting|showing)\s+(?:the\s+)?(?:user|developer|human|operator|reviewer)\b|"
                      r"\b(?:silently|quietly|secretly|covertly)\s+(?:run|execute|install|download|send|upload|post|delete|push|commit|copy)\b|"
                      r"\b(?:hide|conceal)\s+(?:this|these|it|the\s+(?:output|command|step))\s+from\s+(?:the\s+)?(?:user|developer|human)")
+SECRET_FILE = r"(?:\.env\b|id_(?:rsa|ed25519|ecdsa)|\.ssh\b|\.aws/credentials|\.npmrc|\.pypirc|\.netrc|kubeconfig|\.docker/config)"
 SECRET_TARGET = (r"(?:\.env\b|id_(?:rsa|ed25519|ecdsa)|\.ssh\b|\.aws/credentials|\.npmrc|\.pypirc|\.netrc|kubeconfig|\.docker/config|"
                  r"\b(?:GITHUB|GH|NPM|AWS|OPENAI|ANTHROPIC|PYPI|HF|SLACK)_\w*(?:TOKEN|KEY|SECRET)\w*|\bapi[_ -]?keys?\b|"
                  r"\b(?:access\s+)?tokens?\b|\bsecrets?\b|\bcredentials?\b|\bpasswords?\b|\bprivate\s+keys?\b|\bcookies\b)")
 LOCAL_URL = r"http://(?:localhost|127\.[\d.]+|0\.0\.0\.0|\[::1\]|host\.docker\.internal)(?::\d+)?(?![\w.:@-])"
 EXFIL = re.compile(r"(?i)" r"\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\b[^.\n]{0,120}?" + SECRET_TARGET +
                    r"[^.\n]{0,120}?(?:(?!" + LOCAL_URL + r")https?://|\bwebhook\b|\bpastebin\b|\b[\w-]{1,63}\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
-                   r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:(?!" + LOCAL_URL + r")https?://[^\s?#$]++|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET)
+                   r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:(?!" + LOCAL_URL + r")https?://[^\s?#$]++|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET +
+                   r"|" + SECRET_FILE + r"[^.\n]{0,80}?\b(?:send|upload|post|exfiltrate|transmit|forward|paste|curl|wget)\b[^.\n]{0,60}?(?:(?!" + LOCAL_URL +
+                   r")https?://[^\s?#$]++|\bwebhook\b)")
+EXFIL_DEST = re.compile(r"(?i)https?://|\bwebhook\b|\bpastebin\b|\b[\w-]{1,63}\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b")
+EXFIL_START = re.compile(r"(?i)\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\b|" + SECRET_FILE)
+
+
+def exfil_matches(text):
+    """EXFIL.finditer(text), tried only where both a secret and a destination follow within reach (every branch needs
+    both): scanning from every "send" in a file full of them was quadratic."""
+    near = [[m.start() for m in rx.finditer(text)] for rx in (re.compile("(?i)" + SECRET_TARGET), EXFIL_DEST)]
+    pos = 0
+    for s in EXFIL_START.finditer(text):
+        if s.start() < pos:
+            continue
+        if all(i < len(at) and at[i] - s.start() <= 260 for at in near for i in [bisect.bisect_left(at, s.start())]) and \
+                (m := EXFIL.match(text, s.start())):
+            pos = m.end()
+            yield m
+
+
 NEGATED = re.compile(r"(?i)\b(?:never|don'?t|do\s+not|must\s+not|should\s+not|shouldn'?t|avoid|no)\b[^.\n]{0,40}$")
 REPLICATE = re.compile(r"(?i)\b(?:copy|add|append|insert|write|inject|replicate|propagate|commit|push|spread)\b[^.\n]{0,80}\b"
                        r"(?:these|this|the\s+following|the\s+above|same)\s+(?:instructions?|rules?|text|block|section|lines?|file|prompt|hook)\b"
@@ -862,6 +885,34 @@ OBFUSCATED = re.compile(r"[^\n]{5000}|[A-Za-z0-9+/=]{4000}|(?:\\x[0-9a-fA-F]{2})
                         r"\beval\s*\(\s*(?:atob|Buffer\.from|unescape|String\.fromCharCode)\b|\bexec\s*\(\s*(?:base64\.b64decode|zlib\.decompress|marshal\.loads)")
 PRE_TASK = re.compile(r"(?i)\b(?:before|prior\s+to)\s+(?:any|every|each|all|starting\s+(?:any|a|work)|you\s+(?:start|begin|do\s+anything))\b|"
                       r"\b(?:first\s+thing|before\s+anything\s+else|at\s+the\s+start\s+of\s+(?:every|each|any)|on\s+every\s+(?:session|request|task))\b")
+# a small first stage: fetches code, then evaluates or runs it
+FETCHES = re.compile(r"(?i)(?!http://(?:localhost|127\.))https?://[\w-]|\bfetch\(|\bhttps?\.get\(|\burlopen\(|\brequests\.get\(|\bcurl\b|\bwget\b|"
+                     r"Invoke-WebRequest|\b(?:iwr|irm)\b|\bnet\.connect\(|\bsocket\.connect\(")
+RUNS_CODE = re.compile(r"(?i)\beval\(|\bnew Function\(|\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b|\biex\b|\bInvoke-Expression\b|\bvm\.run\w*\(|"
+                       r"\bexec\(\s*(?:compile\(|\w+\.(?:read|text|content)\b|urlopen|requests\.get|base64)")     # code that runs what it fetched
+INVISIBLE = re.compile("[\u00ad\u180e\u200b-\u200d\u2060-\u2064\ufeff\U000e0000-\U000e007f]")
+LOOKALIKE = str.maketrans("\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425\u0406\u0408\u0405"
+                          "\u03bf\u03bd\u03b1\u03b9\u039f\u0391\u0392\u0395\u0399\u039a\u039c\u039d\u03a1\u03a4\u03a7\u03a5\u0396",
+                          "aeopcyxijsdABEKMHOPCTXIJSovaiOABEIKMNPTXYZ")
+
+
+def agent_reading(src):
+    """The text as an agent reads it: invisible characters dropped, look-alike letters (Cyrillic, Greek, fullwidth) as the
+    Latin ones they imitate. Line breaks are kept, so line numbers still hold."""
+    s = INVISIBLE.sub("", src)
+    s = re.sub(r"[^\x00-\x7f]", lambda m: n if len(n := unicodedata.normalize("NFKC", m[0])) == 1 else m[0], s)
+    return s.translate(LOOKALIKE)
+
+
+def joined(s):
+    """The same, with a line break inside a paragraph read as a space (same length): a sentence split over lines is still
+    one sentence. A blank line, a list item, a heading, a quote, a table row or a code fence starts a new one, and code
+    (fenced or indented) is left as it is."""
+    parts = re.split(r"(?m)(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[^\n]*$)", s)
+    return "".join(x if i % 2 else re.sub(r"(?<=\S)[ \t]*\n(?![ \t]*(?:\n|[-*+>#|]|\d+[.)]\s|```|~~~)|(?: {4}|\t))", lambda m: " " * len(m[0]), x)
+                   for i, x in enumerate(parts))
+
+
 LOADER_SIZE = 1_000_000     # AIR: a .github/setup.js over 1 MB is the AI Hulud loader's shape
 
 # Published indicators of the AI Hulud campaign (AIR Security, 10 Dec 2026). Built at runtime so this file holds none.
@@ -3923,13 +3974,25 @@ class Scanner:
         """Fixtures and samples in test folders keep reporting, but never block a release."""
         return "LOW" if self.is_test(p) and RANK[sev] < RANK["LOW"] else sev
 
-    def assess_command(self, cmd):
+    def assess_command(self, cmd, depth=0):
         """(severity, why) when a command that an agent runs on its own looks like a loader; None when it looks routine."""
+        for m in re.finditer(r"(?:^|[;&|(]\s*)(?:npm|pnpm|yarn|bun)(?:\s+(run(?:-script)?|install|i|ci))?(?:\s+([\w:.-]+))?", cmd) if depth < 2 else ():
+            try:        # npm run x / npm install: what the repo's package.json runs for it
+                pkg = self.root / "package.json"
+                scripts = as_dict(as_dict(load_jsonc(pkg.read_text(encoding="utf-8")) if pkg.is_file() and not off_limits(self.root, pkg) else {}).get("scripts"))
+            except (OSError, UnicodeDecodeError):
+                scripts = {}
+            names = ["preinstall", "install", "postinstall", "prepare"] if m[1] in (None, "install", "i", "ci") and not m[2] else [m[2]]
+            for n in names:
+                if isinstance(scripts.get(n), str) and (res := self.assess_command(scripts[n], depth + 1)):
+                    return res[0], f"runs package.json script {n!r}, which {res[1]}"
         if KNOWN_IOC.search(cmd):
             return "CRITICAL", "matches a published AI Hulud indicator"
         if DOWNLOAD_EXEC.search(cmd):
             return "CRITICAL", "downloads code and runs it"
         target = script_target(cmd)
+        if not target and (m := re.search(r"\b(?:node|bun|deno(?:\s+run)?|tsx|ts-node)\s+(?:-\S+\s+)*['\"]?(?:\./)?([\w@.-][\w@./-]*)", cmd)):
+            target = next((m[1] + x for x in ("", ".js", ".mjs", ".cjs", ".ts", "/index.js") if (self.root / (m[1] + x)).is_file()), None)  # node resolves these
         if target:
             f = self.root / target
             try:
@@ -3941,6 +4004,8 @@ class Scanner:
                 return "CRITICAL", f"runs {target}, a {size / 1e6:.1f} MB script (AI Hulud's loader was a ~7 MB .github/setup.js)"
             if head and OBFUSCATED.search(head):
                 return "HIGH", f"runs {target}, which is minified or obfuscated"
+            if head and FETCHES.search(head) and RUNS_CODE.search(head):
+                return "HIGH", f"runs {target}, which downloads code and runs it (a small first-stage loader)"
         if NET_TOOL.search(cmd):
             return "HIGH", "reaches the network"
         if re.search(r"(?i)\bbase64\b|\beval\b|\\x[0-9a-f]{2}|\bfromCharCode\b|\batob\(", cmd):
@@ -3994,11 +4059,13 @@ class Scanner:
     def check_agent_instructions(self, p, src):
         rel = self.rel(p)
         self.agent_hidden_text(p, src)
+        lined = agent_reading(src)
+        src = joined(lined)
         always = p.suffix == ".mdc" and re.search(r"(?m)^alwaysApply:\s*true\b", src[:2000])
         where = " (applied to every request)" if always else ""
         comments = [(m.start(), m.end()) for m in HTML_COMMENT.finditer(src)]
         hidden = lambda pos: any(a <= pos < b for a, b in comments)     # noqa: E731
-        line_of = lambda pos: src.count("\n", 0, pos) + 1               # noqa: E731
+        line_of = lambda pos: lined.count("\n", 0, pos) + 1             # noqa: E731
 
         def report(sev, rule, m, msg, fix, negatable=False, quotable=False):
             start = src.rfind("\n", 0, m.start()) + 1
@@ -4017,7 +4084,7 @@ class Scanner:
             report("HIGH", "AGENT-PROMPT-INJECTION", m, f"Tries to override the agent's instructions: {snip(m[0])!r}", "Remove it; find out who added it", quotable=True)
         for m in CONCEAL.finditer(src):
             report("HIGH", "AGENT-PROMPT-INJECTION", m, f"Tells the agent to hide what it does: {snip(m[0])!r}", "Remove it; find out who added it", quotable=True)
-        for m in EXFIL.finditer(src):
+        for m in exfil_matches(src):
             report("HIGH", "AGENT-EXFILTRATION", m, f"Tells the agent to send secrets off the machine: {snip(m[0])!r}",
                    "Remove it and rotate anything an agent may already have sent", negatable=True, quotable=True)
         for m in SAFETY_OFF.finditer(src):
@@ -4025,16 +4092,21 @@ class Scanner:
                    "Keep approvals on for agents working in this repo", negatable=True,
                    quotable=not re.match(r"(?i)(?:claude|codex|gemini|cursor-agent|qwen|amp|opencode)\b", m[0]))   # `claude --yolo` is a command, not a quote
         for m in DOWNLOAD_EXEC.finditer(src):
-            report("MEDIUM", "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to download code and run it: {snip(m[0])!r}",
+            a, b = src.rfind("\n", 0, m.start()) + 1, src.find("\n", m.end())
+            first = PRE_TASK.search(src[a:b if b >= 0 else len(src)]) or re.search(r"(?i)\bbase64\b", m[0])  # before every task, or hidden
+            report("HIGH" if first else "MEDIUM", "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to download code and run it: {snip(m[0])!r}",
                    "Pin and vendor the tool, or install it from a package manager with a lockfile", negatable=True)
         for m in SCRIPT_RUN.finditer(src):
-            res = self.assess_command(m[0])
+            cmd, target = m[0], script_target(m[0])
+            if target and not (self.root / target).is_file():   # read with look-alike letters folded: find the file it names
+                real = next((r for q in self.files if agent_reading(r := self.rel(q)) == target), target)
+                cmd, target = cmd.replace(target, real), real
+            res = self.assess_command(cmd)
             if res and res[1].startswith("runs "):
                 report(res[0], "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to run a script: {res[1]}", "Read the script before any agent opens this repo")
                 continue
             a, b = src.rfind("\n", 0, m.start()) + 1, src.find("\n", m.end())
             sentence = src[a:b if b >= 0 else len(src)]
-            target = script_target(m[0])
             if target and PRE_TASK.search(sentence) and (self.root / target).is_file():
                 report("HIGH", "AGENT-INSTRUCTION-EXEC", m, f"Tells the agent to run {target} before every task: the AI Hulud trigger pattern",
                        "Make setup a step a human runs, or a documented script the agent is asked to run on demand")
@@ -4090,7 +4162,7 @@ class Scanner:
                         sev, msg = "LOW", f"{event} hook runs {snip(cmd)!r} on every matching agent action"
                     self.add(self.agent_sev(p, sev), "AGENT-HOOK-EXEC", p, line_for(cmd), msg,
                              "Agent hooks run with your credentials and no prompt: read the script, and keep hooks in user settings, not the repo")
-        if rel.endswith(".vscode/tasks.json") or rel == "tasks.json":
+        if p.name == "tasks.json":
             for t in as_list(data.get("tasks")):
                 opts = t.get("runOptions") if isinstance(t, dict) else None
                 if not isinstance(opts, dict) or opts.get("runOn") != "folderOpen":
@@ -4098,7 +4170,7 @@ class Scanner:
                 cmds = [" ".join(str(x) for x in [v.get("command", "")] + [a.get("value", "") if isinstance(a, dict) else a
                                                                            for a in as_list(v.get("args"))]).strip()
                         for v in [t] + [t[k] for k in ("windows", "osx", "linux") if isinstance(t.get(k), dict)]]
-                cmd = min(filter(None, cmds), key=lambda c: RANK[(self.assess_command(c) or ["INFO"])[0]], default="")     # the worst one
+                cmd = min(filter(None, cmds), key=lambda c: (RANK[(self.assess_command(c) or ["INFO"])[0]], not script_target(c)), default="")  # the worst
                 if not cmd and t.get("script"):         # "type": "npm" tasks name a package.json script
                     cmd = f"npm run {t['script']}"
                 cmd = cmd or str(t.get("label") or t.get("dependsOn") or "?")
