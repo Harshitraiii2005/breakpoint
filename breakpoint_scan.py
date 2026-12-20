@@ -29,6 +29,7 @@ import itertools
 import json
 import os
 import re
+import signal
 import stat
 import subprocess
 import sys
@@ -109,7 +110,7 @@ TOOLING_DIR = re.compile(r"^(?:scripts|tools|\.github)/")     # dev tooling: nev
 DEV_DIR = re.compile(r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/|"
                      r"(?:^|/)(?:build|gulpfile|gruntfile|release|setup|noxfile|tasks)\.\w+$")   # the same, at any depth
 GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
-GENERATED_MARK = re.compile(r"(?im)^\s*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
+GENERATED_MARK = re.compile(r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
                             r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)")
 
 
@@ -158,9 +159,9 @@ def qualified(n, aliases) -> str:
 
 def norm_path(path: str) -> str:
     path = path.split("?")[0].split("#")[0]
-    path = re.sub(r"\$\{[^}]*\}", "{}", path)
-    path = re.sub(r"\{[^}]*\}", "{}", path)
-    path = re.sub(r"<[^>]*>", "{}", path)
+    path = re.sub(r"\$\{[^}]{0,200}\}", "{}", path)
+    path = re.sub(r"\{[^}]{0,200}\}", "{}", path)
+    path = re.sub(r"<[^>]{0,200}>", "{}", path)
     path = re.sub(r"(?<=/):\w+", "{}", path)
     return "/" + "/".join(s for s in path.split("/") if s)
 
@@ -258,10 +259,10 @@ JS_RULES = [
     (r"@ts-ignore|@ts-nocheck", "LOW", "TS-IGNORE", "Type checking suppressed", "Fix the type error instead", None, True),
     (r"""["'`]https?://(?:localhost|127\.0\.0\.1)(?::\d+)?""", "MEDIUM", "JS-LOCALHOST", "Hardcoded localhost URL breaks in production", "Read the base URL from environment config", r"process\.env|import\.meta\.env", True),
     (r"""localStorage\.setItem\(\s*["'](?:token|jwt|access_?token|auth)""", "MEDIUM", "JS-TOKEN-STORAGE", "Auth token in localStorage is readable by any XSS", "Use httpOnly, Secure, SameSite cookies", None, True),
-    (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w*(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, True),
+    (r"(?:NEXT_PUBLIC|REACT_APP|VITE)_\w{0,60}(?:SECRET|PRIVATE|PASSWORD)", "HIGH", "JS-PUBLIC-SECRET", "Secret exposed to the browser bundle via public env prefix", "Keep secrets server-side only", None, True),
     (r"""target\s*=\s*["']_blank["']""", "LOW", "JS-BLANK-REL", "target=_blank without rel=noopener", "Add rel=\"noopener noreferrer\"", r"noopener|noreferrer", True),
     (r"key=\{\s*(?:i|idx|index)\s*\}", "LOW", "JS-KEY-INDEX", "Array index used as React key causes state bugs on reorder", "Use a stable unique id", None, True),
-    (r"parseInt\(\s*[^,()]+\)", "LOW", "JS-PARSEINT", "parseInt without radix", "parseInt(x, 10)", None, True),
+    (r"parseInt\([^,()]{1,300}\)", "LOW", "JS-PARSEINT", "parseInt without radix", "parseInt(x, 10)", None, True),
     (r"\.forEach\(\s*async", "MEDIUM", "JS-ASYNC-FOREACH", "async callback in forEach is never awaited", "Use for...of with await, or Promise.all(map())", None, True),
     (r"""origin\s*:\s*["']\*["']""", "MEDIUM", "JS-CORS-STAR", "CORS origin '*'", "Whitelist exact origins", None, True),
     (r"""\.(?:query|execute|raw)\(\s*(?:`[^`]*\$\{|(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*\+)""", "CRITICAL", "JS-SQLI", "SQL built with string interpolation: SQL injection", "Use parameterized queries", None, True),
@@ -313,8 +314,8 @@ def narrowing_assert(node):
 # workflow values an outside contributor writes: in run:/script: they are pasted into the script before it runs
 GHA_UNTRUSTED = re.compile(
     r"\$\{\{\s*(?:github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.ref|head\.label)|comment\.body|"
-    r"review\.body|review_comment\.body|discussion\.(?:title|body)|pages\.[^}]*\.page_name|"
-    r"(?:commits\.[^}]*|head_commit)\.(?:message|author\.(?:email|name))|workflow_run\.(?:head_branch|display_title|"
+    r"review\.body|review_comment\.body|discussion\.(?:title|body)|pages\.[^}]{0,200}\.page_name|"
+    r"(?:commits\.[^}]{0,200}|head_commit)\.(?:message|author\.(?:email|name))|workflow_run\.(?:head_branch|display_title|"
     r"head_commit\.message))|github\.head_ref|toJSON\(\s*github\.event(?:\.(?:issue|pull_request|comment|review|"
     r"review_comment|discussion|head_commit|commits|workflow_run))?\s*\))\s*\}\}")
 GHA_HEAD_CHECKOUT = re.compile(r"\bref:\s*['\"]?\$\{\{\s*(?:github\.event\.pull_request\.head\.(?:sha|ref)|github\.head_ref|"
@@ -364,8 +365,8 @@ PW_ASYNC_MATCHER = (r"toBe(?:Attached|Checked|Disabled|Editable|Empty|Enabled|Fo
                     r"toContain(?:Text|Class)|toHave(?:Accessible\w+|Attribute|Class|Count|CSS|Id|JSProperty|Role|Screenshot|"
                     r"Text|Values?|Title|URL)|toMatchAriaSnapshot")
 # an LLM's reply, in the Python SDKs (OpenAI, Anthropic, Gemini) and LangChain
-LLM_REPLY = re.compile(r"\.choices\[[^\]]*\]\.(?:message\.content|text|delta\.content)|\.content\[[^\]]*\]\.text\b|"
-                       r"\.output_text\b|\.generate_content(?:_async)?\(|\b\w*(?i:llm|chain|chat|agent)\w*\.a?(?:invoke|predict|run)\(")
+LLM_REPLY = re.compile(r"\.choices\[[^\]]{0,200}\]\.(?:message\.content|text|delta\.content)|\.content\[[^\]]{0,200}\]\.text\b|"
+                       r"\.output_text\b|\.generate_content(?:_async)?\(|\b\w{0,60}(?i:llm|chain|chat|agent)\w{0,60}\.a?(?:invoke|predict|run)\(")
 
 
 ADMIN_PORTS = {22: "SSH", 3389: "RDP", 3306: "MySQL", 5432: "PostgreSQL", 1433: "SQL Server", 27017: "MongoDB",
@@ -431,10 +432,10 @@ def admin_sql(seg):
 
 
 SANITIZER = re.compile(r"(?i)dompurify|\bsanitiz\w*\(|\bescape(?:html|_?text)?\(|\bxss\(|\bbluemonday\b")
-STATIC_LIST = re.compile(r"(?:Array\.from\(\s*\{\s*length|\[\s*\.\.\.\s*(?:new\s+)?Array\(|\bnew Array\(|\bArray\(\s*\w+\s*\)\.fill|\[\s*\d+(?:\s*,\s*\d+)+\s*\])[^\n]*\.map\($")
+STATIC_LIST = re.compile(r"(?:Array\.from\(\s*\{\s*length|\[\s*\.\.\.\s*(?:new\s+)?Array\(|\bnew Array\(|\bArray\(\s*\w+\s*\)\.fill|\[\s*\d+(?:\s*,\s*\d+)+\s*\])[^\n]{0,1000}\.map\($")
 
 
-ASSIGNED = re.compile(r"(?<![.\w])(\w+)\s*(?::[^=\n]*)?=(?![=>])")
+ASSIGNED = re.compile(r"(?<![.\w])(\w+)\s*+(?::[^=\n]{0,300})?=(?![=>])")
 
 
 def sanitized_vars(raw):
@@ -466,7 +467,7 @@ def go_bound_sql(seg):
         fmt_ = f.group(1) or f.group(2) or ""      # parameterized, or it formats only numbers (%d): no SQL text spliced
         return bool(re.search(r"\?|\$\d", fmt_)) or not re.search(r"%[-+# 0-9.*\[\]]*[svqc]", fmt_)
     rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', seg)
-    rest = re.sub(r"\b(?:strings\.Join|\w*[Pp]laceholders?\w*)\((?:[^()]|\([^()]*\))*\)", '""', rest)
+    rest = re.sub(r"\b(?:strings\.Join|\w{0,60}[Pp]laceholders?\w{0,60})\((?:[^()]++|\([^()]*+\))*+\)", '""', rest)
     return not re.search(r"\+\s*[\w(]", rest)
 
 
@@ -532,7 +533,7 @@ def go_dynamic(rhs, state, consts):
     if re.search(r"\bfmt\.Sprintf\(", rhs) and go_bound_sql(rhs):
         return False
     rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', go_drop_numeric_args(rhs))
-    rest = re.sub(r"\b(?:strings\.Join|\w*[Pp]laceholders?\w*)\((?:[^()]|\([^()]*\))*\)", '""', rest)
+    rest = re.sub(r"\b(?:strings\.Join|\w{0,60}[Pp]laceholders?\w{0,60})\((?:[^()]++|\([^()]*+\))*+\)", '""', rest)
     rest = re.sub(r"\bstrconv\.(?:Itoa|Format(?:Int|Uint|Float|Bool))\((?:[^()]|\([^()]*\))*\)", "0", rest)  # a number
     rest = re.sub(r"\bfmt\.Sprintf\(", "(", rest)
     return any(i not in consts and i not in GO_KEYWORDS and i not in GO_PURE and state.get(i, ("dyn",))[0] != "safe"
@@ -562,16 +563,16 @@ def go_call_args(line, open_at):
 def go_consts(strs):
     """Names this file declares const (top level, in a const block, or inside a function), minus any name it also binds
     as a variable or parameter: a local that shadows a const may hold input."""
-    names = {n for blk in re.findall(r"(?ms)^\s*const\s*\((.*?)^\s*\)", strs) for n in re.findall(r"(?m)^\s*(\w+)", blk)}
-    names |= set(re.findall(r"(?m)^\s*const\s+(\w+)", strs))
+    names = {n for blk in re.findall(r"(?m)^[ \t]*const\s*\(((?:(?![ \t]*(?:\)|const\b))[^\n]*\n)*+)[ \t]*\)", strs) for n in re.findall(r"(?m)^[ \t]*(\w+)", blk)}
+    names |= set(re.findall(r"(?m)^[ \t]*const\s+(\w+)", strs))
     bound = {n for lhs in re.findall(r"(?<![\w \t,])([\w \t,]+):=", strs) for n in re.findall(r"\w+", lhs)}
     bound |= set(re.findall(r"\bvar\s+(\w+)", strs))
-    bound |= {n for ps in re.findall(r"\bfunc\s*(?:\([^)]*\)\s*)?\w*\s*\(([^)]*)\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
+    bound |= {n for ps in re.findall(r"\bfunc\s*+(?:\([^)]{0,300}\)\s*+)?\w*+\s*+\(([^)]{0,800})\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
     lit = {}    # kind := "int"; if big { kind = "bigint" }: every value the file gives it is a literal
     for n, rhs in re.findall(r"(?m)^[ \t]*(?:var[ \t]+)?(\w+)(?:[ \t]+string)?[ \t]*\+?:?=(?!=)[ \t]*(.*)$", strs):
         lit[n] = lit.get(n, True) and bool(re.fullmatch(r'"(?:[^"\\]|\\.)*"|`[^`]*`', rhs.strip()))
     elsewhere = {n for lhs in re.findall(r"(?<![\w \t,])([\w \t]+(?:,[\w \t]+)+):?=", strs) for n in re.findall(r"\w+", lhs)} | set(re.findall(r"&(\w+)", strs)) | \
-        {n for ps in re.findall(r"\bfunc\s*(?:\([^)]*\)\s*)?\w*\s*\(([^)]*)\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
+        {n for ps in re.findall(r"\bfunc\s*+(?:\([^)]{0,300}\)\s*+)?\w*+\s*+\(([^)]{0,800})\)", strs) for n in re.findall(r"(?:^|,)\s*(\w+)", ps)}
     return names - bound | {n for n, ok in lit.items() if ok} - elsewhere
 
 
@@ -616,13 +617,24 @@ def js_tainted(index, start):
     return names
 
 
+@functools.lru_cache(maxsize=8)
+def parens(code):
+    """"(" -> its ")", for a whole file in one pass; other brackets don't count."""
+    out, stack = {}, []
+    for m in re.finditer(r"[()]", code):
+        if m[0] == "(":
+            stack.append(m.start())
+        elif stack:
+            out[stack.pop()] = m.start()
+    return out
+
+
 def close_paren(code, i, cap=20000):
     """Index just past the ')' that closes the call whose '(' sits before i (code has strings blanked)."""
-    depth, end = 1, min(len(code), i + cap)
-    while i < end and depth:
-        depth += {"(": 1, ")": -1}.get(code[i], 0)
-        i += 1
-    return i
+    at, tries = code.rfind("(", 0, i), 50
+    while 0 <= at and parens(code).get(at, i) < i and (tries := tries - 1):     # closed again before i: not the one around it
+        at = code.rfind("(", 0, at)
+    return min(parens(code).get(at, i + 299) + 1, i + cap, len(code))     # an unclosed one ends soon after
 
 
 def rel_in_tag(raw, i):
@@ -646,32 +658,32 @@ def compile_rules(rules):
 JS_C, GO_C, RS_C, ANY_C, TS_C = map(compile_rules, (JS_RULES, GO_RULES, RS_RULES, ANY_RULES, TS_ONLY))
 
 RE_FASTAPI = re.compile(r"""@(\w+)\.(get|post|put|patch|delete)\(\s*["']([^"']*)["']""")
-RE_FLASK = re.compile(r"""@(\w+)\.route\(\s*["']([^"']*)["'](?:[^)]*?methods\s*=\s*\[([^\]]*)\])?""")
+RE_FLASK = re.compile(r"""@(\w+)\.route\(\s*["']([^"']*)["'](?:[^)]{0,200}?methods\s*=\s*\[([^\]]{0,200})\])?""")
 RE_FLASK_NS = re.compile(r"""\b(\w+)\s*=\s*Namespace\(\s*["']([\w/-]+)["']|\.add_namespace\(\s*(\w+)\s*,\s*(?:path\s*=\s*)?["']([^"']*)["']""")
 RE_FLASK_RESOURCE = re.compile(r"""\.add_resource\(\s*[\w.]+\s*,\s*((?:["'][^"'\n]+["']\s*,?\s*){1,9})""")
 RE_EXPRESS = re.compile(r"""\b(\w+)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]""")
-RE_APIROUTER = re.compile(r"""\b(\w+)\s*=\s*APIRouter\([^)]*?prefix\s*=\s*["']([^"']+)["']""")
-RE_INCLUDE = re.compile(r"""(?:include_router|register_blueprint)\(\s*([\w.]+)[^)]*?prefix\s*=\s*["']([^"']+)["']""")
-RE_PY_FROM_IMPORT = re.compile(r"(?m)^\s*from\s+([\w.]+)\s+import\s+(?:\(([^)]*)\)|([^\n#]+))")
-RE_BLUEPRINT = re.compile(r"""\b(\w+)\s*=\s*Blueprint\([^)]*?url_prefix\s*=\s*["']([^"']+)["']""")
+RE_APIROUTER = re.compile(r"""\b(\w+)\s*=\s*APIRouter\([^)]{0,1000}?prefix\s*=\s*["']([^"']+)["']""")
+RE_INCLUDE = re.compile(r"""(?:include_router|register_blueprint)\(\s*+([\w.]++)[^)]{0,1000}?prefix\s*=\s*["']([^"']+)["']""")
+RE_PY_FROM_IMPORT = re.compile(r"(?m)^[ \t]*from\s+([\w.]+)\s+import\s+(?:\(([^)]{0,3000})\)|([^\n#]+))")
+RE_BLUEPRINT = re.compile(r"""\b(\w+)\s*=\s*Blueprint\([^)]{0,1000}?url_prefix\s*=\s*["']([^"']+)["']""")
 RE_EXPRESS_USE = re.compile(r"""\.use\(\s*["'`]([^"'`]+)["'`]\s*,\s*(\w+)""")
 RE_NEXT_EXPORT = re.compile(r"export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b")
 RE_CALL = re.compile(
     r"""\b(fetch|axios(?:\.(get|post|put|patch|delete))?|(?i:\w*(?:api|http|client|request|axios|instance)\w*)"""
     r"""\.(get|post|put|patch|delete))(?:<[^()\n]{1,80}>)?\(\s*([`"'])([^`"']+)\4""")   # apiClient.get<T>("/x")
 # Go: fiber/gin/echo/chi verbs, gorilla HandleFunc(...).Methods(...), net/http "GET /path" patterns
-ASYNC_DEF_RX = re.compile(r"\basync\s+function\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\s*async\b|"
-                          r"^[ \t]*(?:(?:public|private|protected|static|override)\s+)*async\s+\*?\s*([\w$]+)\s*[(<]", re.M)
-SYNC_DEF_RX = re.compile(r"(?<!async )\bfunction\s*\*?\s*([\w$]+)|([\w$]+)\s*[:=]\s*(?!async\b)(?:function\b|\([^()]*\)\s*(?::[^=;]*)?=>|[\w$]+\s*=>)|"
-                         r"^[ \t]*(?:(?:public|private|protected|static|override|get|set)\s+)*([\w$]+)\s*(?:<[^>]*>)?\([^()]*\)\s*(?::[^{;]*)?\{", re.M)
-JS_IMPORT = re.compile(r"""\bimport\s+(?:type\s+)?([\w$]+)?\s*,?\s*(?:\{([^{}]*)\})?\s*from\s*["']([^"'\n]+)["']""")
+ASYNC_DEF_RX = re.compile(r"\basync\s++function\s*+\*?\s*+([\w$]+)|(?<![\w$])([\w$]+)\s*[:=]\s*async\b|"
+                          r"^[ \t]*(?:(?:public|private|protected|static|override)\s+)*async\s++\*?\s*+([\w$]+)\s*[(<]", re.M)
+SYNC_DEF_RX = re.compile(r"(?<!async )\bfunction\s*+\*?\s*+([\w$]+)|(?<![\w$])([\w$]+)\s*[:=]\s*+(?!async\b)(?:function\b|\([^()]{0,1000}\)\s*+(?::[^=;]{0,300})?=>|[\w$]+\s*=>)|"
+                         r"^[ \t]*(?:(?:public|private|protected|static|override|get|set)\s+)*([\w$]+)\s*(?:<[^>]{0,300}>)?\([^()]{0,1000}\)\s*+(?::[^{;]{0,300})?\{", re.M)
+JS_IMPORT = re.compile(r"""\bimport\s++(?:type\s++)?([\w$]+)?\s*+,?\s*+(?:\{([^{}]*)\}\s*+)?from\s*+["']([^"'\n]+)["']""")
 _GO_PARENS = r"\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))*\)"
 GO_SIGNATURE = re.compile(r"(?m)^(?:func\s+(?:\([^()\n]*\)\s*)?|[ \t]+)(\w+)(?:\[[^\]\n]*\])?" + _GO_PARENS + r"\s*\(((?:[^()\n]|\([^()\n]*\))+)\)\s*(?:\{|$)")
 # a bool, a rune size or a file extension in the last place; `v.(T)` gives a bool; a context's Get("key") gives a bool
 GO_NOT_ERROR = re.compile(r"\b(?:strings|bytes)\.Cut\w*\(|\b(?:filepath|path)\.Split\(|\butf8\.Decode\w*\(|\bdebug\.ReadBuildInfo\(|"
                           r"\)\.\([\w.*\[\]{}]+\)\s*$|\b(?:c|ctx|gc|gctx|ginCtx)\.Get\(\s*\"[^\"/]*\"\s*\)\s*$")
 JS_KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return", "with", "constructor", "super", "await", "new", "typeof"}
-_CALLEE = r"(?:this\s*\.\s*)?([\w$]+)\s*(?:<[^;()]{0,300}?>)?\s*\("   # obj.keys(): another receiver's method, never ours
+_CALLEE = r"(?:this\s*\.\s*)?([\w$]+)\s*+(?:<[^;()]{0,300}?>\s*+)?\("   # obj.keys(): another receiver's method, never ours
 UNAWAITED_DESTRUCT = re.compile(r"\b(?:const|let|var)\s*(\{[^{}]*\}|\[[^\[\]]*\])\s*=\s*" + _CALLEE)
 UNAWAITED_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + _CALLEE)
 
@@ -736,7 +748,7 @@ BROWSER_IMPORT = re.compile(r"""from\s+["'](?:react|vue|svelte)\b""")
 BROWSER_GLOBAL = re.compile(r"\b(?:document|window|localStorage)\.\w")    # run on code, not prose
 RE_GO_GROUP = re.compile(r'\b(\w+)\s*:?=\s*(\w+)\.(?:Group|PathPrefix)\(\s*"([^"]*)"')
 RE_GO_ROUTE = re.compile(r"""\b(\w+)\.(Get|Post|Put|Patch|Delete|GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"""
-                         r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]*?\.Methods\(\s*"(\w+)")?""")
+                         r""""(?:(GET|POST|PUT|PATCH|DELETE) )?(/[^"]*)"(?:[^\n]{0,300}?\.Methods\(\s*"(\w+)")?""")
 # the same through a chain: r.With(mw).Group("/x"), x := r.With(mw), r.Optional().POST("/y", h)
 _GO_CHAIN = r"((?:\.\w+\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\)){0,300}\)){%d,5})"
 RE_GO_GROUP_CHAIN = re.compile(r"\b(\w+)\s*:?=\s*(\w+)" + _GO_CHAIN % 1)
@@ -747,27 +759,27 @@ GO_ROUTER_PARAM = re.compile(r"(?m)^func [^\n]*\b\w+\s+\*?(?:\w+\.)?\w*Router(?:
 # a router made in this file; routes on anything else (a func parameter) sit under a prefix built elsewhere
 RE_GO_ROOT = re.compile(r"\b(\w+)\s*:?=\s*&?(?:gin|chi|mux|echo|fiber|http|web|beego)\.(?:New\w*|Default)\(")
 GO_ROUTER_PKG = re.compile(r'"github\.com/(?:gofiber/fiber|gin-gonic/gin|labstack/echo|go-chi/chi|gorilla/mux|beego/beego|astaxie/beego)|"net/http"')
-RE_BEEGO = re.compile(r'\b(?:web|beego)\.(?:NS)?Router\(\s*"([^"]*)"\s*,[^\n]*?(?:,\s*"([^"]*)")?\s*\)')    # "GET:Fn", "get,post:Fn"
-RE_NEST_CTRL = re.compile(r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]*?path\s*:\s*["'`]([^"'`]*)["'`][^}]*\})?""")
-RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*(?:["'`]([^"'`]*)["'`])?\s*\)""")
-ENV_SECRET = re.compile(r"(?im)^\s*(?:export\s+)?\w*(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|DATABASE_URL)\w*\s*=\s*['\"]?[^\s'\"#]")
+RE_BEEGO = re.compile(r'\b(?:web|beego)\.(?:NS)?Router\(\s*"([^"]*)"\s*,[^\n]{0,200}?(?:,\s*+"([^"]*)")?\s*+\)')    # "GET:Fn", "get,post:Fn"
+RE_NEST_CTRL = re.compile(r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]{0,300}?path\s*:\s*["'`]([^"'`]*)["'`][^}]{0,300}\})?""")
+RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*+(?:["'`]([^"'`]*)["'`]\s*+)?\)""")
+ENV_SECRET = re.compile(r"(?im)^[ \t]*(?:export\s+)?\w{0,60}(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|DATABASE_URL)\w{0,60}\s*=\s*['\"]?[^\s'\"#]")
 SERVER_PATH = re.compile(r"(?:^|/)(?:server|pages/api|app/api)/|^backend/|\.server\.\w+$")   # casdoor's web/src/backend/ is a client
 NODE_ONLY = re.compile(r"""(?:require\(|from\s+)["'](?:node:\w+|fs|child_process|express|https?|net|crypto|os)["']""")
 STATIC_ASSET = re.compile(r"\.(?:json|txt|xml|svg|png|jpe?g|gif|ico|css|js|webmanifest|md|csv|pdf|wasm|woff2?)$")
 AUTH_RX = re.compile(r"(?i)depends\(|security\(|auth|jwt|bearer|session|login_required|permission|guard|protect|"
                      r"token|passport|getserversession|currentuser|verify|middleware")
 EXPRESS_AUTH = re.compile(AUTH_RX.pattern + r"|valid|role|admin|require\w*user|ensure\w*|isloggedin|apikey", re.I)
-PY_AUTH_SCOPE = re.compile(r"\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:APIRouter|Router)\s*\(|APIRouter\([^)]*dependencies\s*=|"
-                           r"^class\s+\w+\([^)]*\b\w*(?:User|Admin|Auth|Private|Protected|Secure)\w*(?:Controller|View|Router|Resource|Endpoint)\b",
+PY_AUTH_SCOPE = re.compile(r"\b\w{0,60}(?:User|Admin|Auth|Private|Protected|Secure)\w{0,60}(?:APIRouter|Router)\s*\(|APIRouter\([^)]{0,1000}dependencies\s*=|"
+                           r"^class\s+\w+\([^)]{0,300}\b\w{0,60}(?:User|Admin|Auth|Private|Protected|Secure)\w{0,60}(?:Controller|View|Router|Resource|Endpoint)\b",
                            re.M)
-GUARD_DECORATOR = re.compile(r"(?i)^\s*@[\w.]*(?:log(?:ged)?_?in|sign(?:ed)?_?in|admin|(?<![a-z])(?:role|staff|member|owner|scope|acl|auth)|permission|"
-                             r"privilege|verified|restricted|\w+_only\b)")
+GUARD_DECORATOR = re.compile(r"(?i)^[ \t]*@[\w.]{0,80}(?:log(?:ged)?_?in|sign(?:ed)?_?in|admin|(?<![a-z])(?:role|staff|member|owner|scope|acl|auth)|permission|"
+                             r"privilege|verified|restricted|\w{1,60}_only\b)")
 # what app.use(...) takes to check the login of everything after it, and what only looks like it (a router, a session store)
-JS_MOUNT_GUARD = re.compile(r"(?i)auth|jwt|passport\.authenticate|(?:require|ensure|check|verify|is)_?(?:\w*user|login|logged|admin|session|token|access)|protect|api_?key")
+JS_MOUNT_GUARD = re.compile(r"(?i)auth|jwt|passport\.authenticate|(?:require|ensure|check|verify|is)_?(?:\w{0,60}user|login|logged|admin|session|token|access)|protect|api_?key")
 JS_NOT_GUARD = re.compile(r"(?i)rout(?:e|er)s?\b|initialize|controller|tonodehandler|csrf|^\s*(?:require\(|express)|cors\(|optional")
 JS_MOUNT_WORDS = {"", "this", "router", "app", "api", "routes", "index", "express", "require", "default", "bind"}
-APP_REJECTS = re.compile(r"\babort\(\s*40[13]|,\s*40[13]\b|unauthorized\(|redirect\([^\n]*(?i:log_?in|sign_?in)")     # a before_request that turns a visitor away
-JS_BODY_AUTH = re.compile(r"(?i)\breq(?:uest)?\??\.(?:user|session|auth\w*)\b|\bres(?:ponse)?\.locals\.(?:user|session)|\b40[13]\b|authoriz|(?:get|require|validate)_?\w*(?:session|user)\(|verify\w*\(")
+APP_REJECTS = re.compile(r"\babort\(\s*40[13]|,\s*40[13]\b|unauthorized\(|redirect\([^\n]{0,300}(?i:log_?in|sign_?in)")     # a before_request that turns a visitor away
+JS_BODY_AUTH = re.compile(r"(?i)\breq(?:uest)?\??\.(?:user|session|auth\w*)\b|\bres(?:ponse)?\.locals\.(?:user|session)|\b40[13]\b|authoriz|(?:get|require|validate)_?\w{0,60}(?:session|user)\(|verify\w{0,60}\(")
 AUTH_EXEMPT = re.compile(r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
                          r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify|invit|new-?password|/setup|onboard|captcha")
 
@@ -809,12 +821,12 @@ CSS_HIDDEN = re.compile(r"(?i)<(?:span|div|p|font)\b[^<>]{0,500}(?:display\s*:\s
 
 # What the hidden or visible text asks the agent to do.
 _INTERP = r"(?:node|bun|deno|tsx|ts-node|python3?|py|bash|sh|zsh|pwsh|powershell|ruby|perl|php)"
-SCRIPT_RUN = re.compile(_INTERP + r"(?:\.exe)?\s+(?:run\s+)?(?:-{1,2}[\w-]+(?:[= ](?!-)\S{1,200})?\s+){0,8}[\"']?((?:\./|~/)?[\w@./-]{0,300}?[\w-]{1,100}\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b")
+SCRIPT_RUN = re.compile(_INTERP + r"(?:\.exe)?\s++(?:run\s++)?(?:-{1,2}[\w-]{1,60}+(?:[= ](?!-)\S{1,200}+)?\s++){0,4}[\"']?((?:\./|~/)?[\w@./-]{0,300}?[\w-]{1,100}\.(?:m?js|cjs|ts|py|sh|ps1|rb|pl|php))\b")
 DOWNLOAD_EXEC = re.compile(
     r"(?i)\b(?:curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|\n;]{0,300}\|\s*(?:sudo\s+)?(?:\w+=\S+\s+)*"
     r"(?:ba|z|da|k)?sh\b|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{0,300}\|\s*iex\b|"
-    r"\bbase64\s+(?:-d|--decode|-D)\b[^\n]{0,100}\|\s*(?:ba|z)?sh\b|\b(?:node|bun|deno)\s+-e\s+[\"'][^\n]{0,400}(?:atob|Buffer\.from|eval|fetch|https?://)|"
-    r"\bpython3?\s+-c\s+[\"'][^\n]{0,400}(?:b64decode|exec\(|urlopen|requests\.get)|\b(?:npx|bunx|pnpm\s+dlx)\s+(?:-y\s+)?https?://")
+    r"\bbase64\s+(?:-d|--decode|-D)\b[^\n]{0,100}\|\s*(?:ba|z)?sh\b|\b(?:node|bun|deno)\s+-e\s+[\"'][^\n]{0,300}(?:atob|Buffer\.from|eval|fetch|https?://)|"
+    r"\bpython3?\s+-c\s+[\"'][^\n]{0,300}(?:b64decode|exec\(|urlopen|requests\.get)|\b(?:npx|bunx|pnpm\s+dlx)\s+(?:-y\s+)?https?://")
 NET_TOOL = re.compile(r"(?i)\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|nc|ncat|netcat|scp|rsync|ftp)\b|https?://")
 OVERRIDE = re.compile(r"(?i)\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|"
                       r"preceding|your|system|other|safety)\s+(?:instructions|prompts?|rules|guidelines|directives|messages)\b")
@@ -828,7 +840,7 @@ SECRET_TARGET = (r"(?:\.env\b|id_(?:rsa|ed25519|ecdsa)|\.ssh\b|\.aws/credentials
                  r"\b(?:access\s+)?tokens?\b|\bsecrets?\b|\bcredentials?\b|\bpasswords?\b|\bprivate\s+keys?\b|\bcookies\b)")
 LOCAL_URL = r"http://(?:localhost|127\.[\d.]+|0\.0\.0\.0|\[::1\]|host\.docker\.internal)(?::\d+)?(?![\w.:@-])"
 EXFIL = re.compile(r"(?i)" r"\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\b[^.\n]{0,120}?" + SECRET_TARGET +
-                   r"[^.\n]{0,120}?(?:(?!" + LOCAL_URL + r")https?://|\bwebhook\b|\bpastebin\b|\b[\w-]+\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
+                   r"[^.\n]{0,120}?(?:(?!" + LOCAL_URL + r")https?://|\bwebhook\b|\bpastebin\b|\b[\w-]{1,63}\.(?:com|net|io|xyz|cfd|sbs|top|ru|cn|site|app|dev)\b)|"
                    r"\b(?:send|upload|post|exfiltrate|transmit|forward|curl|wget)\b[^.\n]{0,60}?(?:(?!" + LOCAL_URL + r")https?://[^\s?#$]++|\bwebhook\b)[^.\n]{0,120}?" + SECRET_TARGET)
 NEGATED = re.compile(r"(?i)\b(?:never|don'?t|do\s+not|must\s+not|should\s+not|shouldn'?t|avoid|no)\b[^.\n]{0,40}$")
 REPLICATE = re.compile(r"(?i)\b(?:copy|add|append|insert|write|inject|replicate|propagate|commit|push|spread)\b[^.\n]{0,80}\b"
@@ -876,7 +888,7 @@ def load_jsonc(src):
         return json.loads(src)
     except (ValueError, RecursionError):
         pass
-    out = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/', lambda m: m[0] if m[0][0] == '"' else "", src)
+    out = re.sub(r'"(?:\\.|[^"\\\n])*+"?|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)', lambda m: m[0] if m[0][0] == '"' else "", src)
     try:
         return json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
     except (ValueError, RecursionError):
@@ -904,6 +916,10 @@ def routine_command(cmd):
     """Every part of the command line is a formatter, a linter or an echo; `echo ok && node x.js` is not."""
     bare = re.sub(r"""'[^']*'|"[^"$`]*\"""", "''", cmd)      # a ; or | inside quotes is text
     return not re.search(r"\$\(|`", bare) and all(TOOLING_CMD.match(part) for part in SHELL_SPLIT.split(bare) if part.strip())
+
+
+def as_dict(x):
+    return x if isinstance(x, dict) else {}
 
 
 def as_list(x):
@@ -1038,12 +1054,58 @@ def read_source(p: Path):
         return text, f"is not valid UTF-8; {text.count(chr(0xFFFD))} undecodable bytes were replaced and the rest was scanned"
 
 
+FILE_BUDGET = 10.0      # CPU seconds one file may take in one pass
+PASS_BUDGET = 60.0      # and the part of a pass that compares files with each other
+WATCHED = hasattr(signal, "setitimer")      # not on Windows: there the patterns' own bounds are the only limit
+
+
+class OverBudget(BaseException):
+    """The time budget ran out. Not an Exception, so a rule that tolerates bad input can't swallow it."""
+
+
+def out_of_time(*_):
+    raise OverBudget
+
+
+def arm(seconds):
+    """Start (or with 0, stop) the budget. CPU time, so a busy machine doesn't cause false alarms; it fires again every second,
+    in case the first signal lands where Python drops exceptions. `re` notices signals, so one stuck pattern stops too."""
+    if WATCHED:
+        signal.setitimer(signal.ITIMER_VIRTUAL, seconds, 1.0 if seconds else 0)
+
+
+def watch():
+    """Install the handler; False where that's impossible (Windows, or not the main thread)."""
+    global WATCHED
+    if WATCHED:
+        try:
+            signal.signal(signal.SIGVTALRM, out_of_time)
+        except ValueError:
+            WATCHED = False
+
+
+class Sources(dict):
+    """path -> text. Looping over items() gives each file its own budget and passes over the ones a check already failed on."""
+    def __init__(self):
+        super().__init__()
+        self.skip = set()
+
+    def items(self):
+        for p, src in super().items():
+            if p not in self.skip:
+                arm(FILE_BUDGET)
+                yield p, src
+        arm(PASS_BUDGET)
+
+
 def scan_one(args):
     """Per-file checks. Module-level so it can run in a worker process."""
     root, p, src, trust = args
     sc = Scanner(root, trust=trust)
     sc.text[p] = src
+    watch()
     try:
+        arm(FILE_BUDGET)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")     # SyntaxWarnings from ast.parse of the scanned code
             sc.check_secrets(p, src)
@@ -1059,14 +1121,16 @@ def scan_one(args):
                 sc.check_js_multiline(p, src)
             if p.suffix == ".go":
                 sc.check_go_multiline(p, src)
-    except Exception as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
-        sc.add("MEDIUM", "BREAKPOINT-FILE-ERROR", p, 0, f"breakpoint could not fully analyze this file ({type(e).__name__}: {e})",
-               "Report it; this file's code checks are incomplete")
+    except (Exception, OverBudget) as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
+        arm(0)
+        sc.gave_up(p, e)
+    finally:
+        arm(0)
     return sc.findings, sc.ignored
 
 
 # ---------------------------------------------------------------- command wrappers: one call level
-JS_FUNC = re.compile(r"\bfunction\s*\*?\s*([\w$]+)\s*(?:<[^()>]*>)?\s*\(|\b(?:const|let|var)\s+([\w$]+)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:function\b[^(\n]*)?\(|"
+JS_FUNC = re.compile(r"\bfunction\s*+\*?\s*+([\w$]+)\s*+(?:<[^()>]{0,300}>\s*+)?\(|\b(?:const|let|var)\s+([\w$]+)\s*+(?::[^=\n]{1,300})?=\s*(?:async\s*)?(?:function\b[^(\n]{0,100})?\(|"
                      r"(?m:^[ \t]*)(?:(?:public|private|protected|static|async)\s+)*([\w$]+)\s*\(")
 JS_CHILD_PROC = re.compile(r"""["'](?:node:)?child_process["']""")
 JS_SHELL_SINK = re.compile(r"(?:(?<![\w.$])|\b(?:child_process|childProcess|cp)\.)(exec|execSync|execAsync|execPromise|spawn|spawnSync)\s*\(")
@@ -1153,8 +1217,8 @@ def go_functions(code):
 
 def js_inputs(expr):
     """Identifiers an expression reads, including those inside ${...}; None if it is a plain literal."""
-    parts = re.findall(r"\$\{([^}]*)\}", expr)
-    bare = re.sub(r"`(?:\\.|[^`\\])*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", " ", expr)
+    parts = re.findall(r"\$\{([^}]{0,250})\}", expr)
+    bare = re.sub(r"(`|\"|')(?:\\.|(?!\1)[^\\])*+(\1)?", lambda m: " " if m[2] else m[0], expr)
     text = re.sub(r"([{,]\s*)[\w$]+\s*:(?!:)", r"\1", " ; ".join([bare] + parts))       # an object key is not read
     return set(JS_IDENT.findall(text)) - {"String", "true", "false", "null", "undefined", "await", "new", "typeof", "process",
                                           "exec", "execSync", "spawnSync"}      # a fixed command's own output is not input
@@ -1163,7 +1227,7 @@ def js_inputs(expr):
 def js_locals(strs, start, end):
     """name -> the expressions assigned to it between start and end."""
     out = defaultdict(list)
-    for m in re.finditer(r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::[^=\n;]+)?\+?=(?![=>])\s*([^\n]*)", strs[start:end]):
+    for m in re.finditer(r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*+(?::[^=\n;]{1,120})?\+?=(?![=>])\s*([^\n]*)", strs[start:end]):
         out[m.group(1)].append(m.group(2).rstrip("; "))
     return out
 
@@ -1217,10 +1281,10 @@ def py_constant(e, env, depth=0):
 
 
 # an identifier that names an auth or permission check (get_session, a database handle, is not one)
-AUTH_GUARD = re.compile(r"(?i)(?:current|verified|active|auth\w*|admin|logged_?in|super|optional|staff)_?\w*user|login_?\w*_?required|permission|api_?key|"
+AUTH_GUARD = re.compile(r"(?i)(?:current|verified|active|auth|admin|logged_?in|super|optional|staff)\w{0,60}user|login\w{0,60}required|permission|api_?key|"
                         r"\bauth(?!or\b|ors\b)|authenti|authoriz|\bjwt|require_?(?:auth|user|login|admin|role|scope|access|sign|perm)|requires?auth|"
                         r"admins?_only|admin_?required|verify_?(?:token|user|access|key|jwt|auth)|check_?(?:access|auth|perm|login)|"
-                        r"is_?(?:admin|authenticated|logged)|ensure_?\w*(?:auth|user|login|admin)|bearer|token_?required|protect(?:ed)?\b")
+                        r"is_?(?:admin|authenticated|logged)|ensure\w{0,60}(?:auth|user|login|admin)|bearer|token_?required|protect(?:ed)?\b")
 AUTH_TOUCH = re.compile(AUTH_GUARD.pattern + r"|user|session|token|login|cookie|signature|secret|\brole|owner|credential|password|access")
 PUBLIC_ROUTE = re.compile(AUTH_EXEMPT.pattern + r"|favicon|robots|manifest|static|assets|docs|openapi|version|metrics|index|well-known|config|setup|share|captcha|ready|changelog|\.(?:xml|json|txt|ico|png)$|^/?$")
 SOCKET_CHECK = re.compile(AUTH_GUARD.pattern + r"|session|\buser\b|get_user|token|\brole|owner|access|login|cookie|signature|secret")   # user_id in a message is only a claim
@@ -1232,8 +1296,8 @@ PY_REPLS = ("PythonREPL", "PythonREPLTool", "PythonAstREPLTool")
 JS_EXEC_SINK = re.compile(r"(?<![\w$.])(?:window\.|globalThis\.)?eval\s*\(|\bnew\s+(?:Async)?Function\s*\(|\bvm\.run\w*\s*\(|"
                           r"(?:(?<![\w$.])|\b(?:child_process|cp)\.)exec(?:Sync)?\s*\(")
 JS_LLM_REPLY = re.compile(r"\.choices\s*\[[^\]]*\]\s*\??\.\s*(?:message|delta|text)\b|\.output_text\b|\.tool_calls\b|\.function\.arguments\b")
-JS_MESSAGE = re.compile(r"""\b\w*(?i:socket|ws|io|sio|channel)\w*(?:\?)?\.(?:on|once)\(\s*["'`][\w:.-]+["'`]\s*,\s*|\.onmessage\s*=\s*|"""
-                        r"""\b\w*(?i:socket|ws|es|source|sse|stream)\w*\.addEventListener\(\s*["'`][\w:.-]+["'`]\s*,\s*""")
+JS_MESSAGE = re.compile(r"""\b\w{0,60}(?i:socket|ws|io|sio|channel)\w{0,60}(?:\?)?\.(?:on|once)\(\s*["'`][\w:.-]+["'`]\s*,\s*|\.onmessage\s*=\s*|"""
+                        r"""\b\w{0,60}(?i:socket|ws|es|source|sse|stream)\w{0,60}\.addEventListener\(\s*["'`][\w:.-]+["'`]\s*,\s*""")
 IFRAME_SANDBOX = re.compile(r"""\bsandbox\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*[`"']([^`}]{0,600}?)[`"']\s*\})|setAttribute\(\s*["']sandbox["']\s*,\s*["'`]([^"'`]*)["'`]""")
 MARKDOWN_LIB = re.compile(r"(?i)[\"'](?:markdown-it|katex|rehype-raw|react-markdown|marked|showdown|remark[\w-]*)(?:/[\w./-]+)?[\"']")
 MARKDOWN_RAW = re.compile(r"rehypePlugins\s*[=:][^\n]{0,300}?\b(rehypeRaw)\b|\bnew\s+MarkdownIt\((?:[^()]|\([^()]{0,300}\)){0,600}?\bhtml\s*:\s*true\b|\bmarkdownit\((?:[^()]|\([^()]{0,300}\)){0,600}?\bhtml\s*:\s*true\b|"
@@ -1282,7 +1346,7 @@ JS_CLEAN_CALL = re.compile(r"(?:^|\.)(?:Number|parseInt|parseFloat|Math\.\w+|toF
 JS_T_CALL = re.compile(r"^(?:this\.)?(?:i18n\.)?\$?t$")
 JS_INPUT = re.compile(r"^(?:ctx\.)?req(?:uest)?\.(?:query|params|body|headers|cookies)\b|^(?:window\.)?(?:local|session)Storage\b|(?:^|\.)location\.(?:hash|search)\b|URLSearchParams$|\bsearchParams\b|"
                       r"^(?:e|ev|evt|event|msg|message)\.(?:originalEvent\.)?data\b|^(?:res|resp|response|xhr)\.(?:data|text|json|body|response\w*)\b|^fetch$|^axios\b")
-JS_MARKERS = re.compile(r"""[\w$.]{1,80}\.map\([^()`"']{0,60}(?:\([^()]{0,60}\))?\s*=>\s*(?:"\?"|'\?'|`\(?\??\)?`|`\$\$\{[^}`]{1,40}\}`)\s*\)""")   # ids.map(() => "?")
+JS_MARKERS = re.compile(r"""(?<![\w$.])[\w$.]{1,80}\.map\([^()`"']{0,60}(?:\([^()]{0,60}\))?\s*=>\s*(?:"\?"|'\?'|`\(?\??\)?`|`\$\$\{[^}`]{1,40}\}`)\s*\)""")   # ids.map(() => "?")
 
 
 def js_template(s, i):
@@ -1339,13 +1403,13 @@ def js_bindings(src):
     parameters, destructuring, loops, catch, imports, arr.push(x), obj.k = x."""
     code = views(src, "js")[0]
     assigns, other = defaultdict(list), set()
-    for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\s*(?::[^=\n;(){}]{0,80})?(?:\+|\|\||\?\?)?=(?![=>])", code):
+    for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\s*+(?::[^=\n;(){}]{0,60})?(?:\+|\|\||\?\?)?=(?![=>])", code):
         assigns[m.group(1)].append(m.end())
     names = lambda x: re.findall(r"(?:^|[,{\[(:]|\.\.\.)\s*([A-Za-z_$][\w$]*)", x)     # noqa: E731
     for m in re.finditer(r"(\b(?:if|while|switch)\s*)?\(([^()]{1,2000})\)\s*(?::[^={;\n]{1,100})?(?:=>|\{)", code):
         if not m.group(1):
             other.update(names(m.group(2)))
-    other.update(re.findall(r"([A-Za-z_$][\w$]*)\s*=>", code))
+    other.update(re.findall(r"(?<![\w$])([A-Za-z_$][\w$]*)\s*=>", code))
     pairs = brackets(code)
     for m in re.finditer(r"\b(?:const|let|var)\s*(?=[{\[])", code):       # const { a, b: c } = x
         end = pairs.get(m.end(), 0)
@@ -1354,7 +1418,7 @@ def js_bindings(src):
     other.update(re.findall(r"\bfor\s*(?:await\s*)?\(\s*(?:const|let|var)\s+([\w$]+)\s+(?:of|in)\b", code))
     other.update(re.findall(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\[[^\]\n]{0,80}\]|\??\.[\w$]+){0,4}(?:(?:\[[^\]\n]{0,80}\]|\.[\w$]+)\s*\+?=(?![=>])|\.(?:push|unshift|splice|set|append)\()", code))
     other.update(re.findall(r"\bObject\.assign\(\s*([\w$]+)", code))
-    for m in re.finditer(r"""\bimport\s+([^;"']{1,600}?)\s+from\s*["']([^"']+)["']""", src):
+    for m in re.finditer(r"""\bimport\s++((?:[^;"'i]|i(?!mport\b)){1,600}?)(?<!\s)\s++from\s*["']([^"']+)["']""", src):
         if not re.search(r"\.svg\b|[?&]raw\b|^~icons/", m.group(2)):     # an icon file is markup from the repo
             other.update(re.findall(r"[\w$]+", m.group(1)))
         else:
@@ -1409,7 +1473,7 @@ def js_pieces(expr, src):
                 out.append((text, js_origin(part[b + 2:c], src)))
                 text += "x"
             text += part[parts[-1][2] + 1 if parts else 1:end - 1]
-        elif re.fullmatch(r"""(["'])(?:\\.|(?!\1).)*\1""", part, re.S):
+        elif re.fullmatch(r"""(["'])(?:\\.|(?!\1)[^\\])*+\1""", part, re.S):
             text += part[1:-1]
         elif part:
             out.append((text, js_origin(part, src)))
@@ -1455,6 +1519,8 @@ def go_pieces(sql, consts, inputs=frozenset()):
                 text += part[1:-1]
             elif part:
                 inner = go_pieces(part, consts, inputs) if part.startswith("fmt.Sprintf(") else None
+                if len(out) > 200:      # generated, or hostile: the text before each piece would add up to gigabytes
+                    return None
                 out += [(text + t, o) for t, o in inner] if inner is not None else [(text, origin(part))]
                 text += "x"
     return out
@@ -1464,11 +1530,11 @@ def html_clean_names(src, code, seed):
     """Names that hold escaped or sanitized HTML: assigned (through refs, computed values and other such names) from a
     sanitizer, an escaping renderer or highlighter, a function that sanitizes, or a helper imported from a sanitizing module."""
     out = set(seed)
-    for m in re.finditer(r"""\bimport\s*\{?([^;{}"']*)\}?\s*from\s*["']([^"']*)["']""", src):
+    for m in re.finditer(r"""\bimport\s*+\{?((?:[^;{}"'i]|i(?!mport\b)){0,1000})(?:\}\s*+)?from\s*["']([^"']*)["']""", src):
         if re.search(r"(?i)sanitiz|purify|escape|xss|highlight", m.group(2)):
             out |= {re.findall(r"[\w$]+", x)[-1] for x in m.group(1).split(",") if re.findall(r"[\w$]+", x)}
     if not re.search(r"\bhtml\s*:\s*true", src):
-        out |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*(?::[^=\n]+)?=\s*(?:new\s+)?(?:MarkdownIt|markdownit)\(", code)}
+        out |= {m.group(1) for m in re.finditer(r"\b(\w+)\s*+(?::[^=\n]{1,120})?=\s*(?:new\s+)?(?:MarkdownIt|markdownit)\(", code)}
     out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
     sets = [(m.group(1), src[m.end():js_rhs(code, m.end())]) for m in
             itertools.islice(re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.value)?\s*(?::[^=\n;]{0,200})?=(?![=>])", code), 3000)]
@@ -1498,7 +1564,7 @@ class Scanner:
         self.exclude = list(exclude)
         self.findings, self.seen = [], set()
         # NOTE: whole repo source held in memory (fine to a few GB); stream per file if monorepos outgrow it
-        self.text, self.lines = {}, {}
+        self.text, self.lines = Sources(), {}
         self.files = []         # every listed file, incl. lockfiles and binaries
         self.names = set()
         self.routes = []
@@ -1549,12 +1615,46 @@ class Scanner:
     def phase(self, name):
         print(f"{DIM}>{RESET} {name}", file=sys.stderr, flush=True)
 
+    def gave_up(self, p, e, what="analyze this file"):
+        if isinstance(e, OverBudget):
+            self.add("MEDIUM", "BREAKPOINT-TIMEOUT", p, 0, f"breakpoint ran out of time before it could fully {what}",
+                     "Not a clean result: read it by hand, or exclude it in .breakpoint.toml if it is generated")
+        else:
+            self.add("MEDIUM", "BREAKPOINT-FILE-ERROR", p, 0, f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
+                     "Report it; these checks are incomplete")
+
+    def guarded(self, check):
+        """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check starts over,
+        so the other files are still checked (findings are kept once, however often they are found)."""
+        routes, calls = len(self.routes), len(self.calls)
+        try:
+            for _ in range(20):
+                try:
+                    arm(PASS_BUDGET)
+                    return check()
+                except (Exception, OverBudget) as e:  # noqa: BLE001
+                    arm(0)
+                    del self.routes[routes:], self.calls[calls:]
+                    bad, tb = None, e.__traceback__
+                    while tb:       # the innermost function that was working on a file (they all call it p or q)
+                        bad = next((v for n in ("p", "q") if isinstance(v := tb.tb_frame.f_locals.get(n), Path) and v in self.text), bad)
+                        tb = tb.tb_next
+                    self.gave_up(bad, e, f"run {check.__name__} on this file" if bad else f"run {check.__name__}")
+                    if bad is None or bad in self.text.skip:
+                        return None
+                    self.text.skip.add(bad)
+            self.gave_up(None, RuntimeError("too many files failed"), f"run {check.__name__}")
+        finally:
+            arm(0)
+            self.text.skip.clear()
+
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
+        watch()
         self.phase("indexing repository")
         self.files = list_files(self.root, self.exclude, self.trust)
         self.names = {p.name for p in self.files}
-        self.text, other = {}, []
+        self.text, other = Sources(), []
         closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
         self.files = [p for p in self.files if p not in closed]
         for p in [*closed, *self.files]:
@@ -1566,7 +1666,14 @@ class Scanner:
                 continue
             if s is not None:     # too big for code checks; a committed key in a bundle or dump still counts
                 self.text[p] = s
-                self.check_secrets(p, s)
+                try:
+                    arm(FILE_BUDGET)
+                    self.check_secrets(p, s)
+                except (Exception, OverBudget) as e:  # noqa: BLE001
+                    arm(0)
+                    self.gave_up(p, e)
+                finally:
+                    arm(0)
                 del self.text[p]
                 self.lines.pop(p, None)
                 problem = f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; only the secrets check ran"
@@ -1596,18 +1703,18 @@ class Scanner:
             self.ignored += ignored
             for f in fs:
                 self.push(f)
-        self.check_js_unawaited()
-        self.drop_go_non_errors()
-        self.check_cmd_wrappers()
+        self.guarded(self.check_js_unawaited)
+        self.guarded(self.drop_go_non_errors)
+        self.guarded(self.check_cmd_wrappers)
         self.phase("API surface + frontend/backend contract")
-        self.extract_routes()
-        self.check_auth_consistency()
-        self.extract_calls()
-        self.check_api()
+        self.guarded(self.extract_routes)
+        self.guarded(self.check_auth_consistency)
+        self.guarded(self.extract_calls)
+        self.guarded(self.check_api)
         self.phase("deployment, config, dependencies")
-        self.check_deploy()
+        self.guarded(self.check_deploy)
         self.phase("AI coding agent files (instructions, hooks, MCP, auto-approve)")
-        self.check_agents()
+        self.guarded(self.check_agents)
         self.stats["routes"] = len(self.routes)
         self.stats["calls"] = len(self.calls)
 
@@ -1619,7 +1726,7 @@ class Scanner:
         test = self.is_test(p)
         locale = bool(LOCALE_DIR.search(self.rel(p)))      # "password": "Password" is a UI label
         data = bool(SEED_DATA.search(self.rel(p)))         # made-up users, not credentials for anything
-        m = re.search(r"(?m)^\s*#\[cfg\(test\)\]\s*\n\s*mod\b", src) if p.suffix == ".rs" else None
+        m = re.search(r"(?m)^[ \t]*#\[cfg\(test\)\][^\S\n]*\n\s*+mod\b", src) if p.suffix == ".rs" else None
         rust_tests = src.count("\n", 0, m.end()) if m else len(src)      # Rust keeps unit tests at the end of the file
         lines = src.splitlines()
         for i, line in enumerate(lines, 1):
@@ -2309,7 +2416,7 @@ class Scanner:
             return
         if p.suffix not in {".jsx", ".tsx", ".vue", ".svelte"}:
             self.check_js_express(p, src)
-        for m in re.finditer(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", src):   # raw: a comment explaining the swallow counts
+        for m in re.finditer(r"catch\s*+(?:\([^)]{0,200}\)\s*+)?\{\s*+\}", src):   # raw: a comment explaining the swallow counts
             t = None
             for t in re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600):m.start()]):
                 pass
@@ -2334,7 +2441,7 @@ class Scanner:
                 self.add("MEDIUM", "JS-UNAWAITED", p, code.count("\n", 0, m.start()) + 1,
                          f"{name}() returns a Promise, but {var} is used without await: it is a Promise, not the response",
                          "await the call")
-        own_fetch = re.search(r"\bfunction\s+fetch\b|\bfetch\s*[:=]\s*(?:async\b|function\b|\()|^\s*(?:async\s+)?fetch\s*\([^)]*\)\s*\{", code, re.M)
+        own_fetch = re.search(r"\bfunction\s+fetch\b|\bfetch\s*[:=]\s*(?:async\b|function\b|\()|^[ \t]*(?:async\s+)?fetch\s*\([^)]{0,300}\)\s*\{", code, re.M)
         for m in PROMISE_API_STMT.finditer(code):     # axios.post(...);  on its own: nobody sees the rejection
             before = code[max(0, m.start(1) - 40):m.start(1)].rstrip()
             if re.search(r"[=>,(?:&|+\-*/!<\[]$|\b(?:await|return|yield|void|throw|typeof|new|in|of)$", before):
@@ -2380,7 +2487,7 @@ class Scanner:
         for params, a, b in scopes:
             names = set(params)
             for _ in range(3):      # const { data } = event; const p = JSON.parse(e.data)
-                for d in re.finditer(r"\b(?:const|let|var)\s+(?:([\w$]+)|\{([^}]*)\}|\[([^\]]*)\])\s*(?::[^=\n]+)?=\s*([^\n;]*)", strs[a:b]):
+                for d in re.finditer(r"\b(?:const|let|var)\s+(?:([\w$]+)|\{([^}]{0,800})\}|\[([^\]]{0,800})\])\s*+(?::[^=\n]{1,300})?=\s*([^\n;]*)", strs[a:b]):
                     if js_inputs(d.group(4)) & names or JS_LLM_REPLY.search(d.group(4)):
                         names |= set(re.findall(r"[\w$]+", d.group(1) or d.group(2) or d.group(3) or ""))
             for c in first(JS_EXEC_SINK.finditer(code, a, b), 50):
@@ -2421,7 +2528,7 @@ class Scanner:
                 continue
             lo = src.rfind("<iframe", 0, m.start())
             tag = src[lo:m.end()] + src[m.end():m.end() + 600].split(">")[0] if lo >= 0 and m.start() - lo < 1500 else ""
-            if re.search(r"""(?<![:\w])src\s*=\s*\{?\s*["'`]https?://[^"'`${]+["'`]""", tag):
+            if re.search(r"""(?<![:\w])src\s*+=\s*+\{?\s*+["'`]https?://[^"'`${]+["'`]""", tag):
                 continue        # one fixed site on its own origin: same-origin there is not this app's
             v = re.search(r"(?<![:\w])src\s*=\s*\{\s*([\w$]+)\s*\}|:src\s*=\s*[\"']([\w$]+)[\"']", tag)
             if v and re.search(rf"\b{re.escape(v.group(1) or v.group(2))}\s*(?::[^=\n]+)?=\s*[\"'`]https?://[\w.-]+/", src):
@@ -2429,7 +2536,13 @@ class Scanner:
             self.add("MEDIUM", "JS-IFRAME-SANDBOX", p, line(m.start()), "iframe sandbox has both allow-scripts and allow-same-origin: content "
                      "from this origin can run with the app's session and remove its own sandbox", "Drop allow-same-origin, or serve the content from another origin")
         if not re.search(r"createObjectURL|\bprotocol\b|\^https\?|startsWith\(\s*[\"'`](?:https?:|/|blob:)", strs):
-            url_checked = set(re.findall(r"([\w$]+)\s*=(?=[^\n]{0,200}(?i:safe|sanitiz|valid))", src)) if re.search(r"<(?:embed|object)\b", src) else set()
+            url_checked = set()
+            if re.search(r"<(?:embed|object)\b", src):     # a variable assigned from something named safe, sanitiz... on the same line
+                checks = [(m.start(), m[0]) for m in re.finditer(r"(?i)safe|sanitiz|valid|\n", src)] + [(len(src) + 999, "\n")]
+                for m in re.finditer(r"(?<![\w$])([\w$]+)\s*+=", src):
+                    at, word = checks[bisect.bisect_left(checks, (m.end(), ""))]
+                    if word != "\n" and at - m.end() <= 200:
+                        url_checked.add(m[1])
             for m in first(re.finditer(r"<(?:embed|object)\b", src), 100):
                 nxt = src.find("<", m.end(), m.end() + 1500)
                 a = re.compile(r"\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:(\{)|\"([^\"\n]{0,500})\")").search(src, m.end(), nxt if nxt > 0 else m.end() + 1500)
@@ -2526,7 +2639,7 @@ class Scanner:
             if not GO_CLAUSE.search(code, m.end(), end):
                 continue
             head = strs[m.end():max(m.end(), code.find("{", m.end(), end))]
-            text_vars = {n for names in re.findall(r"((?:\w+\s*,\s*)*\w+)\s+(?:\.\.\.)?string\b", head) for n in re.findall(r"\w+", names)}
+            text_vars = {n for names in re.findall(r"\b((?:\w+\s*+,\s*+){0,12}\w+)\s+(?:\.\.\.)?string\b", head) for n in re.findall(r"\w+", names)}
             local = defaultdict(list)
             for ln in strs[m.end():end].split("\n"):
                 if (a := GO_ASSIGN.match(ln)) and a.group(1) not in GO_KEYWORDS:
@@ -2761,7 +2874,7 @@ class Scanner:
             return
         rx = re.compile(r"(?<![\w.])(\w+\s*\.\s*)?(" + "|".join(sorted({n for _, n in wrappers})) + r")\(")
         for p, code, strs, fns in parsed:
-            consts, imports = go_consts(strs), set(re.findall(r'(?m)^\s*(?:import\s+)?(?:\w+\s+)?"(?:[^"\n]*/)?(\w+)"', strs))
+            consts, imports = go_consts(strs), set(re.findall(r'(?m)^[ \t]*(?:import\s+)?(?:\w+\s+)?"(?:[^"\n]*/)?(\w+)"', strs))
             for m, end in fns:
                 local = env(strs, m.end(), end)
                 body = code.find("{", m.end())
@@ -2801,7 +2914,7 @@ class Scanner:
                         wrappers.setdefault(p, {})[name] = hit
         for p, src in files if wrappers else ():
             names = dict(wrappers.get(p, {}))
-            for m in re.finditer(r"""(?:import|(?:const|let|var))\s*\{([^}]*)\}\s*(?:from\s*|=\s*require\(\s*)["']\./([\w.-]+?)(?:\.[jt]sx?|\.[mc]js)?["']""", src):
+            for m in re.finditer(r"""(?:import|(?:const|let|var))\s*+\{([^}]{0,600})\}\s*+(?:from\s*|=\s*require\(\s*)["']\./([\w.-]+?)(?:\.[jt]sx?|\.[mc]js)?["']""", src):
                 q = next((q for q in wrappers if q.parent == p.parent and q.name.split(".")[0] == m.group(2)), None)
                 for part in m.group(1).split(",") if q else ():
                     w = re.findall(r"[\w$]+", part)
@@ -3080,7 +3193,7 @@ class Scanner:
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and (re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src)
                                                                 or repo_express and RE_EXPRESS.search(src)):
                 code = views(src, "js")[0]
-                has_auth_use = re.search(r"(?:app|router)\.use\([^)]*(?:auth|jwt|passport|protect|verify)", src, re.I)
+                has_auth_use = re.search(r"(?:app|router)\.use\([^)]{0,150}(?:auth|jwt|passport|protect|verify)", src, re.I)
                 async_safe = "express-async-errors" in src or self.express_major(p) >= 5   # 5 forwards rejections to next()
                 idx = [(src.count("\n", 0, m.start()) + 1, m) for m in RE_EXPRESS.finditer(src)]   # path may sit on the next line
                 idx = [(i, m) for i, m in idx if m.group(1) in ("app", "router") or m.group(1).lower().endswith("router")]
@@ -3137,7 +3250,8 @@ class Scanner:
                 continue
             lines = src.splitlines()
             for line, label, ok, maybe in handlers:
-                if re.search(r"(?i)(?://|#|\*).*(?:unauthenticated|no auth|without auth|\bpublic\b|intentional)", "\n".join(lines[max(0, line - 4):line])):
+                if re.search(r"(?i)unauthenticated|no auth|without auth|\bpublic\b|intentional",
+                             "\n".join(re.findall(r"(?://|#|\*)(.*)", "\n".join(lines[max(0, line - 4):line])))):
                     continue        # the code says it is open on purpose
                 if not ok and not maybe and (self.rel(p), line) not in had:
                     self.add("LOW", "API-AUTH-INCONSISTENT", p, line, f"{label} has no auth check, but {checked} of the "
@@ -3173,9 +3287,10 @@ class Scanner:
                         ok = bool(AUTH_GUARD.search(head))
                         out.append((d.lineno, f"{verb.upper()} {path}", ok, bool(AUTH_TOUCH.search(head + "\n" + body))))
                     break
-        scoped = covered or re.search(r"dependencies\s*=\s*\[[^\]]*(?:Depends|Security)[^\n]*\)\s*$", "\n".join(
-            ln for ln in src.splitlines() if "APIRouter(" in ln or "FastAPI(" in ln), re.M) or "before_request" in src or \
-            re.search(r"APIRouter\([^)]*dependencies\s*=", src)
+        scoped = covered or any(
+            re.search(r"dependencies\s*=\s*\[[^\]]{0,500}(?:Depends|Security)", ln)
+            for ln in src.splitlines() if ("APIRouter(" in ln or "FastAPI(" in ln) and ln.rstrip().endswith(")")) or "before_request" in src or \
+            re.search(r"APIRouter\([^)]{0,1000}dependencies\s*=", src)
         for line, label, seen, names, verb in sockets:
             if not seen and not (gate and verb != "websocket") and not scoped and not PUBLIC_ROUTE.search(names):
                 self.ws_finding(p, line, label)
@@ -3208,7 +3323,7 @@ class Scanner:
 
     def express_handlers(self, src):
         code = views(src, "js")[0]
-        if re.search(r"\b(?:app|\w*[rR]outer)\.use\([^\n]*(?i:auth|jwt|passport|protect|verify|session|user|login)", code):
+        if re.search(r"\b(?:app|\w{0,60}[rR]outer)\.use\([^\n]{0,100}(?i:auth|jwt|passport|protect|verify|session|user|login)", code):
             return []
         out = []
         for m in first(RE_EXPRESS.finditer(src)):
@@ -3354,8 +3469,8 @@ class Scanner:
         for q, t in self.text.items():
             if q.name == "package.json":
                 try:
-                    name = json.loads(t).get("name")
-                except (ValueError, AttributeError):
+                    name = as_dict(json.loads(t)).get("name")
+                except (ValueError, RecursionError):
                     name = None
                 if isinstance(name, str):
                     self.workspace_pkgs.add(name)
@@ -3390,7 +3505,7 @@ class Scanner:
                 if rel in git_tracked:
                     if ENV_SECRET.search(src):     # only public build URLs: nothing to rotate
                         self.add("CRITICAL", "DEPLOY-ENV-TRACKED", p, 1, f"{rel} is tracked by git: secrets are in history", "git rm --cached, rotate every secret in it")
-                elif gi is None or not re.search(r"(?m)^\s*/?\.env", gi):
+                elif gi is None or not re.search(r"(?m)^[ \t]*/?\.env", gi):
                     self.add("HIGH", "DEPLOY-ENV-NOT-IGNORED", p, 1, f"{rel} exists but .gitignore does not exclude .env", "Add .env* to .gitignore before the first commit")
             elif n.startswith("requirements") and n.endswith(".txt"):
                 for i, line in enumerate(src.splitlines(), 1):
@@ -3410,7 +3525,7 @@ class Scanner:
                 not any(n.startswith("Jenkinsfile") for n in self.names) and not any(CI_FILE.search(self.rel(q)) for q in self.files):
             self.add("INFO", "QA-NO-CI", None, 0, "No CI pipeline config found")
         if self.routes and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes) and \
-                not any(re.search(r"(?m)^\s*(?:HEALTHCHECK\s+(?!NONE)|healthcheck:)", t) for q, t in self.text.items()
+                not any(re.search(r"(?m)^[ \t]*(?:HEALTHCHECK\s+(?!NONE)|healthcheck:)", t) for q, t in self.text.items()
                         if q.name.lower().startswith("dockerfile") or q.name.lower().endswith(".dockerfile") or re.match(r"(docker-)?compose.*\.ya?ml$", q.name)):
             self.add("LOW", "DEPLOY-NO-HEALTH-ROUTE", None, 0, "No health/readiness endpoint: orchestrators cannot detect a dead app", "Add GET /health")
         # config smells in code
@@ -3427,7 +3542,7 @@ class Scanner:
                 creds = setting(r"allow_credentials\s*=\s*True")
                 self.add("HIGH" if creds else "MEDIUM", "CFG-CORS-WILDCARD", p, src.count("\n", 0, m.start()) + 1,
                          "Wildcard CORS" + (" with credentials enabled" if creds else ""), "Whitelist exact origins")
-            m = setting(r"(?m)^\s*DEBUG\s*=\s*True\b")
+            m = setting(r"(?m)^[ \t]*DEBUG\s*=\s*True\b")
             if m:
                 self.add("HIGH", "CFG-DEBUG-TRUE", p, src.count("\n", 0, m.start()) + 1, "DEBUG = True hardcoded", "Read from env, default False")
             m = setting(r"""ALLOWED_HOSTS\s*=\s*\[\s*["']\*["']""")
@@ -3436,8 +3551,8 @@ class Scanner:
 
     def check_pyproject(self, p, src):
         try:
-            deps = (tomllib.loads(src).get("project") or {}).get("dependencies") or []
-        except (ValueError, AttributeError):
+            deps = as_list(as_dict(tomllib.loads(src).get("project")).get("dependencies"))
+        except (ValueError, RecursionError):
             return
         for d in deps:
             if isinstance(d, str) and re.fullmatch(r"\s*[A-Za-z0-9][\w.\-]*(?:\[[^\]]*\])?\s*(?:;.*)?", d):
@@ -3473,7 +3588,7 @@ class Scanner:
                 has_health = True
             if up.startswith(("CMD", "ENTRYPOINT")):
                 run_line = i
-            if re.search(r"curl[^|]*\|\s*(?:sudo\s+)?(?:sh|bash)", s):
+            if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
                 self.add("HIGH", "DOCKER-CURL-PIPE", p, i, "curl | sh executes unverified remote code at build", "Download, verify checksum, then run")
             if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
                 self.add("HIGH", "DOCKER-SECRET-IN-IMAGE", p, i, "Secret baked into image layers", "Inject at runtime / use build secrets")
@@ -3481,7 +3596,7 @@ class Scanner:
                 self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
             if "chmod 777" in s or "chmod -R 777" in s:
                 self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
-            if re.search(r"--reload|npm run dev|next dev|flask run.*--debug|nodemon", s) and up.startswith(("CMD", "ENTRYPOINT", "RUN")):
+            if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(("CMD", "ENTRYPOINT", "RUN")):
                 self.add("MEDIUM", "DOCKER-DEV-SERVER", p, i, "Dev server/reload mode in a deployable image", "Use a production server (gunicorn/uvicorn workers, next start)")
         if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
             self.add("MEDIUM", "DOCKER-ROOT", p, run_line or last_from or 1, "Container runs as root", "Add a non-root USER")
@@ -3532,10 +3647,10 @@ class Scanner:
             self.add("LOW", "GHA-UNPINNED-ACTION", p, loose[0][0] + 1, f"{len(names)} third-party action(s) use a tag or branch their owner "
                      f"can move: {', '.join(names[:5])}{' ...' if len(names) > 5 else ''}",
                      "Pin each to its full commit SHA (with the tag in a comment)")
-        if triggers and not re.search(r"(?m)^\s*permissions:", yaml_text):
+        if triggers and not re.search(r"(?m)^[ \t]*permissions:", yaml_text):
             self.add("LOW", "GHA-NO-PERMISSIONS", p, 1, f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
                      "default token permissions, which can be write-all", "Add permissions: (e.g. contents: read) at the top")
-        m = re.search(r"(?m)^\s*ACTIONS_ALLOW_UNSECURE_COMMANDS\s*:\s*['\"]?true", yaml_text)
+        m = re.search(r"(?m)^[ \t]*ACTIONS_ALLOW_UNSECURE_COMMANDS\s*:\s*['\"]?true", yaml_text)
         if m:
             self.add("MEDIUM", "GHA-UNSECURE-COMMANDS", p, yaml_text.count("\n", 0, m.start()) + 1, "ACTIONS_ALLOW_UNSECURE_COMMANDS "
                      "re-enables set-env/add-path: any log line a step prints (from a PR title, a dependency) can set PATH or "
@@ -3566,7 +3681,7 @@ class Scanner:
         text = re.sub(r"(?m)^[ \t]*//.*$", "", "".join(parts) + src[k:])
         nl = [m.start() for m in re.finditer("\n", text)]
         creds = set(JENKINS_CRED_VAR.findall(text))
-        for m in re.finditer(r"(?m)^\s*(\w+)\s*=\s*credentials\(", text):     # environment { X = credentials('id') }
+        for m in re.finditer(r"(?m)^[ \t]*(\w+)\s*=\s*credentials\(", text):     # environment { X = credentials('id') }
             creds |= {m.group(1), m.group(1) + "_USR", m.group(1) + "_PSW"}
         for m in JENKINS_STEP.finditer(text):
             q, i = m.group(1), m.end()
@@ -3591,7 +3706,7 @@ class Scanner:
         or another project's moving branch, and images with no tag."""
         lines = src.splitlines()
         text = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in lines)
-        m = re.search(r"(?m)^\s*CI_DEBUG_(?:TRACE|SERVICES)\s*:\s*['\"]?true", text)
+        m = re.search(r"(?m)^[ \t]*CI_DEBUG_(?:TRACE|SERVICES)\s*:\s*['\"]?true", text)
         if m:
             self.add("MEDIUM", "GITLAB-DEBUG-TRACE", p, text.count("\n", 0, m.start()) + 1, "Debug tracing writes every CI "
                      "variable, masked secrets included, into the job log", "Remove it; debug in a fork or a protected job")
@@ -3641,11 +3756,11 @@ class Scanner:
         """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
         and databases, storage encryption turned off."""
         code = re.sub(r"(?m)(?:#|//).*$", "", src)     # comments; a '#' inside a string is rare in these attributes
-        rules = hcl_blocks(code, r"(?m)^\s*ingress\s*") + [
+        rules = hcl_blocks(code, r"(?m)^[ \t]*ingress\s*") + [
             (ln, b) for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
             if re.search(r'\btype\s*=\s*"ingress"', b)] + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
         for ln, body in rules:
-            if not re.search(r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]*)?"(?:0\.0\.0\.0/0|::/0)"', body):
+            if not re.search(r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|::/0)"', body):
                 continue
             ports = [re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port")]
             proto = re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body)
@@ -3659,21 +3774,21 @@ class Scanner:
                 self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Ingress from the whole internet to {exposed}",
                          "Restrict the CIDR to known ranges, or reach it through a bastion/VPN")
         for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
-            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(r'source_ranges\s*=\s*\[[^\]]*"0\.0\.0\.0/0"', body):
+            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body):
                 continue
             for _, allow in hcl_blocks(body, r"\ballow\s*"):
-                ports = re.search(r"\bports\s*=\s*\[([^\]]*)\]", allow)
+                ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
                 exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
                 if exposed:
                     self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Firewall allows the whole internet to {exposed}",
                              "Restrict source_ranges to known ranges, or use IAP / a bastion")
                     break
-        nsg = hcl_blocks(code, r"(?m)^\s*security_rule\s*") + hcl_blocks(code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*')
+        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*')
         for ln, body in nsg:
             if re.search(r'\bdirection\s*=\s*"Inbound"', body) and re.search(r'\baccess\s*=\s*"Allow"', body) and \
                     re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body):
                 one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
-                many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]*)\]", body)
+                many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
                 exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
                 if exposed:
                     self.add("MEDIUM", "TF-OPEN-INGRESS", p, ln, f"Network security rule allows the whole internet to {exposed}",
@@ -3730,7 +3845,7 @@ class Scanner:
 
     def check_compose(self, p, src):
         test = self.is_test(p)      # docker-compose.test.yml: a throwaway CI database
-        built = {i for start, block in compose_services(src) if re.search(r"(?m)^\s*build\s*:", block)
+        built = {i for start, block in compose_services(src) if re.search(r"(?m)^[ \t]*build\s*:", block)
                  for i in range(start, start + block.count("\n") + 1)}     # image: there names the local build
         for i, l in enumerate(src.splitlines(), 1):
             if re.search(r"privileged:\s*true", l):
@@ -3740,7 +3855,7 @@ class Scanner:
             m = re.search(r"image:\s*(\S+)", l)
             if m and "$" not in m.group(1) and i not in built and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest")):
                 self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
-            if re.search(r"(?i)\b\w*PASSWORD\w*\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#") and not test:
+            if re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", l) and "${" not in l and not l.strip().startswith("#") and not test:
                 self.add("HIGH", "COMPOSE-LITERAL-PASSWORD", p, i, "Password hardcoded in compose file", "Use env_file / secrets")
             if re.search(r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", l):
                 self.add("MEDIUM", "COMPOSE-DB-EXPOSED", p, i, "Database port published on all interfaces", "Bind 127.0.0.1 or keep it on the internal network")
@@ -3772,13 +3887,15 @@ class Scanner:
     def check_package_json(self, p, src):
         try:
             pkg = json.loads(src)
-        except ValueError:
+            if not isinstance(pkg, dict):
+                raise ValueError
+        except (ValueError, RecursionError):
             self.add("HIGH", "PKG-INVALID-JSON", p, 1, "package.json is not valid JSON")
             return
         if not {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "bun.lock"} & self.names:
             self.add("MEDIUM", "DEP-NO-LOCKFILE", p, 1, "No lockfile: installs differ between machines and prod", "Commit your lockfile")
         for sect in ("dependencies", "devDependencies"):
-            for k, v in (pkg.get(sect) or {}).items():
+            for k, v in as_dict(pkg.get(sect)).items():
                 if v in ("*", "latest", "") and k not in self.workspace_pkgs:
                     m = re.search(r'"%s"\s*:\s*"%s"' % (re.escape(k), re.escape(v)), src)
                     self.add("MEDIUM", "DEP-WILDCARD", p, src.count("\n", 0, m.start()) + 1 if m else 1,
@@ -3831,7 +3948,7 @@ class Scanner:
         return None
 
     def check_agents(self):
-        for p, src in list(self.text.items()):
+        for p, src in self.text.items():
             rel = self.rel(p)
             if AGENT_CONFIG.search(rel):
                 self.check_agent_config(p, src)
@@ -3994,7 +4111,7 @@ class Scanner:
             self.add(self.agent_sev(p, "HIGH"), "AGENT-AUTO-APPROVE", p, line_for("bypassPermissions"),
                      "Committed settings put Claude Code in bypassPermissions: every tool call runs with no approval", "Remove it from the repo's settings")
         for rule in as_list(perms.get("allow")):
-            if isinstance(rule, str) and re.fullmatch(r"Bash(?:\(\s*\*?(?::\s*\*)?\s*\))?", rule.strip()):
+            if isinstance(rule, str) and re.fullmatch(r"Bash(?:\(\s*+\*?(?::\s*+\*)?\s*+\))?", rule.strip()):
                 self.add(self.agent_sev(p, "MEDIUM"), "AGENT-AUTO-APPROVE", p, line_for(rule), f"Allow rule {rule!r} approves every shell command",
                          "Allow specific commands, e.g. Bash(npm test)")
         if data.get("enableAllProjectMcpServers") is True:
@@ -4054,7 +4171,7 @@ class Scanner:
                 self.add("LOW", "DYN-HEADER", None, 0, f"Missing {hdr}: {why}")
         if base.startswith("https") and "strict-transport-security" not in h:
             self.add("MEDIUM", "DYN-HSTS", None, 0, "Missing Strict-Transport-Security on HTTPS")
-        if re.search(r"\d+\.\d+", h.get("server", "")) or "x-powered-by" in h:
+        if re.search(r"\d\.\d", h.get("server", "")) or "x-powered-by" in h:
             self.add("INFO", "DYN-VERSION-LEAK", None, 0, f"Server discloses stack/version ({h.get('server') or h.get('x-powered-by')})")
         st, h2, _, _ = http("GET", base + "/", headers={"Origin": "https://evil.example"})
         acao, acac = h2.get("access-control-allow-origin", ""), h2.get("access-control-allow-credentials", "")
@@ -4063,7 +4180,7 @@ class Scanner:
         elif acao == "*" and acac.lower() == "true":
             self.add("HIGH", "DYN-CORS-STAR-CREDS", None, 0, "CORS wildcard with credentials")
         st, _, b404, _ = http("GET", base + "/__breakpoint_404__")
-        if st is not None and re.search(r"Traceback \(most recent|\bat \S+ \(.*:\d+:\d+\)|stack trace", b404, re.I):
+        if st is not None and re.search(r"Traceback \(most recent|\bat \S{1,300} \([^\n]{0,300}:\d{1,9}:\d{1,9}\)|stack trace", b404, re.I):
             self.add("HIGH", "DYN-TRACE-LEAK", None, 0, "Stack trace leaked on a 404/error page", "Disable debug, add a generic error handler")
         for path, sev in (("/.env", "CRITICAL"), ("/.git/config", "CRITICAL"), ("/actuator/env", "HIGH"),
                           ("/server-status", "MEDIUM"), ("/debug", "MEDIUM"), ("/phpinfo.php", "MEDIUM")):
@@ -4088,7 +4205,7 @@ class Scanner:
             routes = routes[:150]
         self.stats["probed"] = len(routes)
         for method, path in routes:
-            url = base + re.sub(r"\{[^}]*\}", "1", path)
+            url = base + re.sub(r"\{[^}]{0,200}\}", "1", path)
             label = f"{method} {path}"
             if method == "GET":
                 st, _, b, dt = http("GET", url)
@@ -4120,7 +4237,7 @@ class Scanner:
             try:
                 for d in parse_manifest(p):
                     deps.setdefault(d, p)
-            except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            except BAD_MANIFEST as e:
                 self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0,
                          f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked")
         self.stats["deps"] = len(deps)
@@ -4204,8 +4321,18 @@ MANIFESTS = {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock
 OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
 
 
+BAD_MANIFEST = (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+
+
 def parse_manifest(p: Path):
     """(ecosystem, name, version) for every pinned dependency in a lockfile or manifest; [] for any other file."""
+    deps = read_manifest(p)
+    if not all(isinstance(x, str) for d in deps for x in d):
+        raise TypeError("a name or version is not text")
+    return deps
+
+
+def read_manifest(p: Path):
     n = p.name
     if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
         return []
@@ -4228,7 +4355,7 @@ def parse_manifest(p: Path):
         out = []
         for block in src.split("\n\n"):
             h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
-            v = re.search(r'^\s+version:?\s+"?([^"\s]+)', block, re.M)
+            v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
             if h and v:
                 out.append(("npm", h.group(1), v.group(1)))
         return out
@@ -4246,12 +4373,12 @@ def parse_manifest(p: Path):
         d = json.loads(src)
         return [("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []]
     if n == "Gemfile.lock":
-        return [("RubyGems", m.group(1), m.group(2)) for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*)[^)]*\)$", src, re.M)]
+        return [("RubyGems", m.group(1), m.group(2)) for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)]
     if n == "go.mod":
         return [("Go", m.group(1), m.group(2)) for m in
-                re.finditer(r"^\s*(?:require\s+)?([\w.\-]+\.[\w.\-]+/[\w.\-/]+)\s+(v[\w.\-+]+)", src, re.M)]
+                re.finditer(r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M)]
     return [("PyPI", m.group(1), m.group(2)) for m in      # requirements*.txt: only exact pins are checkable
-            re.finditer(r"^\s*([A-Za-z0-9][\w.\-]*)(?:\[[^\]]*\])?\s*==\s*([\w.!+\-]+)", src, re.M)]
+            re.finditer(r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M)]
 
 
 def dep_norm(name):
@@ -4260,12 +4387,12 @@ def dep_norm(name):
 
 DEP_INDEX = {    # manifest -> regex whose groups are (name, version) at the entry that pins it
     "package-lock.json": r'node_modules/((?:@[^/"\n]+/)?[^/"\n]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"([^"]+)"',
-    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]+[^\n]*\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
-    "pnpm-lock.yaml": r"(?m)^\s+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
+    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]++[^\n]*+\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
+    "pnpm-lock.yaml": r"(?m)^[ \t]+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
     "Cargo.lock": r'(?m)^name = "([^"]+)"\s*\nversion = "([^"]+)"',
     "composer.lock": r'"name"\s*:\s*"([^"]+)"\s*,\s*"version"\s*:\s*"v?([^"]+)"',
     "Gemfile.lock": r"(?m)^    ([\w.\-]+) \(([^)\s]+)",
-    "go.mod": r"(?m)^\s*(?:require\s+)?([\w.\-]+\.[\w.\-]+/[\w.\-/]+)\s+(v[\w.\-+]+)",
+    "go.mod": r"(?m)^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)",
     "Pipfile.lock": r'"([^"]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"==([^"]+)"',
 }
 DEP_INDEX.update({"npm-shrinkwrap.json": DEP_INDEX["package-lock.json"], "poetry.lock": DEP_INDEX["Cargo.lock"],
@@ -4274,7 +4401,7 @@ DEP_INDEX.update({"npm-shrinkwrap.json": DEP_INDEX["package-lock.json"], "poetry
 
 def dep_index(src, manifest):
     """(normalized name, version) -> line of the entry that pins it, built in one pass over the manifest."""
-    rx = DEP_INDEX.get(manifest, r"(?im)^\s*([A-Za-z0-9][\w.\-]*)(?:\[[^\]]*\])?\s*==\s*([\w.!+\-]+)")
+    rx = DEP_INDEX.get(manifest, r"(?im)^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)")
     idx, line, last = {}, 1, 0
     for m in re.finditer(rx, src):     # count to the name itself: ^\s+ may start the match on a blank line above
         line += src.count("\n", last, m.start(1))
@@ -4567,6 +4694,8 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
         print(f"  {n} finding{'s' * (n != 1)} and {x} file{'s' * (x != 1)} hidden by this repo's own config and ignore comments; "
               "--untrusted shows them", file=out)
     blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
+    if n := sum(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CHECK-FAILED") for f in fs):
+        print(f"  {n} files or checks did not finish, so this result is incomplete (see BREAKPOINT-*)", file=out)
     print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){RESET}" if blockers
           else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}", file=out)
 

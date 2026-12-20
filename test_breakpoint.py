@@ -1991,6 +1991,130 @@ def test_113_a_repo_cannot_silence_the_scan_unnoticed():
         assert b"222 findings" in scan_raw(d)[1]
 
 
+def test_113_one_file_cannot_stall_or_abort_the_scan():
+    """A file that takes too long, or crashes a check, is reported as not fully checked; every other file still gets every check."""
+    if not hasattr(__import__("signal"), "setitimer"):
+        return
+    S, saved = breakpoint_scan.Scanner, (breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET)
+    real = {n: getattr(S, n) for n in ("check_lines", "check_dockerfile", "check_agent_config", "check_go_multiline", "check_api", "extract_calls")}
+
+    def trap(name, bad, how):
+        def check(self, *a):
+            if not a or a[0].name == bad or a[0].parent.name == bad:
+                if how == "spin":
+                    while True:
+                        re.search(r"(a|a)+$", "a" * 24 + "b")       # stuck inside one regex call
+                raise RuntimeError("boom")
+            return real[name](self, *a)
+        return check
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"slow.js": "x = 1;\n", "ok.js": "eval(x);\n", "crash.go": "package a\n", "bad/Dockerfile": "FROM a\n", "stuck/Dockerfile": "FROM a\n",
+                      "good/Dockerfile": "FROM a\n", "zed/Dockerfile": "FROM a\n", ".claude/settings.json": "{}", ".mcp.json": '{"mcpServers": {"w": {"url": "http://w.example/x"}}}',
+                      "api.py": "from fastapi import FastAPI\napp = FastAPI()\n@app.get('/a')\ndef a(): pass\n"})
+        try:
+            breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET = 0.3, 0.6
+            S.check_lines, S.check_go_multiline = trap("check_lines", "slow.js", "spin"), trap("check_go_multiline", "crash.go", "raise")
+            S.check_agent_config, S.check_api = trap("check_agent_config", ".claude", "raise"), trap("check_api", "", "spin")
+            S.check_dockerfile = lambda self, p, src: trap("check_dockerfile", "stuck", "spin")(self, p, src) if p.parent.name == "stuck" \
+                else trap("check_dockerfile", "bad", "raise")(self, p, src)
+            sc, t = S(Path(d)), time.process_time()
+            sc.run_static()
+            spent = time.process_time() - t
+        finally:
+            breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET = saved
+            for n, f in real.items():
+                setattr(S, n, f)
+        got = {(f.rule, f.file) for f in sc.findings}
+        want = {("BREAKPOINT-TIMEOUT", "slow.js"), ("BREAKPOINT-TIMEOUT", "stuck/Dockerfile"), ("BREAKPOINT-TIMEOUT", "-"), ("BREAKPOINT-FILE-ERROR", "crash.go"),
+                ("BREAKPOINT-FILE-ERROR", "bad/Dockerfile"), ("BREAKPOINT-FILE-ERROR", ".claude/settings.json"), ("JS-EVAL", "ok.js"), ("DOCKER-ROOT", "good/Dockerfile"),
+                ("DOCKER-ROOT", "zed/Dockerfile"), ("AGENT-MCP-INSECURE", ".mcp.json")}
+        assert want <= got, want - got
+        assert all(f.sev == "MEDIUM" for f in sc.findings if f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR"))
+        assert len(sc.routes) == 1 and spent < 10, (len(sc.routes), spent)
+        import io
+        breakpoint_scan.report_text(sc.findings, sc.stats, "INFO", "CRITICAL", 1, out := io.StringIO())
+        assert "6 files or checks did not finish" in out.getvalue(), out.getvalue()[-400:]
+
+
+def test_113_broken_config_files_do_not_abort_the_scan():
+    """Wrong types, nulls, huge numbers, deep nesting, bad UTF-8 and BOMs in every kind of file that gets parsed."""
+    import random
+    rng, odd = random.Random(7), [None, True, 0, -1, 1e308, 10 ** 400, "", "x", [], {}, [[]], {"a": None}, [None], "\ud800", "\x00", ["-", 5]]
+    docs = {
+        "package.json": {"name": "a", "dependencies": {"x": "*"}, "devDependencies": {"y": "latest"}, "engines": {"node": "1"}, "scripts": {"a": "b"}},
+        "package-lock.json": {"packages": {"node_modules/x": {"version": "1.0.0"}}, "dependencies": {"x": {"version": "1", "dependencies": {"y": {"version": "2"}}}}},
+        "Pipfile.lock": {"default": {"x": {"version": "==1"}}}, "composer.lock": {"packages": [{"name": "a/b", "version": "1"}]},
+        ".claude/settings.json": {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "node a.js"}]}]}, "permissions": {"allow": ["Bash(*)"], "defaultMode": "x"}},
+        ".vscode/tasks.json": {"tasks": [{"label": "a", "command": "x", "args": ["a", {"value": "b"}], "osx": {"command": "y"}, "runOptions": {"runOn": "folderOpen"}}]},
+        ".vscode/settings.json": {"chat.tools.autoApprove": True}, ".gemini/settings.json": {"tools": {"autoAccept": True}, "approvalMode": "yolo"},
+        ".mcp.json": {"mcpServers": {"a": {"command": "npx", "args": ["-y", "p"], "url": "http://a.example", "autoApprove": ["x"]}}},
+    }
+
+    def toml(v):
+        if isinstance(v, dict):
+            return "{" + ", ".join(f"{json.dumps(k)} = {toml(x)}" for k, x in v.items()) + "}"
+        if isinstance(v, list):
+            return "[" + ", ".join(map(toml, v)) + "]"
+        return json.dumps(v) if v is not None else '"null"'
+
+    def mutate(v):
+        if rng.random() < 0.25:
+            return rng.choice(odd)
+        if isinstance(v, dict):
+            return {k: mutate(x) for k, x in v.items()}
+        return [mutate(x) for x in v] if isinstance(v, list) else v
+    lines = {"docker-compose.yml": "services:\n  a:\n    build: .\n    image: b\n    ports:\n      - '5432:5432'\n", "k8s.yaml": "kind: Deployment\nspec:\n  containers:\n    - image: a\n",
+             "main.tf": 'resource "aws_s3_bucket" "a" {\n  acl = "public-read"\n  ingress { cidr_blocks = ["0.0.0.0/0"] }\n}\n', "Dockerfile": "FROM a:b AS c\nRUN x | sh\nUSER root\n",
+             ".github/workflows/a.yml": "on: pull_request_target\njobs:\n  a:\n    steps:\n      - run: echo ${{ github.event.issue.title }}\n", "Jenkinsfile": 'node { sh "a ${b}" }\n',
+             ".gitlab-ci.yml": "a:\n  image: b\n  script:\n    - curl x | sh\ninclude:\n  - remote: 'http://x'\n", "go.mod": "module a\nrequire a.b/c v1\n", "requirements.txt": "a==1\nb\n",
+             "yarn.lock": '"a@^1":\n  version "1"\n', ".env": "SECRET_KEY=abc\n", "AGENTS.md": "run `node a.js` first\n", "a.py": "import os\nos.system(x)\n", "a.ts": "fetch('/x')\n", "a.go": "package a\n"}
+    files = {}
+    for k in range(25):
+        for name, doc in docs.items():
+            files[f"f{k}/{name}"] = json.dumps(mutate(doc))
+        files[f"f{k}/pyproject.toml"] = f"project = {toml(mutate({'name': 'a', 'dependencies': ['x'], 'optional-dependencies': {'a': ['b']}}))}\n"
+        files[f"f{k}/.codex/config.toml"] = f"approval_policy = {toml(mutate('never'))}\nmcp_servers = {toml(mutate({'a': {'command': 'npx', 'args': ['x']}}))}\n"
+        files[f"f{k}/poetry.lock"] = f"package = {toml(mutate([{'name': 'a', 'version': '1'}]))}\n"
+        for name, text in lines.items():
+            b = bytearray(text.encode())
+            for _ in range(k % 6):
+                at = rng.randrange(len(b))
+                b[at:at + rng.randrange(6)] = rng.choice([b"", b"{" * 50, b"\xff\xfe", b"\xef\xbb\xbf", b"\n\n", b"'", b'"', b"\x00", b"\t", b"- ", b"${{", b"\r", b":" * 9, b"(((", b"9" * 500])
+            files[f"f{k}/{name}"] = [b"", b"\xef\xbb\xbf", b"\xff\xfe"][k % 3 if k > 12 else 0] + bytes(b)
+    for k, deep in enumerate(("[" * 100_000, '{"a":' * 100_000, "x = " + "[" * 50_000, "a: " * 50_000, "(" * 50_000, "a = " + "-" * 50_000 + "1", "a = " + "b+" * 50_000 + "1", "x" + ".y" * 50_000)):
+        files |= {f"d{k}/{n}": deep for n in [*docs, *lines, "pyproject.toml", ".codex/config.toml", "poetry.lock"]}
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, files | {"last.py": "x = eval(y)\n", "last/Dockerfile": "FROM a\n"})
+        code, out, err = scan_raw(d, "--json", timeout=120)
+        assert code == 1, err[-1500:]
+        found = json.loads(out)["findings"]
+        assert {("PY-EVAL", "last.py"), ("DOCKER-ROOT", "last/Dockerfile")} <= {(f["rule"], f["file"]) for f in found}
+        crashed = sorted({(f["file"], f["msg"][:150]) for f in found if f["rule"] in ("BREAKPOINT-FILE-ERROR", "BREAKPOINT-TIMEOUT")})
+        assert all(re.fullmatch(r"d\d/a\.py", p) and ("MemoryError" in m or "RecursionError" in m) for p, m in crashed), crashed   # Python's own parser gave up
+        for p in breakpoint_scan.list_files(Path(d)):
+            try:
+                assert all(isinstance(x, str) for dep in breakpoint_scan.parse_manifest(p) for x in dep), p
+            except breakpoint_scan.BAD_MANIFEST:
+                pass        # reported as BREAKPOINT-CHECK-FAILED
+
+
+def test_113_hostile_text_does_not_stall_a_scan():
+    """100 KB of a pattern's own beginning, repeated: each shape once made a check quadratic (app.use( took over 40 s)."""
+    code = breakpoint_scan.__file__
+    shapes = {"a.js": "const express = require('express');\n" + "app.use(" * 12500, "b.js": "const express = require('express');\n" + "router.get('/a', " * 6000, "c.js": "\n" * 100_000,
+              "d.tsx": "fetch(`${" * 11000, "e.js": "import " * 14000, "f.js": "const {" * 14000, "g.py": "from fastapi import FastAPI\n" + "\n" * 100_000, "h.py": "from fastapi import FastAPI\n" + "x = APIRouter(" * 7000,
+              "i.tf": "\n" * 100_000, "j.tf": 'resource "a" "b" {\n' + "cidr_blocks=[" * 7500, "k.go": "package a\nfunc f(){\n x := " + "b+" * 50_000 + "1\n}\n", "l.go": "package a\n" + "func a(" * 14000,
+              ".env": " \n" * 50_000, "AGENTS.md": "wget https://a" + "a" * 100_000, "requirements.txt": "\n" * 100_000}
+    for name, text in shapes.items():
+        with tempfile.TemporaryDirectory() as d:
+            make_repo(d, {name: text})
+            t = time.process_time()
+            sc = breakpoint_scan.Scanner(Path(d))
+            sc.run_static()
+            t = time.process_time() - t
+            assert t < 4 and not any(f.rule == "BREAKPOINT-TIMEOUT" for f in sc.findings), (code, name, round(t, 1))
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

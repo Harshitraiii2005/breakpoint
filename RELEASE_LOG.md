@@ -2,7 +2,7 @@
 
 Working memory of this release round, updated after every step. Every number names its evidence file.
 
-**Current phase:** B (build 1.1.3)
+**Current phase:** C (hardening 1.1.3): C1-C6 done, C7 next; then D gates
 
 ## Gates, 1.1.2 (before the freeze)
 
@@ -34,4 +34,20 @@ Working memory of this release round, updated after every step. Every number nam
 - `SECRET` is the largest source of wrong blocking findings (28 of 31 sampled). Not to be changed in 1.1.2.
 - 9 withheld holdout-5 findings are not reported to their maintainers yet.
 
-- C1: `use2.js` takes over 40 s (1.1.1 and 1.1.2). To be fixed in 1.1.3.
+- C7 agent-rule evasions: not yet tested.
+
+## Phase C findings, 1.1.3
+
+| # | Issue | Root cause | Fix | Evidence |
+|---|---|---|---|---|
+| C1 | `use2.js` (`app.use(` x 20,000) takes over 40 s | `(?:app\|router)\.use\([^)]*(...)` tried from every `app.use(` to the end of the file: quadratic | bounded (`[^)]{0,150}`), same for the 89 other slow patterns | `use2.js` 0.67 s, `$S/h3.json` -> `benchmark/hostile_v113.json` in D |
+| C2 | 90 of 546 patterns over 100 ms on 100 KB of their own pieces | four shapes: `(?m)^\s*` crossing blank lines; `[^x]*` from many starts; `\w*X\w*` with no left boundary; adjacent `\s*` that can split the same spaces; plus `(?:\\.\|.)*` (exponential) | `^[ \t]*`, bounds, `(?<![\w$])`, possessive `\s*+` | `benchmark/evidence/pattern_times_v113.py`; final run in D |
+| C2 | `close_paren`, `hcl_blocks`, `setting()` and Go `splice_sev` quadratic on hostile files | per-call scans to the end of the file; `text` before each SQL piece grows with every `+` | one-pass parenthesis table; bounded patterns; over 200 pieces counts as unreadable | same |
+| C3 | one file could stall a scan forever | no time limit | per-file CPU budget (10 s, SIGVTALRM, re-armed per file in cross-file passes); over budget = `BREAKPOINT-TIMEOUT` MEDIUM, the pass restarts without that file; summary says the result is incomplete | `test_113_one_file_cannot_stall_or_abort_the_scan` |
+| C4 | wrong types in package.json / pyproject / lockfiles crashed a whole pass (`AttributeError`, `RecursionError`) | parsers assumed dict/list/str | type guards; any check that still fails = `BREAKPOINT-FILE-ERROR` MEDIUM for that file, others still checked | `test_113_broken_config_files_do_not_abort_the_scan` (400 fuzzed files) |
+| C5 | text output could be forged by ANSI/control characters in file names and messages | unescaped output | escape non-printing characters | `test_113_output_cannot_be_forged` |
+| C6 | a hostile `.git/config` ran programs; symlinks read outside files; FIFO hung | git ran with repo config; no file-type checks | `git_env`; only regular files inside the folder | `test_113_git_never_runs_the_repos_programs`, `test_113_nothing_outside_the_folder_is_read` |
+| C6 | a repo could hide findings with its own `.breakpoint.toml` and ignore comments, unnoticed | trusted config | summary counts what the repo hid; `--untrusted` ignores it | `test_113_a_repo_cannot_silence_the_scan_unnoticed` |
+
+Regression after C1-C4 (28 older repos, 1.1.2 final vs 1.1.3 work): 12,619 findings, 0 removed, 0 added; agent findings above LOW: 0.
+Watchdog limit: Windows has no SIGVTALRM, so there only the pattern bounds apply (README).
