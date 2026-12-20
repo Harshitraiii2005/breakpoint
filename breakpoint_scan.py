@@ -250,7 +250,7 @@ PLACEHOLDER = ("your", "xxx", "example", "changeme", "change_me", "placeholder",
 JS_RULES = [
     (r"(?<![\w$.])eval\s*\(|\b(?:window|globalThis|self|global|top|parent)\.eval\s*\(", "HIGH", "JS-EVAL", "eval() executes arbitrary code", "Remove eval; use JSON.parse or a safe parser", None, True),
     (r"new\s+Function\s*\(", "HIGH", "JS-NEW-FUNCTION", "new Function() is eval in disguise", "Avoid dynamic code generation", None, True),
-    (r"\.innerHTML\s*=(?!=)|document\.write\s*\(", "HIGH", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
+    (r"\.innerHTML\s*=(?!=)|document\.write\s*\(", "LOW", "JS-XSS-SINK", "Raw HTML sink, XSS if any input is user-controlled", "Use textContent or sanitize with DOMPurify", None, True),
     (r"dangerouslySetInnerHTML", "MEDIUM", "JS-XSS-REACT", "dangerouslySetInnerHTML bypasses React escaping", "Sanitize input or render as React nodes", None, True),
     (r"(?<![=!<>])(?:==|!=)(?!=)", "LOW", "JS-LOOSE-EQ", "Loose equality (==/!=) coerces types", "Use === / !==", r"[=!]=\s*null\b", True),
     (r"\bconsole\.(?:log|debug)\(", "INFO", "JS-CONSOLE", "console.log left in code", "Remove or use a real logger", None, True),
@@ -2005,7 +2005,7 @@ class Scanner:
                         if not origin:
                             continue    # only text fixed in this file reaches the sink
                         if origin == 1:
-                            sev, msg = "MEDIUM", "Raw HTML sink, and this file doesn't show where the value comes from: XSS if any part is user-controlled"
+                            msg = "Raw HTML sink, and this file doesn't show where the value comes from: XSS if any part is user-controlled"
                         else:
                             msg = "Raw HTML sink fed from outside the page's code (URL, response, message or storage): XSS"
                     if rule == "JS-SQLI":

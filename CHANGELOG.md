@@ -2,9 +2,10 @@
 
 ## 1.1.2 (2026-12-17)
 
-Fewer wrong findings from the XSS, SQL and missing-auth rules. No new rules. On the repos used to find these fixes, labelled false positives fell from 89 to 74 and no labelled true positive was lost; that result is post-hoc. See `benchmark/REPORT.md`.
+Fewer wrong findings from the XSS, SQL and missing-auth rules. No new rules. On the repos used to find these fixes, labelled false positives fell from 89 to 74 and no labelled true positive was lost; that result is post-hoc. On 8 new repos, 27% of the frozen build's blocking findings were right (13 of 48 labelled), against 22% for 1.1.1 (13 of 60); the difference is within the margin of error. Planted-bug recall there: 70 of 179 for both versions on the original bug types, and 83 against 86 of 207 with two new types. See `benchmark/REPORT.md`.
 
-- `JS-XSS-SINK` follows the value through the file. Markup fixed in the file is not flagged: literals, constants, icon files, counts, the page's own origin, an element's own HTML, escaped values. A value from the URL, a response, a message or storage is HIGH. Anything else is now MEDIUM, "this file doesn't show where the value comes from". A comparison (`innerHTML === x`) is no longer taken for an assignment.
+- `JS-XSS-SINK` is now LOW, so it no longer blocks a release by default. On 8 unseen repos none of its 9 labelled findings at MEDIUM and above was right, and the benchmark protocol had fixed this outcome in advance. To get it back: `JS-XSS-SINK = "HIGH"` under `[severity]`.
+- `JS-XSS-SINK` follows the value through the file. Markup fixed in the file is not flagged: literals, constants, icon files, counts, the page's own origin, an element's own HTML, escaped values. The message says whether the value comes from outside (the URL, a response, a message, storage) or the file doesn't show where it comes from. A comparison (`innerHTML === x`) is no longer taken for an assignment.
 - `JS-XSS-REACT` skips fixed values, translations, and JSON with `<` escaped.
 - `JS-SQLI`, `GO-SQLI` and `PY-SQLI` look at where the spliced piece sits. Request input, or anything unknown where a value goes, is CRITICAL. An unknown table, column or clause is MEDIUM. Constants, numbers, quoted or escaped values and `?` lists are not flagged.
 - `JS-SQLI` now sees `"... = '" + x + "'"`. The quote inside the string used to hide it.

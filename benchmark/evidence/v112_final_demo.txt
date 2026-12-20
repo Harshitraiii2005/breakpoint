@@ -1,0 +1,10 @@
+
+planted bugs caught: 97/97
+findings not in the planted list: 7
+  extra   API-UNUSED-ROUTE         notifications/server.js
+  extra   API-UNUSED-ROUTE         notifications/server.js
+  extra   DEP-VULN                 backend/requirements.txt
+  extra   DOCKER-NO-DOCKERIGNORE   gateway/Dockerfile
+  extra   DOCKER-NO-HEALTHCHECK    gateway/Dockerfile
+  extra   GO-NO-TIMEOUT            gateway/main.go
+  extra   SECRET                   .env

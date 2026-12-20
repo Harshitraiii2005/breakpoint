@@ -465,6 +465,8 @@ Evidence: `evidence/v112_*.txt`.
 
 **Decided in advance, and triggered:** a group right less than half the time at MEDIUM and above, with at least 5 labelled, ships at LOW. `JS-XSS-SINK` is 0 of 9, so it does. The SQL rules (1 labelled) and `API-NO-AUTH` (4 labelled) have too few labels to trigger it.
 
+**Changed after the measurement:** only that. The released 1.1.2 is the frozen build with `JS-XSS-SINK` at LOW (two lines), so it blocks on nothing from that rule. Because the holdout is used up, this build was not measured on new repos. What is blocked elsewhere is identical, so on these 8 repos the blocking numbers above stay the same: 1.1.2 had no `JS-XSS-SINK` finding above MEDIUM.
+
 **What went wrong:**
 - **Labelling was only partly blind.** The sheet hides version, pool and severity, but the labeller, an AI model, also wrote the fixes. No person has checked the labels.
 - **One repo dominates.** 58 of 1.1.2's 93 blocking findings are in semaphore.

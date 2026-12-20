@@ -2,7 +2,7 @@
 
 Working memory of this release round, updated after every step. Every number names its evidence file.
 
-**Current phase:** A, waiting for a decision (see Open issues)
+**Current phase:** B (build 1.1.3)
 
 ## Gates, 1.1.2 (before the freeze)
 
@@ -25,12 +25,12 @@ Working memory of this release round, updated after every step. Every number nam
 ## Decisions
 
 - **Gate amended, 2026-12-20, before any holdout-5 code was read or scanned.** The gate allowed no planted-bug loss beyond six `rename-route` hits. 1.1.2 also loses two `text-to-html` sites. Neither value can be controlled by an attacker, so the maintainer accepted both. Details in `benchmark/REPORT.md`, 1.1.2 and holdout 5.
+- **`JS-XSS-SINK` is LOW in the released 1.1.2** (maintainer's decision, 2026-12-21). The protocol had fixed this outcome in advance. `holdout5-freeze` stays on the measured build. After the change: 56 of 56 tests on three Pythons (`benchmark/evidence/v112_final_tests.txt`), demo 97 of 97 (`v112_final_demo.txt`).
 - Agent-file rules stay out of 1.1.2, because they would add findings to the holdout comparison.
 - Nothing is merged or tagged for release before the maintainer replies "SHIP". The holdout freeze tag is local until the branches are pushed.
 
 ## Open issues
 
-- **Blocks phase B: `JS-XSS-SINK` must go to LOW.** PROTOCOL.md decided this in advance and holdout 5 triggered it (0 of 9 right). It changes 1.1.2's code after the freeze, so it needs the maintainer's word.
 - `SECRET` is the largest source of wrong blocking findings (28 of 31 sampled). Not to be changed in 1.1.2.
 - 9 withheld holdout-5 findings are not reported to their maintainers yet.
 
