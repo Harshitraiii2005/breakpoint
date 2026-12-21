@@ -1,0 +1,206 @@
+{
+ "CTFd__CTFd": {
+  "old": 735,
+  "new_non_agent": 735,
+  "removed": [],
+  "added": [],
+  "agent": [
+   [
+    "SRC-HIDDEN-UNICODE",
+    "LOW",
+    "tests/utils/test_validators.py",
+    137,
+    "Bidirectional control character: the code that runs differs from the code shown (Trojan Source)"
+   ]
+  ]
+ },
+ "ChatGPTNextWeb__NextChat": {
+  "old": 504,
+  "new_non_agent": 504,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "ItzCrazyKns__Perplexica": {
+  "old": 253,
+  "new_non_agent": 253,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "Lissy93__dashy": {
+  "old": 115,
+  "new_non_agent": 115,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "Mintplex-Labs__anything-llm": {
+  "old": 416,
+  "new_non_agent": 416,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "OpenSignLabs__OpenSign": {
+  "old": 269,
+  "new_non_agent": 269,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "advplyr__audiobookshelf": {
+  "old": 665,
+  "new_non_agent": 665,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "apache__answer": {
+  "old": 701,
+  "new_non_agent": 701,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "binwiederhier__ntfy": {
+  "old": 219,
+  "new_non_agent": 219,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "casdoor__casdoor": {
+  "old": 2709,
+  "new_non_agent": 2709,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "dgtlmoon__changedetection.io": {
+  "old": 482,
+  "new_non_agent": 482,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "fastapi__full-stack-fastapi-template": {
+  "old": 32,
+  "new_non_agent": 32,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "getfider__fider": {
+  "old": 227,
+  "new_non_agent": 227,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "gethomepage__homepage": {
+  "old": 45,
+  "new_non_agent": 45,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "hoppscotch__hoppscotch": {
+  "old": 1166,
+  "new_non_agent": 1166,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "karakeep-app__karakeep": {
+  "old": 285,
+  "new_non_agent": 285,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "lfnovo__open-notebook": {
+  "old": 78,
+  "new_non_agent": 78,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "linkwarden__linkwarden": {
+  "old": 445,
+  "new_non_agent": 445,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "louislam__uptime-kuma": {
+  "old": 341,
+  "new_non_agent": 341,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "mealie-recipes__mealie": {
+  "old": 508,
+  "new_non_agent": 508,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "pocket-id__pocket-id": {
+  "old": 147,
+  "new_non_agent": 147,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "rybbit-io__rybbit": {
+  "old": 430,
+  "new_non_agent": 430,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "spliit-app__spliit": {
+  "old": 59,
+  "new_non_agent": 59,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "statping-ng__statping-ng": {
+  "old": 920,
+  "new_non_agent": 920,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "thedevs-network__kutt": {
+  "old": 44,
+  "new_non_agent": 44,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "umami-software__umami": {
+  "old": 539,
+  "new_non_agent": 539,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "usememos__memos": {
+  "old": 69,
+  "new_non_agent": 69,
+  "removed": [],
+  "added": [],
+  "agent": []
+ },
+ "wizarrrr__wizarr": {
+  "old": 216,
+  "new_non_agent": 216,
+  "removed": [],
+  "added": [],
+  "agent": []
+ }
+}

@@ -1,0 +1,31 @@
+frozen 1.1.2: 24294e4ebbfda2b828aa76ee9be80f0036c7d0de5537a1187ce816b7fc4f1904 (= holdout5-freeze tag blob)
+frozen 1.1.2 at end: 24294e4ebbfda2b828aa76ee9be80f0036c7d0de5537a1187ce816b7fc4f1904
+text-to-html 71
+delete-guard 326
+text-to-html 40 {'112': 34, '113': 34}
+delete-guard 40 {'112': 21, '113': 21}
+('text-to-html', 'dgtlmoon__changedetection.io', 'changedetectionio/static/js/browser-steps.js', 52, 'document.getElementById(\'browser-seconds-remaining\').innerText = browser_interface_seconds_remaining + " secon', {'112': [], '113': []})
+('delete-guard', 'dgtlmoon__changedetection.io', 'changedetectionio/blueprint/watchlist/__init__.py', 47, '@login_optionally_required', {'112': [], '113': []})
+('delete-guard', 'dgtlmoon__changedetection.io', 'changedetectionio/blueprint/backups/__init__.py', 145, '@login_optionally_required', {'112': [], '113': []})
+('delete-guard', 'dgtlmoon__changedetection.io', 'changedetectionio/blueprint/watchlist/__init__.py', 234, '@login_optionally_required', {'112': [], '113': []})
+('text-to-html', 'Lissy93__dashy', 'src/directives/Tooltip.js', 218, 'inner.textContent = opts.content;', {'112': [], '113': []})
+('text-to-html', 'Lissy93__dashy', 'src/utils/Toast.js', 191, 'else msg.textContent = String(message);', {'112': [], '113': []})
+('text-to-html', 'Lissy93__dashy', 'src/directives/Tooltip.js', 355, 'inner.textContent = opts.content;', {'112': [], '113': []})
+('text-to-html', 'linkwarden__linkwarden', 'apps/worker/lib/preservationScheme/sanitizeHtmlForMonolith.ts', 169, 'styleElement.textContent = await sanitizeCss(', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/submissions.py', 46, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/admin/submissions.py', 12, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/brackets.py', 64, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/comments.py', 148, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/challenges.py', 1189, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/awards.py', 41, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/challenges.py', 1344, '@authed_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/modules.py', 106, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/audiences.py', 19, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/statistics/challenges.py', 15, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/statistics/submissions.py', 11, '@admins_only', {'112': [], '113': []})
+('delete-guard', 'CTFd__CTFd', 'CTFd/api/v1/hints.py', 43, '@admins_only', {'112': [], '113': []})
+('text-to-html', 'rybbit-io__rybbit', 'docs/src/components/SpinningGlobe.tsx', 561, 'styleEl.textContent = tooltipStyles;', {'112': [], '113': []})
+('delete-guard', 'wizarrrr__wizarr', 'app/activity/api/blueprint.py', 851, '@login_required', {'112': [], '113': []})
+('delete-guard', 'wizarrrr__wizarr', 'app/activity/api/blueprint.py', 489, '@login_required', {'112': [], '113': []})
+('delete-guard', 'wizarrrr__wizarr', 'app/blueprints/wizard_admin/routes.py', 741, '@login_required', {'112': [], '113': []})
+('delete-guard', 'wizarrrr__wizarr', 'app/blueprints/webauthn/routes.py', 200, '@login_required', {'112': [], '113': []})

@@ -7,10 +7,30 @@ from pathlib import Path
 
 scanner = sys.argv[1] if len(sys.argv) > 1 else "breakpoint_scan.py"
 out = sys.argv[2] if len(sys.argv) > 2 else "benchmark/hostile_v113.json"
-src = (Path(__file__).parent / "hostile_v112.py").read_text()
-H = {}
-exec(src[src.index("H={"):src.index("only=")], {"H": H}, ns := {})          # the 1.1.2 corpus, including use2.js
-H = dict(ns["H"])
+# the 1.1.2 corpus (benchmark/evidence/hostile_v112.py), including use2.js
+H={"sinks.js":"".join(f"let a{i} = a{i-1};\nx.innerHTML = a{i};\n" for i in range(1,9000)),
+ "samevar.js":"x.innerHTML = a;\na = b + a;\n"*9000,
+ "tmpl.js":"x.innerHTML = `"+"${`"*9000,
+ "tmpl2.js":("x.innerHTML = `"+"${a}"*1200+"`;\n")*60,
+ "parens.js":"x.innerHTML = "+"("*40000,
+ "braces.js":"const {"*30000+"\nx.innerHTML = a\n",
+ "colon.js":"a : b "*30000+"\nx.innerHTML = a\n",
+ "dots.js":"a.b"*40000+"\nx.innerHTML = a\n",
+ "cond.js":"x.innerHTML = "+"a 'b' "*900+";\n"+"x.innerHTML = a;\n"*3000,
+ "sql.js":"db.query(`select ${a} ${b}`);\n"*6000,
+ "sql2.js":'db.query("a" + '+"b + "*2000+"c);\n"*1+'db.query("a" + b);\n'*5000,
+ "use.js":"const express=require('express');\nconst app=express();\n"+"app.use(auth, r);\n"*8000,
+ "use2.js":"const express=require('express');\n"+"app.use("*20000,
+ "routes.js":"const express=require('express');\n"+"router.post('/x', a, b);\n"*4000,
+ "q.go":"package a\nfunc f(t string) {\n"+'\tdb.Query("SELECT * FROM " + t)\n'*9000+"}\n",
+ "v.go":"package a\nfunc f(t string) {\n"+'\tq := "SELECT * FROM " + t\n\tdb.Query(q)\n'*5000+"}\n",
+ "clean.go":"package a\nfunc f(t string) {\n"+'\tdb.Query("SELECT * FROM " + quote('+"a("*200+"))\n"*1+'\tdb.Query("S" + '+"quote"*6000+")\n}\n",
+ "names.go":"package a\nfunc f(t string) {\n"+"".join(f'\tq{i} := "SELECT * FROM " + t\n' for i in range(6000))+"}\n",
+ "sql.py":"def f(c,t):\n"+"    c.execute(f'select * from {t}')\n"*5000,
+ "sqlv.py":"def f(c,t):\n    q = f'select {t}'\n"+"    q += f' {t}'\n    c.execute(q)\n"*700,
+ "cls.py":"from fastapi import Depends\n"+"".join(f"class A{i}(A{i+1}):\n    x = Depends(y)\n" for i in range(4000)),
+ "inc.py":"app.include_router("+"("*20000,}
+H = dict(H)
 K = 100_000
 big = lambda x, n=K: (x * (n // len(x) + 1))[:n]  # noqa: E731
 EXPRESS, FAST, GO = "const express = require('express');\n", "from fastapi import FastAPI\napp = FastAPI()\n", "package a\nfunc f(t string) {\n"

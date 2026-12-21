@@ -1,0 +1,27 @@
+{
+ "astral-sh/ruff": {
+  "commit": "01397a117be1973821743ecb44715606de277111",
+  "files_scanned": 8935,
+  "hidden_unicode_findings": []
+ },
+ "django/django": {
+  "commit": "75c356457b9c742933124e6dc2eb7422135c5c30",
+  "files_scanned": 5615,
+  "hidden_unicode_findings": []
+ },
+ "expressjs/express": {
+  "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "files_scanned": 216,
+  "hidden_unicode_findings": []
+ },
+ "fastapi/fastapi": {
+  "commit": "48f3584d8bf2326e26b5ccd4fc26156a49e6937b",
+  "files_scanned": 3056,
+  "hidden_unicode_findings": []
+ },
+ "microsoft/vscode": {
+  "commit": "281d13b6dbb0010824c5a15b782d9f71639e9008",
+  "files_scanned": 20207,
+  "hidden_unicode_findings": []
+ }
+}

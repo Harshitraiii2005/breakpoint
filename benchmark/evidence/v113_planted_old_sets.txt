@@ -1,0 +1,5 @@
+planted bugs on the 4 old sets, near-rule count: frozen 1.1.2 (v112 files) vs 1.1.3 (v113 files)
+sealed 178 1.1.2: 93 1.1.3: 93 lost: [] gained: []
+holdout2 140 1.1.2: 76 1.1.3: 76 lost: [] gained: []
+holdout3 157 1.1.2: 93 1.1.3: 93 lost: [] gained: []
+holdout4 159 1.1.2: 73 1.1.3: 73 lost: [] gained: []

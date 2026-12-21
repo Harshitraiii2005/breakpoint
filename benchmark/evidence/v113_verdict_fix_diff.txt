@@ -1,0 +1,21 @@
+Verdict fix (repo config that would hide a block is named in the verdict): full JSON findings before vs after, same input
+command: python3 before.py|after.py scan REPO --json; compare findings arrays, stats keys and exit codes
+
+4771,4772c4771,4774
+<     print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){RESET}" if blockers
+<           else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}", file=out)
+---
+>     off = stats.get("hidden_blocking", 0)
+>     off = f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
+>     print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{RESET}" if blockers
+>           else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}{off}", file=out)
+4876a4879
+>     would_block = sum(RANK[f.sev] <= RANK[(a.fail_on or "HIGH").upper()] for f in sc.findings)   # before the repo's own config
+4884a4888
+>     sc.stats["hidden_blocking"] = max(0, would_block - sum(RANK[f.sev] <= RANK[fail_on] for f in fs))
+
+expressjs__express: 47 findings; findings identical: True ; stats keys added: ['hidden_blocking'] ; exit before/after: 1 1
+fastapi__fastapi: 335 findings; findings identical: True ; stats keys added: ['hidden_blocking'] ; exit before/after: 1 1
+vh.aH15: 9002 findings; findings identical: True ; stats keys added: ['hidden_blocking'] ; exit before/after: 0 0
+vc.p0ii: 0 findings; findings identical: True ; stats keys added: ['hidden_blocking'] ; exit before/after: 0 0
+(vh.* = hostile corpus use2.js + sinks.js + a.py with .breakpoint.toml: disable PY-EVAL, fail_on CRITICAL, JS-* LOW; vc.* = disable ["*"])

@@ -1,0 +1,20 @@
+ok         git fsmonitor runs code 1
+ok         git clean filter runs code with --diff 0
+ok         git external diff / textconv runs code 0
+ok         symlink to a file outside is read 0
+ok         symlinked config echoes outside text wf0d98lgw0000gn/T/pocoefn280k/s2/.breakpoint.toml is a link to a place outside the scanned folder, so it was not opened
+
+ok         FIFO hangs the scan 0
+ok         FIFO as config hangs 2
+ok         unreadable file crashes 1
+ok         file name output injection: newline 1
+ok         file name output injection: ansi 1
+ok         file name output injection: gha 1
+ok         file name output injection: bidi 1
+ok         finding text: ANSI 
+ok         finding text: ##[ / ##vso[ commands 
+ok         json invalid or raw control bytes 1
+ok         sarif invalid or raw control bytes 1
+ok         undecodable file name crashes []
+VULNERABLE repo's own config silences everything, unannounced 0
+ok         repo's own ignore comments, unannounced 0

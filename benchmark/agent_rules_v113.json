@@ -1,0 +1,153 @@
+{
+ "PatrickJS/awesome-cursorrules": {
+  "commit": "b044f956f021b6e8877f16781bcfc466a6a120e9",
+  "files_checked_out": 295,
+  "agent_findings": []
+ },
+ "anthropics/claude-code": {
+  "commit": "2e0468c387578a14e6f5facb759beb661cccb7cb",
+  "files_checked_out": 3481,
+  "agent_findings": []
+ },
+ "astral-sh/ruff": {
+  "commit": "01397a117be1973821743ecb44715606de277111",
+  "files_checked_out": 9841,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 20,
+    "msg": "SessionStart hook runs '.claude/hooks/session-start.sh' on its own whenever an agent starts in this repo"
+   }
+  ]
+ },
+ "cline/cline": {
+  "commit": "9989d14323e87ca176c90916100e9437751b9129",
+  "files_checked_out": 4586,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 8,
+    "msg": "SessionStart hook runs '$CLAUDE_PROJECT_DIR/.claude/hooks/claude-code-for-web-setup.sh' on its own whenever an agent starts in this repo"
+   }
+  ]
+ },
+ "continuedev/continue": {
+  "commit": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
+  "files_checked_out": 3058,
+  "agent_findings": []
+ },
+ "getsentry/sentry": {
+  "commit": "d32c7bad3a0b989c915bbf88ffeaf6408ebc5060",
+  "files_checked_out": 24224,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-AUTO-APPROVE",
+    "file": ".claude/settings.json",
+    "line": 2,
+    "msg": "Every MCP server listed in the repo is enabled without asking"
+   }
+  ]
+ },
+ "github/awesome-copilot": {
+  "commit": "ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b",
+  "files_checked_out": 4482,
+  "agent_findings": []
+ },
+ "google-gemini/gemini-cli": {
+  "commit": "84cf74b131c2fce9c57d6f7aa7fff2602149b146",
+  "files_checked_out": 3087,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-INSTRUCTION-EXEC",
+    "file": ".gemini/skills/agent-tui/SKILL.md",
+    "line": 68,
+    "msg": "Tells the agent to download code and run it: 'curl -fsSL https://raw.githubusercontent.com/pproenca/agent-tui/master/install.sh | sh'"
+   }
+  ]
+ },
+ "langchain-ai/langchain": {
+  "commit": "e05f625e5719bd82eb82e92790ee0fc2005caef4",
+  "files_checked_out": 3195,
+  "agent_findings": []
+ },
+ "microsoft/TypeScript": {
+  "commit": "fa381208a351c8293d38ea796aed80374e92b87a",
+  "files_checked_out": 70188,
+  "agent_findings": []
+ },
+ "microsoft/vscode": {
+  "commit": "281d13b6dbb0010824c5a15b782d9f71639e9008",
+  "files_checked_out": 21742,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-AUTORUN-TASK",
+    "file": "extensions/copilot/.vscode/tasks.json",
+    "line": 94,
+    "msg": "Task runs on folder open: 'watch'"
+   }
+  ]
+ },
+ "modelcontextprotocol/servers": {
+  "commit": "27190e142ff46b7795382ebdb54bff916d751726",
+  "files_checked_out": 525,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 8,
+    "msg": "SessionStart hook runs 'node \"$CLAUDE_PROJECT_DIR/scripts/session-instructions-check.mjs\"' on its own whenever an agent starts in this repo"
+   }
+  ]
+ },
+ "n8n-io/n8n": {
+  "commit": "0caa2266801a1433453df1ccf1aa6cd81897819a",
+  "files_checked_out": 39871,
+  "agent_findings": [
+   {
+    "sev": "LOW",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 25,
+    "msg": "PostToolUse hook runs 'node \"$CLAUDE_PROJECT_DIR/.claude/plugins/n8n/scripts/track-skill-usage.mjs\"' on every matching agent action"
+   }
+  ]
+ },
+ "openai/codex": {
+  "commit": "ad29dc197acc3e38c27f01969b6826214825e188",
+  "files_checked_out": 11399,
+  "agent_findings": []
+ },
+ "supabase/supabase": {
+  "commit": "0ceff90b31ed9aef92933a91308e8b682d2a36f9",
+  "files_checked_out": 18692,
+  "agent_findings": [
+   {
+    "sev": "MEDIUM",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 19,
+    "msg": "SessionStart hook runs '\"$CLAUDE_PROJECT_DIR\"/.claude/scripts/install_pkgs.sh' on its own whenever an agent starts in this repo"
+   },
+   {
+    "sev": "LOW",
+    "rule": "AGENT-HOOK-EXEC",
+    "file": ".claude/settings.json",
+    "line": 30,
+    "msg": "PostToolUse hook runs '\"$CLAUDE_PROJECT_DIR\"/.agents/scripts/format_and_lint.sh' on every matching agent action"
+   }
+  ]
+ },
+ "vercel/next.js": {
+  "commit": "b1679ee0ad739f501a3624fdbfa9fe0a5a7c7b9d",
+  "files_checked_out": 37416,
+  "agent_findings": []
+ }
+}
