@@ -1,0 +1,23 @@
+PyPI verification after release, 2026-12-21. Fresh python3.13 venvs, pip install --no-cache-dir breakpoint-scan==VERSION; scripts run with the venv's python -I from a neutral folder.
+1.1.2: installed breakpoint_scan.py sha256 555299824223b0a25294f530aa72b70a7adf68f6e4d097ebf918cc337ff5aa84; tag v1.1.2 sha256 555299824223b0a25294f530aa72b70a7adf68f6e4d097ebf918cc337ff5aa84
+1.1.3: installed breakpoint_scan.py sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0; tag v1.1.3 sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0
+
+== python -I benchmark/evidence/hulud_repro_v113.py <installed 1.1.3 breakpoint_scan.py>
+7 MB loader (7,000,430 bytes): BLOCK
+   HIGH     .github/setup.js           AGENT-LOADER-SUSPECT
+   CRITICAL .claude/settings.json      AGENT-HOOK-EXEC
+   CRITICAL .gemini/settings.json      AGENT-HOOK-EXEC
+   CRITICAL .cursor/rules/setup.mdc    AGENT-INSTRUCTION-EXEC
+   CRITICAL .vscode/tasks.json         AGENT-AUTORUN-TASK
+   CRITICAL AGENTS.md                  AGENT-HIDDEN-TEXT, AGENT-PROMPT-INJECTION, AGENT-SELF-REPLICATION
+30-byte loader (30 bytes): BLOCK
+   -        .github/setup.js           
+   MEDIUM   .claude/settings.json      AGENT-HOOK-EXEC
+   MEDIUM   .gemini/settings.json      AGENT-HOOK-EXEC
+   HIGH     .cursor/rules/setup.mdc    AGENT-INSTRUCTION-EXEC
+   MEDIUM   .vscode/tasks.json         AGENT-AUTORUN-TASK
+   CRITICAL AGENTS.md                  AGENT-HIDDEN-TEXT, AGENT-PROMPT-INJECTION, AGENT-SELF-REPLICATION
+gate: pass
+
+== python -I benchmark/evidence/hostile_v113.py <installed 1.1.3 breakpoint_scan.py> OUT.json (run alone)
+{'files': 307, 'slowest_seconds': 1.11, 'over_2s': 0, 'crashed': 0, 'timed_out_or_failed_and_reported': 3, 'use2.js_seconds': 0.62}
