@@ -1,0 +1,8 @@
+GitHub settings for release safety, read 2026-12-21 18:31:53 UTC via the REST API
+== GET repos/Harshitraiii2005/breakpoint/environments/pypi
+{"deployment_branch_policy":{"custom_branch_policies":true,"protected_branches":false},"name":"pypi","protection_rules":[{"prevent_self_review":false,"reviewers":["Harshitraiii2005"],"type":"required_reviewers"},{"prevent_self_review":null,"reviewers":[],"type":"branch_policy"}]}
+== GET repos/Harshitraiii2005/breakpoint/environments/pypi/deployment-branch-policies
+{"name":"v*","type":"tag"}
+== GET repos/Harshitraiii2005/breakpoint/private-vulnerability-reporting
+{"enabled":true}
+Before 2026-12-22: environment pypi had protection_rules [] and deployment_branch_policy null (read in this session before the change).
