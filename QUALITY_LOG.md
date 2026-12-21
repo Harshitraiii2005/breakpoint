@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0 and 1 done (release-check on PRs; pinned dev tools and the scoreboard CI job). Next: step 2 (rule registry metadata and docs/rules.md). Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0 and 1 done, plus the B023 review (no bugs) and the format-only PR. Next: step 2 (rule registry metadata and docs/rules.md). Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -24,10 +24,10 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 | # | Criterion | Target | Measured | Met |
 |---|---|---|---|---|
-| 1 | Largest module | ≤ 600 lines | `breakpoint_scan.py`, 4,964 lines | no |
+| 1 | Largest module | ≤ 600 lines | `breakpoint_scan.py`, 4,964 lines; 8,093 after formatting (same code) | no |
 | 2 | Cyclomatic complexity (radon) | ≤ 15 per function, none > 25 | 210 functions: 53 over 15, 34 over 25; worst `Scanner.check_python` at 143 | no |
 | 3 | mypy --strict | clean on core/ and engines/, rules/ typed | 1,035 errors (739 no-untyped-call, 206 no-untyped-def) | no |
-| 4 | ruff, pinned config | clean | baseline: no config; 59 findings, from a stray config outside the repo. Since step 1, pinned (`pyproject.toml`: E W F I B UP SIM RUF, line length 120): 709 findings (CI run 50882380213, scoreboard job); the new tools add none | no |
+| 4 | ruff, pinned config | clean | baseline: no config; 59 findings, from a stray config outside the repo. Since step 1, pinned (`pyproject.toml`: E W F I B UP SIM RUF, line length 120): 709 findings (CI run 50882380213, scoreboard job); the new tools add none. After the format PR: 108, no E501 left (`benchmark/evidence/q1_format.txt`) | no |
 | 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% (CLI subprocesses and pool workers included); no core/ yet | no |
 | 6 | mutmut score | ≥ 80% on rules/ and engines/ | not measured: those packages don't exist yet | no |
 | 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
@@ -40,6 +40,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | Step | Change | Findings vs baseline_113 | Scanner sha256 | Evidence |
 |---|---|---|---|---|
 | 1 | pinned ruff config, pinned dev tools, scoreboard CI job | identical (32 scans, 182,890 findings) | 8368a445…, unchanged | `benchmark/evidence/q1_step1.txt`; scoreboard in CI run 50882380213 (1/10) |
+| format | ruff format and line-length fixes only; AST identical except docstring whitespace | identical (32 scans, 182,890 findings) | 8368a445… → **abeaeab8…**: formatting only | `benchmark/evidence/q1_format.txt` |
 
 ## Phase 0: release safety
 
@@ -62,6 +63,9 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **release-check runs on every push and PR in plan mode** (`tools/check_release.py --plan`); the tag checks stay tag-only. This closes the gap where a skipped required check counted as passing on PRs.
 - **ruff config (step 1):** rules E, W, F, I, B, UP, SIM and RUF; line length 120; target py311. Chosen as a common, moderate standard, not to fit today's code (709 findings). The maintainer can change it; any change is recorded here.
 - **The scoreboard is `tools/scoreboard.py`** (stdlib, portable), run by the CI job `scoreboard`, which reports to the job summary and never fails the build. `benchmark/evidence/maintainability.sh` stays as the record of how the baseline was measured. Scoring: one point per criterion met.
+- **B023 (16 findings): none is a real late-binding bug** (`benchmark/evidence/q1_b023_review.md`). Each inner function runs only in the loop iteration that defines it. They stay in the ruff count until the refactor moves the helpers.
+- **Formatting is proven by the syntax tree:** `benchmark/evidence/ast_same.py` (old vs new: identical, or identical except docstring whitespace, as in black's safety check), plus the rule-ID set, the tests and the findings diff.
+- **Rule for all work: never change a working tree while tests or measurements run on it;** runs get their own `git worktree`.
 - **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/baseline_113 NEW` compares every scan's exit code, stats and full findings, but not scan time.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 
