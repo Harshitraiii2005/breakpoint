@@ -1983,6 +1983,7 @@ def test_113_a_repo_cannot_silence_the_scan_unnoticed():
             subprocess.run(["git", "-C", d, "init", "-q"], check=True)
         code, out, _ = scan_raw(d)
         assert code == 0 and b"hidden by this repo" in out and b"3 findings and 1 file" in out and b"--untrusted" in out, out
+        assert b"pass, nothing at or above CRITICAL" in out and b"would block without this repo's own config" in out, out    # disable + fail_on
         code, out, _ = scan_raw(d, "--untrusted")
         assert code == 1 and b"hidden by" not in out, out
         found = {(f["rule"], f["file"]) for f in json.loads(scan_raw(d, "--untrusted", "--json")[1])["findings"]}

@@ -4768,8 +4768,10 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
     blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
     if n := sum(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CHECK-FAILED") for f in fs):
         print(f"  {n} files or checks did not finish, so this result is incomplete (see BREAKPOINT-*)", file=out)
-    print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){RESET}" if blockers
-          else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}", file=out)
+    off = stats.get("hidden_blocking", 0)
+    off = f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
+    print(f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{RESET}" if blockers
+          else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}{off}", file=out)
 
 
 def to_sarif(fs):
@@ -4874,6 +4876,7 @@ def main(argv=None):
         return 130
 
     fs, hidden = [], sc.ignored
+    would_block = sum(RANK[f.sev] <= RANK[(a.fail_on or "HIGH").upper()] for f in sc.findings)   # before the repo's own config
     for f in sc.findings:
         if any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
             hidden += 1
@@ -4882,6 +4885,7 @@ def main(argv=None):
             if fnmatch.fnmatch(f.rule, pat):
                 f.sev = sev
         fs.append(f)
+    sc.stats["hidden_blocking"] = max(0, would_block - sum(RANK[f.sev] <= RANK[fail_on] for f in fs))
     if a.write_baseline:
         n = write_baseline(a.write_baseline, fs)
         print(f"breakpoint: wrote {n} accepted findings to {a.write_baseline}", file=sys.stderr)
