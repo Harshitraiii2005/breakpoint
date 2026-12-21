@@ -2334,6 +2334,13 @@ def test_release_check_refuses_unplanned_tags():
     assert len(c.problems("v9.9.9", "1.1.3", planned, False)) == 3
     r = subprocess.run([sys.executable, str(HERE / "tools" / "check_release.py"), "v0.0.1", "HEAD"], capture_output=True, text=True)
     assert r.returncode == 1 and "RELEASES_PLANNED" in r.stderr, (r.returncode, r.stderr)
+    # plan mode, on every PR: __version__, RELEASES_PLANNED.md and CHANGELOG.md must agree
+    assert c.changelog_version("# Changelog\n\n## Unreleased\n\n## 1.2.0 (2027-01-01)\n## 1.1.3\n") == "1.2.0"
+    assert c.plan_problems("1.2.0", {"1.2.0"}, "1.2.0") == []
+    assert any("RELEASES_PLANNED" in p for p in c.plan_problems("1.2.0", {"1.1.3"}, "1.2.0"))     # bumped, not planned
+    assert any("CHANGELOG" in p for p in c.plan_problems("1.2.0", {"1.2.0"}, "1.1.3"))           # bumped, no entry
+    r = subprocess.run([sys.executable, str(HERE / "tools" / "check_release.py"), "--plan"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr                                                          # this tree agrees
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

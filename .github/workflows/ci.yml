@@ -23,9 +23,9 @@ jobs:
       - run: git --version && python test_breakpoint.py
 
   release-check:
-    # Every version tag, before anything is built or uploaded: the tag must equal __version__, be listed in
+    # Every push and pull request: __version__, RELEASES_PLANNED.md and CHANGELOG.md must agree (plan mode).
+    # On a version tag, before anything is built or uploaded, also: the tag must equal __version__, be listed in
     # RELEASES_PLANNED.md (the maintainer's written approval) and point at a commit on main.
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +34,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: python tools/check_release.py "$GITHUB_REF_NAME" origin/main
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/check_release.py "$GITHUB_REF_NAME" origin/main
+      - if: "!startsWith(github.ref, 'refs/tags/v')"
+        run: python tools/check_release.py --plan
 
   publish:
     # Only after the tests and the release check pass, and only once the maintainer approves the deployment:
