@@ -29,6 +29,26 @@ Rules can still be wrong: false positives happen. When one fires wrongly, the ru
 
 It caught only 3 of 51 real published vulnerabilities, because authorization and business-logic bugs are out of reach for a rule set. The labels were made by an AI model reading the code, and a human spot-check is pending; the scanner itself uses no AI. The method, every label, a comparison with Semgrep, Bandit and ESLint, a correction to an earlier recall figure, and a one-command reproduce script are in [benchmark/REPORT.md](benchmark/REPORT.md).
 
+**1.1.3 release gates.** Every gate was measured on the final 1.1.3 build before release; the speed rows compare 1.1.3 with 1.1.2 (median of 3 alternating runs). Evidence for each row is in [benchmark/REPORT.md](benchmark/REPORT.md) (1.1.3 section) and [RELEASE_LOG.md](RELEASE_LOG.md).
+
+| Gate | Threshold | Measured | Result |
+|---|---|---|---|
+| Tests | 100% on 3.11, 3.12, 3.13 | 82 of 82 on each (macOS); also green on Ubuntu, 3.11–3.14 | pass |
+| Self-scan | no CRITICAL or HIGH | 0 CRITICAL, 0 HIGH | pass |
+| AI Hulud repro, 7 MB loader | BLOCK; every trigger file CRITICAL or HIGH | BLOCK; every trigger file CRITICAL or HIGH | pass |
+| AI Hulud repro, 30-byte loader | still BLOCK | BLOCK | pass |
+| Agent-rule evasions | blocked or documented | 32 of 33 blocked; 1 documented | pass |
+| Hostile corpus | every file under 2 s, no hang or crash | 307 files, slowest 1.75 s, 0 crashes | pass |
+| 16 public agent-file repos | 0 false CRITICAL or HIGH | 0 (7 MEDIUM, 2 LOW) | pass |
+| Hidden Unicode, 5 full clones | 0 false findings | 0 in 38,029 files | pass |
+| 28 older repos | non-agent findings identical to 1.1.2 | 12,619 identical; 1 new agent finding (LOW) | pass |
+| 51 advisories | no worse than frozen 1.1.2 | 11 strict, 16 lenient; 0 changed | pass |
+| Planted bugs | no worse than frozen 1.1.2 | 93/178, 76/140, 93/157, 73/159; 34/40, 21/40; all equal to 1.1.2 | pass |
+| Speed, django | wall and CPU within 10% of 1.1.2 | wall −6.1%, CPU −2.9% | pass |
+| Speed, vscode | wall and CPU within 10% of 1.1.2 | wall −18.7%, CPU −10.4% | pass |
+
+Not verified: Windows, which has no per-file time limit (see Known limits).
+
 **Demo.** [breakpoint-demo](https://github.com/Harshitraiii2005/breakpoint-demo) is a small shop app (FastAPI, React, Go, Express, Docker) with 97 bugs planted on purpose and listed before the first scan. On that first run, 1.0.2 caught 94 of them, found 5 real bugs nobody planted, and reported 2 false positives. Later versions fixed those, so the demo is now a regression test rather than a blind one; 1.0.4, 1.0.6 and 1.0.7 catch all 97. Clone it and run `python prove.py` to check.
 
 ## What it checks
