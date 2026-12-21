@@ -1,0 +1,55 @@
+Step 1 evidence: pinned ruff config and dev tools, scoreboard CI job. Scanner unchanged.
+breakpoint_scan.py sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0 (main ba2d715: 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0)
+
+== Findings diff against benchmark/baseline_113 (28 regression repos, hostile corpus default and --untrusted, both AI Hulud repros)
+$ python3 benchmark/evidence/baseline_v113.py breakpoint_scan.py benchmark/work SCRATCH OUT && python3 benchmark/evidence/findings_diff.py benchmark/baseline_113 OUT
+32 scans, 182890 findings in base: IDENTICAL
+
+== Tests, Python 3.11 to 3.13 (local)
+python3.11: 83 ok, exit 0
+python3.12: 83 ok, exit 0
+python3.13: 83 ok, exit 0
+
+== Self-scan, branch vs main: new findings
+13 INFO PY-PRINT in tools/scoreboard.py and benchmark/evidence/findings_diff.py (command-line tools that print their report); no other change
+
+== Scoreboard, local run of tools/scoreboard.py at ba2d715 + this change, before the refactor of its main()
+## Maintainability scoreboard: 1/10
+
+Commit ba2d715, `breakpoint_scan.py` sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 83 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 4964 (`breakpoint_scan.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 228 functions: 54 over 15, 35 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/ | 1035 errors on breakpoint_scan.py | no |
+| 4 | ruff, pinned config | clean | 714 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% overall; core/ doesn't exist yet | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 82–97 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md missing, docs/adr missing | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 1847
+- 115: `Scanner.extract_routes` line 3140
+- 87: `Scanner.check_python_ml` line 2204
+- 79: `main` line 4813
+- 71: `Scanner.check_lines` line 2348
+- 71: `Scanner.check_deploy` line 3532
+- 67: `Scanner.py_wrappers` line 2815
+- 66: `Scanner.check_agent_config` line 4142
+- 59: `Scanner.check_llm_output` line 2295
+- 56: `Scanner.check_js_html` line 2570
+
+mypy --strict by code: no-untyped-call 739, no-untyped-def 206, var-annotated 29, attr-defined 24, union-attr 14, assignment 10, operator 4, arg-type 3
+
+ruff by code: E501 605, RUF021 51, B023 16, B905 10, RUF005 8, E741 4, RUF100 4, UP033 3, RUF007 2, B007 2, UP031 2, I001 1
+
+CI runs: 50880089646 (ba2d715, success) 97 s; 50877370292 (d7498c2, success) 87 s; 50874054587 (b5132b0, success) 93 s; 50872674142 (1d42773, success) 89 s; 50868916477 (8fa8fe9, success) 82 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.

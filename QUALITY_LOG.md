@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Step 0 (release-check on PRs) done; next: step 1 (pinned ruff config, pinned dev tools, the scoreboard as a CI job). Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0 and 1 done (release-check on PRs; pinned dev tools and the scoreboard CI job). Next: step 2 (rule registry metadata and docs/rules.md). Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -27,7 +27,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | 1 | Largest module | ≤ 600 lines | `breakpoint_scan.py`, 4,964 lines | no |
 | 2 | Cyclomatic complexity (radon) | ≤ 15 per function, none > 25 | 210 functions: 53 over 15, 34 over 25; worst `Scanner.check_python` at 143 | no |
 | 3 | mypy --strict | clean on core/ and engines/, rules/ typed | 1,035 errors (739 no-untyped-call, 206 no-untyped-def) | no |
-| 4 | ruff, pinned config | clean | no config; 59 findings with the default rules | no |
+| 4 | ruff, pinned config | clean | baseline: no config; 59 findings, from a stray config outside the repo. Since step 1, pinned (`pyproject.toml`: E W F I B UP SIM RUF, line length 120): 714 findings, 605 of them E501 | no |
 | 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% (CLI subprocesses and pool workers included); no core/ yet | no |
 | 6 | mutmut score | ≥ 80% on rules/ and engines/ | not measured: those packages don't exist yet | no |
 | 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
@@ -36,6 +36,10 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | none present | no |
 
 **Refactor baseline:** `benchmark/baseline_113/` (see `PIN.txt` and `SHA256SUMS`). Full JSON findings for the 28 regression repos, the hostile corpus (default and `--untrusted`) and both AI Hulud repros, plus each scan's time. Pinned to scanner sha256 8368a445…; produced by `benchmark/evidence/baseline_v113.py`. Every refactor step must reproduce these findings exactly, with scan times within 5%.
+
+| Step | Change | Findings vs baseline_113 | Scanner sha256 | Evidence |
+|---|---|---|---|---|
+| 1 | pinned ruff config, pinned dev tools, scoreboard CI job | identical (32 scans, 182,890 findings) | 8368a445…, unchanged | `benchmark/evidence/q1_step1.txt` |
 
 ## Phase 0: release safety
 
@@ -56,6 +60,9 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **SECURITY.md response times** (7 days to acknowledge, 30 days to fix CRITICAL/HIGH) confirmed by the maintainer; advisory published when a fix ships or after 90 days, whichever comes first.
 - **`v0.0.0` is a permanent test tag**, approved by the maintainer, never a release; it proves the gate live.
 - **release-check runs on every push and PR in plan mode** (`tools/check_release.py --plan`); the tag checks stay tag-only. This closes the gap where a skipped required check counted as passing on PRs.
+- **ruff config (step 1):** rules E, W, F, I, B, UP, SIM and RUF; line length 120; target py311. Chosen as a common, moderate standard, not to fit today's code (714 findings). The maintainer can change it; any change is recorded here.
+- **The scoreboard is `tools/scoreboard.py`** (stdlib, portable), run by the CI job `scoreboard`, which reports to the job summary and never fails the build. `benchmark/evidence/maintainability.sh` stays as the record of how the baseline was measured. Scoring: one point per criterion met.
+- **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/baseline_113 NEW` compares every scan's exit code, stats and full findings, but not scan time.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 
 ## Open issues
