@@ -1,0 +1,83 @@
+# Architecture
+
+breakpoint is a rules-only, stdlib-only static scanner and release gate for Python 3.11+. It ships as one file,
+`breakpoint_scan.py`.
+
+This document describes the **target layout** of Phase 1 ([ADR 0001](docs/adr/0001-module-split.md)). Until the
+moves are done, the code lives in `breakpoint_scan.py` itself. Each move PR updates the "Status" section.
+
+## Layout
+
+```
+breakpoint/                 the source (the package)
+  __init__.py               __version__
+  core/                     data model, file listing, time budget, config, diff/baseline, HTTP, scanner skeleton
+  engines/                  shared analysis: text views, Python AST, JS, Go, routes, config formats, manifests, AI
+  rules/                    one module per rule domain: pattern tables, check methods, registry entries
+  report/                   text and SARIF output
+  scanner.py                class Scanner = the core skeleton + every rule domain (mixins)
+  cli.py                    main(): the `breakpoint` command
+  __main__.py               python -m breakpoint
+tools/build_single_file.py  assembles breakpoint_scan.py from the package
+breakpoint_scan.py          generated and committed: what users run and what PyPI ships
+tests/rules/<RULE-ID>/      a positive and a negative fixture project per rule
+docs/rules.md               generated from the rule registry (tools/rules_doc.py)
+```
+
+## Dependencies
+
+Each layer imports only from the layers below it.
+
+```mermaid
+flowchart BT
+    core["core/<br/>model, files, budget, config, diff, net, ScannerBase"]
+    engines["engines/<br/>text, python, javascript, go, routes, formats, manifests, ai"]
+    rules["rules/<br/>one module per domain + RULES registry"]
+    scanner["scanner.py<br/>Scanner = rule mixins + ScannerBase"]
+    report["report/<br/>text, SARIF"]
+    cli["cli.py<br/>main()"]
+    single["breakpoint_scan.py<br/>(generated single file)"]
+    engines --> core
+    rules --> engines
+    rules --> core
+    scanner --> rules
+    report --> core
+    cli --> scanner
+    cli --> report
+    single -. "tools/build_single_file.py" .- cli
+```
+
+## How a scan runs
+
+1. `cli.main()` parses arguments and loads `.breakpoint.toml` (`core/config.py`).
+2. `Scanner.run_static()` (`core/scanner.py`) lists the files: `git ls-files` when the folder is the work tree, with
+   the folder's program-running git settings overridden (`core/files.py`). It reads each file once.
+3. Per-file checks run in a process pool. Each file gets its own CPU-time budget (`core/budget.py`), so a pathological
+   file is reported and left out rather than stalling the scan.
+4. Whole-project checks run next: routes and the frontend/backend contract, auth, deployment, CI, agent files and
+   dependencies.
+5. Every finding goes through `Scanner.add()`, which drops duplicates, honours inline `breakpoint-ignore` comments
+   (not with `--untrusted`) and fingerprints the finding. The CLI then applies the config: `disable`, `severity`
+   overrides, `min_severity` and the baseline.
+6. `report/` prints text or SARIF, or the CLI writes JSON. The exit code is the release gate: 0 pass, 1 a finding at
+   or above `--fail-on` (default HIGH), 2 a usage or config error.
+
+## Rules
+
+Every rule has one entry in the registry: ID, highest severity, CWE, description and fix. `docs/rules.md` is
+generated from it, and `test_rule_registry` keeps the registry, the code and the doc in step. After the split, a
+rule's entry lives next to its check, in its domain module.
+
+## Compatibility
+
+Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
+
+- `python breakpoint_scan.py scan .`
+- `import breakpoint_scan` (`__version__`, `main`, `Scanner`, `Finding`, `RULES`, `rule_ids`)
+- `pip install breakpoint-scan` installs one module and the `breakpoint` command.
+
+## Status
+
+| Layer | State |
+|---|---|
+| core, engines, rules, report, cli | still in `breakpoint_scan.py`; moves start after ADR 0001 is approved |
