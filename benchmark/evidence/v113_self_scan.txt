@@ -1,0 +1,463 @@
+> indexing repository
+> secrets + code analysis (166 files, 1 process)
+> API surface + frontend/backend contract
+> deployment, config, dependencies
+> AI coding agent files (instructions, hooks, MCP, auto-approve)
+
+  ____                 _    ____       _       _
+ | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
+ |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
+ | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
+ |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
+   break it before production does
+
+ MEDIUM  1
+  PY-MUTABLE-DEFAULT       benchmark/competitors.py:74
+    Mutable default argument in line_text()
+    fix: Default to None and create inside
+
+ LOW  28
+  GHA-UNPINNED-ACTION      .github/workflows/ci.yml:43
+    1 third-party action(s) use a tag or branch their owner can move: pypa/gh-action-pypi-publish@release/v1
+    fix: Pin each to its full commit SHA (with the tag in a comment)
+  PY-ASSERT                benchmark/acme.py:27
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/competitors.py:66
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/competitors.py:92
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/competitors.py:150
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/competitors.py:151
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/competitors.py:197
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/evidence/hulud_repro_v113.py:24
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/historical.py:153
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/historical.py:184
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/historical.py:227
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/historical.py:230
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:66
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:88
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:101
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:128
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:192
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:205
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:249
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/holdout.py:272
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/labelled.py:36
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/mutators/run.py:107
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/newrules110.py:47
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/perf.py:33
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/perf.py:54
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/posthoc.py:47
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/posthoc.py:124
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+  PY-ASSERT                benchmark/precision.py:62
+    assert is stripped under python -O; not validation
+    fix: Raise a real exception
+
+ INFO  117
+  PY-PRINT                 benchmark/acme.py:51
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/competitors.py:123
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/competitors.py:162
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/competitors.py:190
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/competitors.py:209
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/advisory_repro_v113.py:62
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/advisory_repro_v113.py:66
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/advisory_repro_v113.py:67
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/advisory_repro_v113.py:68
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/agent_rules_v113.py:16
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/agent_rules_v113.py:19
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/evasions_v113.py:59
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/findings_diff_v113.py:34
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/findings_diff_v113.py:36
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/findings_diff_v113.py:38
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/findings_diff_v113.py:39
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hidden_unicode_v113.py:16
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hidden_unicode_v113.py:17
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hostile_v112.py:36
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hostile_v113.py:79
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hostile_v113.py:82
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hulud_repro_v113.py:38
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hulud_repro_v113.py:41
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/hulud_repro_v113.py:43
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators.py:22
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators.py:38
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators.py:40
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators_v113.py:22
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators_v113.py:38
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/new_mutators_v113.py:40
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/pattern_times_v113.py:97
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/pattern_times_v113.py:98
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/phases_v113.py:41
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/phases_v113.py:43
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:62
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:63
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:64
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:66
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:67
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:76
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:77
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:79
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/profile_v113.py:97
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/speed_cpu_v113.py:22
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/speed_cpu_v113.py:25
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/speed_v113.py:16
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/evidence/use2_v113.py:23
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical.py:85
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical.py:195
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical.py:219
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical.py:222
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical.py:231
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/historical2_select.py:124
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:91
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:123
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:153
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:161
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:200
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:235
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:236
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:267
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout.py:278
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout2_select.py:86
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout2_select.py:87
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout3_select.py:103
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout3_select.py:104
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout4_select.py:49
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout4_select.py:50
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout5_select.py:43
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/holdout5_select.py:44
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/labelled.py:50
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/labelled.py:51
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/labelled.py:55
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/mutators/run.py:70
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/mutators/run.py:124
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/mutators/strict.py:25
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/newrules110.py:48
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/newrules110.py:67
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/newrules110.py:81
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/perf.py:74
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/perf.py:120
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/perf.py:151
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/posthoc.py:50
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/posthoc.py:108
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/posthoc.py:111
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/posthoc.py:112
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/posthoc.py:178
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:97
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:100
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:103
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:104
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:106
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:107
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/precision.py:110
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/run_scans.py:52
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/run_scans.py:68
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 benchmark/sample.py:45
+    print() in application code
+    fix: Use logging
+  TODO                     breakpoint_scan.py:292
+    Unfinished marker
+    fix: Resolve before release
+  TODO                     breakpoint_scan.py:295
+    Unfinished marker
+    fix: Resolve before release
+  TODO                     breakpoint_scan.py:300
+    Unfinished marker
+    fix: Resolve before release
+  PY-PRINT                 breakpoint_scan.py:1683
+    print() in application code
+    fix: Use logging
+  TODO                     breakpoint_scan.py:4653
+    Unfinished marker
+    fix: Resolve before release
+  PY-PRINT                 breakpoint_scan.py:4762
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4767
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4770
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4772
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4773
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4778
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4779
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4780
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4784
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4788
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4791
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4909
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4951
+    print() in application code
+    fix: Use logging
+  PY-PRINT                 breakpoint_scan.py:4954
+    print() in application code
+    fix: Use logging
+  TODO                     test_breakpoint.py:254
+    Unfinished marker
+    fix: Resolve before release
+
+------------------------------------------------------------
+   CRITICAL 0    HIGH 0    MEDIUM 1    LOW 28    INFO 117 
+  166 files | 0 routes | 0 frontend calls | 4.4s
+  0 findings and 6 files hidden by this repo's own config and ignore comments; --untrusted shows them
+  verdict: pass, nothing at or above HIGH
+exit 0

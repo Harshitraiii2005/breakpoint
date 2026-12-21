@@ -476,6 +476,72 @@ Evidence: `evidence/v112_*.txt`.
 
 Holdout 5 is used up. Files: [holdout5_repos.json](holdout5_repos.json), [holdout5_precision.json](holdout5_precision.json), [holdout5_labels.csv](holdout5_labels.csv), [holdout5_mutations.json](holdout5_mutations.json), `holdout5_mutation_results.v111.json` and `.v112.json`, [evidence/v112_holdout5_estimate.txt](evidence/v112_holdout5_estimate.txt).
 
+## 1.1.3: agent-file rules and hardening
+
+**Everything here is post-hoc.** 1.1.3 was built and tested on repos and inputs already used, and no unseen set was scanned. The numbers say what the release does on known material, not how it generalizes.
+
+### The scanner as attack surface
+
+A repo can attack the person who scans it. Before 1.1.3, every one of these worked, including on the published 1.0.8 (`evidence/v113_attacks_after.txt` has the after state):
+
+- A planted `.git/config` (`core.fsmonitor`, a filter or textconv driver) ran a program of the repo's choosing when breakpoint called git.
+- A symlink led the scan to read files outside the folder, and a FIFO hung it.
+- Escape sequences in file names and findings could rewrite the terminal or forge CI annotations.
+- The repo's own `.breakpoint.toml` and ignore comments could hide findings without the summary saying so.
+- One crafted file could stall the scan: `use2.js` (`app.use(` repeated 20,000 times) took over 40 s in 1.1.1 (`evidence/v112_hostile.txt`) and a median of 180.31 s in 1.1.2 (`evidence/v113_use2.txt`).
+- A wrong type in `package.json` or a lockfile aborted a whole pass of checks.
+
+| Phase C finding | Root cause | Fix |
+|---|---|---|
+| `use2.js` over 40 s | `app.use\([^)]*...` tried from every `app.use(` to the end of the file | bounded; 0.68 s in 1.1.3 |
+| In 1.1.2, 90 of 546 patterns over 100 ms on 100 KB of their own pieces | `(?m)^\s*` crossing blank lines; `[^x]*` from many starts; `\w*X\w*` with no left boundary; adjacent `\s*`; one exponential `(?:\\.\|.)*` | line-local indentation, bounds, left boundaries, possessive whitespace |
+| Quadratic helpers (`close_paren`, HCL blocks, config settings, Go SQL pieces, `EXFIL`) | a scan to the end of the file per call | one-pass tables, bounds, prefilters |
+| No time limit | — | 10 CPU seconds per file per pass; over it, `BREAKPOINT-TIMEOUT` (MEDIUM) |
+| Crashes on wrong types | parsers assumed the types | type guards; a check that still fails is `BREAKPOINT-FILE-ERROR` (MEDIUM); other files are still checked |
+| Git ran repo-chosen programs | repo config honoured | git runs with those settings overridden, including filters from included config files |
+| Another folder's file names in findings | a `.git` file or `core.worktree` pointed git elsewhere | git's list used only when its work tree holds the scanned folder, and only for files that are here |
+| Outside reads, FIFO hang | no file-type checks | only regular files inside the folder |
+| Forged output | unescaped text | non-printing characters escaped |
+| Silenced findings | repo config trusted | hidden counts in the summary; `--untrusted` |
+| 17 of 33 agent-rule evasions | raw text read line by line; only megabyte or obfuscated scripts counted | text read as the agent reads it; small loaders that fetch and evaluate code; npm scripts; extension-less paths; user-level config paths |
+
+### Gates
+
+| Gate | Threshold | Measured | Result | Evidence |
+|---|---|---|---|---|
+| Tests | 100% on 3.11, 3.12, 3.13 | 82 of 82 on each | pass | `evidence/v113_tests.txt` |
+| Self-scan | no CRITICAL or HIGH | CRITICAL 0, HIGH 0, MEDIUM 1 | pass | `evidence/v113_self_scan.txt` |
+| AI Hulud repro, 7 MB loader | BLOCK, every trigger file CRITICAL or HIGH | BLOCK; setup.js HIGH, both settings.json, setup.mdc, tasks.json and AGENTS.md CRITICAL | pass | `evidence/v113_hulud.txt` |
+| AI Hulud repro, 30-byte loader | still BLOCK | BLOCK (AGENTS.md CRITICAL, setup.mdc HIGH) | pass | same |
+| Realistic agent-rule evasions | blocked or documented | 32 of 33 HIGH or CRITICAL; padding over 120 characters documented | pass | `evidence/v113_evasions.txt` |
+| Hostile corpus, incl. `use2.js` | every file under 2 s, no hang, no crash | 307 files, slowest 1.75 s, 0 over 2 s, 0 crashes, 3 files reported as not fully checked (Python's own parser gives up on deep nesting); `use2.js` 0.68 s | pass | `hostile_v113.json`, `evidence/v113_hostile.txt` |
+| 16 public agent-file repos | 0 false CRITICAL or HIGH | 0 CRITICAL or HIGH; 7 MEDIUM, 2 LOW | pass | `agent_rules_v113.json`, `evidence/v113_agent_rules.txt` |
+| Hidden Unicode, full clones of ruff, django, fastapi, express, vscode | 0 false findings | 0 in 38,029 files | pass | `hidden_unicode_v113.json`, `evidence/v113_hidden_unicode.txt` |
+| 28 older repos | non-agent findings identical to 1.1.2 | 12,619 identical, 0 removed, 0 added; 1 new agent finding (LOW, a CTFd test file) | pass | `regression_v113.json` |
+| 51 advisories | no worse than frozen 1.1.2 | 11 strict, 16 lenient, as 1.1.2; 0 changed | pass | `historical_results.v113.json`, `evidence/v113_historical.txt` |
+| Planted bugs, 4 old sets | no worse than frozen 1.1.2 | SEALED 93 of 178, holdout 2 76 of 140, holdout 3 93 of 157, holdout 4 73 of 159: identical to 1.1.2 | pass | `evidence/v113_planted_old_sets.txt` |
+| Planted bugs, 2 newer types | no worse than frozen 1.1.2 | `text-to-html` 34 of 40, `delete-guard` 21 of 40, both versions | pass | `evidence/v113_new_mutators.txt` |
+| Speed, django | wall and CPU within 10% of 1.1.2 | wall 8.4 to 7.9 s (-6.1%), CPU 40.1 to 38.9 s (-2.9%) | pass | `evidence/v113_speed_cpu_final.txt` |
+| Speed, vscode | wall and CPU within 10% of 1.1.2 | wall 166.9 to 135.6 s (-18.7%), CPU 401.5 to 359.6 s (-10.4%) | pass | same |
+
+Builds. The final scanner is commit 060a09b, `breakpoint_scan.py` sha256 `8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0`; later commits change only docs and evidence. Tests, self-scan, the AI Hulud repro, evasions, the 16 public repos, hidden Unicode, the hostile corpus, pattern times and speed were measured on that build. Recall, the 28-repo regression and the advisories were measured on 3d80e03. They stand because the full findings (rule, file, line, severity, message, exit code) are identical from 3d80e03 to 00a88fa (4 scans, `evidence/v113_final_commit_diff.txt`) and from 00a88fa to 060a09b (all 28 repos plus the hostile repo with and without `--untrusted`, 30 of 30, `evidence/v113_listing_fix_findings_diff.txt`), and the planted-bug harness only ever edits one line of a tracked file in a git checkout (`mutators/run.py` lines 96-113, `evidence/new_mutators_v113.py` lines 24-33), so the listing change can't reach it.
+
+### Speed: a slowdown found and fixed
+
+The first timing run on 00a88fa put 1.1.3 at +29.5% (django) and +106.8% (vscode) wall time. Re-timed with CPU time, vscode was the machine (CPU +0.7%), but django was real: CPU +9.3%, wall +18.7%, every 1.1.3 run slower (`evidence/v113_speed_cpu.txt`). Phase timing put 1.61 s of a 1.79 s django gap in the new serial agent phase (`evidence/v113_phases_django.txt`): the indicator search (`KNOWN_IOC`) took 1.02 s, because one alternative starts with `\b` and gives the regex no literal to skip to, and computing relative paths took 0.26 s (`evidence/v113_profile_django.txt`). The fix: the regex runs only on text that contains one of its literal hints (a test checks one sample per alternative), and `rel()` cuts the root off the path string when it can. The faster `rel()` also speeds up work 1.1.2 already did, which is why 1.1.3 is now faster than 1.1.2.
+
+**Known overhead: new security work on every file.** On django (00a88fa, `evidence/v113_profile_django.txt`, `evidence/v113_phases_django.txt`), about 0.4 s of wall time:
+
+| Check | What it does | Cost on django |
+|---|---|---|
+| `check_hidden_unicode` | invisible and bidi characters in every text file | 0.63 s CPU, spread over the worker pool |
+| `off_limits` | refuses links out of the folder, FIFOs and devices, before reading | 0.25 s, serial, during indexing (indexing 0.65 to 0.77 s) |
+| per-file watchdog | 10 CPU s budget per file per pass | inside the +0.27 s pool difference (5.48 to 5.75 s) |
+
+### Advisory evidence
+
+Every version on PyPI, each in a fresh venv, against a folder whose `.git/config` names a program (`evidence/v113_advisory_repro.txt`, git 2.50.1, macOS): 1.0.0 to 1.0.4 and 1.0.6 to 1.0.8 ran it via `core.fsmonitor` in every scan (`git ls-files`) and via a filter or textconv driver with `--diff` (`git diff`); `diff.external` did not run. The final 1.1.3 ran nothing in any case. 1.0.5 and 1.1.0 to 1.1.2 were never published.
+
 ## What breakpoint still misses or gets wrong
 
 These come from the holdout labels:

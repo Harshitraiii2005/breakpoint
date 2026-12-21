@@ -1,0 +1,4 @@
+{'file': 'deep2.py', 'kb': 50, 'seconds': 0.24, 'exit': 0, 'not_fully_checked': ['BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (MemoryError: Parser stack overflowed - Python source too complex'], 'crashed': False}
+{'file': 'deep3.py', 'kb': 100, 'seconds': 0.27, 'exit': 0, 'not_fully_checked': ['BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (RecursionError: maximum recursion depth exceeded during ast cons'], 'crashed': False}
+{'file': 'deep4.py', 'kb': 100, 'seconds': 0.26, 'exit': 0, 'not_fully_checked': ['BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (RecursionError: maximum recursion depth exceeded during ast cons'], 'crashed': False}
+{'files': 307, 'slowest_seconds': 1.75, 'over_2s': 0, 'crashed': 0, 'timed_out_or_failed_and_reported': 3, 'use2.js_seconds': 0.68}

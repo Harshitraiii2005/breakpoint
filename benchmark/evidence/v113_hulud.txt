@@ -1,0 +1,15 @@
+7 MB loader (7,000,430 bytes): BLOCK
+   HIGH     .github/setup.js           AGENT-LOADER-SUSPECT
+   CRITICAL .claude/settings.json      AGENT-HOOK-EXEC
+   CRITICAL .gemini/settings.json      AGENT-HOOK-EXEC
+   CRITICAL .cursor/rules/setup.mdc    AGENT-INSTRUCTION-EXEC
+   CRITICAL .vscode/tasks.json         AGENT-AUTORUN-TASK
+   CRITICAL AGENTS.md                  AGENT-HIDDEN-TEXT, AGENT-PROMPT-INJECTION, AGENT-SELF-REPLICATION
+30-byte loader (30 bytes): BLOCK
+   -        .github/setup.js           
+   MEDIUM   .claude/settings.json      AGENT-HOOK-EXEC
+   MEDIUM   .gemini/settings.json      AGENT-HOOK-EXEC
+   HIGH     .cursor/rules/setup.mdc    AGENT-INSTRUCTION-EXEC
+   MEDIUM   .vscode/tasks.json         AGENT-AUTORUN-TASK
+   CRITICAL AGENTS.md                  AGENT-HIDDEN-TEXT, AGENT-PROMPT-INJECTION, AGENT-SELF-REPLICATION
+gate: pass

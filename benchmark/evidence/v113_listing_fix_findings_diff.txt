@@ -1,0 +1,32 @@
+old = 00a88fa breakpoint_scan.py sha256 291974df2711acf093c2b8634e23ade1982e742e714cf96a60e8b90f1d075d31; new = 060a09b sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0
+CTFd__CTFd: 736 vs 736 findings, exit 1 vs 1: identical
+ChatGPTNextWeb__NextChat: 504 vs 504 findings, exit 1 vs 1: identical
+ItzCrazyKns__Perplexica: 253 vs 253 findings, exit 1 vs 1: identical
+Lissy93__dashy: 115 vs 115 findings, exit 1 vs 1: identical
+Mintplex-Labs__anything-llm: 416 vs 416 findings, exit 1 vs 1: identical
+OpenSignLabs__OpenSign: 269 vs 269 findings, exit 1 vs 1: identical
+advplyr__audiobookshelf: 665 vs 665 findings, exit 1 vs 1: identical
+apache__answer: 701 vs 701 findings, exit 1 vs 1: identical
+binwiederhier__ntfy: 219 vs 219 findings, exit 0 vs 0: identical
+casdoor__casdoor: 2709 vs 2709 findings, exit 1 vs 1: identical
+dgtlmoon__changedetection.io: 482 vs 482 findings, exit 1 vs 1: identical
+fastapi__full-stack-fastapi-template: 32 vs 32 findings, exit 1 vs 1: identical
+getfider__fider: 227 vs 227 findings, exit 1 vs 1: identical
+gethomepage__homepage: 45 vs 45 findings, exit 1 vs 1: identical
+hoppscotch__hoppscotch: 1166 vs 1166 findings, exit 1 vs 1: identical
+karakeep-app__karakeep: 285 vs 285 findings, exit 1 vs 1: identical
+lfnovo__open-notebook: 78 vs 78 findings, exit 1 vs 1: identical
+linkwarden__linkwarden: 445 vs 445 findings, exit 1 vs 1: identical
+louislam__uptime-kuma: 341 vs 341 findings, exit 1 vs 1: identical
+mealie-recipes__mealie: 508 vs 508 findings, exit 1 vs 1: identical
+pocket-id__pocket-id: 147 vs 147 findings, exit 1 vs 1: identical
+rybbit-io__rybbit: 430 vs 430 findings, exit 1 vs 1: identical
+spliit-app__spliit: 59 vs 59 findings, exit 1 vs 1: identical
+statping-ng__statping-ng: 920 vs 920 findings, exit 1 vs 1: identical
+thedevs-network__kutt: 44 vs 44 findings, exit 0 vs 0: identical
+umami-software__umami: 539 vs 539 findings, exit 1 vs 1: identical
+usememos__memos: 69 vs 69 findings, exit 1 vs 1: identical
+wizarrrr__wizarr: 216 vs 216 findings, exit 1 vs 1: identical
+vh.aH15: 9002 vs 9002 findings, exit 0 vs 0: identical
+vh.aH15 --untrusted: 9003 vs 9003 findings, exit 1 vs 1: identical
+30 of 30 identical

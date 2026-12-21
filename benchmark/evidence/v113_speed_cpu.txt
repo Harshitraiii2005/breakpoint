@@ -1,0 +1,16 @@
+[start 17:56:44] load { 2.24 3.13 4.02 }; therm: no warning recorded; TM running=0;; spotlight cpu: 0.2%
+  django__django run 1 1.1.2: wall 9.4 s, cpu 41.3 s
+  django__django run 1 1.1.3: wall 11.3 s, cpu 45.2 s
+  django__django run 2 1.1.2: wall 10.2 s, cpu 43.0 s
+  django__django run 2 1.1.3: wall 11.2 s, cpu 45.2 s
+  django__django run 3 1.1.2: wall 8.7 s, cpu 41.0 s
+  django__django run 3 1.1.3: wall 10.7 s, cpu 44.8 s
+django__django: wall 1.1.2 9.4 s, 1.1.3 11.2 s (+18.7%); cpu 1.1.2 41.3 s, 1.1.3 45.2 s (+9.3%)
+  microsoft__vscode run 1 1.1.2: wall 174.5 s, cpu 402.4 s
+  microsoft__vscode run 1 1.1.3: wall 136.5 s, cpu 366.2 s
+  microsoft__vscode run 2 1.1.2: wall 121.8 s, cpu 342.6 s
+  microsoft__vscode run 2 1.1.3: wall 109.8 s, cpu 345.0 s
+  microsoft__vscode run 3 1.1.2: wall 109.3 s, cpu 342.3 s
+  microsoft__vscode run 3 1.1.3: wall 106.7 s, cpu 340.7 s
+microsoft__vscode: wall 1.1.2 121.8 s, 1.1.3 109.8 s (-9.8%); cpu 1.1.2 342.6 s, 1.1.3 345.0 s (+0.7%)
+[end 19:00:39] load { 8.73 13.82 11.04 }; therm: no warning recorded; TM running=0;; spotlight cpu: 0%

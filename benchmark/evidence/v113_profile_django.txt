@@ -1,0 +1,55 @@
+== breakpoint_scan.v112.py on django__django: --jobs 1 total 25.44 s, 5615 files
+   per-file work (scan_one, run serially) 21.89 s; everything else 3.55 s
+   inclusive seconds per function (top 15):
+        25.44        1 calls  run_static
+        13.14     2943 calls  check_python
+         7.01     5615 calls  check_secrets
+         2.04      921 calls  check_python_ml
+         1.43      921 calls  check_llm_output
+         1.33    26304 calls  is_test
+         1.33     2988 calls  check_lines
+         1.04     2021 calls  check_python_tests
+         0.92        1 calls  check_cmd_wrappers
+         0.86        1 calls  check_deploy
+         0.58        1 calls  extract_routes
+         0.43        1 calls  py_wrappers
+         0.31        1 calls  check_auth_consistency
+         0.31     7037 calls  read_source
+         0.19     8957 calls  is_generated
+   named suspects: none present
+   slowest files in scan_one:
+        0.321  tests/admin_views/tests.py
+        0.238  tests/schema/tests.py
+        0.234  tests/migrations/test_operations.py
+        0.176  tests/queries/tests.py
+        0.155  tests/migrations/test_autodetector.py
+   parallel run (--jobs 10): 8.59 s = index + pool 5.80 s, then serial phase 2.78 s
+== breakpoint_scan.py on django__django: --jobs 1 total 29.26 s, 5615 files
+   per-file work (scan_one, run serially) 23.64 s; everything else 5.61 s
+   inclusive seconds per function (top 15):
+        29.26        1 calls  run_static
+        13.79     2943 calls  check_python
+         7.10     5615 calls  check_secrets
+         4.46        9 calls  guarded
+         2.01      921 calls  check_python_ml
+         1.62        1 calls  check_agents
+         1.40      921 calls  check_llm_output
+         1.40    26304 calls  is_test
+         1.36     2988 calls  check_lines
+         1.25     2021 calls  check_python_tests
+         0.94        1 calls  check_cmd_wrappers
+         0.90        1 calls  check_deploy
+         0.63     5614 calls  check_hidden_unicode
+         0.61        1 calls  extract_routes
+         0.43        1 calls  py_wrappers
+   named suspects: check_agents 1.62 s (1 calls), check_hidden_unicode 0.63 s (5614 calls), guarded 4.46 s (9 calls), check_agent_instructions 0.00 s (1 calls), agent_reading 0.00 s (1 calls), joined 0.00 s (1 calls), is_agent_file 0.04 s (5615 calls), off_limits 0.25 s (7037 calls), exfil_matches 0.00 s (1 calls)
+   check_agents part: KNOWN_IOC.finditer over every text file: 1.02 s over 5615 files
+   check_agents part: README_TRIGGER on README files: 0.00 s over 5615 files
+   check_agents part: AGENT_CONFIG/AGENT_INSTRUCTIONS path match: 0.56 s over 5615 files
+   slowest files in scan_one:
+        0.317  tests/admin_views/tests.py
+        0.291  tests/migrations/test_operations.py
+        0.250  tests/schema/tests.py
+        0.197  tests/queries/tests.py
+        0.158  tests/forms_tests/tests/test_forms.py
+   parallel run (--jobs 10): 11.30 s = index + pool 6.85 s, then serial phase 4.45 s

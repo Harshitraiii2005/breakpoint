@@ -1,0 +1,5 @@
+astral-sh/ruff 01397a117b files 8935 hidden-unicode findings 0
+django/django 75c356457b files 5615 hidden-unicode findings 0
+expressjs/express 43fca52d28 files 216 hidden-unicode findings 0
+fastapi/fastapi 48f3584d8b files 3056 hidden-unicode findings 0
+microsoft/vscode 281d13b6db files 20207 hidden-unicode findings 0

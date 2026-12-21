@@ -1,0 +1,5 @@
+   405ms 'EXFIL (?i)\\b(?:send|upload|post|exfiltrate|transmit|forward|report|paste|copy|curl|wget|pipe)\\b['  <- "('rep', 'post ')"
+   405ms 'inline finditer :3758 (?<!\\\\)\\$(?:\\{([^}]*)\\}|([A-Za-z_]\\w*(?:\\.\\w+)?))'  <- "('rep', '${a')"
+   250ms 'inline finditer :3118 \\b(?:const|let|var)\\s+(\\w+)\\s*=\\s*require\\(\\s*["\']([^"\']+)["\']|\\bimport\\s+(?:\\*\\s+as\\s+)?('  <- "('pre', 'import ', 'a')"
+   102ms 'inline search :3393 \\b(?:app|\\w{0,60}[rR]outer)\\.use\\([^\\n]{0,100}(?i:auth|jwt|passport|protect|verify|session'  <- "('rep', 'app.use(')"
+557 patterns, 4 over 100 ms on 100 KB; took 221s

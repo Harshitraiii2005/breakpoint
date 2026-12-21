@@ -1,0 +1,12 @@
+Findings of the build used for recall/regression/advisories/evasions (3d80e03, sha256 92f4b85aaac252d3543f7697597e031c06c478946d01df083db2d6fce6fa09b6)
+against the final 1.1.3 commit (00a88fa, sha256 291974df2711acf093c2b8634e23ade1982e742e714cf96a60e8b90f1d075d31). Compared: rule, file, line, severity, message; and exit code.
+command per repo: python3 BUILD scan REPO [--diff REF] --json
+
+scan /full/expressjs__express : 47 vs 47 findings; identical: True ; only before: [] ; only after: []
+  exit codes: 1 1
+scan /full/fastapi__fastapi : 335 vs 335 findings; identical: True ; only before: [] ; only after: []
+  exit codes: 1 1
+scan /vh.aH15 : 9002 vs 9002 findings; identical: True ; only before: [] ; only after: []
+  exit codes: 0 0
+scan /agent-wt --diff 55250e3 : 20 vs 20 findings; identical: True ; only before: [] ; only after: []
+  exit codes: 1 1

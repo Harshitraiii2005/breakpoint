@@ -55,11 +55,13 @@ Scanner failures (a manifest it can't parse, OSV unreachable, an AI review the m
 
 ## Scanning a repo you don't trust
 
+> **Security warning for 1.0.x.** Every 1.0.x release on PyPI (1.0.0–1.0.4, 1.0.6–1.0.8) runs a program of the scanned folder's choosing when that folder arrives with its own `.git` directory (a zip, tarball, copied or shared folder, CI artifact, container image) and its `.git/config` names one (`core.fsmonitor` in every scan; a filter or textconv driver with `--diff`). A fresh `git clone` is not affected: cloning never copies `.git/config`. Upgrade to 1.1.3. Until then, scan a fresh clone, delete the received `.git` first, or scan inside a throwaway container or VM.
+
 breakpoint reads the repo; it never runs it. It treats the scanned folder as hostile:
 
-- git runs with the repo's own config hooks switched off (`core.fsmonitor`, `core.hooksPath`, filters, textconv, submodules), so a planted `.git/config` can't run a program.
+- git runs with the repo's own program settings switched off (`core.fsmonitor`, `core.hooksPath`, `core.pager`, filters, including ones pulled in by `include.path`, textconv, external diff, submodules), so a planted `.git/config` can't run a program. git's file list is used only when git's work tree is the scanned folder or a folder above it, and only for files that are really there.
 - Only regular files inside the folder are read. Symlinks that point outside it, FIFOs and devices are skipped.
-- Every pattern runs in linear or bounded time. A file that still takes too long is reported, as above.
+- On 100 KB of crafted text, the slowest of the 557 patterns took 405 ms (`benchmark/evidence/v113_pattern_times.txt`), and none of 307 crafted hostile files took over 2 s. A file that still takes too long is reported, as above.
 - Control and escape characters in file names and findings are escaped in text output, so a finding can't rewrite your terminal or forge a CI annotation.
 - The summary counts findings and files hidden by the repo's own `.breakpoint.toml`, `breakpoint-ignore` comments and `.gitignore`. `--untrusted` ignores all three.
 

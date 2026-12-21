@@ -1,0 +1,2797 @@
+{
+ "scanner": "breakpoint_scan.py",
+ "totals": {
+  "files": 307,
+  "slowest_seconds": 1.75,
+  "over_2s": 0,
+  "crashed": 0,
+  "timed_out_or_failed_and_reported": 3,
+  "use2.js_seconds": 0.68
+ },
+ "rows": [
+  {
+   "file": "sinks.js",
+   "kb": 356,
+   "seconds": 1.33,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "samevar.js",
+   "kb": 252,
+   "seconds": 0.88,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "tmpl.js",
+   "kb": 27,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "tmpl2.js",
+   "kb": 289,
+   "seconds": 0.89,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "parens.js",
+   "kb": 40,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "braces.js",
+   "kb": 210,
+   "seconds": 0.67,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "colon.js",
+   "kb": 180,
+   "seconds": 0.54,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "dots.js",
+   "kb": 120,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "cond.js",
+   "kb": 56,
+   "seconds": 0.4,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "sql.js",
+   "kb": 180,
+   "seconds": 0.73,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "sql2.js",
+   "kb": 103,
+   "seconds": 0.54,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "use.js",
+   "kb": 144,
+   "seconds": 0.39,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "use2.js",
+   "kb": 160,
+   "seconds": 0.68,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "routes.js",
+   "kb": 100,
+   "seconds": 0.6,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "q.go",
+   "kb": 288,
+   "seconds": 0.89,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "v.go",
+   "kb": 200,
+   "seconds": 0.64,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "clean.go",
+   "kb": 30,
+   "seconds": 0.25,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "names.go",
+   "kb": 184,
+   "seconds": 0.57,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "sql.py",
+   "kb": 180,
+   "seconds": 0.96,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "sqlv.py",
+   "kb": 23,
+   "seconds": 0.7,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "cls.py",
+   "kb": 153,
+   "seconds": 0.55,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "inc.py",
+   "kb": 20,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j0.js",
+   "kb": 100,
+   "seconds": 0.51,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t0.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j1.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t1.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j2.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t2.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j3.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t3.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j4.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t4.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j5.js",
+   "kb": 100,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t5.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j6.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t6.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j7.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t7.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j8.js",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t8.tsx",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j9.js",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t9.tsx",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j10.js",
+   "kb": 100,
+   "seconds": 0.36,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t10.tsx",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j11.js",
+   "kb": 100,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t11.tsx",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j12.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t12.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j13.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t13.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j14.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t14.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j15.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t15.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j16.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t16.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j17.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t17.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j18.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t18.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j19.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t19.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j20.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t20.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j21.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t21.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j22.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t22.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j23.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t23.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j24.js",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t24.tsx",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j25.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t25.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j26.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t26.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j27.js",
+   "kb": 100,
+   "seconds": 0.5,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t27.tsx",
+   "kb": 100,
+   "seconds": 0.5,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j28.js",
+   "kb": 100,
+   "seconds": 0.52,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t28.tsx",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j29.js",
+   "kb": 100,
+   "seconds": 0.7,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t29.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j30.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t30.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j31.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t31.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j32.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t32.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j33.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t33.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j34.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t34.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j35.js",
+   "kb": 100,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t35.tsx",
+   "kb": 100,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j36.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t36.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j37.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t37.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j38.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t38.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j39.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t39.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j40.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t40.tsx",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j41.js",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t41.tsx",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j42.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t42.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j43.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t43.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j44.js",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t44.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j45.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t45.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j46.js",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t46.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j47.js",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t47.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j48.js",
+   "kb": 100,
+   "seconds": 0.79,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "t48.tsx",
+   "kb": 100,
+   "seconds": 0.78,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "j49.js",
+   "kb": 100,
+   "seconds": 0.54,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "t49.tsx",
+   "kb": 100,
+   "seconds": 0.54,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "j50.js",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t50.tsx",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j51.js",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t51.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j52.js",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t52.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j53.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t53.tsx",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j54.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t54.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j55.js",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t55.tsx",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "j56.js",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "t56.tsx",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g0.go",
+   "kb": 100,
+   "seconds": 0.66,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g1.go",
+   "kb": 100,
+   "seconds": 0.59,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g2.go",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g3.go",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "g4.go",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "g5.go",
+   "kb": 100,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g6.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g7.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g8.go",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g9.go",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g10.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g11.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g12.go",
+   "kb": 100,
+   "seconds": 0.58,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g13.go",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g14.go",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g15.go",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g16.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g17.go",
+   "kb": 100,
+   "seconds": 0.55,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "g18.go",
+   "kb": 100,
+   "seconds": 0.41,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "g19.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g20.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g21.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g22.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g23.go",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "g24.go",
+   "kb": 100,
+   "seconds": 0.78,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "plus.go",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p0.py",
+   "kb": 100,
+   "seconds": 0.68,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p1.py",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p2.py",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p3.py",
+   "kb": 100,
+   "seconds": 0.56,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p4.py",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p5.py",
+   "kb": 100,
+   "seconds": 0.36,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p6.py",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p7.py",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p8.py",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p9.py",
+   "kb": 100,
+   "seconds": 0.41,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p10.py",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p11.py",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p12.py",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "p13.py",
+   "kb": 100,
+   "seconds": 0.72,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p14.py",
+   "kb": 100,
+   "seconds": 0.83,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p15.py",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p16.py",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p17.py",
+   "kb": 100,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p18.py",
+   "kb": 100,
+   "seconds": 0.39,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "p19.py",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "deep1.py",
+   "kb": 50,
+   "seconds": 0.26,
+   "exit": 1,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep2.py",
+   "kb": 50,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (MemoryError: Parser stack overflowed - Python source too complex"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep3.py",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (RecursionError: maximum recursion depth exceeded during ast cons"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep4.py",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-FILE-ERROR: breakpoint could not fully analyze this file (RecursionError: maximum recursion depth exceeded during ast cons"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep5.py",
+   "kb": 0,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "deep.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep2.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "deep3.js",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "nul.js",
+   "kb": 100,
+   "seconds": 0.22,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: Source file is binary, not text; no checks ran on it"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "bom.py",
+   "kb": 5,
+   "seconds": 0.23,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "long.js",
+   "kb": 1900,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: Source file is 1.9 MB, over the 1 MB limit for code checks; only the secrets check ran"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "long2.js",
+   "kb": 1840,
+   "seconds": 0.4,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: Source file is 1.8 MB, over the 1 MB limit for code checks; only the secrets check ran"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#0",
+   "kb": 100,
+   "seconds": 0.51,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#1",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#2",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#3",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#4",
+   "kb": 100,
+   "seconds": 0.36,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#5",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Dockerfile#6",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#0",
+   "kb": 100,
+   "seconds": 0.39,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#1",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#2",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#3",
+   "kb": 100,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#4",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#5",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "docker-compose.yml#6",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#0",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#1",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#2",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#3",
+   "kb": 100,
+   "seconds": 0.38,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#4",
+   "kb": 100,
+   "seconds": 0.53,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.tf#5",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "k8s.yaml#0",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "k8s.yaml#1",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "k8s.yaml#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "k8s.yaml#3",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "k8s.yaml#4",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Jenkinsfile#0",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Jenkinsfile#1",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Jenkinsfile#2",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Jenkinsfile#3",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "Jenkinsfile#4",
+   "kb": 100,
+   "seconds": 0.39,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".gitlab-ci.yml#0",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".gitlab-ci.yml#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".gitlab-ci.yml#2",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".gitlab-ci.yml#3",
+   "kb": 100,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".gitlab-ci.yml#4",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#1",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#3",
+   "kb": 100,
+   "seconds": 0.33,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#4",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".github/workflows/a.yml#5",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package.json#0",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package.json#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package.json#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package.json#3",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package-lock.json#0",
+   "kb": 100,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "package-lock.json#1",
+   "kb": 100,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "yarn.lock#0",
+   "kb": 100,
+   "seconds": 0.22,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "yarn.lock#1",
+   "kb": 100,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "yarn.lock#2",
+   "kb": 100,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".env#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".env#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".env#2",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "nginx.conf#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "nginx.conf#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "nginx.conf#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "go.mod#0",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "go.mod#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "go.mod#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "requirements.txt#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "requirements.txt#1",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "requirements.txt#2",
+   "kb": 100,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#0",
+   "kb": 100,
+   "seconds": 0.35,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#1",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#2",
+   "kb": 100,
+   "seconds": 0.46,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#3",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#4",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 1,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#5",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#6",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#7",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#8",
+   "kb": 100,
+   "seconds": 0.31,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#9",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#10",
+   "kb": 100,
+   "seconds": 0.42,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#11",
+   "kb": 100,
+   "seconds": 0.37,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#12",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#13",
+   "kb": 100,
+   "seconds": 0.32,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#14",
+   "kb": 100,
+   "seconds": 0.34,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#15",
+   "kb": 100,
+   "seconds": 0.43,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#0",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#1",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#2",
+   "kb": 100,
+   "seconds": 0.27,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#3",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#4",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".claude/settings.json#5",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".vscode/tasks.json#0",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".vscode/tasks.json#1",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".vscode/tasks.json#2",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".codex/config.toml#0",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".codex/config.toml#1",
+   "kb": 100,
+   "seconds": 0.28,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".codex/config.toml#2",
+   "kb": 100,
+   "seconds": 1.75,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".codex/config.toml#3",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": ".mcp.json#0",
+   "kb": 100,
+   "seconds": 0.26,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "pyproject.toml#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "pyproject.toml#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "pyproject.toml#2",
+   "kb": 100,
+   "seconds": 1.48,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "pyproject.toml#3",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "index.html#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "index.html#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "index.html#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "index.html#3",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "index.html#4",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.vue#0",
+   "kb": 100,
+   "seconds": 0.29,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "a.vue#1",
+   "kb": 100,
+   "seconds": 0.93,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "a.vue#2",
+   "kb": 100,
+   "seconds": 0.3,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "a.rs#0",
+   "kb": 100,
+   "seconds": 0.25,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.rs#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 line(s) over 5000 characters were not checked by the line rules (the secrets check did run on them)"
+   ],
+   "crashed": false
+  },
+  {
+   "file": "a.rs#2",
+   "kb": 100,
+   "seconds": 0.43,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.sql#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.sql#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.sh#0",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.sh#1",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "a.sh#2",
+   "kb": 100,
+   "seconds": 0.24,
+   "exit": 0,
+   "not_fully_checked": [],
+   "crashed": false
+  },
+  {
+   "file": "AGENTS.md#5MB",
+   "kb": 5120,
+   "seconds": 0.23,
+   "exit": 0,
+   "not_fully_checked": [
+    "BREAKPOINT-SKIPPED: 1 non-source, binary or minified files were not fully scanned: AGENTS.md"
+   ],
+   "crashed": false
+  }
+ ]
+}
