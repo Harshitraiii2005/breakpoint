@@ -4066,6 +4066,45 @@ def test_release_check_refuses_unplanned_tags():
     assert r.returncode == 0, r.stderr  # this tree agrees
 
 
+def test_rule_registry():
+    """RULES (id, severity, CWE, description, fix) matches the code: the same IDs as rule_ids(), and a declared
+    severity at least as high as any literal one the code gives the rule (a report() call can raise it one level).
+    docs/rules.md is what tools/rules_doc.py generates from it."""
+    import ast
+
+    rules, rank = breakpoint_scan.RULES, breakpoint_scan.RANK
+    assert set(rules) == breakpoint_scan.rule_ids()
+    for rid, r in rules.items():
+        assert r.severity in rank and (r.cwe is None or isinstance(r.cwe, int) and r.cwe > 0), rid
+        assert r.description.strip() and r.fix.strip(), rid
+    tree = ast.parse((HERE / "breakpoint_scan.py").read_text(encoding="utf-8"))
+    worst = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call) and len(n.args) >= 2 and isinstance(n.args[1], ast.Constant):
+            rid, sevs = n.args[1].value, [x.value for x in ast.walk(n.args[0]) if isinstance(x, ast.Constant)]
+            raise_one = isinstance(n.func, ast.Name) and n.func.id == "report"
+        elif isinstance(n, (ast.Tuple, ast.List)):
+            consts = [e.value for e in n.elts if isinstance(e, ast.Constant)]
+            ids = [c for c in consts if c in rules]
+            rid, sevs, raise_one = (ids[0] if len(ids) == 1 else None), consts, False
+        else:
+            continue
+        for s in sevs:
+            if rid in rules and s in rank:
+                s = breakpoint_scan.SEVERITIES[max(0, rank[s] - raise_one)]
+                worst[rid] = min(worst.get(rid, s), s, key=rank.get)
+    low = {rid: (rules[rid].severity, s) for rid, s in worst.items() if rank[s] < rank[rules[rid].severity]}
+    assert not low, f"declared severity below what the code reports: {low}"
+    sys.path.insert(0, str(HERE / "tools"))
+    import rules_doc
+
+    text = rules_doc.render(rules, breakpoint_scan.SEVERITIES)
+    assert (HERE / "docs" / "rules.md").read_text(encoding="utf-8") == text, (
+        "docs/rules.md is stale: run tools/rules_doc.py"
+    )
+    assert all(f"`{rid}`" in text for rid in rules)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

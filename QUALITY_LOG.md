@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0 and 1 done, plus the B023 review (no bugs) and the format-only PR. Next: step 2 (rule registry metadata and docs/rules.md). Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Next: step 3, splitting breakpoint_scan.py into core/engines/rules/report one step at a time. Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -41,6 +41,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 |---|---|---|---|---|
 | 1 | pinned ruff config, pinned dev tools, scoreboard CI job | identical (32 scans, 182,890 findings) | 8368a445…, unchanged | `benchmark/evidence/q1_step1.txt`; scoreboard in CI run 50882380213 (1/10) |
 | format | ruff format and line-length fixes only; AST identical except docstring whitespace | identical (32 scans, 182,890 findings) | 8368a445… → **abeaeab8…**: formatting only | `benchmark/evidence/q1_format.txt` |
+| 2 | rule registry (196 rules: severity, CWE, description, fix), generated `docs/rules.md` with a staleness test; `noqa: B023` with reasons | identical (32 scans, 182,890 findings) | abeaeab8… → **c2491167…**: registry and comments only | `benchmark/evidence/q1_step2.txt` |
 
 ## Phase 0: release safety
 
@@ -66,6 +67,8 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **B023 (16 findings): none is a real late-binding bug** (`benchmark/evidence/q1_b023_review.md`). Each inner function runs only in the loop iteration that defines it. They stay in the ruff count until the refactor moves the helpers.
 - **Formatting is proven by the syntax tree:** `benchmark/evidence/ast_same.py` (old vs new: identical, or identical except docstring whitespace, as in black's safety check), plus the rule-ID set, the tests and the findings diff.
 - **Rule for all work: never change a working tree while tests or measurements run on it;** runs get their own `git worktree`.
+- **Registry severity is the highest a rule reports;** context can lower it. `test_rule_registry` fails if the code gives a rule a literal severity above the declared one, if the IDs differ from `rule_ids()`, or if `docs/rules.md` is stale (all proven to fail in `q1_step2.txt`).
+- **CWE is `None` for 36 rules** (tool status, code health, test quality) rather than a forced mapping. CWEs are stored as numbers: `rule_ids()` reads quoted dash-shaped strings from the source, so a `"CWE-89"` string would become a rule ID.
 - **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/baseline_113 NEW` compares every scan's exit code, stats and full findings, but not scan time.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 
