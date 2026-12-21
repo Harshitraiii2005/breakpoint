@@ -1869,7 +1869,7 @@ def scan_raw(d, *args, timeout=20, env=None):
     return r.returncode, r.stdout, r.stderr
 
 
-def planted_git_repo(d, settings, hooks=None):
+def planted_git_repo(d, settings, hooks=None, files=None):
     """A committed repo whose .git/config (and hooks folder) names programs, as a copied or unpacked folder would bring them;
     then an uncommitted edit, so --diff has something to diff. Returns the marker path a program would create."""
     hit = Path(d).parent / (Path(d).name + ".hit")
@@ -1887,18 +1887,20 @@ def planted_git_repo(d, settings, hooks=None):
         h.parent.mkdir(exist_ok=True)
         h.write_text(f"#!/bin/sh\ntouch {hit}\n")
         h.chmod(0o755)
+    for name, text in (files or {}).items():       # e.g. a config file the repo's config includes
+        Path(d, name).write_text(text.format(hit=hit))
     Path(d, "a.py").write_text("x = eval(y)\n")
     Path(d, "b.txt").write_text("2\n")
     hit.unlink(missing_ok=True)     # git config or git add may have run it already
     return hit
 
 
-def assert_git_runs_nothing(settings, hooks=None):
+def assert_git_runs_nothing(settings, hooks=None, files=None):
     """A default scan and a --diff scan of the planted repo leave no marker, and still find the bug."""
     if not shutil.which("git") or sys.platform == "win32":
         return
     with tempfile.TemporaryDirectory() as tmp:
-        hit = planted_git_repo(Path(tmp, "r"), settings, hooks)
+        hit = planted_git_repo(Path(tmp, "r"), settings, hooks, files)
         for args in ((), ("--diff", "HEAD")):
             found = json.loads(scan_raw(Path(tmp, "r"), "--json", *args)[1])["findings"]
             assert not hit.exists(), (settings, args)
@@ -1934,6 +1936,106 @@ def test_113_git_other_drivers_run_nothing():
     for settings in ({"filter.x.clean": "touch {hit}; cat"}, {"filter.a=b.clean": "touch {hit}; cat", "filter.a=b.required": "true"},
                      {"diff.z.command": "touch {hit}; cat"}):
         assert_git_runs_nothing(settings)
+
+
+def test_113_git_drivers_in_an_included_file_run_nothing():
+    """The drivers live only in a file inside the scanned folder that .git/config pulls in, by include.path or includeIf."""
+    inc = {"inc.cfg": '[filter "x"]\n\tclean = touch {hit}; cat\n\tprocess = touch {hit}; cat\n\trequired = true\n'
+                      '[filter "a=b"]\n\tclean = touch {hit}; cat\n[diff "z"]\n\ttextconv = touch {hit}; cat\n\tcommand = touch {hit}; cat\n'}
+    assert_git_runs_nothing({"include.path": "../inc.cfg"}, files=inc)
+    assert_git_runs_nothing({"includeIf.gitdir:**/r/.git.path": "../inc.cfg"}, files=inc)
+
+
+def test_113_a_git_dir_or_worktree_outside_the_folder_is_not_scanned():
+    """A .git file pointing at a git dir elsewhere, or core.worktree naming another folder: nothing outside the scanned folder
+    is read, and no outside file is named."""
+    if not shutil.which("git") or sys.platform == "win32":
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        outside = Path(tmp, "outside")
+        planted_git_repo(outside, {})
+        make_repo(outside, {"elsewhere_secret.py": "eval(z)\n", "sub/elsewhere_two.py": "eval(z)\n"})
+        subprocess.run(["git", "-C", str(outside), "add", "-A"], check=True, capture_output=True)
+        gitfile, worktree = Path(tmp, "gitfile"), Path(tmp, "worktree")
+        make_repo(gitfile, {"ok.py": "eval(x)\n", ".git": f"gitdir: {outside / '.git'}\n"})
+        planted_git_repo(worktree, {})
+        subprocess.run(["git", "-C", str(worktree), "config", "core.worktree", str(outside)], check=True, capture_output=True)
+        for r in (gitfile, worktree):
+            for args in ((), ("--diff", "HEAD"), ("--untrusted",)):
+                code, out, err = scan_raw(r, "--json", *args)
+                assert b"elsewhere" not in out + err and str(outside).encode() not in out + err, (r.name, args, out[-800:], err[-800:])
+                found = json.loads(out)["findings"] if out.strip() else []
+                assert all(not f["file"].startswith("..") and not Path(f["file"]).is_absolute() for f in found), (r.name, args, found)
+                assert all((r / f["file"]).exists() for f in found if f["file"] not in ("", "-")), (r.name, args, found)
+                assert "PY-EVAL" in {f["rule"] for f in found} or (args and args[0] == "--diff" and code == 2), (r.name, args, code, err)
+
+
+def test_113_a_linked_worktree_scans_like_a_checkout():
+    """git worktree add makes a .git file pointing at a git dir outside the folder: legitimate, and its files are all here,
+    so it must scan exactly like the main checkout (git's list, .gitignore honoured), by default and with --diff."""
+    if not shutil.which("git") or sys.platform == "win32":
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        main, linked = Path(tmp, "main"), Path(tmp, "linked")
+        planted_git_repo(main, {})
+        make_repo(main, {".gitignore": "ignored.py\n"})
+        subprocess.run(["git", "-C", str(main), "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "j"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(main), "worktree", "add", "-q", str(linked)], check=True, capture_output=True)
+        for d in (main, linked):
+            make_repo(d, {"ignored.py": "eval(q)\n", "new.py": "eval(n)\n"})
+        assert Path(linked, ".git").is_file()
+        for args in ((), ("--diff", "HEAD")):
+            seen = []
+            for d in (main, linked):
+                found = json.loads(scan_raw(d, "--json", *args)[1])["findings"]
+                seen.append(sorted((f["rule"], f["file"], f["line"], f["sev"]) for f in found))
+                assert "ignored.py" not in {f["file"] for f in found} and "new.py" in {f["file"] for f in found}, (d.name, args, found)
+            assert seen[0] == seen[1], (args, seen)
+
+
+def test_113_known_ioc_prefilter_never_skips_a_match():
+    """IOC_HINTS lets check_agents skip the regex on files that can't match. One sample per KNOWN_IOC alternative: each
+    matches its own alternative and contains a hint, so the pre-filter can't hide it."""
+    b = breakpoint_scan
+    samples = ["see abra" + "-cadabra.cfd/x", "see abra" + "-cadabra.sbs/x", "  - uses: evil/deploy-" + "hook-action@v1",
+               "DontRevoke" + "OrItGoesBoom", "export CHEOPIS" + "_BUN_CACHE=1", "~/.che" + "opis/bun/x"]
+    assert len(samples) == len(b.IOC_PATTERNS)
+    for rx, s in zip(b.IOC_PATTERNS, samples):
+        assert re.search(rx, s) and b.KNOWN_IOC.search(s), (rx, s)
+        assert any(h in s for h in b.IOC_HINTS), (rx, s)
+        assert any(h in rx.replace("\\", "") for h in b.IOC_HINTS), rx      # the hint is literal text of the pattern itself
+    for s in samples:      # and the whole path reports it
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(tmp, {"notes.txt": f"x\n{s}\n"})
+            assert "AGENT-KNOWN-IOC" in {f["rule"] for f in json.loads(scan_raw(tmp, "--json")[1])["findings"]}, s
+
+
+def test_113_fast_rel_equals_relative_to():
+    """Scanner.rel cuts the root off the path string when it can; that must give exactly what relative_to gave."""
+    def old_rel(root, p):
+        p = Path(p)
+        try:
+            return p.relative_to(root).as_posix()
+        except ValueError:
+            try:
+                return p.resolve().relative_to(root).as_posix()
+            except (ValueError, OSError):
+                return str(p)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        real = Path(tmp).resolve() / "r"
+        make_repo(real, {"a.py": "", "d/b.py": "", "weird\\name.py": ""})       # on POSIX a backslash is part of a name
+        roots = [real, Path(str(real) + "/"), Path(tmp) / "x" / ".." / "r", Path("/")]
+        if sys.platform != "win32":
+            (Path(tmp) / "link").symlink_to(real)
+            roots.append(Path(tmp) / "link")
+        for root in roots:
+            sc = breakpoint_scan.Scanner(root)
+            paths = [real, real / "a.py", real / "d" / "b.py", real / "weird\\name.py", real / "d" / ".." / "a.py",
+                     str(real / "a.py"), "a.py", Path(tmp) / "r2" / "a.py", Path(str(real) + "x") / "a.py", root, root / "a.py"]
+            for p in paths:
+                assert sc.rel(p) == old_rel(sc.root, p), (root, p, sc.rel(p), old_rel(sc.root, p))
 
 
 def test_113_a_fresh_clone_does_not_carry_the_config():

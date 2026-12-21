@@ -917,9 +917,13 @@ LOADER_SIZE = 1_000_000     # AIR: a .github/setup.js over 1 MB is the AI Hulud 
 
 # Published indicators of the AI Hulud campaign (AIR Security, 10 Dec 2026). Built at runtime so this file holds none.
 _IOC_HOSTS = ["abra" + "-cadabra." + tld for tld in ("cfd", "sbs")]
-KNOWN_IOC = re.compile("|".join([re.escape(h) for h in _IOC_HOSTS] + [
+IOC_PATTERNS = [re.escape(h) for h in _IOC_HOSTS] + [
     r"\buses:\s*['\"]?[\w.-]+/deploy-(?:pipeline|hook|utils)" + r"-action@",
-    "DontRevoke" + "OrItGoesBoom", "CHEOPIS" + "_BUN_CACHE", r"\.che" + r"opis/bun"]))
+    "DontRevoke" + "OrItGoesBoom", "CHEOPIS" + "_BUN_CACHE", r"\.che" + r"opis/bun"]
+KNOWN_IOC = re.compile("|".join(IOC_PATTERNS))
+# Text every IOC_PATTERNS match contains, as written (KNOWN_IOC is case-sensitive). The regex can't skip ahead to a
+# literal (one alternative starts with \b), so on a large repo it costs a second; this check costs milliseconds.
+IOC_HINTS = ("cadabra", "-action@", "DontRevoke", "CHEOPIS", "che" + "opis")
 README_TRIGGER = re.compile(r"<!--\s*t\d{10}\s*-->")
 
 
@@ -1036,6 +1040,13 @@ def git_out(root, *args):
                           encoding="utf-8", errors="surrogateescape", timeout=120, check=True).stdout
 
 
+def git_tree_holds(root):
+    """True when git's work tree is the scanned folder or a folder above it. A .git file or core.worktree can point git
+    at another folder; its file list would then name files that are not here."""
+    top = git_out(root, "rev-parse", "--show-toplevel").strip()
+    return bool(top) and Path(root).resolve().is_relative_to(Path(top).resolve())
+
+
 def off_limits(root, p):
     """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a pipe
     or device (reading one can block for ever)."""
@@ -1061,7 +1072,8 @@ def list_files(root: Path, exclude=(), trust=True):
     """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
     rels = []
     try:
-        rels = [f for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0") if f] if trust else []
+        if trust and git_tree_holds(root):      # only names that are here: a .git file can bring another repo's index
+            rels = [f for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0") if f and os.path.lexists(root / f)]
     except (OSError, subprocess.SubprocessError):
         pass
     if not rels:    # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
@@ -1625,6 +1637,10 @@ class Scanner:
     # ------------------------------------------------------------ plumbing
     def rel(self, p):
         p = Path(p)
+        s, root = str(p), str(self.root)
+        prefix = root if root.endswith(os.sep) else root + os.sep     # "/" as root ends with the separator already
+        if s.startswith(prefix) and len(s) > len(prefix) and p.is_absolute():    # the common case, without relative_to's cost
+            return s[len(prefix):].replace(os.sep, "/")
         try:
             return p.relative_to(self.root).as_posix()
         except ValueError:
@@ -3528,7 +3544,7 @@ class Scanner:
         git_tracked = set()
         if (root / ".git").exists():
             try:
-                git_tracked = set(git_out(root, "ls-files", "-z").split("\0"))
+                git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
             except (OSError, subprocess.SubprocessError):
                 pass
         gi = self.text.get(root / ".gitignore")
@@ -4019,7 +4035,7 @@ class Scanner:
                 self.check_agent_config(p, src)
             elif AGENT_INSTRUCTIONS.search(rel):
                 self.check_agent_instructions(p, src)
-            for m in KNOWN_IOC.finditer(src):
+            for m in KNOWN_IOC.finditer(src) if any(h in src for h in IOC_HINTS) else ():
                 self.add(self.agent_sev(p, "CRITICAL"), "AGENT-KNOWN-IOC", p, src.count("\n", 0, m.start()) + 1,
                          f"Published AI Hulud indicator: {m[0]!r}",
                          "Don't open this repo in an AI agent or VS Code. Check the machine for ~/.cheopis before revoking tokens, "
@@ -4679,6 +4695,8 @@ def changed_lines(root: Path, ref: str):
         git("rev-parse", "--is-inside-work-tree")
     except subprocess.CalledProcessError:
         raise ValueError(f"{root} is not a git repository") from None
+    if not git_tree_holds(root):
+        raise ValueError(f"git's work tree for {root} is another folder (a .git file or core.worktree points there)")
     try:
         git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
     except subprocess.CalledProcessError:
@@ -4702,7 +4720,7 @@ def changed_lines(root: Path, ref: str):
     for f in git("ls-files", "-z", "-o", "--exclude-standard").split("\0"):
         if f:
             changed[f] = None
-    return changed
+    return {f: v for f, v in changed.items() if os.path.lexists(Path(root, f))}      # only files that are here
 
 
 def in_diff(f, changed, api_touched):

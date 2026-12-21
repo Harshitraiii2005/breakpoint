@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: python test_breakpoint.py
+      - run: git --version && python test_breakpoint.py
 
   publish:
     # Runs only for version tags (git tag v1.2.3 && git push origin v1.2.3), after tests pass on every Python.
