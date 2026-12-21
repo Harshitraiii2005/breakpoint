@@ -1,0 +1,4 @@
+commit b206c0b, scanner sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0; command: python3.X test_breakpoint.py for X in 11 12 13
+python3.11: 83 ok, exit 0
+python3.12: 83 ok, exit 0
+python3.13: 83 ok, exit 0
