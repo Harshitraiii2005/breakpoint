@@ -1,0 +1,27 @@
+Step 0 proof: release-check in plan mode on every PR. Saved 2026-12-21T19:22:16Z.
+
+== PR #8 (proof only, closed unmerged): bumps __version__ 1.1.3 -> 1.2.0, no RELEASES_PLANNED.md row, no CHANGELOG entry
+run https://github.com/Harshitraiii2005/breakpoint/actions/runs/50879218054
+GitGuardian Security Checks	pass
+publish	skipping
+release-check	fail
+test (3.11)	fail
+test (3.12)	fail
+test (3.13)	fail
+test (3.14)	fail
+
+-- release-check log (failing step)
+release-check	Run python tools/check_release.py --plan	2026-12-21T19:20:28.4443010Z release check: __version__ '1.2.0' is not listed in RELEASES_PLANNED.md: plan the release there first
+release-check	Run python tools/check_release.py --plan	2026-12-21T19:20:28.4445428Z release check: CHANGELOG.md's latest version heading is '1.1.3', not __version__ '1.2.0'
+release-check	Run python tools/check_release.py --plan	2026-12-21T19:20:28.4489675Z ##[error]Process completed with exit code 1.
+
+== PR #7 (this change, version unchanged): release-check passes in plan mode
+run https://github.com/Harshitraiii2005/breakpoint/actions/runs/50879200685
+GitGuardian Security Checks	pass
+publish	skipping
+release-check	pass
+test (3.11)	pass
+test (3.12)	pass
+test (3.13)	pass
+test (3.14)	pass
+release check: plan agrees

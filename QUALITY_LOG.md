@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Next: the refactor, waiting for the maintainer. Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Step 0 (release-check on PRs) done; next: step 1 (pinned ruff config, pinned dev tools, the scoreboard as a CI job). Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -12,6 +12,7 @@ Read this first when resuming. Every number names the commit, the scanner sha256
 | B. Maintainability (score) | 10/10 | **1/10** measured (one point per criterion met; only CI time passes). The brief's 5/10 was an estimate | 94c15e0 (scanner = main b5132b0) | `benchmark/evidence/q1_maintainability_baseline.txt` |
 | Release check refuses an unplanned tag (unit) | fails | fails: v1.1.2 refused (not planned, wrong `__version__`) | 0632756 | `test_release_check_refuses_unplanned_tags`; `benchmark/evidence/q0_tests.txt` |
 | Release check refuses an unplanned tag (live, in CI, before upload) | fails before any upload | **pass**: tag v0.0.0 → `release-check` failed (not `__version__`, not in RELEASES_PLANNED.md), `publish` skipped, 0 approval requests, 0 deployments to `pypi`; run https://github.com/Harshitraiii2005/breakpoint/actions/runs/50873138890 | 1d42773 | `benchmark/evidence/q0_release_gate_live.txt` |
+| Release check on every PR (plan mode: `__version__`, RELEASES_PLANNED.md, CHANGELOG agree) | an unplanned version bump fails | **pass**: PR #8 bumped to 1.2.0 unplanned → release-check failed (not planned; CHANGELOG heading 1.1.3), closed unmerged; PR #7 (no bump) → plan agrees | PR #7 | `benchmark/evidence/q0_release_check_plan_mode.txt` |
 | `pypi` environment | maintainer approval required; `v*` tags only | required reviewer Harshitraiii2005; deployment policy `v*` (tag) | settings, 2026-12-22 | `benchmark/evidence/q0_github_settings.txt` |
 | Tests | 100% on 3.11, 3.12, 3.13 | 83 of 83 on each | b206c0b | `benchmark/evidence/q0_tests.txt` |
 | Rulesets | main: PR + passing checks, no force-push or deletion, no reviewers; tags `v*`: no deletion or update | both active, no bypass actors | GitHub settings | `benchmark/evidence/q0_rulesets.json.txt` |
@@ -54,11 +55,11 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **Self-review allowed on `pypi`**: the maintainer is the only reviewer, so `prevent_self_review` would block every release.
 - **SECURITY.md response times** (7 days to acknowledge, 30 days to fix CRITICAL/HIGH) confirmed by the maintainer; advisory published when a fix ships or after 90 days, whichever comes first.
 - **`v0.0.0` is a permanent test tag**, approved by the maintainer, never a release; it proves the gate live.
+- **release-check runs on every push and PR in plan mode** (`tools/check_release.py --plan`); the tag checks stay tag-only. This closes the gap where a skipped required check counted as passing on PRs.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 
 ## Open issues
 
 - Mutation testing (criterion 6) can't run until `rules/` and `engines/` exist: one suite run takes about 80 s, so mutating the 5,000-line file whole isn't practical.
 
-- `release-check` runs only on tags; as a required check on pull requests it is skipped, which GitHub counts as passing. It guards tags, not PRs.
 - 1.1.2 is not yanked on PyPI and the GHSA advisory is not published (checked 2026-12-22): both are the maintainer's actions.
