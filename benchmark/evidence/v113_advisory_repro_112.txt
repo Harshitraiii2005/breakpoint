@@ -1,0 +1,23 @@
+command: python3 benchmark/evidence/advisory_repro_v113.py WORKDIR breakpoint_scan.py --versions 1.1.2   (PyPI 1.1.2 after its unplanned release; local = final 1.1.3, sha256 8368a445...)
+WORKDIR shown as $WORK; git = Apple CommandLineTools git
+
+version | vector | scan | marker created | git command that ran it
+1.1.2 | core.fsmonitor | default | yes | git -C $WORK/1.1.2/core.fsmonitor/default ls-files -z; git -C $WORK/1.1.2/core.fsmonitor/default ls-files -z -co
+1.1.2 | core.fsmonitor | --diff | yes | git -C $WORK/1.1.2/core.fsmonitor/diff -c core.quotePath=false diff; git -C $WORK/1.1.2/core.fsmonitor/diff -c core.quotePath=false ls-files; git -C $WORK/1.1.2/core.fsmonitor/diff ls-files -z; git -C $WORK/1.1.2/core.fsmonitor/diff ls-files -z -co
+1.1.2 | filter.x.clean | default | no | -
+1.1.2 | filter.x.clean | --diff | yes | git -C $WORK/1.1.2/filter.x.clean/diff -c core.quotePath=false diff
+1.1.2 | diff.z.textconv | default | no | -
+1.1.2 | diff.z.textconv | --diff | yes | git -C $WORK/1.1.2/diff.z.textconv/diff -c core.quotePath=false diff
+1.1.2 | diff.external | default | no | -
+1.1.2 | diff.external | --diff | no | -
+local | core.fsmonitor | default | no | -
+local | core.fsmonitor | --diff | no | -
+local | filter.x.clean | default | no | -
+local | filter.x.clean | --diff | no | -
+local | diff.z.textconv | default | no | -
+local | diff.z.textconv | --diff | no | -
+local | diff.external | default | no | -
+local | diff.external | --diff | no | -
+
+installed: 1.1.2 (PyPI; reports breakpoint 1.1.2); local build breakpoint_scan.py
+git version 2.50.1 (Apple Git-155)

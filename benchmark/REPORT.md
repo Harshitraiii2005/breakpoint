@@ -540,7 +540,7 @@ The first timing run on 00a88fa put 1.1.3 at +29.5% (django) and +106.8% (vscode
 
 ### Advisory evidence
 
-Every version on PyPI, each in a fresh venv, against a folder whose `.git/config` names a program (`evidence/v113_advisory_repro.txt`, git 2.50.1, macOS): 1.0.0 to 1.0.4 and 1.0.6 to 1.0.8 ran it via `core.fsmonitor` in every scan (`git ls-files`) and via a filter or textconv driver with `--diff` (`git diff`); `diff.external` did not run. The final 1.1.3 ran nothing in any case. 1.0.5 and 1.1.0 to 1.1.2 were never published.
+Every version on PyPI, each in a fresh venv, against a folder whose `.git/config` names a program (`evidence/v113_advisory_repro.txt`, git 2.50.1, macOS): 1.0.0 to 1.0.4 and 1.0.6 to 1.0.8 ran it via `core.fsmonitor` in every scan (`git ls-files`) and via a filter or textconv driver with `--diff` (`git diff`); `diff.external` did not run. The final 1.1.3 ran nothing in any case. 1.0.5, 1.1.0 and 1.1.1 were never published. 1.1.2 was published by mistake on 2026-12-21 and behaves exactly like 1.0.x (`evidence/v113_advisory_repro_112.txt`).
 
 ## What breakpoint still misses or gets wrong
 

@@ -1,13 +1,18 @@
 """Advisory evidence: does scanning a folder that arrives with a planted .git/config run a program? Each published version
 in its own fresh venv, then a local build. The marker records the git command that ran the program.
 
-usage: python3 benchmark/evidence/advisory_repro_v113.py WORKDIR [LOCAL_SCANNER] > benchmark/evidence/v113_advisory_repro.txt"""
+usage: python3 benchmark/evidence/advisory_repro_v113.py WORKDIR [LOCAL_SCANNER] [--versions A,B] > benchmark/evidence/v113_advisory_repro.txt
+(--versions replaces the PyPI version list, e.g. --versions 1.1.2)"""
 import concurrent.futures as cf, subprocess, sys, venv
 from pathlib import Path
 
 work = Path(sys.argv[1]).resolve()
-local = sys.argv[2] if len(sys.argv) > 2 else None
-VERSIONS = ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.6", "1.0.7", "1.0.8"]     # every version on PyPI; 1.0.5 and 1.1.0-1.1.2 never published
+args = sys.argv[2:]
+pick = args[args.index("--versions") + 1].split(",") if "--versions" in args else None
+args = [a for i, a in enumerate(args) if a != "--versions" and (i == 0 or args[i - 1] != "--versions")]
+local = args[0] if args else None
+VERSIONS = ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.6", "1.0.7", "1.0.8"]     # 1.0.x on PyPI (1.0.5 never published)
+VERSIONS = pick or VERSIONS
 MARK = 'echo "$(ps -o args= -p $PPID)" >> {hit}'                                       # the git process that started us
 VECTORS = {"core.fsmonitor": {"core.fsmonitor": MARK + "; false"}, "filter.x.clean": {"filter.x.clean": MARK + "; cat"},
            "diff.z.textconv": {"diff.z.textconv": MARK + "; cat"}, "diff.external": {"diff.external": MARK}}

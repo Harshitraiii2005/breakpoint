@@ -75,7 +75,7 @@ Scanner failures (a manifest it can't parse, OSV unreachable, an AI review the m
 
 ## Scanning a repo you don't trust
 
-> **Security warning for 1.0.x.** Every 1.0.x release on PyPI (1.0.0–1.0.4, 1.0.6–1.0.8) runs a program of the scanned folder's choosing when that folder arrives with its own `.git` directory (a zip, tarball, copied or shared folder, CI artifact, container image) and its `.git/config` names one (`core.fsmonitor` in every scan; a filter or textconv driver with `--diff`). A fresh `git clone` is not affected: cloning never copies `.git/config`. Upgrade to 1.1.3. Until then, scan a fresh clone, delete the received `.git` first, or scan inside a throwaway container or VM.
+> **Security warning for 1.0.x and 1.1.2.** Every release on PyPI before 1.1.3 (1.0.0–1.0.4, 1.0.6–1.0.8 and 1.1.2) runs a program of the scanned folder's choosing when that folder arrives with its own `.git` directory (a zip, tarball, copied or shared folder, CI artifact, container image) and its `.git/config` names one (`core.fsmonitor` in every scan; a filter or textconv driver with `--diff`). A fresh `git clone` is not affected: cloning never copies `.git/config`. Upgrade to 1.1.3. Until then, scan a fresh clone, delete the received `.git` first, or scan inside a throwaway container or VM.
 
 breakpoint reads the repo; it never runs it. It treats the scanned folder as hostile:
 
