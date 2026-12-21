@@ -16,6 +16,8 @@ import breakpoint_scan  # noqa: E402
 
 CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
 FAKE_AWS_KEY = "AKIA" + "Q" * 16     # built at runtime so this file holds no key-shaped literal
+# Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
+# reject the push, as one in 3ce6793 did.
 
 REPO = {
     "app.py": '''from fastapi import FastAPI
@@ -1576,7 +1578,7 @@ def test_111_startup_panics_eval_receivers_and_test_fixtures():
 
 def test_111_fixture_secrets():
     real = "xox" + "b-7391048265-Qm8Zr2LpVx9Tn4Ks"
-    files = {"tests/test_bot.py": f"a = 'xoxb-1234-5678-abcdefghijkl'\nk = 'sk-CANARY-DO-NOT-EXPOSE-98431'\nb = '{real}'\n",
+    files = {"tests/test_bot.py": f"a = '{'xox' + 'b-1234-5678-abcdefghijkl'}'\nk = 'sk-CANARY-DO-NOT-EXPOSE-98431'\nb = '{real}'\n",
              "bot.py": f"b = '{real}'\n",
              "db/seed-data.json": '{"user": "a", "password": "harbor77x"}\n',
              "config.json": '{"user": "a", "password": "harbor77x"}\n',
