@@ -1,0 +1,66 @@
+Step 2 evidence: rule registry (id, severity, CWE, description, fix) for all 196 rules; docs/rules.md generated; noqa: B023 on the 16 reviewed findings.
+Scanner sha256: abeaeab80e9a7012c63e4a8e16423d54070c3f323dfb6dd3d8a38c986cdc419c (main f3079ce) -> c2491167fb9283b1e4fe330ce0c9eb609382cedabd0f989d7c86a065ed712444 (commit 0af3db6): the registry and 11 noqa comments; no code changed.
+
+== Registry
+RULES keys == rule_ids(): 196 == 196. Highest severity: CRITICAL 18, HIGH 39, MEDIUM 84, LOW 45, INFO 10. CWE given for 160 rules, none for 36 (tool status, code health, test quality).
+Highest severity comes from the code: every literal severity in a call or pattern table naming the rule; report() in the agent-instruction check raises one level when the text is hidden in an HTML comment; rules whose severity is computed were read by hand (assess_command reaches CRITICAL; SECRET from the pattern table; DEP-VULN from OSV; DYN-EXPOSED from the probed path; AI from the model). Cross-check: no severity observed in the 182,890 baseline findings is above the declared one.
+
+== Tests, Python 3.11 to 3.13 (separate worktree at 0af3db6)
+python3.11: 84 ok, exit 0
+python3.12: 84 ok, exit 0
+python3.13: 84 ok, exit 0
+
+== Findings diff against benchmark/baseline_113 (separate worktree at 0af3db6)
+32 scans, 182890 findings in base: IDENTICAL
+
+== Negative proofs (separate worktree, reverted after): the gate fails when it must
+== proof 1: a description changed in RULES, docs not regenerated
+docs/rules.md is stale: run python tools/rules_doc.py
+rules_doc --check exit 1
+AssertionError: docs/rules.md is stale: run tools/rules_doc.py
+(the line above is the failing test; the exit code printed here was tail's, not the test's)
+== proof 2: PY-SQLI declared MEDIUM (the code reports CRITICAL), docs regenerated
+AssertionError: declared severity below what the code reports: {'PY-SQLI': ('MEDIUM', 'CRITICAL')}
+
+== ruff (scanner + tools): 108 -> 92. B023 16 -> 0 (noqa with a reason, benchmark/evidence/q1_b023_review.md). A RUF001 the new doc tool introduced (an en dash) was fixed in 134e4c9.
+
+== Scoreboard at 0af3db6 (before the RUF001 fix; ruff shows 93 there)
+## Maintainability scoreboard: 1/10
+
+Commit 0af3db6, `breakpoint_scan.py` sha256 c2491167fb9283b1e4fe330ce0c9eb609382cedabd0f989d7c86a065ed712444. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 84 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 8957 (`breakpoint_scan.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 243 functions: 53 over 15, 34 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/ | 1038 errors on breakpoint_scan.py | no |
+| 4 | ruff, pinned config | clean | 93 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% overall; core/ doesn't exist yet | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 87 to 124 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md missing, docs/adr missing | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 2801
+- 115: `Scanner.extract_routes` line 5047
+- 87: `Scanner.check_python_ml` line 3518
+- 79: `main` line 8757
+- 71: `Scanner.check_lines` line 3836
+- 71: `Scanner.check_deploy` line 5641
+- 67: `Scanner.py_wrappers` line 4604
+- 66: `Scanner.check_agent_config` line 6854
+- 59: `Scanner.check_llm_output` line 3739
+- 56: `Scanner.check_js_html` line 4194
+
+mypy --strict by code: no-untyped-call 740, no-untyped-def 206, var-annotated 29, attr-defined 24, union-attr 16, assignment 10, operator 4, arg-type 3
+
+ruff by code: RUF021 51, B905 10, RUF005 8, E741 4, RUF100 4, UP033 3, RUF007 2, B007 2, UP031 2, I001 1, SIM300 1, SIM114 1
+
+CI runs: 50886301867 (f3079ce, success) 124 s; 50883319343 (ae35b75, success) 91 s; 50880089646 (ba2d715, success) 97 s; 50877370292 (d7498c2, success) 87 s; 50874054587 (b5132b0, success) 93 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.
