@@ -2,7 +2,7 @@
 
 Working memory of this release round, updated after every step. Every number names its evidence file.
 
-**Current phase:** E (branches pushed, one PR to main, waiting for CI). Phase D complete: every 1.1.3 gate passes on the final build. Nothing merged or tagged; release waits for the maintainer's "SHIP".
+**Current phase:** E done, waiting for "SHIP". Branches pushed in order (historical-recall, precision-1.1.1, precision-1.1.2, agent-files) and `holdout5-freeze` (2b7be37); one PR to main, https://github.com/Harshitraiii2005/breakpoint/pull/1; CI green on 3.11-3.14 (Ubuntu, git 2.56.1). Phase D complete: every 1.1.3 gate passes on the final build. Nothing merged or tagged; release waits for the maintainer's "SHIP".
 
 **Final 1.1.3 build:** commit 060a09b, `breakpoint_scan.py` sha256 `8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0`. Later commits change docs and evidence only (the sha256 above stays the scanner's).
 
@@ -102,10 +102,11 @@ Each run recorded its commit and the scanner's sha256 at start and end; a mismat
 - **Recall, regression and advisories stand from 3d80e03**: full findings identical through 00a88fa and 060a09b, and the planted-bug harness only edits one line of a tracked file in a git checkout (`benchmark/mutators/run.py` 96-113; `benchmark/evidence/new_mutators_v113.py` 24-33), so the listing change can't affect it.
 - **Fix 2 skipped option (a)**: the indicator search stays serial; after the pre-filter it costs milliseconds.
 - **Evidence scripts** may not trip the self-scan: `use2_v113.py` now writes the `use2.js` literal (same bytes as the measured run, sha256 8fc1108c...), and `agent_rules_v113.py` counts files without a shell.
-- **Advisory** stays a draft until 1.1.3 is on PyPI; the tag for the measured holdout build is `holdout5-freeze`, never `v1.1.2`.
+- **Push protection** blocked precision-1.1.1 on a made-up Slack-shaped test value in 3ce6793; the maintainer allowed it as used in tests (2026-12-21). 3ce6793 is unchanged; today's tests build every token-shaped value at runtime.
+- **Advisory** stays a draft, outside the repo, until 1.1.3 is on PyPI; the tag for the measured holdout build is `holdout5-freeze`, never `v1.1.2`.
 
 ## Open issues, 1.1.3
 
-- Linux verification of the git hardening comes from CI on the PR (Ubuntu); its git version goes into the advisory's evidence line.
+- Linux: verified by CI on PR #1 (`ubuntu-26.04`, git 2.56.1): 82 of 82 tests on 3.11-3.14, every git-hardening test included.
 - Windows: no per-file time budget (no `SIGVTALRM`); not measured.
 
