@@ -2,20 +2,39 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability), measuring the baseline; no code changes yet. Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Next: the refactor, waiting for the maintainer. Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
 | Metric | Target | Measured | Commit | Evidence |
 |---|---|---|---|---|
 | A. Real-vulnerability recall (score) | 10/10 | not measured yet (4/10 is the starting estimate in the brief) | – | – |
-| B. Maintainability (score) | 10/10 | not measured yet (5/10 is the starting estimate in the brief) | – | – |
+| B. Maintainability (score) | 10/10 | **1/10** measured (one point per criterion met; only CI time passes). The brief's 5/10 was an estimate | 94c15e0 (scanner = main b5132b0) | `benchmark/evidence/q1_maintainability_baseline.txt` |
 | Release check refuses an unplanned tag (unit) | fails | fails: v1.1.2 refused (not planned, wrong `__version__`) | 0632756 | `test_release_check_refuses_unplanned_tags`; `benchmark/evidence/q0_tests.txt` |
 | Release check refuses an unplanned tag (live, in CI, before upload) | fails before any upload | **pass**: tag v0.0.0 → `release-check` failed (not `__version__`, not in RELEASES_PLANNED.md), `publish` skipped, 0 approval requests, 0 deployments to `pypi`; run https://github.com/Harshitraiii2005/breakpoint/actions/runs/50873138890 | 1d42773 | `benchmark/evidence/q0_release_gate_live.txt` |
 | `pypi` environment | maintainer approval required; `v*` tags only | required reviewer Harshitraiii2005; deployment policy `v*` (tag) | settings, 2026-12-22 | `benchmark/evidence/q0_github_settings.txt` |
 | Tests | 100% on 3.11, 3.12, 3.13 | 83 of 83 on each | b206c0b | `benchmark/evidence/q0_tests.txt` |
 | Rulesets | main: PR + passing checks, no force-push or deletion, no reviewers; tags `v*`: no deletion or update | both active, no bypass actors | GitHub settings | `benchmark/evidence/q0_rulesets.json.txt` |
 | Branches | main only; merged head branches deleted automatically | main only; historical-recall, precision-1.1.1, precision-1.1.2, agent-files, release-safety deleted after an ancestor check; `delete_branch_on_merge` on | 1d42773 | same |
+
+## Phase 1: maintainability baseline
+
+Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner sha256 8368a445… (the same as main b5132b0). Tools pinned: radon 6.0.1, mypy 2.5.0, ruff 0.17.8, coverage 7.18.0. Evidence: `benchmark/evidence/q1_maintainability_baseline.txt`.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | `breakpoint_scan.py`, 4,964 lines | no |
+| 2 | Cyclomatic complexity (radon) | ≤ 15 per function, none > 25 | 210 functions: 53 over 15, 34 over 25; worst `Scanner.check_python` at 143 | no |
+| 3 | mypy --strict | clean on core/ and engines/, rules/ typed | 1,035 errors (739 no-untyped-call, 206 no-untyped-def) | no |
+| 4 | ruff, pinned config | clean | no config; 59 findings with the default rules | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% (CLI subprocesses and pool workers included); no core/ yet | no |
+| 6 | mutmut score | ≥ 80% on rules/ and engines/ | not measured: those packages don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | no registry and no CONTRIBUTING.md | no |
+| 9 | CI time | < 10 min | 82–93 s (last 5 main runs) | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | none present | no |
+
+**Refactor baseline:** `benchmark/baseline_113/` (see `PIN.txt` and `SHA256SUMS`). Full JSON findings for the 28 regression repos, the hostile corpus (default and `--untrusted`) and both AI Hulud repros, plus each scan's time. Pinned to scanner sha256 8368a445…; produced by `benchmark/evidence/baseline_v113.py`. Every refactor step must reproduce these findings exactly, with scan times within 5%.
 
 ## Phase 0: release safety
 
@@ -38,6 +57,8 @@ Read this first when resuming. Every number names the commit, the scanner sha256
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 
 ## Open issues
+
+- Mutation testing (criterion 6) can't run until `rules/` and `engines/` exist: one suite run takes about 80 s, so mutating the 5,000-line file whole isn't practical.
 
 - `release-check` runs only on tags; as a required check on pull requests it is skipped, which GitHub counts as passing. It guards tags, not PRs.
 - 1.1.2 is not yanked on PyPI and the GHSA advisory is not published (checked 2026-12-22): both are the maintainer's actions.

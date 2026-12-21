@@ -1,0 +1,8 @@
+Phase 1 refactor baseline: the findings every refactor step must reproduce exactly.
+Scanner: breakpoint_scan.py sha256 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0
+         (1.1.3; identical in main b5132b0 and in 94c15e0, the commit the run was made from)
+Run: 2026-12-22 00:26:09 to 00:28:44, alone on the machine, ledger status valid
+Command: python3 benchmark/evidence/baseline_v113.py breakpoint_scan.py WORK_DIR SCRATCH_DIR benchmark/baseline_113
+Contents: regression/<repo>.json.gz for the 28 regression repos; hostile_default / hostile_untrusted (the 307-file
+hostile corpus, default and --untrusted); hulud_7mb / hulud_30b (the two AI Hulud repros). Each JSON holds
+target, args, exit code, seconds, stats and the full findings. gzip -9 -n; SHA256SUMS covers every file.
