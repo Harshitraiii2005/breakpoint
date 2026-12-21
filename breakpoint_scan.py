@@ -1014,7 +1014,7 @@ def unpinned_launch(command, args):
 def git_env(root):
     """Environment for git in the scanned folder. A copied folder brings its own .git/config and hooks, and git runs programs
     they name (fsmonitor, filters, hooks, transports): every one of those is switched off here."""
-    off = {"core.fsmonitor": "false", "core.hooksPath": os.devnull}
+    off = {"core.fsmonitor": "false", "core.hooksPath": os.devnull, "core.pager": "cat"}
     env = os.environ | {
         "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"}
     out = subprocess.run(["git", "-C", str(root), "config", "--list", "--show-scope", "--name-only", "-z"], env=env, capture_output=True,

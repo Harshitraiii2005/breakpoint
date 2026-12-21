@@ -1869,39 +1869,93 @@ def scan_raw(d, *args, timeout=20, env=None):
     return r.returncode, r.stdout, r.stderr
 
 
-def test_113_git_never_runs_the_repos_programs():
-    """A copied or unpacked folder can bring its own .git/config and hooks. Listing files and diffing must not run them."""
+def planted_git_repo(d, settings, hooks=None):
+    """A committed repo whose .git/config (and hooks folder) names programs, as a copied or unpacked folder would bring them;
+    then an uncommitted edit, so --diff has something to diff. Returns the marker path a program would create."""
+    hit = Path(d).parent / (Path(d).name + ".hit")
+    make_repo(d, {"a.py": "x = 1\n", "b.txt": "1\n", ".gitattributes": "*.py filter=x diff=z\n*.txt filter=a=b\n"})
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-qm", "i")
+    for key, v in settings.items():
+        git("config", key, v.format(hit=hit))
+    for name in hooks or ():
+        h = Path(d, ".git", "planted-hooks", name)
+        h.parent.mkdir(exist_ok=True)
+        h.write_text(f"#!/bin/sh\ntouch {hit}\n")
+        h.chmod(0o755)
+    Path(d, "a.py").write_text("x = eval(y)\n")
+    Path(d, "b.txt").write_text("2\n")
+    hit.unlink(missing_ok=True)     # git config or git add may have run it already
+    return hit
+
+
+def assert_git_runs_nothing(settings, hooks=None):
+    """A default scan and a --diff scan of the planted repo leave no marker, and still find the bug."""
     if not shutil.which("git") or sys.platform == "win32":
         return
     with tempfile.TemporaryDirectory() as tmp:
-        hit = Path(tmp, "hit")
-        for k, (keys, hook) in enumerate((({"core.fsmonitor": "touch {hit}; false"}, 0), ({"filter.x.clean": "touch {hit}; cat"}, 0),
-                                          ({"filter.a=b.clean": "touch {hit}; cat", "filter.a=b.required": "true"}, 0),
-                                          ({"filter.x.process": "touch {hit}; cat"}, 0), ({"diff.external": "touch {hit}"}, 0),
-                                          ({"diff.z.textconv": "touch {hit}; cat"}, 0), ({"diff.z.command": "touch {hit}; cat"}, 0), ({}, 1))):
-            d = Path(tmp, f"r{k}")
-            make_repo(d, {"a.py": "x = 1\n", "b.txt": "1\n", ".gitattributes": "*.py filter=x diff=z\n*.txt filter=a=b\n"})
+        hit = planted_git_repo(Path(tmp, "r"), settings, hooks)
+        for args in ((), ("--diff", "HEAD")):
+            found = json.loads(scan_raw(Path(tmp, "r"), "--json", *args)[1])["findings"]
+            assert not hit.exists(), (settings, args)
+            assert "PY-EVAL" in {f["rule"] for f in found}, (settings, args)      # and the scan still works
 
-            def git(*a):
-                subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
-            git("init", "-q")
-            git("add", "-A")
-            git("commit", "-qm", "i")
-            for key, v in keys.items():
-                git("config", key, v.format(hit=hit))
-            if hook:
-                for name in ("post-index-change", "fsmonitor-watchman"):
-                    h = d / ".git/hooks" / name
-                    h.parent.mkdir(exist_ok=True)
-                    h.write_text(f"#!/bin/sh\ntouch {hit}\n")
-                    h.chmod(0o755)
-            Path(d, "a.py").write_text("x = eval(y)\n")
-            Path(d, "b.txt").write_text("2\n")
-            hit.unlink(missing_ok=True)     # git config or git add may have run it already
-            for args in ((), ("--diff", "HEAD")):
-                found = json.loads(scan_raw(d, "--json", *args)[1])["findings"]
-                assert not hit.exists(), (keys, args)
-                assert "PY-EVAL" in {f["rule"] for f in found}, (keys, args)      # and the scan still works
+
+def test_113_git_core_fsmonitor_runs_nothing():
+    assert_git_runs_nothing({"core.fsmonitor": "touch {hit}; false"})
+
+
+def test_113_git_filter_process_runs_nothing():
+    assert_git_runs_nothing({"filter.x.process": "touch {hit}; cat", "filter.x.required": "true"})     # .gitattributes: *.py filter=x
+
+
+def test_113_git_diff_textconv_runs_nothing():
+    assert_git_runs_nothing({"diff.z.textconv": "touch {hit}; cat"})     # .gitattributes: *.py diff=z
+
+
+def test_113_git_diff_external_runs_nothing():
+    assert_git_runs_nothing({"diff.external": "touch {hit}"})
+
+
+def test_113_git_core_hookspath_runs_nothing():
+    assert_git_runs_nothing({"core.hooksPath": ".git/planted-hooks"}, hooks=("post-index-change", "fsmonitor-watchman", "post-checkout"))
+
+
+def test_113_git_core_pager_runs_nothing():
+    assert_git_runs_nothing({"core.pager": "touch {hit}; cat", "pager.diff": "touch {hit}; cat", "pager.ls-files": "touch {hit}; cat"})
+
+
+def test_113_git_other_drivers_run_nothing():
+    """The rest: a clean filter, a required filter whose name has '=' in it, a diff driver command."""
+    for settings in ({"filter.x.clean": "touch {hit}; cat"}, {"filter.a=b.clean": "touch {hit}; cat", "filter.a=b.required": "true"},
+                     {"diff.z.command": "touch {hit}; cat"}):
+        assert_git_runs_nothing(settings)
+
+
+def test_113_a_fresh_clone_does_not_carry_the_config():
+    """The threat is a folder that arrives with its .git (zip, tarball, copy): git clone never copies .git/config, so a
+    fresh clone of the same repo is safe even for git itself. The copied folder makes plain git run the program; breakpoint
+    must not."""
+    if not shutil.which("git") or sys.platform == "win32":
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp, "copy")
+        hit = planted_git_repo(copy, {"core.fsmonitor": "touch {hit}; false"})
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(copy), str(Path(tmp, "clone"))], check=True, capture_output=True)
+        hit.unlink(missing_ok=True)
+        cloned = subprocess.run(["git", "-C", str(Path(tmp, "clone")), "config", "--get", "core.fsmonitor"], capture_output=True, text=True)
+        assert cloned.returncode == 1 and not cloned.stdout, cloned.stdout            # the clone has no such setting
+        subprocess.run(["git", "-C", str(Path(tmp, "clone")), "status"], capture_output=True)
+        assert not hit.exists()                                                      # git in the clone runs nothing
+        subprocess.run(["git", "-C", str(copy), "status"], capture_output=True)
+        assert hit.exists()                                                          # git in the copied folder does
+        hit.unlink()
+        scan_raw(copy, "--json")
+        assert not hit.exists()                                                      # breakpoint in the copied folder doesn't
 
 
 def test_113_nothing_outside_the_folder_is_read():
