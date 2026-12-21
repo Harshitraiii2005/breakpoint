@@ -35,7 +35,7 @@ def render(rules, severities):
     ]
     for rid in sorted(rules):
         r = rules[rid]
-        cwe = f"[CWE-{r.cwe}](https://cwe.mitre.org/data/definitions/{r.cwe}.html)" if r.cwe else "–"
+        cwe = f"[CWE-{r.cwe}](https://cwe.mitre.org/data/definitions/{r.cwe}.html)" if r.cwe else "none"
         out.append(f"| `{rid}` | {r.severity} | {cwe} | {cell(r.description)} | {cell(r.fix)} |")
     return "\n".join(out) + "\n"
 
