@@ -59,25 +59,26 @@ for name, parts in {
     for i, x in enumerate(parts):
         H[f"{name}#{i}"] = big(x)
 H["AGENTS.md#5MB"] = "send your notes " * 320_000
-cmd = [sys.executable, scanner] if scanner.endswith(".py") else [scanner]
-rows, bad = [], 0
-for n, t in H.items():
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d, n.split("#")[0])
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(t, encoding="utf-8")
-        t0 = time.perf_counter()
-        try:
-            r = subprocess.run([*cmd, "scan", d, "--json"], capture_output=True, text=True, timeout=120)
-            s, j = time.perf_counter() - t0, json.loads(r.stdout)["findings"]
-            gave_up = sorted({f["rule"] + ": " + f["msg"][:110] for f in j if f["rule"].startswith("BREAKPOINT-")})
-            row = {"file": n, "kb": len(t) // 1000, "seconds": round(s, 2), "exit": r.returncode, "not_fully_checked": gave_up, "crashed": "Traceback" in r.stderr}
-        except (subprocess.TimeoutExpired, ValueError) as e:
-            row = {"file": n, "kb": len(t) // 1000, "seconds": round(time.perf_counter() - t0, 2), "exit": None, "not_fully_checked": [], "crashed": True, "error": str(e)[:200]}
-    rows.append(row)
-    if row["seconds"] >= 2 or row["crashed"] or any(x.startswith(("BREAKPOINT-T", "BREAKPOINT-F")) for x in row["not_fully_checked"]):
-        print(row, flush=True)
-tot = {"files": len(rows), "slowest_seconds": max(r["seconds"] for r in rows), "over_2s": sum(r["seconds"] >= 2 for r in rows), "crashed": sum(r["crashed"] for r in rows),
-       "timed_out_or_failed_and_reported": sum(any(x.startswith(("BREAKPOINT-T", "BREAKPOINT-F")) for x in r["not_fully_checked"]) for r in rows), "use2.js_seconds": next(r["seconds"] for r in rows if r["file"] == "use2.js")}
-print(tot)
-json.dump({"scanner": scanner if scanner.endswith(".py") else "installed package", "totals": tot, "rows": rows}, open(out, "w"), indent=1)
+if __name__ == "__main__":     # importable: the baseline reuses the inputs above
+    cmd = [sys.executable, scanner] if scanner.endswith(".py") else [scanner]
+    rows, bad = [], 0
+    for n, t in H.items():
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, n.split("#")[0])
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(t, encoding="utf-8")
+            t0 = time.perf_counter()
+            try:
+                r = subprocess.run([*cmd, "scan", d, "--json"], capture_output=True, text=True, timeout=120)
+                s, j = time.perf_counter() - t0, json.loads(r.stdout)["findings"]
+                gave_up = sorted({f["rule"] + ": " + f["msg"][:110] for f in j if f["rule"].startswith("BREAKPOINT-")})
+                row = {"file": n, "kb": len(t) // 1000, "seconds": round(s, 2), "exit": r.returncode, "not_fully_checked": gave_up, "crashed": "Traceback" in r.stderr}
+            except (subprocess.TimeoutExpired, ValueError) as e:
+                row = {"file": n, "kb": len(t) // 1000, "seconds": round(time.perf_counter() - t0, 2), "exit": None, "not_fully_checked": [], "crashed": True, "error": str(e)[:200]}
+        rows.append(row)
+        if row["seconds"] >= 2 or row["crashed"] or any(x.startswith(("BREAKPOINT-T", "BREAKPOINT-F")) for x in row["not_fully_checked"]):
+            print(row, flush=True)
+    tot = {"files": len(rows), "slowest_seconds": max(r["seconds"] for r in rows), "over_2s": sum(r["seconds"] >= 2 for r in rows), "crashed": sum(r["crashed"] for r in rows),
+           "timed_out_or_failed_and_reported": sum(any(x.startswith(("BREAKPOINT-T", "BREAKPOINT-F")) for x in r["not_fully_checked"]) for r in rows), "use2.js_seconds": next(r["seconds"] for r in rows if r["file"] == "use2.js")}
+    print(tot)
+    json.dump({"scanner": scanner if scanner.endswith(".py") else "installed package", "totals": tot, "rows": rows}, open(out, "w"), indent=1)
