@@ -8,6 +8,7 @@ The `pypi` environment's required reviewer is the second, human gate; this one f
 
 usage: python tools/check_release.py --plan
        python tools/check_release.py TAG [MAIN_REF]      (MAIN_REF defaults to origin/main)"""
+
 import re
 import subprocess
 import sys
@@ -51,8 +52,10 @@ def problems(tag, version, planned, on_main):
     if m[1] != version:
         out.append(f"tag {tag} does not match __version__ {version!r}")
     if m[1] not in planned:
-        out.append(f"{m[1]} is not listed in RELEASES_PLANNED.md: "
-                   "a release needs the maintainer's written approval there first")
+        out.append(
+            f"{m[1]} is not listed in RELEASES_PLANNED.md: "
+            "a release needs the maintainer's written approval there first"
+        )
     if not on_main:
         out.append(f"the commit tagged {tag} is not on main")
     return out
@@ -70,8 +73,11 @@ def main(argv):
     for p in found:
         print(f"release check: {p}", file=sys.stderr)
     if not found:
-        print("release check: plan agrees" if tag == "--plan" else
-              f"release check: {tag} may publish (pending the pypi environment's approval)")
+        print(
+            "release check: plan agrees"
+            if tag == "--plan"
+            else f"release check: {tag} may publish (pending the pypi environment's approval)"
+        )
     return 1 if found else 0
 
 
