@@ -20,6 +20,7 @@ Out of scope: vulnerabilities breakpoint fails to *find* in the code it scans. T
 
 - Acknowledgement within **7 days**.
 - A fix or a mitigation plan within **30 days** for a confirmed CRITICAL or HIGH issue, then a GitHub Security Advisory with credit, unless you prefer to stay anonymous.
+- We publish an advisory when a fix ships, or after 90 days, whichever comes first.
 
 ## Supported versions
 
