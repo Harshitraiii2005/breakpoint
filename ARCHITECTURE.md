@@ -65,8 +65,10 @@ flowchart BT
 ## Rules
 
 Every rule has one entry in the registry: ID, highest severity, CWE, description and fix. `docs/rules.md` is
-generated from it, and `test_rule_registry` keeps the registry, the code and the doc in step. After the split, a
-rule's entry lives next to its check, in its domain module.
+generated from it, and `test_rule_registry` keeps the registry, the code and the doc in step. After the split, each
+rule module registers its own rules (metadata and checks), and `RULES` is assembled from the modules. Rule checks are
+mixin methods on `Scanner` for now; [ADR 0002](docs/adr/0002-rule-functions.md) (proposed) turns them into functions
+taking a context object.
 
 ## Compatibility
 
