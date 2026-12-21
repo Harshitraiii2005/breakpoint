@@ -3763,7 +3763,8 @@ class Scanner:
             def reply(e):
                 text = ast.unparse(e)
                 return bool(LLM_REPLY.search(text) or REMOTE_TEXT.search(text)) or any(
-                    isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(e)
+                    isinstance(x, ast.Name) and x.id in tainted  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
+                    for x in ast.walk(e)
                 )
 
             if any(
@@ -4695,7 +4696,7 @@ class Scanner:
                     if isinstance(c, ast.Call):
                         raw = dotted(c.func)
                         head, _, last = raw.partition(".")
-                        hit = here.get((cls, last)) if cls and head in ("self", "cls", cls) else names.get(raw)
+                        hit = here.get((cls, last)) if cls and head in ("self", "cls", cls) else names.get(raw)  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                         kw = {k.arg: k.value for k in c.keywords}
                         for i, param in hit or ():
                             args = (
@@ -4708,7 +4709,7 @@ class Scanner:
                                 else []
                             )
                             if any(not py_constant(a, env) for a in args):
-                                self.wrapper_found("PY", p, c.lineno, last or raw)
+                                self.wrapper_found("PY", p, c.lineno, last or raw)  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                                 break
                     visit(c, cls, env)
 
@@ -4830,7 +4831,8 @@ class Scanner:
 
                 def last_fixed(n):  # the nearest assignment above the call gives a literal
                     vs = re.findall(
-                        rf"(?<![\w$.]){re.escape(n)}\s*=(?![=>])\s*([^\n]*)", strs[scope[2] if scope else 0 : m.start()]
+                        rf"(?<![\w$.]){re.escape(n)}\s*=(?![=>])\s*([^\n]*)",
+                        strs[scope[2] if scope else 0 : m.start()],  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                     )
                     return bool(vs) and not js_inputs(vs[-1]) and bool(vs[-1].strip())
 
@@ -4838,9 +4840,9 @@ class Scanner:
                     return all(
                         not depth
                         and last_fixed(n)
-                        or n not in params
+                        or n not in params  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                         and depth < 5
-                        and (vs := local.get(n) or top.get(n))
+                        and (vs := local.get(n) or top.get(n))  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                         and all(constant(v, depth + 1) for v in vs)
                         for n in js_inputs(expr)
                     )
@@ -5144,12 +5146,12 @@ class Scanner:
                 ]
 
                 def prefix(var, depth=0):
-                    if var not in parent or depth > 20:  # the root, or a cycle
+                    if var not in parent or depth > 20:  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md; the root, or a cycle
                         return "", var
-                    up, part = parent[var]
+                    up, part = parent[var]  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                     if up == var:  # r := r.Group("/x")
                         return part, var
-                    pre, root = prefix(up, depth + 1)
+                    pre, root = prefix(up, depth + 1)  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                     return pre + part, root
 
                 for m in RE_GO_ROUTE_CHAIN.finditer(code):
@@ -5765,8 +5767,8 @@ class Scanner:
                 return next(
                     (
                         m
-                        for m in re.finditer(rx, no_comments)
-                        if not code[m.start() + len(m[0]) - len(m[0].lstrip())].isspace()
+                        for m in re.finditer(rx, no_comments)  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
+                        if not code[m.start() + len(m[0]) - len(m[0].lstrip())].isspace()  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                     ),
                     None,
                 )
@@ -7672,6 +7674,868 @@ def http(method, url, body=None, headers=None, timeout=8, limit=30000, retries=0
 # ---------------------------------------------------------------- config, diff, baseline
 CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
 RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One rule's registry entry. docs/rules.md is generated from RULES (tools/rules_doc.py)."""
+
+    severity: str  # the highest severity it reports; context (tests, a missing guard, ...) can lower it
+    cwe: int | None  # CWE number; None when no weakness class fits (tool status, code health, test quality)
+    description: str  # what it finds
+    fix: str  # how to fix it
+
+
+# Every rule ID this file reports, with its metadata. test_rule_registry keeps it in step with the code:
+# the same IDs as rule_ids(), and a severity at least as high as any the code gives the rule.
+RULES = {
+    "AGENT-AUTO-APPROVE": Rule(
+        "HIGH",
+        862,
+        "Committed AI agent settings that let tools or commands run with no approval (bypass or auto-accept "
+        "modes, allow-everything rules, auto-enabled MCP servers).",
+        "Remove the setting from the repository; let each developer opt in locally.",
+    ),
+    "AGENT-AUTORUN-TASK": Rule(
+        "CRITICAL",
+        829,
+        "An editor task that runs automatically when the folder is opened.",
+        "Make it a task a person runs on purpose, or remove runOn: folderOpen.",
+    ),
+    "AGENT-CONFIG-CHANGED": Rule(
+        "MEDIUM",
+        829,
+        "A change to an AI agent file (instructions, settings, hooks, MCP servers) in the diff under review.",
+        "Read every changed line, hidden characters included, before merging.",
+    ),
+    "AGENT-CONFIG-INVALID": Rule(
+        "LOW",
+        None,
+        "An AI agent settings file that does not parse, so its hooks and permissions could not be checked.",
+        "Fix the file so it parses, then re-run the scan.",
+    ),
+    "AGENT-EXFILTRATION": Rule(
+        "CRITICAL",
+        200,
+        "Instructions telling an AI agent to send secrets or files off the machine.",
+        "Remove the instruction and rotate anything an agent may already have sent.",
+    ),
+    "AGENT-HIDDEN-TEXT": Rule(
+        "CRITICAL",
+        451,
+        "Text in an AI agent file that a person can't see but the agent reads: invisible Unicode, zero-width "
+        "characters or hidden comments.",
+        "Delete the hidden text and find out how it got there.",
+    ),
+    "AGENT-HOOK-EXEC": Rule(
+        "CRITICAL",
+        829,
+        "An AI agent hook that runs a command on its own when the agent starts or acts.",
+        "Read what the hook runs; keep only commands you would run by hand.",
+    ),
+    "AGENT-INSTRUCTION-EXEC": Rule(
+        "CRITICAL",
+        829,
+        "Instructions telling an AI agent to run a script or command before or during its work.",
+        "Make setup a step a person runs, or a documented script the agent doesn't run on its own.",
+    ),
+    "AGENT-KNOWN-IOC": Rule(
+        "CRITICAL",
+        506,
+        "A published indicator of a malware campaign that targets AI coding agents.",
+        "Don't open the repository in an agent or editor; check the machine and rotate credentials.",
+    ),
+    "AGENT-LOADER-SUSPECT": Rule(
+        "HIGH",
+        506,
+        "A large script in a place agents run from, shaped like a malware loader.",
+        "Find out who committed it and when before running anything from this repository.",
+    ),
+    "AGENT-MCP-EXEC": Rule(
+        "CRITICAL",
+        829,
+        "An MCP server configured to start a command that looks like a loader.",
+        "Read what it runs; MCP servers start with the agent and inherit its access.",
+    ),
+    "AGENT-MCP-INSECURE": Rule(
+        "MEDIUM", 319, "An MCP server reached over plain HTTP.", "Use HTTPS, or a local transport."
+    ),
+    "AGENT-MCP-UNPINNED": Rule(
+        "LOW",
+        829,
+        "An MCP server fetched at whatever version is published today.",
+        "Pin the package to an exact version.",
+    ),
+    "AGENT-PROMPT-INJECTION": Rule(
+        "CRITICAL",
+        1427,
+        "Instructions telling an AI agent to ignore its rules or hide what it does from the user.",
+        "Remove the instruction and find out who added it.",
+    ),
+    "AGENT-SAFETY-OFF": Rule(
+        "HIGH",
+        1427,
+        "Instructions telling an AI agent to turn off its approval prompts or sandbox.",
+        "Keep approvals and the sandbox on for agents working in this repository.",
+    ),
+    "AGENT-SELF-REPLICATION": Rule(
+        "CRITICAL",
+        506,
+        "Instructions telling an AI agent to copy these instructions into other repositories.",
+        "Remove them and check every repository the agent could push to.",
+    ),
+    "AI": Rule(
+        "CRITICAL",
+        None,
+        "A finding from the optional AI review (--llm); the model sets its severity.",
+        "Follows the finding's own fix text; verify it by hand.",
+    ),
+    "API-ASYNC-NO-CATCH": Rule(
+        "MEDIUM",
+        755,
+        "An async Express handler with no error handling: a rejection hangs the request.",
+        "Wrap the body in try/catch and pass errors to next(err), or use express-async-errors.",
+    ),
+    "API-AUTH-INCONSISTENT": Rule(
+        "LOW",
+        862,
+        "A route with no auth check in a file where most handlers have one.",
+        "Add the same check, or confirm the route is meant to be public.",
+    ),
+    "API-NO-AUTH": Rule(
+        "MEDIUM",
+        306,
+        "A state-changing route with no visible authentication or authorization.",
+        "Add authentication and authorization, or confirm the route is meant to be public.",
+    ),
+    "API-UNUSED-ROUTE": Rule(
+        "INFO", 561, "A backend route the frontend never calls.", "Remove the endpoint, or document who calls it."
+    ),
+    "BREAKPOINT-CHECK-FAILED": Rule(
+        "MEDIUM",
+        None,
+        "A check that could not run (a lookup failed, a key is missing, a manifest is unreadable).",
+        "Read the message; the result is incomplete until the check runs.",
+    ),
+    "BREAKPOINT-ENCODING": Rule(
+        "INFO",
+        None,
+        "A file that is not valid UTF-8; the undecodable bytes were replaced and the rest was scanned.",
+        "Save the file as UTF-8 if it is text.",
+    ),
+    "BREAKPOINT-FILE-ERROR": Rule(
+        "MEDIUM",
+        None,
+        "A file a check crashed on; that check's results for the file are incomplete.",
+        "Report it; review the file by hand meanwhile.",
+    ),
+    "BREAKPOINT-PROBE-CAPPED": Rule(
+        "INFO",
+        None,
+        "The live probe stopped at its route limit.",
+        "Probe the remaining routes in a second run, or raise the limit.",
+    ),
+    "BREAKPOINT-SKIPPED": Rule(
+        "LOW",
+        None,
+        "A file skipped by the code checks (too large or generated); only the secrets check ran.",
+        "Split the file, or exclude it in .breakpoint.toml if it is generated.",
+    ),
+    "BREAKPOINT-TIMEOUT": Rule(
+        "MEDIUM",
+        None,
+        "A file the scan ran out of time on before every check finished.",
+        "Read the file by hand, or exclude it in .breakpoint.toml if it is generated.",
+    ),
+    "CFG-ALLOWED-HOSTS": Rule(
+        "MEDIUM", 20, "Django ALLOWED_HOSTS that accepts any host header.", "List the real hostnames."
+    ),
+    "CFG-CORS-WILDCARD": Rule(
+        "HIGH", 942, "CORS that allows every origin, worst with credentials enabled.", "Allow exact origins only."
+    ),
+    "CFG-DEBUG-TRUE": Rule(
+        "HIGH", 489, "DEBUG = True hard-coded in settings.", "Read it from the environment, defaulting to False."
+    ),
+    "CI-CURL-PIPE": Rule(
+        "LOW",
+        494,
+        "A CI step that pipes a downloaded script into a shell, with the job's secrets in its environment.",
+        "Download, verify a pinned checksum, then run; or use a pinned action.",
+    ),
+    "COMPOSE-DB-EXPOSED": Rule(
+        "MEDIUM",
+        668,
+        "A database port published on all interfaces in a compose file.",
+        "Bind it to 127.0.0.1, or keep it on the internal network.",
+    ),
+    "COMPOSE-DOCKER-SOCK": Rule(
+        "HIGH",
+        250,
+        "The Docker socket mounted into a container: escaping it gives root on the host.",
+        "Remove the mount, or put a restricted socket proxy in front of it.",
+    ),
+    "COMPOSE-HOST-NET": Rule(
+        "MEDIUM",
+        668,
+        "A service on the host network, outside container network isolation.",
+        "Use a bridge network and publish only the ports it needs.",
+    ),
+    "COMPOSE-LITERAL-PASSWORD": Rule(
+        "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
+    ),
+    "COMPOSE-NO-HEALTHCHECK": Rule(
+        "LOW",
+        None,
+        "No service in the compose file has a healthcheck.",
+        "Add a healthcheck to each long-running service.",
+    ),
+    "COMPOSE-NO-RESTART": Rule(
+        "LOW",
+        None,
+        "No service in the compose file has a restart policy.",
+        "Add restart: unless-stopped (or a policy that fits).",
+    ),
+    "COMPOSE-PRIVILEGED": Rule(
+        "HIGH",
+        250,
+        "A privileged container in a compose file.",
+        "Drop privileged and add only the capabilities it needs.",
+    ),
+    "COMPOSE-UNPINNED": Rule(
+        "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "CONTRACT-METHOD-MISMATCH": Rule(
+        "MEDIUM",
+        None,
+        "The frontend calls a route with an HTTP method the backend doesn't accept.",
+        "Align the method on both sides.",
+    ),
+    "CONTRACT-MISSING-ROUTE": Rule(
+        "MEDIUM",
+        None,
+        "The frontend calls a URL that no backend route matches.",
+        "Fix the URL or add the route; ignore it if a proxy or rewrite handles it.",
+    ),
+    "DEP-NO-LOCKFILE": Rule(
+        "MEDIUM",
+        829,
+        "A project with dependencies and no lockfile: installs differ between machines.",
+        "Commit the lockfile.",
+    ),
+    "DEP-UNPINNED": Rule(
+        "LOW", 829, "A Python requirement without an exact version.", "Pin it with ==, or install from a lockfile."
+    ),
+    "DEP-VULN": Rule(
+        "CRITICAL", 1395, "A pinned dependency with known vulnerabilities in OSV.", "Upgrade to a fixed version."
+    ),
+    "DEP-WILDCARD": Rule(
+        "MEDIUM",
+        829,
+        "A package.json dependency that accepts any version (*, latest or empty).",
+        "Use a real version range.",
+    ),
+    "DEPLOY-ENV-NOT-IGNORED": Rule(
+        "HIGH",
+        538,
+        "A .env file in a git repository whose .gitignore does not exclude it.",
+        "Add .env* to .gitignore before the first commit.",
+    ),
+    "DEPLOY-ENV-TRACKED": Rule(
+        "CRITICAL",
+        540,
+        "A .env file tracked by git: its secrets are in the history.",
+        "git rm --cached it and rotate every secret in it.",
+    ),
+    "DEPLOY-NO-GITIGNORE": Rule(
+        "HIGH",
+        538,
+        "A git repository with no .gitignore.",
+        "Add a .gitignore that excludes secrets, builds and dependencies.",
+    ),
+    "DEPLOY-NO-HEALTH-ROUTE": Rule(
+        "LOW", None, "A web app with no health or readiness endpoint.", "Add a health route the platform can probe."
+    ),
+    "DOCKER-ADD": Rule(
+        "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
+    ),
+    "DOCKER-APT-CACHE": Rule(
+        "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
+    ),
+    "DOCKER-CHMOD-777": Rule(
+        "MEDIUM", 732, "World-writable permissions set in an image.", "Grant only the permissions the process needs."
+    ),
+    "DOCKER-CURL-PIPE": Rule(
+        "HIGH",
+        494,
+        "A Dockerfile that pipes a downloaded script into a shell at build time.",
+        "Download, verify a checksum, then run.",
+    ),
+    "DOCKER-DEV-SERVER": Rule(
+        "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
+    ),
+    "DOCKER-NO-DOCKERIGNORE": Rule(
+        "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
+    ),
+    "DOCKER-NO-HEALTHCHECK": Rule(
+        "LOW", None, "A Dockerfile with no HEALTHCHECK.", "Add a HEALTHCHECK so the platform can restart a hung app."
+    ),
+    "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
+    "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
+    "DOCKER-SECRET-IN-IMAGE": Rule(
+        "HIGH",
+        798,
+        "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
+        "Inject it at runtime or use build secrets, and rotate it.",
+    ),
+    "DOCKER-UNPINNED": Rule(
+        "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "DYN-500": Rule(
+        "HIGH",
+        755,
+        "Live probe: a route answers 500 to a plain request.",
+        "Handle the error and return a proper status.",
+    ),
+    "DYN-500-INPUT": Rule(
+        "HIGH", 20, "Live probe: a route answers 500 to unexpected input.", "Validate input and return a 4xx."
+    ),
+    "DYN-CORS-REFLECT": Rule(
+        "CRITICAL", 942, "Live probe: CORS reflects any Origin with credentials allowed.", "Allow exact origins only."
+    ),
+    "DYN-CORS-STAR-CREDS": Rule(
+        "HIGH", 942, "Live probe: CORS wildcard together with credentials.", "Allow exact origins only."
+    ),
+    "DYN-ERROR-LEAK": Rule(
+        "HIGH",
+        209,
+        "Live probe: an error response leaks internals (stack, query, paths).",
+        "Return a generic error; log the details server-side.",
+    ),
+    "DYN-EXPOSED": Rule(
+        "CRITICAL",
+        538,
+        "Live probe: a sensitive path (.env, .git, debug or status pages) is publicly readable.",
+        "Block the path at the server or remove the file from the web root.",
+    ),
+    "DYN-HANG": Rule(
+        "MEDIUM",
+        400,
+        "Live probe: a request hangs or the connection drops.",
+        "Add timeouts and handle the failing input.",
+    ),
+    "DYN-HEADER": Rule(
+        "LOW", 693, "Live probe: a security header is missing.", "Set the header in the server or framework config."
+    ),
+    "DYN-HSTS": Rule(
+        "MEDIUM", 319, "Live probe: an HTTPS site without Strict-Transport-Security.", "Send Strict-Transport-Security."
+    ),
+    "DYN-OPEN-ADMIN": Rule(
+        "HIGH",
+        306,
+        "Live probe: an admin path answers 200 to an anonymous request.",
+        "Require authentication on admin routes.",
+    ),
+    "DYN-SLOW": Rule(
+        "LOW", 400, "Live probe: a route is slow to answer.", "Profile the route; add caching or pagination."
+    ),
+    "DYN-TRACE-LEAK": Rule(
+        "HIGH", 209, "Live probe: a stack trace in an error page.", "Turn off debug and add a generic error handler."
+    ),
+    "DYN-UNREACHABLE": Rule(
+        "HIGH", None, "Live probe: the target URL could not be reached.", "Start the app, then re-run with --url."
+    ),
+    "DYN-VERSION-LEAK": Rule(
+        "INFO", 200, "Live probe: the server discloses its stack or version.", "Remove the version headers."
+    ),
+    "GHA-NO-PERMISSIONS": Rule(
+        "LOW",
+        250,
+        "A workflow handling outside input with the default token permissions.",
+        "Add a top-level permissions: block (for example contents: read).",
+    ),
+    "GHA-PR-TARGET-CHECKOUT": Rule(
+        "MEDIUM",
+        829,
+        "A privileged workflow (pull_request_target or workflow_run) that checks out the pull request's code.",
+        "Use pull_request, or never build or run the checked-out code.",
+    ),
+    "GHA-SCRIPT-INJECTION": Rule(
+        "MEDIUM",
+        78,
+        "A GitHub expression with attacker-controlled text pasted into a run: script.",
+        "Pass it through env: and use the shell variable.",
+    ),
+    "GHA-UNPINNED-ACTION": Rule(
+        "LOW",
+        829,
+        "A third-party action pinned to a tag or branch its owner can move.",
+        "Pin each action to a full commit SHA, with the tag in a comment.",
+    ),
+    "GHA-UNSECURE-COMMANDS": Rule(
+        "MEDIUM",
+        77,
+        "ACTIONS_ALLOW_UNSECURE_COMMANDS re-enables set-env and add-path from log output.",
+        "Remove it; write to $GITHUB_ENV and $GITHUB_PATH instead.",
+    ),
+    "GITLAB-DEBUG-TRACE": Rule(
+        "MEDIUM",
+        532,
+        "GitLab CI debug tracing, which writes every variable, masked secrets included, to the log.",
+        "Remove it; debug in a fork or a protected job.",
+    ),
+    "GITLAB-UNPINNED-IMAGE": Rule(
+        "LOW", 829, "A GitLab CI job image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "GITLAB-UNPINNED-INCLUDE": Rule(
+        "LOW", 829, "A GitLab CI include from another project's default branch.", "Add ref: with a tag or commit SHA."
+    ),
+    "GO-IGNORED-ERR": Rule(
+        "MEDIUM", 391, "A Go error value assigned to _ and never checked.", "Handle or return the error."
+    ),
+    "GO-NO-TIMEOUT": Rule(
+        "MEDIUM", 400, "A Go http.Client without a Timeout.", "Set Timeout (for example 30 * time.Second)."
+    ),
+    "GO-PANIC": Rule("LOW", 248, "panic in library or service code.", "Return an error instead."),
+    "GO-SHELL": Rule(
+        "HIGH", 78, "A Go exec.Command that runs a shell with -c.", "Run the program directly with an argument list."
+    ),
+    "GO-SQL-DYNAMIC": Rule(
+        "MEDIUM",
+        89,
+        "A Go query-builder method that takes SQL text, given a non-constant string.",
+        "Allow-list the column or direction, or bind values with placeholders.",
+    ),
+    "GO-SQLI": Rule(
+        "CRITICAL", 89, "Go SQL built with string formatting or concatenation.", "Use placeholders ($1 or ?)."
+    ),
+    "GO-TLS-OFF": Rule(
+        "HIGH",
+        295,
+        "Go TLS certificate verification turned off (InsecureSkipVerify).",
+        "Remove InsecureSkipVerify and fix the certificate.",
+    ),
+    "JENKINS-SCRIPT-INJECTION": Rule(
+        "MEDIUM",
+        78,
+        "A Groovy-interpolated value pasted into a Jenkins sh step.",
+        "Use a single-quoted script and read the value from the environment.",
+    ),
+    "JENKINS-SECRET-INTERPOLATION": Rule(
+        "MEDIUM",
+        214,
+        "A Jenkins credential interpolated by Groovy into a shell command, where it can leak.",
+        "Single-quote the script so the shell reads the credential from the environment.",
+    ),
+    "JS-ASYNC-EFFECT": Rule(
+        "MEDIUM",
+        755,
+        "An async function passed straight to useEffect.",
+        "Define the async function inside the effect and call it.",
+    ),
+    "JS-ASYNC-EXECUTOR": Rule(
+        "MEDIUM",
+        755,
+        "An async Promise executor: a throw inside never rejects the promise.",
+        "Use a plain async function.",
+    ),
+    "JS-ASYNC-FOREACH": Rule(
+        "MEDIUM",
+        252,
+        "An async callback in forEach, which never awaits it.",
+        "Use for...of with await, or Promise.all(items.map(...)).",
+    ),
+    "JS-BLANK-REL": Rule(
+        "LOW", 1022, "A link with target=_blank and no rel=noopener.", 'Add rel="noopener noreferrer".'
+    ),
+    "JS-CMD-INJECTION": Rule(
+        "HIGH",
+        78,
+        "exec or execSync with a command built by template interpolation or concatenation.",
+        "Use execFile or spawn with an argument array.",
+    ),
+    "JS-CONSOLE": Rule("INFO", 489, "console.log left in code.", "Remove it, or use a real logger."),
+    "JS-CORS-STAR": Rule("MEDIUM", 942, "CORS origin set to *.", "Allow exact origins only."),
+    "JS-EMBED-URL": Rule(
+        "MEDIUM",
+        79,
+        "An <embed> or <object> that loads a URL from data without a scheme check.",
+        "Allow only http(s) URLs before rendering.",
+    ),
+    "JS-EMPTY-CATCH": Rule("MEDIUM", 390, "An empty catch block that swallows errors.", "Handle or log the error."),
+    "JS-EVAL": Rule("HIGH", 95, "A call to eval().", "Remove eval; use JSON.parse or a real parser."),
+    "JS-EXPRESS-XSS": Rule(
+        "MEDIUM",
+        79,
+        "Request input built into an Express response body sent as HTML.",
+        "Escape it, or send JSON or text/plain.",
+    ),
+    "JS-IFRAME-SANDBOX": Rule(
+        "MEDIUM",
+        693,
+        "An iframe sandbox with both allow-scripts and allow-same-origin, which cancels the sandbox.",
+        "Drop allow-same-origin, or serve the content from another origin.",
+    ),
+    "JS-KEY-INDEX": Rule("LOW", None, "An array index used as a React key.", "Use a stable unique id."),
+    "JS-LLM-KEY-IN-BROWSER": Rule(
+        "MEDIUM",
+        200,
+        "An AI SDK client set to run in the browser, which ships its API key to every visitor.",
+        "Call the model from the server.",
+    ),
+    "JS-LOCALHOST": Rule(
+        "MEDIUM", None, "A hard-coded localhost URL in frontend code.", "Read the base URL from configuration."
+    ),
+    "JS-LOOSE-EQ": Rule("LOW", 1024, "Loose equality (== or !=), which coerces types.", "Use === and !==."),
+    "JS-MARKDOWN-RAW": Rule(
+        "MEDIUM",
+        79,
+        "A markdown or math renderer that passes raw HTML through to rendered output.",
+        "Turn the option off, or sanitize the output.",
+    ),
+    "JS-NAN-COMPARE": Rule("HIGH", 570, "A comparison with NaN, which is always false.", "Use Number.isNaN(x)."),
+    "JS-NEW-FUNCTION": Rule(
+        "HIGH", 95, "new Function(), which is eval by another name.", "Avoid generating code at runtime."
+    ),
+    "JS-NO-TIMEOUT": Rule("LOW", 400, "An axios instance with no timeout.", "Set a timeout in axios.create()."),
+    "JS-OPEN-REDIRECT": Rule(
+        "MEDIUM",
+        601,
+        "A redirect whose target comes from the request.",
+        "Allow-list the targets, or accept only relative paths.",
+    ),
+    "JS-PARSEINT": Rule("LOW", 704, "parseInt without a radix.", "Pass the radix: parseInt(x, 10)."),
+    "JS-PATH-TRAVERSAL": Rule(
+        "MEDIUM",
+        22,
+        "A file path built from request input.",
+        "Use path.basename, or resolve the path and check it stays inside the base directory.",
+    ),
+    "JS-PUBLIC-SECRET": Rule(
+        "HIGH",
+        200,
+        "A secret exposed to the browser bundle through a public environment prefix.",
+        "Keep secrets server-side only.",
+    ),
+    "JS-REMOTE-EXEC": Rule(
+        "MEDIUM",
+        94,
+        "Text from a socket, stream or model reply run as code.",
+        "Dispatch to a fixed set of actions, or run it in a sandbox.",
+    ),
+    "JS-SQLI": Rule(
+        "CRITICAL",
+        89,
+        "SQL text spliced from a variable where a table, column or clause goes.",
+        "Use parameters for values and an allow-list for identifiers.",
+    ),
+    "JS-TLS-OFF": Rule(
+        "HIGH",
+        295,
+        "TLS certificate verification turned off (rejectUnauthorized: false, or NODE_TLS_REJECT_UNAUTHORIZED set).",
+        "Remove it and fix the certificate.",
+    ),
+    "JS-TOKEN-STORAGE": Rule(
+        "MEDIUM",
+        922,
+        "An auth token written to localStorage, readable by any XSS.",
+        "Use httpOnly, Secure, SameSite cookies.",
+    ),
+    "JS-UNAWAITED": Rule(
+        "MEDIUM",
+        252,
+        "A call to an async function whose promise is never awaited or handled.",
+        "await it, or add .catch().",
+    ),
+    "JS-UNHANDLED-PROMISE": Rule("MEDIUM", 755, "A promise chain without .catch().", "Add .catch(), or use try/await."),
+    "JS-WEAK-RANDOM": Rule(
+        "MEDIUM", 338, "Math.random used for a security value.", "Use crypto.randomUUID or crypto.getRandomValues."
+    ),
+    "JS-XSS-REACT": Rule(
+        "MEDIUM",
+        79,
+        "dangerouslySetInnerHTML, which bypasses React escaping.",
+        "Sanitize the value or render it as React nodes.",
+    ),
+    "JS-XSS-SINK": Rule(
+        "LOW",
+        79,
+        "An innerHTML assignment or document.write given a value of unknown origin.",
+        "Use textContent, or sanitize with DOMPurify.",
+    ),
+    "JS-XSS-TEMPLATE": Rule(
+        "MEDIUM",
+        79,
+        "A template directive that renders raw HTML (for example v-html) with a non-constant value.",
+        "Sanitize the value, or render it as text.",
+    ),
+    "K8S-HOST-NAMESPACE": Rule(
+        "MEDIUM",
+        668,
+        "A pod that shares the node's network, PID or IPC namespace.",
+        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
+    ),
+    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
+    "K8S-PRIVILEGED": Rule(
+        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
+    ),
+    "K8S-RUN-AS-ROOT": Rule(
+        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
+    ),
+    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
+    "K8S-UNPINNED": Rule(
+        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "ML-FIT-BEFORE-SPLIT": Rule(
+        "LOW",
+        None,
+        "Data fitted (fit_transform) before the train/test split, which leaks test rows into training.",
+        "Split first, fit on the training set, then transform both.",
+    ),
+    "ML-LLM-DANGEROUS-FLAG": Rule(
+        "MEDIUM",
+        94,
+        "An LLM framework flag that lets the model run code, unpickle files or send arbitrary requests.",
+        "Run it in a sandbox without secrets, or don't enable the flag.",
+    ),
+    "ML-LLM-OUTPUT-EXEC": Rule(
+        "MEDIUM",
+        94,
+        "Model output passed to eval, exec, a shell or SQL.",
+        "Parse model output into an allow-listed action, or run it in a sandbox.",
+    ),
+    "ML-NO-EVAL-MODE": Rule(
+        "LOW",
+        None,
+        "A model evaluated under no_grad but never put in eval() mode.",
+        "Call .eval() before evaluating and .train() after.",
+    ),
+    "ML-NO-ZERO-GRAD": Rule(
+        "MEDIUM",
+        None,
+        "A training loop that never calls zero_grad(), so gradients add up across steps.",
+        "Call optimizer.zero_grad() each step.",
+    ),
+    "ML-TRUST-REMOTE-CODE": Rule(
+        "MEDIUM",
+        829,
+        "trust_remote_code=True, which runs Python from the model repository on load.",
+        "Pin a reviewed revision, or use a model that needs no remote code.",
+    ),
+    "ML-UNSAFE-LOAD": Rule(
+        "MEDIUM",
+        502,
+        "A model or checkpoint loader that can run code from the file (for example torch.load without "
+        "weights_only=True, or load_model with safe_mode=False).",
+        "Use torch.load(path, weights_only=True) or safetensors.",
+    ),
+    "PKG-INVALID-JSON": Rule("HIGH", None, "A package.json that is not valid JSON.", "Fix the syntax."),
+    "PKG-NO-ENGINES": Rule(
+        "INFO", None, "A package.json with no engines.node.", "Declare the Node versions it supports."
+    ),
+    "PY-ASSERT": Rule("LOW", 703, "assert used for validation; python -O strips it.", "Raise a real exception."),
+    "PY-ASSERT-TUPLE": Rule(
+        "HIGH",
+        571,
+        "assert on a parenthesized tuple, which is always true.",
+        'Write assert cond, "message" without parentheses.',
+    ),
+    "PY-BARE-EXCEPT": Rule(
+        "MEDIUM",
+        396,
+        "A bare except:, which also catches KeyboardInterrupt and SystemExit.",
+        "Catch specific exceptions.",
+    ),
+    "PY-BLOCKING-IN-ASYNC": Rule(
+        "MEDIUM",
+        400,
+        "A blocking call inside an async function, which stalls the event loop.",
+        "Use an async client, asyncio.sleep, or run_in_executor.",
+    ),
+    "PY-CMD-INJECTION": Rule(
+        "HIGH",
+        78,
+        "os.system or os.popen, which run a command through a shell.",
+        "Use subprocess.run with an argument list and no shell.",
+    ),
+    "PY-DEBUG-ON": Rule(
+        "HIGH", 489, "An app started with debug=True.", "Drive it from the environment, off in production."
+    ),
+    "PY-DISCARDED-RESULT": Rule(
+        "MEDIUM",
+        252,
+        "The result of a call that returns a new value is thrown away (sorted(x), s.strip()).",
+        "Assign the result, or use the in-place method.",
+    ),
+    "PY-DUP-DEF": Rule(
+        "LOW",
+        561,
+        "A function defined twice in one scope; the first definition is dead.",
+        "Remove or rename one of them.",
+    ),
+    "PY-DUP-KEY": Rule("MEDIUM", 462, "A dict literal with the same key twice.", "Remove or rename the duplicate."),
+    "PY-EQ-NONE": Rule("LOW", None, "A comparison with == None.", "Use is None."),
+    "PY-EVAL": Rule("HIGH", 95, "eval or exec of a non-constant value.", "Use ast.literal_eval or a real parser."),
+    "PY-FINALLY-EXIT": Rule(
+        "MEDIUM",
+        584,
+        "return, break or continue in a finally block, which discards any exception in flight.",
+        "Move it out of the finally block.",
+    ),
+    "PY-IS-LITERAL": Rule("LOW", 595, "is used to compare with a literal.", "Use ==."),
+    "PY-MKTEMP": Rule("MEDIUM", 377, "tempfile.mktemp, which is open to a race.", "Use NamedTemporaryFile or mkstemp."),
+    "PY-MUTABLE-DEFAULT": Rule(
+        "MEDIUM",
+        665,
+        "A mutable default argument, shared across calls.",
+        "Default to None and create the value inside.",
+    ),
+    "PY-NO-TIMEOUT": Rule("MEDIUM", 400, "A requests call without a timeout.", "Pass timeout=(connect, read)."),
+    "PY-PRINT": Rule("INFO", None, "print() in application code.", "Use logging."),
+    "PY-SHELL-TRUE": Rule(
+        "HIGH", 78, "A subprocess call with shell=True.", "Pass an argument list and drop shell=True."
+    ),
+    "PY-SQLI": Rule(
+        "CRITICAL",
+        89,
+        "SQL text built with formatting or concatenation from a variable.",
+        "Use bound parameters for values and an allow-list for identifiers.",
+    ),
+    "PY-STAR-IMPORT": Rule("LOW", None, "from module import *.", "Import names explicitly."),
+    "PY-SWALLOWED": Rule("MEDIUM", 390, "An exception caught and silently ignored.", "Log it or handle it."),
+    "PY-SYNTAX": Rule("HIGH", None, "A Python file that does not parse.", "Fix the syntax error."),
+    "PY-TLS-OFF": Rule(
+        "HIGH", 295, "TLS certificate verification turned off (verify=False).", "Fix the certificate chain instead."
+    ),
+    "PY-UNAWAITED": Rule(
+        "HIGH",
+        252,
+        "A coroutine created but never awaited, so it never runs.",
+        "await it, or schedule it with asyncio.create_task().",
+    ),
+    "PY-UNREACHABLE": Rule(
+        "LOW", 561, "Code after return, raise, break or continue.", "Remove it, or fix the control flow."
+    ),
+    "PY-UNSAFE-DESERIALIZE": Rule(
+        "HIGH", 502, "pickle, marshal or shelve loading data that may be untrusted.", "Use JSON or another safe format."
+    ),
+    "PY-UTCNOW": Rule(
+        "INFO", 477, "datetime.utcnow(), deprecated and timezone-naive.", "Use datetime.now(timezone.utc)."
+    ),
+    "PY-WEAK-HASH": Rule(
+        "LOW",
+        328,
+        "MD5 or SHA-1 used where security may depend on it.",
+        "Use SHA-256 or better; bcrypt or argon2 for passwords.",
+    ),
+    "PY-YAML-LOAD": Rule("HIGH", 502, "yaml.load without a safe Loader.", "Use yaml.safe_load."),
+    "QA-NO-CI": Rule("INFO", None, "No CI pipeline configuration found.", "Add a CI workflow that runs the tests."),
+    "QA-NO-TESTS": Rule(
+        "MEDIUM", None, "No test files found.", "Add tests, starting with the API contract and auth paths."
+    ),
+    "RS-TODO": Rule(
+        "MEDIUM", 248, "todo!() or unimplemented!(), which panic at runtime.", "Implement it, or return an error."
+    ),
+    "RS-UNSAFE": Rule(
+        "MEDIUM",
+        None,
+        "A Rust unsafe block without a safety justification.",
+        "Document the invariants it relies on, or remove it.",
+    ),
+    "RS-UNWRAP": Rule("LOW", 248, "unwrap(), which panics on None or Err.", "Propagate with ? or handle the case."),
+    "SECRET": Rule(
+        "CRITICAL",
+        798,
+        "A hard-coded credential: API key, token, private key, password or connection string.",
+        "Move it to the environment or a secret manager, and rotate it.",
+    ),
+    "SRC-HIDDEN-UNICODE": Rule(
+        "HIGH",
+        451,
+        "Invisible Unicode in source: tag characters hiding text, or bidirectional controls that make code read "
+        "differently than it runs.",
+        "Remove it, or write it as an escape sequence inside the string.",
+    ),
+    "TEST-ASSERTTRUE-VALUE": Rule(
+        "MEDIUM", None, "assertTrue(x, expected), which only checks that x is truthy.", "Use assertEqual(x, expected)."
+    ),
+    "TEST-DEAD-ASSERT": Rule(
+        "MEDIUM",
+        561,
+        "A check placed after the call expected to raise, inside the raises block, so it never runs.",
+        "Move the check after the with block.",
+    ),
+    "TEST-EMPTY": Rule(
+        "LOW", 1071, "A test with no body, which always passes.", "Write the test, or mark it skipped with a reason."
+    ),
+    "TEST-FOCUSED": Rule(
+        "MEDIUM",
+        None,
+        "A focused test (.only, fit, fdescribe) that makes the runner skip the rest.",
+        "Remove .only before committing.",
+    ),
+    "TEST-MOCK-NO-ASSERT": Rule(
+        "MEDIUM",
+        571,
+        "A mock method used as if it were an assertion; it returns a truthy mock and checks nothing.",
+        "Use the real assertion method (assert_called_once_with and similar).",
+    ),
+    "TEST-NO-MATCHER": Rule(
+        "MEDIUM", 1164, "expect(...) with no matcher, which checks nothing.", "Add the matcher: expect(x).toBe(...)."
+    ),
+    "TEST-REMOVED-ALIAS": Rule(
+        "LOW",
+        477,
+        "A unittest assertion alias removed in Python 3.12.",
+        "Use the current name (assertEqual, assertTrue, ...).",
+    ),
+    "TEST-SELF-COMPARE": Rule(
+        "MEDIUM", 571, "An assertion that compares a value with itself.", "Compare against the expected value."
+    ),
+    "TEST-SHADOWED": Rule("MEDIUM", 561, "A test function defined twice; the first never runs.", "Rename one of them."),
+    "TEST-UNAWAITED-ASSERTION": Rule(
+        "MEDIUM",
+        252,
+        "An async assertion whose promise nobody awaits; the test ends before it runs.",
+        "await expect(...).",
+    ),
+    "TF-IAM-WILDCARD": Rule(
+        "MEDIUM",
+        269,
+        "An IAM policy allowing every action on every resource.",
+        "List the actions and resources it needs.",
+    ),
+    "TF-IMDSV1": Rule(
+        "LOW",
+        1188,
+        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
+        'Set http_tokens = "required".',
+    ),
+    "TF-OPEN-INGRESS": Rule(
+        "MEDIUM",
+        284,
+        "A security group or firewall rule that admits the whole internet.",
+        "Restrict the CIDR, or reach it through a bastion or VPN.",
+    ),
+    "TF-PUBLIC-BUCKET": Rule(
+        "MEDIUM",
+        732,
+        "A bucket ACL that makes every object readable by anyone.",
+        "Use private ACLs; serve public files through a CDN with an origin identity.",
+    ),
+    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
+    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
+    "TODO": Rule("INFO", 546, "An unfinished-work marker (TODO, FIXME, XXX, HACK).", "Resolve it before release."),
+    "TS-ANY": Rule("LOW", None, "The TypeScript any type.", "Type it properly, or use unknown."),
+    "TS-IGNORE": Rule(
+        "LOW", None, "A @ts-ignore or @ts-nocheck that suppresses type checking.", "Fix the type error instead."
+    ),
+    "WS-NO-AUTH": Rule(
+        "MEDIUM",
+        306,
+        "A socket event handler that never checks the user or session.",
+        "Look up the authenticated user for the connection and check it.",
+    ),
+}
 
 
 def rule_ids():
