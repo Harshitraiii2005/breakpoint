@@ -1,0 +1,71 @@
+Format-only change: ruff format plus line-length fixes. No logic change.
+Scanner sha256: 8368a445be64a26ce5c6f98ad5b0fa022a1e79e469d28868fc54b3180fcc72c0 (main ae35b75) -> abeaeab80e9a7012c63e4a8e16423d54070c3f323dfb6dd3d8a38c986cdc419c (commit e8c4f32): formatting only.
+
+== Method
+ruff format (pinned config), then lines over 120 fixed by: splitting string literals into adjacent literals at safe points
+(never inside an escape or an f-string field), moving trailing comments above their line or wrapping them, and
+wrapping docstring text at word boundaries. No docstring is read at runtime (no __doc__, inspect or getdoc use).
+
+== Syntax tree, old (main ae35b75) vs new (benchmark/evidence/ast_same.py; docstrings compared with whitespace collapsed)
+breakpoint_scan.py: identical except docstring whitespace
+test_breakpoint.py: identical except docstring whitespace
+tools/check_release.py: identical
+tools/scoreboard.py: identical
+The one docstring change that comes from ruff format itself: a docstring opening with a quote gets a leading space.
+
+== Rule IDs read from the source (rule_ids()): 196 before, 196 after, same set
+
+== Tests, Python 3.11 to 3.13 (separate worktree at the format commit)
+python3.11: 83 ok, exit 0
+python3.12: 83 ok, exit 0
+python3.13: 83 ok, exit 0
+
+== Findings diff against benchmark/baseline_113 (separate worktree at the format commit)
+32 scans, 182890 findings in base: IDENTICAL
+
+== mypy --strict: 1035 -> 1038, the same errors
+mypy reports a repeated identical error once per line. Formatting split three lines that each held the same error twice:
+old 3834 (two ports[i].group(1)) -> new 6215, 6216; old 3998 (nested as_dict) -> new 6562, 6563;
+old 4216 (tools.get and data.get on one line) -> new 6989, 6990. Diff of the messages: +3 lines, each a duplicate
+of a message already present.
+
+== Scoreboard at the format commit (tools/scoreboard.py)
+## Maintainability scoreboard: 1/10
+
+Commit e8c4f32, `breakpoint_scan.py` sha256 abeaeab80e9a7012c63e4a8e16423d54070c3f323dfb6dd3d8a38c986cdc419c. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 83 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 8093 (`breakpoint_scan.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 240 functions: 53 over 15, 34 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/ | 1038 errors on breakpoint_scan.py | no |
+| 4 | ruff, pinned config | clean | 108 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% overall; core/ doesn't exist yet | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 87 to 97 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md missing, docs/adr missing | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 2801
+- 115: `Scanner.extract_routes` line 5045
+- 87: `Scanner.check_python_ml` line 3518
+- 79: `main` line 7893
+- 71: `Scanner.check_lines` line 3835
+- 71: `Scanner.check_deploy` line 5639
+- 67: `Scanner.py_wrappers` line 4603
+- 66: `Scanner.check_agent_config` line 6852
+- 59: `Scanner.check_llm_output` line 3739
+- 56: `Scanner.check_js_html` line 4193
+
+mypy --strict by code: no-untyped-call 740, no-untyped-def 206, var-annotated 29, attr-defined 24, union-attr 16, assignment 10, operator 4, arg-type 3
+
+ruff by code: RUF021 51, B023 16, B905 10, RUF005 8, E741 4, RUF100 4, UP033 3, RUF007 2, B007 2, UP031 2, I001 1, SIM300 1
+
+CI runs: 50883319343 (ae35b75, success) 91 s; 50880089646 (ba2d715, success) 97 s; 50877370292 (d7498c2, success) 87 s; 50874054587 (b5132b0, success) 93 s; 50872674142 (1d42773, success) 89 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.
