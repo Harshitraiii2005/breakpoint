@@ -22,6 +22,24 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: git --version && python test_breakpoint.py
 
+  scoreboard:
+    # The 10 maintainability criteria of QUALITY_LOG.md, published to this job's summary. Reports only: it never fails
+    # the build, and nothing waits on it.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read           # gh run list, for the CI-time criterion
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m venv .dev && .dev/bin/pip install -q -r requirements-dev.txt
+      - run: .dev/bin/python tools/scoreboard.py | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   release-check:
     # Every push and pull request: __version__, RELEASES_PLANNED.md and CHANGELOG.md must agree (plan mode).
     # On a version tag, before anything is built or uploaded, also: the tag must equal __version__, be listed in
