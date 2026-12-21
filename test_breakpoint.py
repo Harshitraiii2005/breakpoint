@@ -4105,6 +4105,46 @@ def test_rule_registry():
     assert all(f"`{rid}`" in text for rid in rules)
 
 
+def test_compatibility_contract():
+    """What users rely on, locked before Phase 1 moves any code (docs/adr/0001-module-split.md):
+    `python breakpoint_scan.py scan .`, `import breakpoint_scan`, and the PyPI package: one module and the
+    `breakpoint` command. The CI job release-check also builds and installs the wheel."""
+    import tomllib
+
+    script = HERE / "breakpoint_scan.py"
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": "import os\n\nos.system(input())\n"})
+        # 1. the file runs as a script
+        r = subprocess.run([sys.executable, str(script), "scan", d, "--json"], capture_output=True, text=True)
+        assert r.returncode == 1, (r.returncode, r.stderr[-500:])
+        out = json.loads(r.stdout)
+        assert {"tool", "version", "stats", "findings"} <= set(out)
+        assert ("PY-CMD-INJECTION", "HIGH") in {(f["rule"], f["sev"]) for f in out["findings"]}
+        v = subprocess.run([sys.executable, str(script), "--version"], capture_output=True, text=True)
+        assert v.stdout.strip() == f"breakpoint {breakpoint_scan.__version__}", v.stdout
+        # 2. the module imports, with its public names
+        for name in ("__version__", "main", "Scanner", "Finding", "RULES", "rule_ids"):
+            assert hasattr(breakpoint_scan, name), name
+        sc = breakpoint_scan.Scanner(Path(d))
+        sc.run_static()
+        assert any(f.rule == "PY-CMD-INJECTION" and f.sev == "HIGH" for f in sc.findings)
+    # the file stands alone: standard-library imports only
+    import ast
+
+    tree = ast.parse(script.read_text(encoding="utf-8"))
+    imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    imported |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+    assert imported <= sys.stdlib_module_names, imported - sys.stdlib_module_names
+    # 3. PyPI: one module, the same command, the version read from the file
+    project = tomllib.loads((HERE / "pyproject.toml").read_text(encoding="utf-8"))
+    assert project["project"]["scripts"] == {"breakpoint": "breakpoint_scan:main"}
+    setup = project["tool"]["setuptools"]
+    assert setup["py-modules"] == ["breakpoint_scan"] and "packages" not in setup, setup
+    assert project["project"]["dynamic"] == ["version"]
+    assert setup["dynamic"]["version"] == {"attr": "breakpoint_scan.__version__"}
+    assert callable(breakpoint_scan.main)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
