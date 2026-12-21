@@ -2316,6 +2316,25 @@ def test_113_agent_rule_evasions():
     assert not wrong, wrong
 
 
+
+def test_release_check_refuses_unplanned_tags():
+    """tools/check_release.py: a tag publishes only if it matches __version__, is listed in RELEASES_PLANNED.md and is on
+    main. The 1.1.2 incident (an unplanned tag that published) must fail."""
+    sys.path.insert(0, str(HERE / "tools"))
+    import check_release as c
+    planned = c.planned_versions((HERE / "RELEASES_PLANNED.md").read_text())
+    assert "1.1.3" in planned and "1.1.2" not in planned
+    assert c.planned_versions("| 2.0.0 | x |\n|---|\n| Version | x |\n 3.0.0 |\n") == {"2.0.0"}
+    assert c.source_version('x\n__version__ = "9.8.7"\n') == "9.8.7"
+    assert c.problems("v1.2.0", "1.2.0", {"1.2.0"}, True) == []
+    assert any("RELEASES_PLANNED" in p for p in c.problems("v1.1.2", "1.1.2", planned, True))      # the incident
+    assert any("__version__" in p for p in c.problems("v1.2.0", "1.1.3", {"1.2.0"}, True))
+    assert any("not on main" in p for p in c.problems("v1.2.0", "1.2.0", {"1.2.0"}, False))
+    assert c.problems("v1.2.0-rc1", "1.2.0", {"1.2.0"}, True) == ["tag 'v1.2.0-rc1' is not vX.Y.Z"]
+    assert len(c.problems("v9.9.9", "1.1.3", planned, False)) == 3
+    r = subprocess.run([sys.executable, str(HERE / "tools" / "check_release.py"), "v0.0.1", "HEAD"], capture_output=True, text=True)
+    assert r.returncode == 1 and "RELEASES_PLANNED" in r.stderr, (r.returncode, r.stderr)
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
