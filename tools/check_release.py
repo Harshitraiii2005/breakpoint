@@ -51,7 +51,8 @@ def problems(tag, version, planned, on_main):
     if m[1] != version:
         out.append(f"tag {tag} does not match __version__ {version!r}")
     if m[1] not in planned:
-        out.append(f"{m[1]} is not listed in RELEASES_PLANNED.md: a release needs the maintainer's written approval there first")
+        out.append(f"{m[1]} is not listed in RELEASES_PLANNED.md: "
+                   "a release needs the maintainer's written approval there first")
     if not on_main:
         out.append(f"the commit tagged {tag} is not on main")
     return out
