@@ -4,8 +4,9 @@
   - the AI Hulud layout (hulud_repro_v113.LAYOUT) with the 7 MB and the 30-byte loader.
 Scans run one at a time so the times can be compared; run with nothing else on the machine.
 
-usage: python3 benchmark/evidence/baseline_v113.py SCANNER WORK_DIR SCRATCH_DIR OUT_DIR"""
-import json, subprocess, sys, time
+usage: python3 benchmark/evidence/baseline_v113.py SCANNER WORK_DIR SCRATCH_DIR OUT_DIR
+       SCANNER: path to breakpoint_scan.py, or package:<repo root> to run python -m breakpoint"""
+import json, os, subprocess, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -20,8 +21,13 @@ def write(root, files):
 
 
 def scan(scanner, target, out, *args):
+    # SCANNER is a path to the single file, or package:<repo root> for python -m breakpoint from that checkout
+    if scanner.startswith("package:"):
+        cmd, env = [sys.executable, "-m", "breakpoint"], {**os.environ, "PYTHONPATH": scanner[len("package:"):]}
+    else:
+        cmd, env = [sys.executable, scanner], None
     t0 = time.perf_counter()
-    r = subprocess.run([sys.executable, scanner, "scan", str(target), "--json", *args], capture_output=True, text=True, timeout=3600)
+    r = subprocess.run([*cmd, "scan", str(target), "--json", *args], capture_output=True, text=True, timeout=3600, env=env)
     seconds = round(time.perf_counter() - t0, 2)
     j = json.loads(r.stdout)
     out.write_text(json.dumps({"target": Path(target).name, "args": list(args), "exit": r.returncode, "seconds": seconds,
