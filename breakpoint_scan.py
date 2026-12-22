@@ -38,6 +38,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 import tomllib
 import unicodedata
@@ -47,7 +48,7 @@ import urllib.request
 import warnings
 from collections import Counter, defaultdict
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence, Set as AbstractSet
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -348,30 +349,53 @@ def pool_map(
     is time.monotonic, which stops while the machine sleeps, so a laptop closed mid-scan isn't a stall. A worker that
     dies raises BrokenProcessPool, as Executor.map does."""
     chunks = [items[i : i + CHUNK] for i in range(0, len(items), CHUNK)]
+    before = set(threading.enumerate())
+    stalled = False
     with ProcessPoolExecutor(jobs) as ex:
         futures = [ex.submit(chunk_map, fn, c) for c in chunks]
+        manager = managers_since(before)
         pending, last = set(futures), time.monotonic()
         while pending:
             done, pending = wait(pending, timeout=min(1.0, stall_limit), return_when=FIRST_COMPLETED)
             if done:
                 last = time.monotonic()
             elif time.monotonic() - last >= stall_limit:
-                stop(ex)
-                out = [
-                    r for f in futures if f.done() and not f.cancelled() and f.exception() is None for r in f.result()
-                ]
-                return out, len(items) - len(out)
+                ex.shutdown(wait=False, cancel_futures=True)
+                stop(manager)
+                stalled = True
+                break
+    if not stalled:
         return [r for f in futures for r in f.result()], 0
+    out = finished(futures)
+    return out, len(items) - len(out)
 
 
-def stop(ex: ProcessPoolExecutor) -> None:
-    """Cancel what hasn't started, then kill and reap the workers."""
-    ex.shutdown(wait=False, cancel_futures=True)
-    workers = multiprocessing.active_children()  # this scan's workers: nothing else here starts processes
-    for p in workers:
-        p.terminate()
-    for p in workers:
-        p.join()
+def managers_since(before: set[threading.Thread]) -> list[threading.Thread]:
+    """The executor's manager thread: started by the first submit, so it is the one that wasn't there before."""
+    return [t for t in threading.enumerate() if t not in before and type(t).__name__ == "_ExecutorManagerThread"]
+
+
+def finished(futures: list[Future[list[PoolOut]]]) -> list[PoolOut]:
+    """The results of the chunks that completed; cancelled and failed ones count as not done."""
+    return [r for f in futures if f.done() and not f.cancelled() and f.exception() is None for r in f.result()]
+
+
+def stop(manager: list[threading.Thread]) -> None:
+    """Kill and join the workers until the executor's manager thread has ended: until then it can start another
+    worker (Python 3.11 does), and shutdown(wait=False) means nothing else waits for it. At most about 30 s."""
+    deadline = time.monotonic() + 30
+    while True:
+        workers = multiprocessing.active_children()  # this scan's workers: nothing else here starts processes
+        for p in workers:
+            p.terminate()
+        for p in workers:
+            p.join()
+        for t in manager:
+            t.join(0.2)
+        if not any(t.is_alive() for t in manager) and not multiprocessing.active_children():
+            return
+        if time.monotonic() > deadline:
+            return
 
 
 # --- breakpoint/engines/formats.py ---
