@@ -48,7 +48,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 7007  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6861  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4219,7 +4219,17 @@ def test_single_file_is_built_from_the_package():
                 assert error in str(e), (name, str(e))
 
 
-def fixture_findings(src):
+def ai_recorded(method, url, data=None, headers=None, **kw):
+    """The Messages API's answer, recorded: one CRITICAL finding on line 3 of whichever file it is sent."""
+    text = json.dumps({"findings": [{"line": 3, "severity": "CRITICAL", "title": "race", "why": "w", "fix": "f"}]})
+    return 200, {}, json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}), 0.0
+
+
+# Rules that need the network: their fixtures scan with these arguments, environment and recorded HTTP answers.
+NETWORK_FIXTURES = {"AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, ai_recorded)}
+
+
+def fixture_findings(src, extra=(), settings=None):
     """Scan one fixture folder as its own repo; base/ + head/ means: commit base, add head, scan with --diff HEAD."""
     with tempfile.TemporaryDirectory() as d:
         args = []
@@ -4238,7 +4248,8 @@ def fixture_findings(src):
             shutil.copytree(src, d, dirs_exist_ok=True)
         out = Path(d).parent / f"{Path(d).name}.json"
         try:
-            breakpoint_scan.main(["scan", d, "--json", "-j", "1", "-o", str(out), "--fail-on", "CRITICAL", *args])
+            argv = ["scan", d, "--json", "-j", "1", "-o", str(out), "--fail-on", "CRITICAL", *args, *extra]
+            breakpoint_scan.main(argv, settings)
             return json.loads(out.read_text(encoding="utf-8"))["findings"]
         finally:
             out.unlink(missing_ok=True)
@@ -4246,17 +4257,28 @@ def fixture_findings(src):
 
 def test_rule_fixtures():
     """tests/rules/<RULE>/positive must report RULE at its registry severity; negative, a near miss, must not report
-    it."""
+    it. Rules in NETWORK_FIXTURES scan with recorded HTTP answers instead of the network."""
     folders = sorted(p for p in (HERE / "tests" / "rules").iterdir() if p.is_dir())
     assert folders and {p.name for p in folders} <= set(breakpoint_scan.RULES), "fixture for an unknown rule"
     for rule_dir in folders:
         rule, sev = rule_dir.name, breakpoint_scan.RULES[rule_dir.name].severity
         assert {p.name for p in rule_dir.iterdir()} == {"positive", "negative"}, rule
         assert any((rule_dir / "negative").rglob("*.*")), f"{rule}: the negative fixture is empty"
-        hits = [f["sev"] for f in fixture_findings(rule_dir / "positive") if f["rule"] == rule]
-        assert sev in hits, (rule, "positive", hits)
-        hits = [f["sev"] for f in fixture_findings(rule_dir / "negative") if f["rule"] == rule]
-        assert not hits, (rule, "negative", hits)
+        extra, env, fetch = NETWORK_FIXTURES.get(rule, ((), {}, None))
+        settings = fetch and breakpoint_scan.Settings(http=fetch)
+        saved = {k: os.environ.get(k) for k in env}
+        os.environ.update(env)
+        try:
+            hits = [f["sev"] for f in fixture_findings(rule_dir / "positive", extra, settings) if f["rule"] == rule]
+            assert sev in hits, (rule, "positive", hits)
+            hits = [f["sev"] for f in fixture_findings(rule_dir / "negative", extra, settings) if f["rule"] == rule]
+            assert not hits, (rule, "negative", hits)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def test_legacy_shrinks():

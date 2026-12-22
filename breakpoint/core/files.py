@@ -11,6 +11,10 @@ from pathlib import Path
 
 from breakpoint.core.git import git_out, git_tree_holds
 
+JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
+TS_EXT = {".ts", ".tsx"}
+CODE_EXT = JS_EXT | {".py", ".go", ".rs", ".java", ".rb", ".php"}
+
 SKIP_DIRS = {
     ".git",
     "node_modules",

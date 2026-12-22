@@ -21,7 +21,7 @@ from breakpoint.legacy import Scanner, rule_ids
 from breakpoint.report import report_text, to_sarif
 
 
-def main(argv=None):
+def main(argv=None, settings=None):
     ap = argparse.ArgumentParser(prog="breakpoint", description="Local full-stack bug scanner and release gate")
     ap.add_argument("--version", action="version", version=f"breakpoint {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -120,7 +120,7 @@ def main(argv=None):
             exclude.append(Path(own).resolve().relative_to(root.resolve()).as_posix())
 
     t0 = time.monotonic()
-    sc = Scanner(root, exclude, not a.untrusted)
+    sc = Scanner(root, exclude, not a.untrusted, settings=settings)
     try:
         sc.run_static(max(1, a.jobs))
         if a.url:
