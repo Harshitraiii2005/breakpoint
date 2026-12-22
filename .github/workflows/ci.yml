@@ -24,6 +24,26 @@ jobs:
       - name: The same tests against the package (ADR 0001)
         run: BREAKPOINT_TARGET=package python test_breakpoint.py
 
+  flake:
+    # The tests that use processes, threads, signals or time limits (FLAKE_PRONE in test_breakpoint.py), 20 rounds per
+    # Python against the built file and the package, so a race fails the pull request instead of main. One job per
+    # Python and target keeps the run under CI's 10-minute budget; each round prints its per-test times.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        target: [built, package]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python test_breakpoint.py --flake 20
+        env:
+          BREAKPOINT_TARGET: ${{ matrix.target }}
+
   scoreboard:
     # The 10 maintainability criteria of QUALITY_LOG.md, published to this job's summary. Reports only: it never fails
     # the build, and nothing waits on it.
@@ -74,7 +94,7 @@ jobs:
     # the `pypi` environment requires their review and accepts only v* tags. PyPI Trusted Publishing (OIDC),
     # no API token stored anywhere; the upload carries PEP 740 attestations.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, release-check]
+    needs: [test, flake, release-check]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

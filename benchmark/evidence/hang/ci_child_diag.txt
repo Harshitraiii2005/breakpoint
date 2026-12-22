@@ -1,0 +1,78 @@
+Child left after a stalled pool_map on Linux (ubuntu-latest, fork). Each job: the first four tests in suite order, then
+a stalled pool_map(time.sleep, [30, 30], 2, 1.0), 100 times. One-off branch ci-child-diag, never merged; workflow below.
+Main run 51132784468 (merge b8e4888) failed on this: test_stuck_workers_end_the_scan, 3.11, package.
+
+== run 51133592143: main's pool_map (b8e4888)
+diag (3.11, built): DIAG DONE: 45 of 100 runs had a child left
+diag (3.11, package): DIAG DONE: 32 of 100 runs had a child left
+diag (3.12, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.12, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.11, built): first leftover: RUN 80: before=[] after=[('ForkProcess-480', 5978, None, True)]
+diag (3.11, package): first leftover: RUN 72: before=[] after=[('ForkProcess-432', 5949, None, True)]
+
+== run 51134951332: first fix: reap after the executor's with-block (did not work)
+diag (3.11, built): DIAG DONE: 18 of 100 runs had a child left
+diag (3.11, package): DIAG DONE: 30 of 100 runs had a child left
+diag (3.12, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.12, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.11, built): first leftover: RUN 54: before=[] after=[('ForkProcess-323', 4864, None, True)]
+diag (3.11, package): first leftover: RUN 63: before=[] after=[('ForkProcess-378', 5349, None, True)]
+
+== run 51137904140: fix: kill until the manager thread ends (d4d4c48)
+diag (3.11, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.11, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.12, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.12, package): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, built): DIAG DONE: 0 of 100 runs had a child left
+diag (3.13, package): DIAG DONE: 0 of 100 runs had a child left
+
+== workflow
+# One-off diagnostic (never merged): which child outlives pool_map's stop on Linux (fork)?
+name: child-diag
+on:
+  push:
+    branches: [ci-child-diag]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+        target: ["built", "package"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: first four tests in suite order, 100 times; describe any child left after the stall
+        run: |
+          [ "${{ matrix.target }}" = package ] && export BREAKPOINT_TARGET=package
+          cat > diag.py <<'PY'
+          import faulthandler, multiprocessing, os, subprocess, sys, time
+          import test_breakpoint as t
+          if __name__ == "__main__":
+              print("start method:", multiprocessing.get_start_method(), sys.version.split()[0], flush=True)
+              bad = 0
+              for i in range(1, 101):
+                  t.test_scan_config_ignore_baseline_sarif(); t.test_diff_reports_only_changed_lines(); t.test_parallel_matches_serial()
+                  before = multiprocessing.active_children()
+                  out, missing = t.breakpoint_scan.pool_map(time.sleep, [30, 30], 2, 1.0)
+                  kids = multiprocessing.active_children()
+                  if before or kids:
+                      bad += 1
+                      print(f"RUN {i}: before={[(k.name, k.pid, k.exitcode) for k in before]} after={[(k.name, k.pid, k.exitcode, k.is_alive()) for k in kids]}", flush=True)
+                      for k in kids:
+                          print(subprocess.run(["ps", "-o", "pid,ppid,stat,etime,args", "-p", str(k.pid)], capture_output=True, text=True).stdout, flush=True)
+                      faulthandler.dump_traceback(all_threads=True)
+                      for k in kids: k.join()
+              print(f"DIAG DONE: {bad} of 100 runs had a child left", flush=True)
+          PY
+          python diag.py 2>&1 | grep -v "^.\[2m>\|^> " | tail -60

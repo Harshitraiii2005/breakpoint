@@ -50,6 +50,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | move 4.1 | rule domain `ai_review` → `breakpoint/rules/ai_review.py` + `breakpoint/engines/ai.py`; `AI` fixtures (recorded API answer) | identical for main, built file and package, 3 rounds; time +2.8% built, −11.1% package | 49cdf6fb… → **def8d377…** | `benchmark/evidence/q1_move4_1_ai_review.txt` |
 | move 4.2 | rule domain `deps` → `breakpoint/rules/deps.py` + OSV code in `breakpoint/engines/manifests.py`; `DEP-VULN` fixtures (recorded OSV answers) | identical for main, built file and package, 3 rounds; time −0.8% built, −5.2% package | def8d377… → **22e24e42…** | `benchmark/evidence/q1_move4_2_deps.txt` |
 | safety net | stalled worker pool → `BREAKPOINT-TIMEOUT`, scan ends, exit 1 (`--allow-incomplete` opts out); `core/pool.py`; hang explained (sleep) | identical for main, built file and package, 3 rounds; time +1.2% built, −4.5% package | 22e24e42… → **6fe6dc11…** | `benchmark/evidence/q1_safety_net.txt` |
+| pool reap + flake job | 3.11 fork left a worker after a stall: `pool_map` kills workers until the executor's manager thread ends; CI `flake` job runs the 8 `FLAKE_PRONE` tests 20× per Python and target, guarded by `test_flake_list_is_complete` | identical for main, built file and package, 3 rounds; time −2.7% built, −4.7% package | 6fe6dc11… → **ac945c12…** | `benchmark/evidence/q1_pool_reap.txt`, `benchmark/evidence/hang/ci_child_diag.txt` |
 
 ## Phase 0: release safety
 
