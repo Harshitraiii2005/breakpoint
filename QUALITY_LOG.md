@@ -47,6 +47,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | move 2 | core → `breakpoint/core/` (mypy --strict clean); `Settings` injected instead of module globals; deterministic build; stricter mypy row | identical for main, built file and package, 3 rounds; time +0.1% built, −5.5% package | 3e767f0a… → **c22d9fcc…** | `benchmark/evidence/q1_move2_core.txt` |
 | move 3 | engines → `breakpoint/engines/` (mypy --strict clean) | identical for main, built file and package, 3 rounds; time +1.4% built, −5.0% package | c22d9fcc… → **a3e4aae5…** | `benchmark/evidence/q1_move3_engines.txt` |
 | move 4.0 | rules base → `breakpoint/rules/base.py` (`ScanBase`, mypy --strict clean) | identical for main, built file and package, 3 rounds; time −13.6% built, −32.9% package (noise: rounds 104–157 s) | a3e4aae5… → **49cdf6fb…** | `benchmark/evidence/q1_move4_rules_base.txt` |
+| move 4.1 | rule domain `ai_review` → `breakpoint/rules/ai_review.py` + `breakpoint/engines/ai.py`; `AI` fixtures (recorded API answer) | identical for main, built file and package, 3 rounds; time +2.8% built, −11.1% package | 49cdf6fb… → **def8d377…** | `benchmark/evidence/q1_move4_1_ai_review.txt` |
 
 ## Phase 0: release safety
 
