@@ -211,6 +211,22 @@ def test_stuck_workers_end_the_scan():
         assert breakpoint_scan.main([*argv[:2], "-j", "1", *argv[4:]], stalled) == 0  # one process: nothing to stall
 
 
+def test_untrusted_incomplete_scan_exits_1():
+    """Under --untrusted, a file the scan could not fully check (BREAKPOINT-FILE-ERROR or BREAKPOINT-TIMEOUT) fails
+    the gate whatever --fail-on says, and the repo's own config can't hide it; default mode exits by the findings."""
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": "x = " + "-" * 200_000 + "1\n", "b.py": "y = 1\n"})  # parser gives up on a.py
+        argv = ["scan", d, "--fail-on", "CRITICAL", "--json", "-o", os.devnull]  # 2 files: one process
+        assert breakpoint_scan.main(argv) == 0
+        assert breakpoint_scan.main([*argv, "--untrusted"]) == 1
+        assert breakpoint_scan.main([*argv, "--untrusted", "--allow-incomplete"]) == 0
+        Path(d, "own.toml").write_text('disable = ["BREAKPOINT-*"]\n')
+        assert breakpoint_scan.main([*argv, "--untrusted", "--config", str(Path(d, "own.toml"))]) == 1
+    with tempfile.TemporaryDirectory() as d:  # near miss: every file read in full
+        make_repo(d, {"a.py": "x = -1\n", "b.py": "y = 1\n"})
+        assert breakpoint_scan.main(["scan", d, "--fail-on", "CRITICAL", "--untrusted", "-o", os.devnull]) == 0
+
+
 def test_manifest_parsers():
     files = {
         "package-lock.json": (

@@ -9100,7 +9100,8 @@ def main(argv=None, settings=None):
     sp.add_argument(
         "--untrusted",
         action="store_true",
-        help="scanning code you don't trust: ignore its .breakpoint.toml, breakpoint-ignore comments and .gitignore",
+        help="scanning code you don't trust: ignore its .breakpoint.toml, breakpoint-ignore comments and .gitignore,"
+        " and exit 1 if any file was not fully checked",
     )
     sp.add_argument("--format", choices=["text", "json", "sarif"], default="text")
     sp.add_argument("--json", action="store_const", const="json", dest="format", help="same as --format json")
@@ -9138,7 +9139,8 @@ def main(argv=None, settings=None):
     sp.add_argument(
         "--allow-incomplete",
         action="store_true",
-        help="a scan that stops early (BREAKPOINT-TIMEOUT) exits by its findings, not 1",
+        help="an incomplete scan (stopped early; with --untrusted, any file not fully checked) exits by its findings,"
+        " not 1",
     )
     sp.add_argument("--llm", action="store_true", help="AI review of the riskiest files (needs ANTHROPIC_API_KEY)")
     sp.add_argument("--llm-max-files", type=int, default=15)
@@ -9288,8 +9290,13 @@ def main(argv=None, settings=None):
             print(file=out)
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete
-    return 1 if (sc.ended and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
+    # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete;
+    # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it).
+    # sc.findings, not fs: the scanned repo's config, baseline or --diff can't hide these.
+    incomplete = sc.ended or (
+        a.untrusted and any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings)
+    )
+    return 1 if (incomplete and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
 
 
 if __name__ == "__main__":

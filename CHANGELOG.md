@@ -5,6 +5,7 @@
 ### Changed
 
 - A scan that stops early because its worker processes stopped responding (no file finished for 900 s) now reports `BREAKPOINT-TIMEOUT` with the number of files not analyzed, says the result is incomplete, and **exits 1 regardless of `--fail-on`**. `--allow-incomplete` opts out: the exit code then follows the findings alone. Before, a stuck worker could hang the scan.
+- With `--untrusted`, a scan **exits 1 if any file was not fully checked** (`BREAKPOINT-FILE-ERROR`, a per-file `BREAKPOINT-TIMEOUT`, or the scan stopping early), regardless of `--fail-on` and of any config: a hostile repo could otherwise crash or stall a check to get past the gate. `--allow-incomplete` opts out. Default mode is unchanged.
 
 ## 1.1.3 (2026-12-21)
 
