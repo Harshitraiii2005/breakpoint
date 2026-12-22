@@ -46,6 +46,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | move 1 | report + cli → `breakpoint/report.py`, `breakpoint/cli.py`; colour styles in one dict cleared in place; rule fixtures start (`tests/rules/`, 1 of 196) | identical for main, built file and package, 3 rounds; time +1.3% built, −2.6% package | 803064d9… → **3e767f0a…** | `benchmark/evidence/q1_move1_report_cli.txt` |
 | move 2 | core → `breakpoint/core/` (mypy --strict clean); `Settings` injected instead of module globals; deterministic build; stricter mypy row | identical for main, built file and package, 3 rounds; time +0.1% built, −5.5% package | 3e767f0a… → **c22d9fcc…** | `benchmark/evidence/q1_move2_core.txt` |
 | move 3 | engines → `breakpoint/engines/` (mypy --strict clean) | identical for main, built file and package, 3 rounds; time +1.4% built, −5.0% package | c22d9fcc… → **a3e4aae5…** | `benchmark/evidence/q1_move3_engines.txt` |
+| move 4.0 | rules base → `breakpoint/rules/base.py` (`ScanBase`, mypy --strict clean) | identical for main, built file and package, 3 rounds; time −13.6% built, −32.9% package (noise: rounds 104–157 s) | a3e4aae5… → **49cdf6fb…** | `benchmark/evidence/q1_move4_rules_base.txt` |
 
 ## Phase 0: release safety
 
@@ -81,7 +82,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 ## Line-level suppressions in breakpoint/ (cap 20, each with a code and a reason)
 
-18 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 4 `E731` (lambdas), 3 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
+17 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 4 `E731` (lambdas), 2 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
 
 ## Open issues
 

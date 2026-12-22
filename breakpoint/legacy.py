@@ -9,7 +9,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 import time
 import tomllib
 import unicodedata
@@ -33,7 +32,7 @@ from breakpoint.core.files import (
     read_source,
 )
 from breakpoint.core.git import git_out, git_tree_holds
-from breakpoint.core.model import COLOR, RANK, SEVERITIES, Finding, Route, Rule
+from breakpoint.core.model import RANK, SEVERITIES, Route, Rule
 from breakpoint.core.settings import Settings
 from breakpoint.engines.formats import as_dict, as_list, compose_services, hcl_blocks, load_jsonc
 from breakpoint.engines.go import (
@@ -88,31 +87,13 @@ from breakpoint.engines.text import (
     split_args,
     views,
 )
+from breakpoint.rules.base import ScanBase
 
 JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
 TS_EXT = {".ts", ".tsx"}
 CODE_EXT = JS_EXT | {".py", ".go", ".rs", ".java", ".rb", ".php"}
 
 
-TEST_DIRS = {
-    "test",
-    "tests",
-    "__tests__",
-    "spec",
-    "e2e",
-    "cypress",
-    "fixtures",
-    "testutil",
-    "testutils",
-    "testdata",
-    "__mocks__",
-    ".maestro",
-    "playwright",
-    "e2e_tests",
-    "e2e-tests",
-    "integration_tests",
-    "integration-tests",
-}
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
 SEED_DATA = re.compile(
     r"(?i)(?:^|[/._-])(?:seeds?|fixtures?|snapshots?|mocks?)(?=[/._-])[^/]*(?:/.*)?\.(?:json|ya?ml|csv|sql|toml|xml)$"
@@ -129,19 +110,6 @@ GENERATED_MARK = re.compile(
     r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
     r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)"
 )
-
-
-def is_test(p: Path) -> bool:
-    """p must be relative to the scan root (Scanner.is_test), or a repo under ~/tests/ would be all tests."""
-    n = p.name.lower()
-    return (
-        bool({x.lower() for x in p.parts[:-1]} & TEST_DIRS)
-        or n.startswith(("test_", "test-"))
-        or n.split(".")[0].endswith("_test")
-        or ".test." in n
-        or ".spec." in n
-        or n == "conftest.py"
-    )
 
 
 def is_generated(p: Path, src: str) -> bool:
@@ -1325,124 +1293,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner:
-    def __init__(self, root: Path, exclude=(), trust=True, settings=None):
-        self.settings = settings or Settings()
-        self.trust, self.ignored = trust, 0  # trust: honour the repo's breakpoint-ignore comments and .gitignore
-        self.root = root.resolve()
-        self.exclude = list(exclude)
-        self.findings, self.seen = [], set()
-        # NOTE: whole repo source held in memory (fine to a few GB); stream per file if monorepos outgrow it
-        self.text, self.lines = Sources(self.settings.file_budget, self.settings.pass_budget), {}
-        self.files = []  # every listed file, incl. lockfiles and binaries
-        self.names = set()
-        self.routes = []
-        self.calls = []  # (method, path, file, line)
-        self.stats = {}
-
-    # ------------------------------------------------------------ plumbing
-    def rel(self, p):
-        p = Path(p)
-        s, root = str(p), str(self.root)
-        prefix = root if root.endswith(os.sep) else root + os.sep  # "/" as root ends with the separator already
-        if (
-            s.startswith(prefix) and len(s) > len(prefix) and p.is_absolute()
-        ):  # the common case, without relative_to's cost
-            return s[len(prefix) :].replace(os.sep, "/")
-        try:
-            return p.relative_to(self.root).as_posix()
-        except ValueError:
-            try:
-                return p.resolve().relative_to(self.root).as_posix()
-            except (ValueError, OSError):
-                return str(p)
-
-    def add(self, sev, rule, path, line, msg, fix=""):
-        f = self.rel(path) if path else "-"
-        key = (rule, f, line, msg)
-        if key in self.seen:
-            return
-        code = ""
-        src = self.text.get(path) if path else None
-        if src is not None and line:
-            ls = self.lines.get(path)
-            if ls is None:
-                ls = self.lines[path] = src.splitlines()
-            if 0 < line <= len(ls):
-                code = ls[line - 1]
-                if self.trust and re.search(r"breakpoint[-: ]ignore", code):
-                    self.seen.add(key)
-                    self.ignored += 1
-                    return
-        self.seen.add(key)
-        fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
-        self.findings.append(Finding(sev, rule, f, line or 0, msg, fix, fp))
-
-    def is_test(self, p):
-        return is_test(Path(self.rel(p)))
-
-    def push(self, f):
-        key = (f.rule, f.file, f.line, f.msg)
-        if key not in self.seen:
-            self.seen.add(key)
-            self.findings.append(f)
-
-    def phase(self, name):
-        print(f"{COLOR['dim']}>{COLOR['reset']} {name}", file=sys.stderr, flush=True)
-
-    def gave_up(self, p, e, what="analyze this file"):
-        if isinstance(e, OverBudget):
-            self.add(
-                "MEDIUM",
-                "BREAKPOINT-TIMEOUT",
-                p,
-                0,
-                f"breakpoint ran out of time before it could fully {what}",
-                "Not a clean result: read it by hand, or exclude it in .breakpoint.toml if it is generated",
-            )
-        else:
-            self.add(
-                "MEDIUM",
-                "BREAKPOINT-FILE-ERROR",
-                p,
-                0,
-                f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
-                "Report it; these checks are incomplete",
-            )
-
-    def guarded(self, check):
-        """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check
-        starts over,
-        so the other files are still checked (findings are kept once, however often they are found)."""
-        routes, calls = len(self.routes), len(self.calls)
-        try:
-            for _ in range(20):
-                try:
-                    arm(self.settings.pass_budget)
-                    return check()
-                except (Exception, OverBudget) as e:  # noqa: BLE001
-                    arm(0)
-                    del self.routes[routes:], self.calls[calls:]
-                    bad, tb = None, e.__traceback__
-                    while tb:  # the innermost function that was working on a file (they all call it p or q)
-                        bad = next(
-                            (
-                                v
-                                for n in ("p", "q")
-                                if isinstance(v := tb.tb_frame.f_locals.get(n), Path) and v in self.text
-                            ),
-                            bad,
-                        )
-                        tb = tb.tb_next
-                    self.gave_up(bad, e, f"run {check.__name__} on this file" if bad else f"run {check.__name__}")
-                    if bad is None or bad in self.text.skip:
-                        return None
-                    self.text.skip.add(bad)
-            self.gave_up(None, RuntimeError("too many files failed"), f"run {check.__name__}")
-        finally:
-            arm(0)
-            self.text.skip.clear()
-
+class Scanner(ScanBase):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()

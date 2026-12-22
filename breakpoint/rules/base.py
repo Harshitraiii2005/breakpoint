@@ -1,0 +1,174 @@
+"""What every rule module builds on (ADR 0001): a scan's state, adding a finding, and running a check so one bad
+file is reported instead of aborting the scan. Rule modules subclass ScanBase as mixins; Scanner combines them."""
+
+import hashlib
+import os
+import re
+import sys
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import TypeVar
+
+from breakpoint.core.budget import OverBudget, Sources, arm
+from breakpoint.core.model import COLOR, Finding, Route
+from breakpoint.core.settings import Settings
+
+Out = TypeVar("Out")
+
+
+TEST_DIRS = {
+    "test",
+    "tests",
+    "__tests__",
+    "spec",
+    "e2e",
+    "cypress",
+    "fixtures",
+    "testutil",
+    "testutils",
+    "testdata",
+    "__mocks__",
+    ".maestro",
+    "playwright",
+    "e2e_tests",
+    "e2e-tests",
+    "integration_tests",
+    "integration-tests",
+}
+
+
+def is_test(p: Path) -> bool:
+    """p must be relative to the scan root (Scanner.is_test), or a repo under ~/tests/ would be all tests."""
+    n = p.name.lower()
+    return (
+        bool({x.lower() for x in p.parts[:-1]} & TEST_DIRS)
+        or n.startswith(("test_", "test-"))
+        or n.split(".")[0].endswith("_test")
+        or ".test." in n
+        or ".spec." in n
+        or n == "conftest.py"
+    )
+
+
+class ScanBase:
+    def __init__(
+        self, root: Path, exclude: Iterable[str] = (), trust: bool = True, settings: Settings | None = None
+    ) -> None:
+        self.settings = settings or Settings()
+        self.trust, self.ignored = trust, 0  # trust: honour the repo's breakpoint-ignore comments and .gitignore
+        self.root = root.resolve()
+        self.exclude = list(exclude)
+        self.findings: list[Finding] = []
+        self.seen: set[tuple[str, str, int | None, str]] = set()
+        # NOTE: whole repo source held in memory (fine to a few GB); stream per file if monorepos outgrow it
+        self.text = Sources(self.settings.file_budget, self.settings.pass_budget)
+        self.lines: dict[Path, list[str]] = {}
+        self.files: list[Path] = []  # every listed file, incl. lockfiles and binaries
+        self.names: set[str] = set()
+        self.routes: list[Route] = []
+        self.calls: list[tuple[str, str, Path, int]] = []  # (method, path, file, line)
+        self.stats: dict[str, int] = {}
+
+    # ------------------------------------------------------------ plumbing
+    def rel(self, p: Path | str) -> str:
+        p = Path(p)
+        s, root = str(p), str(self.root)
+        prefix = root if root.endswith(os.sep) else root + os.sep  # "/" as root ends with the separator already
+        if (
+            s.startswith(prefix) and len(s) > len(prefix) and p.is_absolute()
+        ):  # the common case, without relative_to's cost
+            return s[len(prefix) :].replace(os.sep, "/")
+        try:
+            return p.relative_to(self.root).as_posix()
+        except ValueError:
+            try:
+                return p.resolve().relative_to(self.root).as_posix()
+            except (ValueError, OSError):
+                return str(p)
+
+    def add(self, sev: str, rule: str, path: Path | None, line: int | None, msg: str, fix: str = "") -> None:
+        f = self.rel(path) if path else "-"
+        key = (rule, f, line, msg)
+        if key in self.seen:
+            return
+        code = ""
+        src = self.text.get(path) if path else None
+        if path and src is not None and line:
+            ls = self.lines.get(path)
+            if ls is None:
+                ls = self.lines[path] = src.splitlines()
+            if 0 < line <= len(ls):
+                code = ls[line - 1]
+                if self.trust and re.search(r"breakpoint[-: ]ignore", code):
+                    self.seen.add(key)
+                    self.ignored += 1
+                    return
+        self.seen.add(key)
+        fp = hashlib.sha256(f"{rule}|{f}|{msg}|{code.strip()}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
+        self.findings.append(Finding(sev, rule, f, line or 0, msg, fix, fp))
+
+    def is_test(self, p: Path | str) -> bool:
+        return is_test(Path(self.rel(p)))
+
+    def push(self, f: Finding) -> None:
+        key = (f.rule, f.file, f.line, f.msg)
+        if key not in self.seen:
+            self.seen.add(key)
+            self.findings.append(f)
+
+    def phase(self, name: str) -> None:
+        print(f"{COLOR['dim']}>{COLOR['reset']} {name}", file=sys.stderr, flush=True)
+
+    def gave_up(self, p: Path | None, e: BaseException, what: str = "analyze this file") -> None:
+        if isinstance(e, OverBudget):
+            self.add(
+                "MEDIUM",
+                "BREAKPOINT-TIMEOUT",
+                p,
+                0,
+                f"breakpoint ran out of time before it could fully {what}",
+                "Not a clean result: read it by hand, or exclude it in .breakpoint.toml if it is generated",
+            )
+        else:
+            self.add(
+                "MEDIUM",
+                "BREAKPOINT-FILE-ERROR",
+                p,
+                0,
+                f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
+                "Report it; these checks are incomplete",
+            )
+
+    def guarded(self, check: Callable[[], Out]) -> Out | None:
+        """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check
+        starts over,
+        so the other files are still checked (findings are kept once, however often they are found)."""
+        routes, calls = len(self.routes), len(self.calls)
+        try:
+            for _ in range(20):
+                try:
+                    arm(self.settings.pass_budget)
+                    return check()
+                except (Exception, OverBudget) as e:
+                    arm(0)
+                    del self.routes[routes:], self.calls[calls:]
+                    bad, tb = None, e.__traceback__
+                    while tb:  # the innermost function that was working on a file (they all call it p or q)
+                        bad = next(
+                            (
+                                v
+                                for n in ("p", "q")
+                                if isinstance(v := tb.tb_frame.f_locals.get(n), Path) and v in self.text
+                            ),
+                            bad,
+                        )
+                        tb = tb.tb_next
+                    self.gave_up(bad, e, f"run {check.__name__} on this file" if bad else f"run {check.__name__}")
+                    if bad is None or bad in self.text.skip:
+                        return None
+                    self.text.skip.add(bad)
+            self.gave_up(None, RuntimeError("too many files failed"), f"run {check.__name__}")
+            return None
+        finally:
+            arm(0)
+            self.text.skip.clear()

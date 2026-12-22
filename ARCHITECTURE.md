@@ -88,5 +88,6 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | report, cli | moved: `breakpoint/report.py` (text report, SARIF), `breakpoint/cli.py` (`main`) |
 | core | moved: `breakpoint/core/` — `model` (severities, styles, `Finding`, `Route`, `Rule`, `plain`), `settings` (`Settings`: budgets and the HTTP function, injected instead of module globals), `budget`, `git`, `files`, `config` (config, `--diff` filter, baseline), `net`; `mypy --strict` clean |
 | engines | moved: `breakpoint/engines/` — `text` (blanking, brackets, arguments), `python` (ast helpers), `go`, `javascript` (text-level analysis), `formats` (JSONC, HCL, compose), `manifests` (lockfiles), `routes`; imports only core; `mypy --strict` clean |
-| rules | still in `breakpoint/legacy.py` (7,156 lines; `test_legacy_shrinks` holds the ceiling) |
+| rules base | `breakpoint/rules/base.py`: `ScanBase` (a scan's state, `add`, `push`, `rel`, `gave_up`, `guarded`) and `is_test`; typed for `mypy --strict`. Rule modules subclass it as mixins; `Scanner` combines them |
+| rule domains | still in `breakpoint/legacy.py` (7,007 lines; `test_legacy_shrinks` holds the ceiling) |
 | rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD` |
