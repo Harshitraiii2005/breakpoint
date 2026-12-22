@@ -87,7 +87,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 ## Open issues
 
-- **Intermittent test hang (unverified, move 2):** once, the three package-mode suites ran every test and then did not exit. It has not recurred since; the suite runner now dumps every thread's stack if a suite runs past 600 s.
+- **Intermittent test hang (unverified, move 2):** once, the three package-mode suites ran every test and then did not exit. It has not recurred since; the suite runner now dumps every thread's stack if a suite runs past 600 s. Seen again 2026-12-22 (move 4.2 draft, outside the gates): a built-file and a package suite run side by side, with mypy, both stopped in `test_parallel_matches_serial` (the only `ProcessPoolExecutor` test) with live workers. Run alone it passes in 0.6 s; the same load again (`repro.sh`: both suites and mypy, a watchdog that dumps stacks) passed 88/88 twice over. Not reproduced, cause unknown: no stacks were captured the one time it hung.
 
 - Mutation testing (criterion 6) can't run until `rules/` and `engines/` exist: one suite run takes about 80 s, so mutating the 5,000-line file whole isn't practical.
 

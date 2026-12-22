@@ -1,10 +1,17 @@
 """Dependency manifests and lockfiles: (ecosystem, name, version) for each pinned dependency, and its line."""
 
+import functools
 import json
+import os
 import re
 import tomllib
-from collections.abc import Mapping
+import urllib.parse
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any, TypedDict
+
+from breakpoint.core.net import Response
 
 Dep = tuple[str, str, str]  # (ecosystem, name, version)
 
@@ -165,3 +172,80 @@ def dep_line(src: str, idx: Mapping[tuple[str, str], int], name: str, ver: str) 
 def vkey(v: str) -> tuple[int, ...]:
     # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
     return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+
+
+OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
+OSV_TTL = 24 * 3600
+
+OsvJson = dict[str, Any]  # an advisory as api.osv.dev sends it: read only by osv_severity and osv_fixed
+
+
+class OsvCache(TypedDict):
+    q: dict[str, tuple[float, list[str]]]  # "eco|name|version" -> (time, advisory ids)
+    v: dict[str, tuple[float, OsvJson]]  # advisory id -> (time, advisory)
+
+
+def osv_cache_path() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "breakpoint" / "osv.json"
+
+
+def osv_cache_load() -> OsvCache:
+    """OSV answers from the last 24 h: {"q": {"eco|name|version": [time, ids]}, "v": {id: [time, advisory]}}."""
+    try:
+        c: OsvCache = json.loads(osv_cache_path().read_text(encoding="utf-8"))
+        if isinstance(c.get("q"), dict) and isinstance(c.get("v"), dict):
+            return c
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"q": {}, "v": {}}
+
+
+def osv_cache_save(c: OsvCache, now: float) -> None:
+    p = osv_cache_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        kept = {k: {key: e for key, e in c[k].items() if now - e[0] < OSV_TTL} for k in ("q", "v")}
+        tmp = p.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(kept), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:  # read-only home in CI: run uncached
+        pass
+
+
+def osv_detail(vid: str, fetch: Callable[..., Response]) -> tuple[str, OsvJson]:
+    st, _, b, _ = fetch(
+        "GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2
+    )
+    try:
+        d = json.loads(b) if st == 200 else {}
+    except ValueError:
+        d = {}
+    return vid, d if isinstance(d, dict) else {}
+
+
+def osv_details(ids: list[str], cache: OsvCache, now: float, fetch: Callable[..., Response]) -> None:
+    """Fetch the advisories the cache lacks or holds for over a day."""
+    with ThreadPoolExecutor(8) as ex:
+        for vid, d in ex.map(
+            functools.partial(osv_detail, fetch=fetch),
+            [i for i in ids if now - cache["v"].get(i, (0, {}))[0] >= OSV_TTL],
+        ):
+            if d:  # a failed fetch is retried next run, never cached
+                cache["v"][vid] = (now, d)
+
+
+def osv_severity(advisory: OsvJson) -> str | None:
+    return OSV_SEV.get(str((advisory.get("database_specific") or {}).get("severity", "")).upper())
+
+
+def osv_fixed(advisory: OsvJson, name: str, ver: str) -> list[str]:
+    """The advisory's fixed releases above ver, for this package (git ranges aside)."""
+    return [
+        e["fixed"]
+        for a in advisory.get("affected") or []
+        if str((a.get("package") or {}).get("name", "")).lower() == name.lower()
+        for r in a.get("ranges") or []
+        if r.get("type") != "GIT"
+        for e in r.get("events") or []
+        if "fixed" in e and vkey(e["fixed"]) > vkey(ver)
+    ]
