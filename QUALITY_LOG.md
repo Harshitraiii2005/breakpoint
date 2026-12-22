@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Baseline measured; no code changes yet. Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Next: step 3, splitting breakpoint_scan.py into core/engines/rules/report one step at a time. Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Step 3: ADR 0001 accepted with three amendments (PR #12), scaffold done (`breakpoint/` is the source, `breakpoint_scan.py` is built from it). Next: the first move PR, report + cli. Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -42,6 +42,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | 1 | pinned ruff config, pinned dev tools, scoreboard CI job | identical (32 scans, 182,890 findings) | 8368a445…, unchanged | `benchmark/evidence/q1_step1.txt`; scoreboard in CI run 50882380213 (1/10) |
 | format | ruff format and line-length fixes only; AST identical except docstring whitespace | identical (32 scans, 182,890 findings) | 8368a445… → **abeaeab8…**: formatting only | `benchmark/evidence/q1_format.txt` |
 | 2 | rule registry (196 rules: severity, CWE, description, fix), generated `docs/rules.md` with a staleness test; `noqa: B023` with reasons | identical (32 scans, 182,890 findings) | abeaeab8… → **c2491167…**: registry and comments only | `benchmark/evidence/q1_step2.txt` |
+| 3 scaffold | `breakpoint/` package (`__init__`, `legacy`, `__main__`); `tools/build_single_file.py` builds `breakpoint_scan.py`; tests run against both; `test_legacy_shrinks` (ceiling 8,934) | identical for main, built file and package, 3 rounds each (32 scans, 182,890 findings); time median +1.6% built, −2.7% package | c2491167… → **803064d9…**: GENERATED header, section markers, one import sorted | `benchmark/evidence/q1_step3_scaffold.txt` |
 
 ## Phase 0: release safety
 
@@ -71,6 +72,9 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **CWE is `None` for 36 rules** (tool status, code health, test quality) rather than a forced mapping. CWEs are stored as numbers: `rule_ids()` reads quoted dash-shaped strings from the source, so a `"CWE-89"` string would become a rule ID.
 - **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/baseline_113 NEW` compares every scan's exit code, stats and full findings, but not scan time.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
+- **ADR 0001 accepted with three amendments (maintainer, 2026-12-22):** the built `breakpoint_scan.py` carries a GENERATED header and the build check names the package file to edit; rule modules register their own rules, with ADR 0002 (rule functions taking a context object) as the follow-up for criterion 8; tests run against the package and the built file, module-global test overrides become injected settings in the core step, and `legacy.py` must shrink in every move PR (`test_legacy_shrinks`) and is deleted when the split is done.
+- **The scoreboard measures `breakpoint/`, not the generated file,** once the package exists: size, complexity and ruff on `breakpoint/` + `tools/`; coverage from package-mode tests; mypy on `breakpoint/` until `core/` exists.
+- **Scan-time gate:** total of per-scan `perf_counter` seconds over the 32 baseline scans, median of 3 alternating rounds against main, with `caffeinate -i` so the Mac can't sleep mid-run.
 
 ## Open issues
 

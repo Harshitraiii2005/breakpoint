@@ -3,8 +3,10 @@
 breakpoint is a rules-only, stdlib-only static scanner and release gate for Python 3.11+. It ships as one file,
 `breakpoint_scan.py`.
 
-This document describes the **target layout** of Phase 1 ([ADR 0001](docs/adr/0001-module-split.md)). Until the
-moves are done, the code lives in `breakpoint_scan.py` itself. Each move PR updates the "Status" section.
+This document describes the **target layout** of Phase 1 ([ADR 0001](docs/adr/0001-module-split.md)). The code
+lives in the package `breakpoint/`; `breakpoint_scan.py` is generated from it by `tools/build_single_file.py` and
+must not be edited by hand. Until the moves are done, most code sits in `breakpoint/legacy.py`. Each move PR
+updates the "Status" section.
 
 ## Layout
 
@@ -82,4 +84,5 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 
 | Layer | State |
 |---|---|
-| core, engines, rules, report, cli | still in `breakpoint_scan.py`; moves start after ADR 0001 is approved |
+| package, single-file build | done: `breakpoint/__init__.py` (docstring, `__version__`), `breakpoint/__main__.py` (`python -m breakpoint`), `tools/build_single_file.py`; tests run against both the built file and the package |
+| core, engines, rules, report, cli | still in `breakpoint/legacy.py` (8,934 lines; `test_legacy_shrinks` holds the ceiling) |
