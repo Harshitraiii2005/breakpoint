@@ -48,6 +48,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | move 3 | engines → `breakpoint/engines/` (mypy --strict clean) | identical for main, built file and package, 3 rounds; time +1.4% built, −5.0% package | c22d9fcc… → **a3e4aae5…** | `benchmark/evidence/q1_move3_engines.txt` |
 | move 4.0 | rules base → `breakpoint/rules/base.py` (`ScanBase`, mypy --strict clean) | identical for main, built file and package, 3 rounds; time −13.6% built, −32.9% package (noise: rounds 104–157 s) | a3e4aae5… → **49cdf6fb…** | `benchmark/evidence/q1_move4_rules_base.txt` |
 | move 4.1 | rule domain `ai_review` → `breakpoint/rules/ai_review.py` + `breakpoint/engines/ai.py`; `AI` fixtures (recorded API answer) | identical for main, built file and package, 3 rounds; time +2.8% built, −11.1% package | 49cdf6fb… → **def8d377…** | `benchmark/evidence/q1_move4_1_ai_review.txt` |
+| move 4.2 | rule domain `deps` → `breakpoint/rules/deps.py` + OSV code in `breakpoint/engines/manifests.py`; `DEP-VULN` fixtures (recorded OSV answers) | identical for main, built file and package, 3 rounds; time −0.8% built, −5.2% package | def8d377… → **22e24e42…** | `benchmark/evidence/q1_move4_2_deps.txt` |
 
 ## Phase 0: release safety
 
@@ -84,6 +85,10 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 ## Line-level suppressions in breakpoint/ (cap 20, each with a code and a reason)
 
 17 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 4 `E731` (lambdas), 2 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
+
+## `Any` in breakpoint/ outside legacy.py (JSON/TOML parse boundaries only)
+
+- `engines/manifests.py`: `OsvJson = dict[str, Any]`, an OSV advisory as the API sends it; read only by `osv_severity` and `osv_fixed`.
 
 ## Open issues
 
