@@ -1,0 +1,64 @@
+2026-12-22 14:19:21 Sleep (Clamshell Sleep)
+2026-12-22 14:24:26 DarkWake 
+2026-12-22 14:24:37 Sleep (Maintenance Sleep)
+2026-12-22 14:29:42 DarkWake 
+2026-12-22 14:29:48 Sleep (Maintenance Sleep)
+2026-12-22 14:34:53 DarkWake 
+2026-12-22 14:34:58 Sleep (Maintenance Sleep)
+2026-12-22 14:40:04 DarkWake 
+2026-12-22 14:40:09 Sleep (Maintenance Sleep)
+2026-12-22 14:45:15 DarkWake 
+2026-12-22 14:45:20 Sleep (Maintenance Sleep)
+2026-12-22 14:48:51 DarkWake 
+2026-12-22 14:49:00 Sleep (Maintenance Sleep)
+2026-12-22 14:51:32 DarkWake 
+2026-12-22 14:51:38 Sleep (Maintenance Sleep)
+2026-12-22 14:56:44 DarkWake 
+2026-12-22 14:56:49 Sleep (Maintenance Sleep)
+2026-12-22 15:01:54 DarkWake 
+2026-12-22 15:02:04 Sleep (Maintenance Sleep)
+2026-12-22 15:07:10 DarkWake 
+2026-12-22 15:07:20 Sleep (Maintenance Sleep)
+2026-12-22 15:23:31 DarkWake 
+2026-12-22 15:23:33 Sleep (Sleep Service Back to Sleep)
+2026-12-22 15:28:41 DarkWake 
+2026-12-22 15:28:56 Sleep (Maintenance Sleep)
+2026-12-22 15:28:56 DarkWake 
+2026-12-22 15:29:06 Sleep (Maintenance Sleep)
+2026-12-22 15:34:11 DarkWake 
+2026-12-22 15:34:26 Sleep (Maintenance Sleep)
+2026-12-22 15:39:32 DarkWake 
+2026-12-22 15:39:41 Sleep (Maintenance Sleep)
+2026-12-22 20:32:36 DarkWake 
+2026-12-22 20:33:21 Sleep (Maintenance Sleep)
+2026-12-22 20:33:22 DarkWake 
+2026-12-22 20:34:33 Sleep (Maintenance Sleep)
+2026-12-22 20:34:34 DarkWake 
+2026-12-22 20:35:19 Sleep (Maintenance Sleep)
+2026-12-22 20:36:42 DarkWake 
+2026-12-22 20:36:49 Sleep (Maintenance Sleep)
+2026-12-22 20:36:50 DarkWake 
+2026-12-22 20:36:50 Wake 
+2026-12-22 20:36:54 Sleep (Notification Wake Back to Sleep)
+2026-12-22 20:37:27 Sleep (Notification Wake Back to Sleep)
+2026-12-22 20:37:28 DarkWake 
+2026-12-22 20:38:13 Sleep (Maintenance Sleep)
+2026-12-22 20:38:14 DarkWake 
+2026-12-22 20:38:59 Sleep (Maintenance Sleep)
+2026-12-22 20:39:00 DarkWake 
+2026-12-22 20:39:45 Sleep (Maintenance Sleep)
+2026-12-22 20:39:46 DarkWake 
+2026-12-22 20:40:31 Sleep (Maintenance Sleep)
+2026-12-22 20:50:01 DarkWake 
+2026-12-22 20:50:05 Wake 
+2026-12-22 21:27:07 Sleep (Clamshell Sleep)
+2026-12-22 21:32:07 DarkWake 
+2026-12-22 21:32:52 Sleep (Maintenance Sleep)
+2026-12-22 21:47:53 DarkWake 
+2026-12-22 21:48:38 Sleep (Maintenance Sleep)
+2026-12-22 22:03:39 DarkWake 
+2026-12-22 22:04:24 Sleep (Maintenance Sleep)
+2026-12-22 22:04:31 DarkWake 
+2026-12-22 22:05:16 Sleep (Maintenance Sleep)
+2026-12-22 22:07:04 Wake 
+2026-12-22 22:08:20 Sleep Idle Sleep

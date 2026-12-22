@@ -31,6 +31,7 @@ import functools
 import hashlib
 import itertools
 import json
+import multiprocessing
 import os
 import re
 import signal
@@ -46,7 +47,7 @@ import urllib.request
 import warnings
 from collections import Counter, defaultdict
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence, Set as AbstractSet
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -326,6 +327,51 @@ def http(
                 time.sleep(2**attempt)
                 continue
             return None, {}, str(e), time.monotonic() - t
+
+
+# --- breakpoint/core/pool.py ---
+PoolIn = TypeVar("PoolIn")
+PoolOut = TypeVar("PoolOut")
+
+CHUNK = 32  # files per task, as Executor.map(chunksize=32) did
+
+
+def chunk_map(fn: Callable[[PoolIn], PoolOut], chunk: Sequence[PoolIn]) -> list[PoolOut]:
+    return [fn(x) for x in chunk]
+
+
+def pool_map(
+    fn: Callable[[PoolIn], PoolOut], items: Sequence[PoolIn], jobs: int, stall_limit: float
+) -> tuple[list[PoolOut], int]:
+    """(results, items not done): fn over items in `jobs` processes, in order. If no chunk finishes for stall_limit
+    seconds, the workers are killed and the finished chunks' results come back with the count left undone. The clock
+    is time.monotonic, which stops while the machine sleeps, so a laptop closed mid-scan isn't a stall. A worker that
+    dies raises BrokenProcessPool, as Executor.map does."""
+    chunks = [items[i : i + CHUNK] for i in range(0, len(items), CHUNK)]
+    with ProcessPoolExecutor(jobs) as ex:
+        futures = [ex.submit(chunk_map, fn, c) for c in chunks]
+        pending, last = set(futures), time.monotonic()
+        while pending:
+            done, pending = wait(pending, timeout=min(1.0, stall_limit), return_when=FIRST_COMPLETED)
+            if done:
+                last = time.monotonic()
+            elif time.monotonic() - last >= stall_limit:
+                stop(ex)
+                out = [
+                    r for f in futures if f.done() and not f.cancelled() and f.exception() is None for r in f.result()
+                ]
+                return out, len(items) - len(out)
+        return [r for f in futures for r in f.result()], 0
+
+
+def stop(ex: ProcessPoolExecutor) -> None:
+    """Cancel what hasn't started, then kill and reap the workers."""
+    ex.shutdown(wait=False, cancel_futures=True)
+    workers = multiprocessing.active_children()  # this scan's workers: nothing else here starts processes
+    for p in workers:
+        p.terminate()
+    for p in workers:
+        p.join()
 
 
 # --- breakpoint/engines/formats.py ---
@@ -1120,6 +1166,8 @@ class Settings:
     file_budget: float = 10.0  # CPU seconds one file may take in one pass
     pass_budget: float = 60.0  # and the part of a pass that compares files with each other
     http: Callable[..., Response] = http
+    worker_timeout: float = 900.0  # seconds with no worker finishing a chunk (32 files x 10 s budget, and slack)
+    parallel_min: int = 200  # fewer files than this scan in one process: start-up would cost more than it saves
 
 
 # --- breakpoint/engines/ai.py ---
@@ -2065,6 +2113,23 @@ def load_baseline(path: str | Path) -> Counter[str]:
 # --- breakpoint/rules/base.py ---
 Out = TypeVar("Out")
 
+# The rules a scan reports about itself: a file or a whole scan it could not finish.
+RULES_BASE = {
+    "BREAKPOINT-FILE-ERROR": Rule(
+        "MEDIUM",
+        None,
+        "A file a check crashed on; that check's results for the file are incomplete.",
+        "Report it; review the file by hand meanwhile.",
+    ),
+    "BREAKPOINT-TIMEOUT": Rule(
+        "MEDIUM",
+        None,
+        "A file the scan ran out of time on before every check finished, or a scan that ended early because its "
+        "worker processes stopped responding.",
+        "Read the file by hand, or exclude it in .breakpoint.toml if it is generated; rerun a scan that ended early.",
+    ),
+}
+
 
 TEST_DIRS = {
     "test",
@@ -2118,6 +2183,7 @@ class ScanBase:
         self.routes: list[Route] = []
         self.calls: list[tuple[str, str, Path, int]] = []  # (method, path, file, line)
         self.stats: dict[str, int] = {}
+        self.ended = False  # the scan stopped early (BREAKPOINT-TIMEOUT): later passes don't run
 
     # ------------------------------------------------------------ plumbing
     def rel(self, p: Path | str) -> str:
@@ -2188,6 +2254,19 @@ class ScanBase:
                 f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
                 "Report it; these checks are incomplete",
             )
+
+    def end_early(self, missing: int) -> None:
+        """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""
+        self.add(
+            "MEDIUM",
+            "BREAKPOINT-TIMEOUT",
+            None,
+            0,
+            f"worker processes stopped responding for {self.settings.worker_timeout:g} s; {missing} files were "
+            "not analyzed and the scan ended early",
+            "Not a clean result: run it again (-j 1 scans in one process), and report it if it recurs",
+        )
+        self.stats["not_analyzed"], self.ended = missing, True
 
     def guarded(self, check: Callable[[], Out]) -> Out | None:
         """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check
@@ -3649,21 +3728,22 @@ class Scanner(DepsChecks, AiReviewChecks):
 
         budgets = self.settings.file_budget, self.settings.pass_budget
         items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
-        parallel = jobs > 1 and len(items) >= 200  # below that, process start-up costs more than it saves
+        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
         self.phase(
             f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
         )
-        results = None
+        results, missing = None, 0
         if parallel:
             try:
-                with ProcessPoolExecutor(jobs) as ex:
-                    results = list(ex.map(scan_one, items, chunksize=32))
+                results, missing = pool_map(scan_one, items, jobs, self.settings.worker_timeout)
             except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
                 results = None
         for fs, ignored in results if results is not None else map(scan_one, items):
             self.ignored += ignored
             for f in fs:
                 self.push(f)
+        if missing:
+            return self.end_early(missing)
         self.guarded(self.check_js_unawaited)
         self.guarded(self.drop_go_non_errors)
         self.guarded(self.check_cmd_wrappers)
@@ -8270,12 +8350,6 @@ RULES = {
         "A file that is not valid UTF-8; the undecodable bytes were replaced and the rest was scanned.",
         "Save the file as UTF-8 if it is text.",
     ),
-    "BREAKPOINT-FILE-ERROR": Rule(
-        "MEDIUM",
-        None,
-        "A file a check crashed on; that check's results for the file are incomplete.",
-        "Report it; review the file by hand meanwhile.",
-    ),
     "BREAKPOINT-PROBE-CAPPED": Rule(
         "INFO",
         None,
@@ -8287,12 +8361,6 @@ RULES = {
         None,
         "A file skipped by the code checks (too large or generated); only the secrets check ran.",
         "Split the file, or exclude it in .breakpoint.toml if it is generated.",
-    ),
-    "BREAKPOINT-TIMEOUT": Rule(
-        "MEDIUM",
-        None,
-        "A file the scan ran out of time on before every check finished.",
-        "Read the file by hand, or exclude it in .breakpoint.toml if it is generated.",
     ),
     "CFG-ALLOWED-HOSTS": Rule(
         "MEDIUM", 20, "Django ALLOWED_HOSTS that accepts any host header.", "List the real hostnames."
@@ -8979,7 +9047,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_AI_REVIEW | RULES_DEPS
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS
 
 
 def rule_ids():
@@ -9043,6 +9111,11 @@ def main(argv=None, settings=None):
         action="store_true",
         help="with --url: also send malformed POST/PUT/PATCH bodies (WRITES DATA; staging only)",
     )
+    sp.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="a scan that stops early (BREAKPOINT-TIMEOUT) exits by its findings, not 1",
+    )
     sp.add_argument("--llm", action="store_true", help="AI review of the riskiest files (needs ANTHROPIC_API_KEY)")
     sp.add_argument("--llm-max-files", type=int, default=15)
     sp.add_argument("--model", default=os.environ.get("BREAKPOINT_MODEL", "claude-sonnet-5-5"))
@@ -9100,11 +9173,11 @@ def main(argv=None, settings=None):
     sc = Scanner(root, exclude, not a.untrusted, settings=settings)
     try:
         sc.run_static(max(1, a.jobs))
-        if a.url:
+        if a.url and not sc.ended:
             sc.probe(a.url, a.fuzz)
-        if a.deps:
+        if a.deps and not sc.ended:
             sc.check_deps()
-        if a.llm:
+        if a.llm and not sc.ended:
             sc.llm_pass(a.llm_max_files, a.model, changed)
     except KeyboardInterrupt:
         return 130
@@ -9191,7 +9264,8 @@ def main(argv=None, settings=None):
             print(file=out)
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    return 1 if any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
+    # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete
+    return 1 if (sc.ended and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
 
 
 if __name__ == "__main__":

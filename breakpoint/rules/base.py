@@ -10,10 +10,27 @@ from pathlib import Path
 from typing import TypeVar
 
 from breakpoint.core.budget import OverBudget, Sources, arm
-from breakpoint.core.model import COLOR, Finding, Route
+from breakpoint.core.model import COLOR, Finding, Route, Rule
 from breakpoint.core.settings import Settings
 
 Out = TypeVar("Out")
+
+# The rules a scan reports about itself: a file or a whole scan it could not finish.
+RULES_BASE = {
+    "BREAKPOINT-FILE-ERROR": Rule(
+        "MEDIUM",
+        None,
+        "A file a check crashed on; that check's results for the file are incomplete.",
+        "Report it; review the file by hand meanwhile.",
+    ),
+    "BREAKPOINT-TIMEOUT": Rule(
+        "MEDIUM",
+        None,
+        "A file the scan ran out of time on before every check finished, or a scan that ended early because its "
+        "worker processes stopped responding.",
+        "Read the file by hand, or exclude it in .breakpoint.toml if it is generated; rerun a scan that ended early.",
+    ),
+}
 
 
 TEST_DIRS = {
@@ -68,6 +85,7 @@ class ScanBase:
         self.routes: list[Route] = []
         self.calls: list[tuple[str, str, Path, int]] = []  # (method, path, file, line)
         self.stats: dict[str, int] = {}
+        self.ended = False  # the scan stopped early (BREAKPOINT-TIMEOUT): later passes don't run
 
     # ------------------------------------------------------------ plumbing
     def rel(self, p: Path | str) -> str:
@@ -138,6 +156,19 @@ class ScanBase:
                 f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
                 "Report it; these checks are incomplete",
             )
+
+    def end_early(self, missing: int) -> None:
+        """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""
+        self.add(
+            "MEDIUM",
+            "BREAKPOINT-TIMEOUT",
+            None,
+            0,
+            f"worker processes stopped responding for {self.settings.worker_timeout:g} s; {missing} files were "
+            "not analyzed and the scan ended early",
+            "Not a clean result: run it again (-j 1 scans in one process), and report it if it recurs",
+        )
+        self.stats["not_analyzed"], self.ended = missing, True
 
     def guarded(self, check: Callable[[], Out]) -> Out | None:
         """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check

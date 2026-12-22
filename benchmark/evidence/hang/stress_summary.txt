@@ -1,0 +1,5 @@
+built rc 0
+pkg rc 0
+loaders still alive at the end: 10 of 10
+built: 300 runs ok, 15 tracebacks, 3 stack dumps, last: ALL OK
+pkg: 300 runs ok, 5 tracebacks, 3 stack dumps, last: ALL OK

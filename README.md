@@ -167,7 +167,7 @@ jobs:
 
 ## Reference
 
-- Exit codes: `0` pass, `1` a finding at or above `--fail-on`, `2` usage or config error.
+- Exit codes: `0` pass, `1` a finding at or above `--fail-on`, or a scan that stopped early (`BREAKPOINT-TIMEOUT`, workers not responding; `--allow-incomplete` opts out), `2` usage or config error.
 - Output: `--format text|json|sarif`, `-o FILE`.
 - Speed: the per-file pass runs on every CPU (`-j N`), and git repos are listed through `git ls-files` so `.gitignore` is respected. Python's 2,500-file standard library scans in about 5s on 8 cores.
 - Tests: `python test_breakpoint.py`

@@ -88,6 +88,7 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | report, cli | moved: `breakpoint/report.py` (text report, SARIF), `breakpoint/cli.py` (`main`) |
 | core | moved: `breakpoint/core/` — `model` (severities, styles, `Finding`, `Route`, `Rule`, `plain`), `settings` (`Settings`: budgets and the HTTP function, injected instead of module globals), `budget`, `git`, `files`, `config` (config, `--diff` filter, baseline), `net`; `mypy --strict` clean |
 | engines | moved: `breakpoint/engines/` — `text` (blanking, brackets, arguments), `python` (ast helpers), `go`, `javascript` (text-level analysis), `formats` (JSONC, HCL, compose), `manifests` (lockfiles), `routes`; imports only core; `mypy --strict` clean |
+| worker pool | `breakpoint/core/pool.py`: `pool_map`, per-file work in processes with a no-progress limit (`Settings.worker_timeout`); a stalled pool ends the scan with `BREAKPOINT-TIMEOUT` |
 | rules base | `breakpoint/rules/base.py`: `ScanBase` (a scan's state, `add`, `push`, `rel`, `gave_up`, `guarded`) and `is_test`; typed for `mypy --strict`. Rule modules subclass it as mixins; `Scanner` combines them |
 | `ai_review` | `breakpoint/rules/ai_review.py`: `AiReviewChecks.llm_pass` and `RULES_AI_REVIEW` (the `AI` rule); its request and answer parsing in `breakpoint/engines/ai.py` |
 | `deps` | `breakpoint/rules/deps.py`: `DepsChecks.check_deps` and `RULES_DEPS` (`DEP-VULN`); the OSV cache and advisory reading in `breakpoint/engines/manifests.py` |
