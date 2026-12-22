@@ -4331,8 +4331,51 @@ def test_legacy_shrinks():
     assert lines <= LEGACY_CEILING, f"breakpoint/legacy.py grew to {lines} lines (ceiling {LEGACY_CEILING})"
 
 
+# Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
+# race shows up on the pull request, not on main. test_flake_list_is_complete keeps this list in step with the tests.
+FLAKE_PRONE = (
+    "test_parallel_matches_serial",
+    "test_stuck_workers_end_the_scan",
+    "test_rule_fixtures",
+    "test_osv_cache_second_run_is_offline",
+    "test_113_one_file_cannot_stall_or_abort_the_scan",
+    "test_new_checks_stay_fast_on_hostile_files",
+    "test_agent_patterns_stay_fast",
+    "test_113_broken_config_files_do_not_abort_the_scan",
+)
+FLAKE_SIGNS = re.compile(
+    r"ProcessPool|pool_map|run_static\(\w|\"-j\"|multiprocessing|threading|signal\.|setitimer|file_budget|"
+    r"pass_budget|worker_timeout|time\.sleep|time\.monotonic|perf_counter|timeout=|scan_one|Settings\("
+)
+
+
+def test_flake_list_is_complete():
+    """Every test whose source uses processes, threads, signals or timing is in FLAKE_PRONE, and every name there is
+    a test."""
+    import ast
+    import inspect
+
+    src = inspect.getsource(sys.modules[__name__])
+    tests = {n.name: n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")}
+    signs = {name for name, n in tests.items() if name != "test_flake_list_is_complete" and FLAKE_SIGNS.search(
+        ast.get_source_segment(src, n))}
+    assert set(FLAKE_PRONE) <= set(tests), set(FLAKE_PRONE) - set(tests)
+    assert signs <= set(FLAKE_PRONE), f"add to FLAKE_PRONE: {sorted(signs - set(FLAKE_PRONE))}"
+
+
 if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
+    if sys.argv[1:2] == ["--flake"]:  # python test_breakpoint.py --flake N: the FLAKE_PRONE tests, N rounds
+        import time
+
+        for i in range(1, int(sys.argv[2]) + 1):
+            took = []
+            for name in FLAKE_PRONE:
+                t = time.perf_counter()
+                globals()[name]()
+                took.append(f"{name} {time.perf_counter() - t:.1f}s")
+            print(f"flake round {i} ok:", ", ".join(took), flush=True)
+    else:
+        for name, fn in list(globals().items()):
+            if name.startswith("test_"):
+                fn()
+                print("ok", name)
