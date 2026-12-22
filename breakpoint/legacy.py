@@ -1,6 +1,5 @@
 """The code not yet moved to its own module (ADR 0001). It shrinks with every move PR and is then deleted."""
 
-import argparse
 import ast
 import bisect
 import difflib
@@ -25,32 +24,31 @@ import warnings
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from pathlib import Path
-
-from breakpoint import __version__
 
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
-COLOR = {"CRITICAL": "\033[1;97;41m", "HIGH": "\033[1;91m", "MEDIUM": "\033[93m", "LOW": "\033[96m", "INFO": "\033[90m"}
-RESET, BOLD, DIM, GREEN = "\033[0m", "\033[1m", "\033[2m", "\033[92m"
+# Terminal styles by severity, plus reset/bold/dim/green. One dict, cleared in place by disable_color(), so every
+# module that imports it sees the change.
+COLOR = {
+    "CRITICAL": "\033[1;97;41m",
+    "HIGH": "\033[1;91m",
+    "MEDIUM": "\033[93m",
+    "LOW": "\033[96m",
+    "INFO": "\033[90m",
+    "reset": "\033[0m",
+    "bold": "\033[1m",
+    "dim": "\033[2m",
+    "green": "\033[92m",
+}
 
 
 def disable_color():
-    global COLOR, RESET, BOLD, DIM, GREEN
-    COLOR = {k: "" for k in COLOR}
-    RESET = BOLD = DIM = GREEN = ""
+    for k in COLOR:
+        COLOR[k] = ""
 
-
-BANNER = r"""
-  ____                 _    ____       _       _
- | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
- |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
- | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
- |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
-   break it before production does
-"""
 
 SKIP_DIRS = {
     ".git",
@@ -2571,7 +2569,7 @@ class Scanner:
             self.findings.append(f)
 
     def phase(self, name):
-        print(f"{DIM}>{RESET} {name}", file=sys.stderr, flush=True)
+        print(f"{COLOR['dim']}>{COLOR['reset']} {name}", file=sys.stderr, flush=True)
 
     def gave_up(self, p, e, what="analyze this file"):
         if isinstance(e, OverBudget):
@@ -8641,294 +8639,3 @@ def plain(s):
     nothing in it reads as a CI command (GitHub acts on a line that starts with ::, and on ##[ or ##vso[ anywhere)."""
     s = UNPRINTABLE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(s))
     return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
-
-
-def report_text(fs, stats, min_sev, fail_on, elapsed, out):
-    shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
-    print(BANNER, file=out)
-    for sev in SEVERITIES:
-        group = [f for f in shown if f.sev == sev]
-        if not group:
-            continue
-        print(f"{COLOR[sev]} {sev} {RESET} {BOLD}{len(group)}{RESET}", file=out)
-        for f in group:
-            loc = plain(f"{f.file}:{f.line}" if f.line else f.file)
-            print(f"  {DIM}{f.rule:<24}{RESET} {loc}\n    {plain(f.msg)}", file=out)
-            if f.fix:
-                print(f"    {GREEN}fix:{RESET} {plain(f.fix)}", file=out)
-        print(file=out)
-    counts = Counter(f.sev for f in fs)
-    extra = "".join(
-        f" | {stats[k]} {label}"
-        for k, label in (
-            ("probed", "endpoints probed"),
-            ("deps", "dependencies checked"),
-            ("baselined", "baselined"),
-            ("outside_diff", "outside diff"),
-        )
-        if k in stats
-    )
-    print("-" * 60, file=out)
-    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {RESET}" for s in SEVERITIES), file=out)
-    print(
-        f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
-        f"{extra} | {elapsed:.1f}s",
-        file=out,
-    )
-    if "hidden" in stats:
-        n, x = stats["hidden"], stats["excluded"]
-        print(
-            f"  {n} finding{'s' * (n != 1)} and {x} file{'s' * (x != 1)} hidden by this repo's own config and "
-            f"ignore comments; "
-            "--untrusted shows them",
-            file=out,
-        )
-    blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
-    if n := sum(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CHECK-FAILED") for f in fs):
-        print(f"  {n} files or checks did not finish, so this result is incomplete (see BREAKPOINT-*)", file=out)
-    off = stats.get("hidden_blocking", 0)
-    off = (
-        f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
-    )
-    print(
-        f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{RESET}"
-        if blockers
-        else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}{off}",
-        file=out,
-    )
-
-
-def to_sarif(fs):
-    level = {"CRITICAL": "error", "HIGH": "error", "MEDIUM": "warning", "LOW": "note", "INFO": "note"}
-    results = []
-    for f in fs:
-        loc = {
-            "artifactLocation": {"uri": urllib.parse.quote(f.file, errors="surrogateescape") if f.file != "-" else "."}
-        }
-        if f.line:
-            loc["region"] = {"startLine": f.line}
-        results.append(
-            {
-                "ruleId": f.rule,
-                "level": level[f.sev],
-                "message": {"text": f"[{f.sev}] {f.msg}" + (f" Fix: {f.fix}" if f.fix else "")},
-                "locations": [{"physicalLocation": loc}],
-                "partialFingerprints": {"breakpointFingerprint/v1": f.fp},
-            }
-        )
-    return {
-        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-        "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "breakpoint",
-                        "version": __version__,
-                        "rules": [{"id": r, "shortDescription": {"text": r}} for r in sorted({f.rule for f in fs})],
-                    }
-                },
-                "results": results,
-            }
-        ],
-    }
-
-
-# ---------------------------------------------------------------- cli
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog="breakpoint", description="Local full-stack bug scanner and release gate")
-    ap.add_argument("--version", action="version", version=f"breakpoint {__version__}")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    sp = sub.add_parser("scan", help="scan a project directory")
-    sp.add_argument("path", nargs="?", default=".")
-    sp.add_argument("--config", help="config file (default: PATH/.breakpoint.toml)")
-    sp.add_argument(
-        "--untrusted",
-        action="store_true",
-        help="scanning code you don't trust: ignore its .breakpoint.toml, breakpoint-ignore comments and .gitignore",
-    )
-    sp.add_argument("--format", choices=["text", "json", "sarif"], default="text")
-    sp.add_argument("--json", action="store_const", const="json", dest="format", help="same as --format json")
-    sp.add_argument("-o", "--output", help="write the report to this file instead of stdout")
-    sp.add_argument(
-        "--min-severity",
-        type=str.upper,
-        choices=SEVERITIES,
-        help="hide findings below this (display only; default INFO)",
-    )
-    sp.add_argument(
-        "--fail-on", type=str.upper, choices=SEVERITIES, help="exit 1 if any finding is at or above this (default HIGH)"
-    )
-    sp.add_argument("--diff", metavar="REF", help="only report findings on lines changed since the merge-base with REF")
-    sp.add_argument("--baseline", metavar="FILE", help="hide findings recorded in this baseline file")
-    sp.add_argument("--write-baseline", metavar="FILE", help="record every current finding as accepted, then exit 0")
-    sp.add_argument(
-        "-j",
-        "--jobs",
-        type=int,
-        default=getattr(os, "process_cpu_count", os.cpu_count)() or 1,
-        help="worker processes for the per-file pass (default: CPU count)",
-    )
-    sp.add_argument(
-        "--deps",
-        action="store_true",
-        help="look up known CVEs for lockfile dependencies (sends names+versions to api.osv.dev)",
-    )
-    sp.add_argument("--url", help="base URL of the running app for live probing (read-only GETs)")
-    sp.add_argument(
-        "--fuzz",
-        action="store_true",
-        help="with --url: also send malformed POST/PUT/PATCH bodies (WRITES DATA; staging only)",
-    )
-    sp.add_argument("--llm", action="store_true", help="AI review of the riskiest files (needs ANTHROPIC_API_KEY)")
-    sp.add_argument("--llm-max-files", type=int, default=15)
-    sp.add_argument("--model", default=os.environ.get("BREAKPOINT_MODEL", "claude-sonnet-5-5"))
-    sp.add_argument("--no-color", action="store_true")
-    a = ap.parse_args(argv)
-    for stream in (sys.stdout, sys.stderr):  # a name this terminal's encoding lacks is escaped, not a crash
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(errors="backslashreplace")
-
-    def stop(why):
-        ap.exit(2, f"breakpoint: {plain(why)}\n")
-
-    root = Path(a.path)
-    if not root.is_dir():
-        stop(f"not a directory: {root}")
-    try:
-        cfg = load_config(root, a.config) if a.config or not a.untrusted else {}
-    except (OSError, ValueError) as e:
-        stop(f"bad config: {e}")
-    fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()
-    min_sev = (a.min_severity or str(cfg.get("min_severity", "INFO"))).upper()
-    overrides = {k: str(v).upper() for k, v in cfg.get("severity", {}).items()}
-    bad = [s for s in (fail_on, min_sev, *overrides.values()) if s not in RANK]
-    if bad:
-        stop(f"unknown severity {bad[0]!r} (use one of {', '.join(SEVERITIES)})")
-    changed = None
-    if a.diff:  # resolve before the scan so a bad ref fails fast
-        try:
-            changed = changed_lines(root, a.diff)
-        except (OSError, ValueError, subprocess.SubprocessError) as e:
-            detail = ((getattr(e, "stderr", "") or str(e)).strip().splitlines() or ["git failed"])[0]
-            stop(f"--diff {a.diff} failed: {detail}")
-    if a.fuzz and not a.url:
-        stop("--fuzz needs --url")
-    if a.no_color or a.format != "text" or a.output or not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
-        disable_color()
-
-    baseline = a.baseline or (cfg.get("baseline") and root / str(cfg["baseline"]))  # config path: relative to the repo
-    if baseline and not a.baseline and (why := off_limits(root.resolve(), root.resolve() / str(cfg["baseline"]))):
-        stop(f"bad config: baseline {why}")
-    for target in filter(None, (a.output, a.write_baseline)):  # the repo can't choose where our report is written
-        t = Path(os.path.abspath(target))
-        if (
-            t.is_symlink()
-            and real_dir(t.parent).is_relative_to(root.resolve())
-            and not t.resolve().is_relative_to(root.resolve())
-        ):
-            stop(f"{target} is a link in the scanned folder that points outside it; not writing there")
-    exclude = list(cfg.get("exclude", []))
-    for own in (baseline, a.write_baseline):  # never scan breakpoint's own output
-        if own and Path(own).resolve().is_relative_to(root.resolve()):
-            exclude.append(Path(own).resolve().relative_to(root.resolve()).as_posix())
-
-    t0 = time.monotonic()
-    sc = Scanner(root, exclude, not a.untrusted)
-    try:
-        sc.run_static(max(1, a.jobs))
-        if a.url:
-            sc.probe(a.url, a.fuzz)
-        if a.deps:
-            sc.check_deps()
-        if a.llm:
-            sc.llm_pass(a.llm_max_files, a.model, changed)
-    except KeyboardInterrupt:
-        return 130
-
-    fs, hidden = [], sc.ignored
-    would_block = sum(
-        RANK[f.sev] <= RANK[(a.fail_on or "HIGH").upper()] for f in sc.findings
-    )  # before the repo's own config
-    for f in sc.findings:
-        if any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
-            hidden += 1
-            continue
-        for pat, sev in overrides.items():
-            if fnmatch.fnmatch(f.rule, pat):
-                f.sev = sev
-        fs.append(f)
-    sc.stats["hidden_blocking"] = max(0, would_block - sum(RANK[f.sev] <= RANK[fail_on] for f in fs))
-    if a.write_baseline:
-        n = write_baseline(a.write_baseline, fs)
-        print(f"breakpoint: wrote {n} accepted findings to {a.write_baseline}", file=sys.stderr)
-        return 0
-    if baseline:
-        try:
-            known = load_baseline(baseline)
-        except (OSError, ValueError, KeyError, TypeError) as e:
-            stop(f"bad baseline {baseline}: {e}")
-        kept = []
-        for f in fs:  # a Counter, so 2 accepted copies of a line never hide a 3rd new one
-            if known[f.fp] > 0 and not f.rule.startswith("BREAKPOINT-"):
-                known[f.fp] -= 1
-            else:
-                kept.append(f)
-        sc.stats["baselined"] = len(fs) - len(kept)
-        fs = kept
-    if changed is not None:
-        for rel in sorted(changed):  # added or edited agent files: they act on their own, so a human should read them
-            if is_agent_file(rel) and (root / rel).is_file():
-                f = Finding(
-                    "MEDIUM",
-                    "AGENT-CONFIG-CHANGED",
-                    rel,
-                    1,
-                    f"AI agent file {'added' if changed[rel] is None else 'changed'} in this diff: "
-                    "agents load it with no prompt, so review it like code",
-                    "Read every line, including hidden characters (cat -A), before merging",
-                    "",
-                )
-                f.fp = hashlib.sha256(f"{f.rule}|{rel}".encode("utf-8", "surrogatepass")).hexdigest()[:20]
-                if not any(fnmatch.fnmatch(f.rule, d) for d in cfg.get("disable", [])):
-                    for pat, sev in overrides.items():
-                        if fnmatch.fnmatch(f.rule, pat):
-                            f.sev = sev
-                    fs.append(f)
-        api_touched = bool({sc.rel(r.file) for r in sc.routes} & changed.keys())
-        kept = [f for f in fs if in_diff(f, changed, api_touched)]
-        sc.stats["outside_diff"] = len(fs) - len(kept)
-        fs = kept
-    fs.sort(key=lambda f: (RANK[f.sev], f.file, f.line))
-    left_out = (
-        len(list_files(sc.root, (), sc.trust)) - len(list_files(sc.root, cfg["exclude"], sc.trust))
-        if cfg.get("exclude")
-        else 0
-    )
-    if hidden or left_out:
-        sc.stats["hidden"], sc.stats["excluded"] = hidden, left_out
-
-    out = open(a.output, "w", encoding="utf-8") if a.output else sys.stdout
-    try:
-        shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
-        if a.format == "json":
-            json.dump(
-                {
-                    "tool": "breakpoint",
-                    "version": __version__,
-                    "stats": sc.stats,
-                    "findings": [asdict(f) for f in shown],
-                },
-                out,
-                indent=2,
-            )
-            print(file=out)
-        elif a.format == "sarif":
-            json.dump(to_sarif(shown), out, indent=2)
-            print(file=out)
-        else:
-            report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    finally:
-        if a.output:
-            out.close()
-    return 1 if any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0

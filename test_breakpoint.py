@@ -18,15 +18,40 @@ sys.path.insert(0, str(HERE))
 # package's code is one module, breakpoint.legacy.
 PACKAGE = os.environ.get("BREAKPOINT_TARGET") == "package"
 if PACKAGE:
-    import breakpoint.legacy as breakpoint_scan
+    import types
 
+    import breakpoint.cli
+    import breakpoint.legacy
+    import breakpoint.report
+
+    class _OneNamespace(types.ModuleType):
+        """Interim (ADR 0001 amendment 3): the package's modules seen as the one namespace of the built file. Reading a
+        name finds it where it lives; setting one (a test override such as http or PASS_BUDGET) sets it in every module
+        that holds it, as `from ... import` copies names. The core step replaces these overrides with injected
+        settings and this goes."""
+
+        MODULES = (breakpoint.cli, breakpoint.report, breakpoint.legacy)
+
+        def __getattr__(self, name):
+            for m in self.MODULES:
+                if name in vars(m):
+                    return vars(m)[name]
+            raise AttributeError(name)
+
+        def __setattr__(self, name, value):
+            held = [m for m in self.MODULES if name in vars(m)]
+            assert held, f"no module defines {name}"
+            for m in held:
+                setattr(m, name, value)
+
+    breakpoint_scan = _OneNamespace("breakpoint_scan")
     os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(HERE), os.environ.get("PYTHONPATH")]))
     CLI = [sys.executable, "-m", "breakpoint", "scan"]
 else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 8934  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 8641  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4189,6 +4214,46 @@ def test_single_file_is_built_from_the_package():
                 raise AssertionError(f"{name}: built")
             except b.BuildError as e:
                 assert error in str(e), (name, str(e))
+
+
+def fixture_findings(src):
+    """Scan one fixture folder as its own repo; base/ + head/ means: commit base, add head, scan with --diff HEAD."""
+    with tempfile.TemporaryDirectory() as d:
+        args = []
+        if (src / "base").is_dir():
+            shutil.copytree(src / "base", d, dirs_exist_ok=True)
+            env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+            for cmd in (
+                ["init", "-q"],
+                ["add", "-A"],
+                ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b"],
+            ):
+                subprocess.run(["git", "-C", d, *cmd], check=True, env=env)
+            shutil.copytree(src / "head", d, dirs_exist_ok=True)
+            args = ["--diff", "HEAD"]
+        else:
+            shutil.copytree(src, d, dirs_exist_ok=True)
+        out = Path(d).parent / f"{Path(d).name}.json"
+        try:
+            breakpoint_scan.main(["scan", d, "--json", "-j", "1", "-o", str(out), "--fail-on", "CRITICAL", *args])
+            return json.loads(out.read_text(encoding="utf-8"))["findings"]
+        finally:
+            out.unlink(missing_ok=True)
+
+
+def test_rule_fixtures():
+    """tests/rules/<RULE>/positive must report RULE at its registry severity; negative, a near miss, must not report
+    it."""
+    folders = sorted(p for p in (HERE / "tests" / "rules").iterdir() if p.is_dir())
+    assert folders and {p.name for p in folders} <= set(breakpoint_scan.RULES), "fixture for an unknown rule"
+    for rule_dir in folders:
+        rule, sev = rule_dir.name, breakpoint_scan.RULES[rule_dir.name].severity
+        assert {p.name for p in rule_dir.iterdir()} == {"positive", "negative"}, rule
+        assert any((rule_dir / "negative").rglob("*.*")), f"{rule}: the negative fixture is empty"
+        hits = [f["sev"] for f in fixture_findings(rule_dir / "positive") if f["rule"] == rule]
+        assert sev in hits, (rule, "positive", hits)
+        hits = [f["sev"] for f in fixture_findings(rule_dir / "negative") if f["rule"] == rule]
+        assert not hits, (rule, "negative", hits)
 
 
 def test_legacy_shrinks():
