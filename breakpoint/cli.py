@@ -13,23 +13,11 @@ from dataclasses import asdict
 from pathlib import Path
 
 from breakpoint import __version__
-from breakpoint.legacy import (
-    RANK,
-    SEVERITIES,
-    Finding,
-    Scanner,
-    changed_lines,
-    disable_color,
-    in_diff,
-    is_agent_file,
-    list_files,
-    load_baseline,
-    load_config,
-    off_limits,
-    plain,
-    real_dir,
-    write_baseline,
-)
+from breakpoint.core.config import in_diff, load_baseline, load_config, write_baseline
+from breakpoint.core.files import is_agent_file, list_files, off_limits, real_dir
+from breakpoint.core.git import changed_lines
+from breakpoint.core.model import RANK, SEVERITIES, Finding, disable_color, plain
+from breakpoint.legacy import Scanner, rule_ids
 from breakpoint.report import report_text, to_sarif
 
 
@@ -94,7 +82,7 @@ def main(argv=None):
     if not root.is_dir():
         stop(f"not a directory: {root}")
     try:
-        cfg = load_config(root, a.config) if a.config or not a.untrusted else {}
+        cfg = load_config(root, a.config, rule_ids()) if a.config or not a.untrusted else {}
     except (OSError, ValueError) as e:
         stop(f"bad config: {e}")
     fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()

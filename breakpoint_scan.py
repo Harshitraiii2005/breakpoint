@@ -45,19 +45,131 @@ import urllib.parse
 import urllib.request
 import warnings
 from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from types import FrameType
 
 
 # --- breakpoint/__init__.py ---
 __version__ = "1.1.3"
 
 
-# --- breakpoint/legacy.py ---
+# --- breakpoint/core/git.py ---
+@functools.cache
+def git_env(root: Path | str) -> dict[str, str]:
+    """Environment for git in the scanned folder. A copied folder brings its own .git/config and hooks, and git runs
+    programs
+    they name (fsmonitor, filters, hooks, transports): every one of those is switched off here."""
+    off = {"core.fsmonitor": "false", "core.hooksPath": os.devnull, "core.pager": "cat"}
+    env = os.environ | {
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_ALLOW_PROTOCOL": "",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    out = subprocess.run(
+        ["git", "-C", str(root), "config", "--list", "--show-scope", "--name-only", "-z"],
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        errors="surrogateescape",
+        timeout=30,
+        check=True,
+    ).stdout.split("\0")
+    for scope, key in zip(out[::2], out[1::2], strict=False):
+        if scope in ("local", "worktree") and (
+            m := re.fullmatch(r"(?s)(filter\..*\.)(?:clean|smudge|process|required)", key)
+        ):
+            off |= {m[1] + "clean": "", m[1] + "smudge": "", m[1] + "process": "", m[1] + "required": "false"}
+    count = env.get("GIT_CONFIG_COUNT", "")  # the user's own (CI sets safe.directory this way)
+    kept = int(count) if count.isdecimal() else 0
+    env["GIT_CONFIG_COUNT"] = str(kept + len(off))
+    for i, (k, v) in enumerate(off.items(), kept):
+        env |= {f"GIT_CONFIG_KEY_{i}": k, f"GIT_CONFIG_VALUE_{i}": v}
+    return env
+
+
+def git_out(root: Path | str, *args: str) -> str:
+    """What a git command in the scanned folder prints; raises CalledProcessError if it fails."""
+    return subprocess.run(
+        ["git", "-C", str(root), "-c", "core.quotePath=false", *args],
+        env=git_env(root),
+        capture_output=True,
+        encoding="utf-8",
+        errors="surrogateescape",
+        timeout=120,
+        check=True,
+    ).stdout
+
+
+def git_tree_holds(root: Path | str) -> bool:
+    """True when git's work tree is the scanned folder or a folder above it. A .git file or core.worktree can point git
+    at another folder; its file list would then name files that are not here."""
+    top = git_out(root, "rev-parse", "--show-toplevel").strip()
+    return bool(top) and Path(root).resolve().is_relative_to(Path(top).resolve())
+
+
+def changed_lines(root: Path, ref: str) -> dict[str, set[int] | None]:
+    """{repo-relative file: set of changed lines, or None for a new untracked file} since merge-base(ref, HEAD)."""
+
+    def git(*args: str) -> str:
+        return git_out(root, *args)
+
+    try:
+        git("rev-parse", "--is-inside-work-tree")
+    except subprocess.CalledProcessError:
+        raise ValueError(f"{root} is not a git repository") from None
+    if not git_tree_holds(root):
+        raise ValueError(f"git's work tree for {root} is another folder (a .git file or core.worktree points there)")
+    try:
+        git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    except subprocess.CalledProcessError:
+        raise ValueError(f"unknown git ref {ref!r}") from None
+    try:
+        base = git("merge-base", ref, "HEAD").strip()
+    except subprocess.CalledProcessError:
+        base = ref  # unrelated history or shallow clone: diff against the ref itself
+    changed: dict[str, set[int] | None] = {}
+    cur: str | None = None
+    lines: set[int] = set()
+    for line in git(
+        "diff",
+        "-U0",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--ignore-submodules=all",
+        "--relative",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        base,
+        "--",
+    ).splitlines():
+        if line.startswith("+++ "):
+            cur = line[6:] if line.startswith("+++ b/") else None  # '+++ /dev/null' = deleted
+            if cur:
+                changed[cur] = lines = set()
+        elif line.startswith("@@") and cur:
+            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+            if m:
+                start = int(m.group(1))
+                lines.update(range(start, start + int(m.group(2) or 1)))
+    for f in git("ls-files", "-z", "-o", "--exclude-standard").split("\0"):
+        if f:
+            changed[f] = None
+    return {f: v for f, v in changed.items() if os.path.lexists(Path(root, f))}  # only files that are here
+
+
+# --- breakpoint/core/model.py ---
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
+
+
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
+
+
 # Terminal styles by severity, plus reset/bold/dim/green. One dict, cleared in place by disable_color(), so every
 # module that imports it sees the change.
 COLOR = {
@@ -73,11 +185,149 @@ COLOR = {
 }
 
 
-def disable_color():
+def disable_color() -> None:
     for k in COLOR:
         COLOR[k] = ""
 
 
+@dataclass
+class Finding:
+    sev: str
+    rule: str
+    file: str
+    line: int
+    msg: str
+    fix: str = ""
+    fp: str = ""  # stable fingerprint (survives line shifts): baselines, SARIF
+
+
+@dataclass
+class Route:
+    method: str
+    path: str
+    file: Path
+    line: int
+    floating: bool = False  # mounted under a prefix built elsewhere: match a call by suffix
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One rule's registry entry. docs/rules.md is generated from RULES (tools/rules_doc.py)."""
+
+    severity: str  # the highest severity it reports; context (tests, a missing guard, ...) can lower it
+    cwe: int | None  # CWE number; None when no weakness class fits (tool status, code health, test quality)
+    description: str  # what it finds
+    fix: str  # how to fix it
+
+
+UNPRINTABLE = re.compile(
+    "[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\ud800-\udfff\U000e0000-\U000e01ef]"
+)
+
+
+def plain(s: object) -> str:
+    """Text from the scanned repo, safe to print: control, reordering and invisible characters are shown as escapes, and
+    nothing in it reads as a CI command (GitHub acts on a line that starts with ::, and on ##[ or ##vso[ anywhere)."""
+    s = UNPRINTABLE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(s))
+    return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
+
+
+# --- breakpoint/core/budget.py ---
+WATCHED = hasattr(signal, "setitimer")  # not on Windows: there the patterns' own bounds are the only limit
+
+
+class OverBudget(BaseException):
+    """The time budget ran out. Not an Exception, so a rule that tolerates bad input can't swallow it."""
+
+
+def out_of_time(_signum: int, _frame: FrameType | None) -> None:
+    raise OverBudget
+
+
+def arm(seconds: float) -> None:
+    """Start (or with 0, stop) the budget. CPU time, so a busy machine doesn't cause false alarms; it fires again every
+    second,
+    in case the first signal lands where Python drops exceptions. `re` notices signals, so one stuck pattern stops
+    too."""
+    if WATCHED:
+        signal.setitimer(signal.ITIMER_VIRTUAL, seconds, 1.0 if seconds else 0)
+
+
+def watch() -> None:
+    """Install the handler; False where that's impossible (Windows, or not the main thread)."""
+    global WATCHED
+    if WATCHED:
+        try:
+            signal.signal(signal.SIGVTALRM, out_of_time)
+        except ValueError:
+            WATCHED = False
+
+
+class Sources(dict[Path, str]):
+    """path -> text. Looping over budgeted() gives each file its own budget and passes over the ones a check already
+    failed on."""
+
+    def __init__(self, file_budget: float, pass_budget: float) -> None:
+        super().__init__()
+        self.skip: set[Path] = set()
+        self.file_budget, self.pass_budget = file_budget, pass_budget
+
+    def budgeted(self) -> Iterator[tuple[Path, str]]:
+        """Like items(), but arms the file budget before each file and the pass budget once the loop is done."""
+        for p, src in self.items():
+            if p not in self.skip:
+                arm(self.file_budget)
+                yield p, src
+        arm(self.pass_budget)
+
+
+# --- breakpoint/core/net.py ---
+Response = tuple[int | None, dict[str, str], str, float]  # status (None: no answer), headers, body, seconds
+
+
+def http(
+    method: str,
+    url: str,
+    body: str | bytes | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: float = 8,
+    limit: int | None = 30000,
+    retries: int = 0,
+) -> Response:
+    """(status|None, headers, body text, seconds). Retries 429/5xx/connection errors with backoff; never timeouts."""
+    data = body.encode() if isinstance(body, str) else body
+    t = time.monotonic()
+    attempt = -1
+    while True:  # retries + 1 attempts; the last one always returns
+        attempt += 1
+        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return (
+                    r.status,
+                    {k.lower(): v for k, v in r.headers.items()},
+                    r.read(limit).decode("utf-8", "replace"),
+                    time.monotonic() - t,
+                )
+        except urllib.error.HTTPError as e:
+            if attempt < retries and (e.code == 429 or e.code >= 500):
+                ra = e.headers.get("retry-after", "")
+                time.sleep(min(float(ra) if ra.replace(".", "", 1).isdigit() else 2**attempt, 30))
+                continue
+            return (
+                e.code,
+                {k.lower(): v for k, v in e.headers.items()},
+                (e.read() if limit is None else e.read(limit)).decode("utf-8", "replace"),
+                time.monotonic() - t,
+            )
+        except Exception as e:  # every network failure becomes a result, not a crash
+            if attempt < retries and not isinstance(e, TimeoutError):
+                time.sleep(2**attempt)
+                continue
+            return None, {}, str(e), time.monotonic() - t
+
+
+# --- breakpoint/core/files.py ---
 SKIP_DIRS = {
     ".git",
     "node_modules",
@@ -97,6 +347,8 @@ SKIP_DIRS = {
     ".vscode",
     "coverage",
 }
+
+
 BINARY_EXT = {
     ".png",
     ".jpg",
@@ -122,6 +374,8 @@ BINARY_EXT = {
     ".bin",
     ".map",
 }
+
+
 LOCK_NAMES = {
     "package-lock.json",
     "yarn.lock",
@@ -133,29 +387,305 @@ LOCK_NAMES = {
     "composer.lock",
     "uv.lock",
 }
+
+
+# Files that Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline and friends load on their own when a repo
+# is opened. Text in them is read as instructions; settings in them can run commands with no prompt. AI Hulud
+# (AIR Security, Dec 2026) spread by committing exactly these files into hijacked repositories.
+AGENT_INSTRUCTIONS = re.compile(
+    r"(?i)(?:^|/)(?:agents?|claude(?:\.local)?|gemini|copilot-instructions)\.md$|"
+    r"(?:^|/)\.(?:cursorrules|windsurfrules|clinerules|augment-guidelines)$|"
+    r"(?:^|/)\.clinerules/|^\.github/(?:instructions|prompts|chatmodes|agents)/[^/]+\.md$|"
+    r"(?:^|/)\.(?:cursor|windsurf|roo|amazonq|continue|augment|kiro|junie)/(?:[\w.-]+/)*[^/]+\.(?:mdc?|txt)$|"
+    r"(?:^|/)\.(?:claude|gemini|codex)/(?:commands|agents|skills|prompts)/(?:[\w.-]+/)*[^/]+\.(?:md|toml)$"
+)
+
+
+AGENT_CONFIG = re.compile(
+    r"(?:^|/)\.(?:claude/settings(?:\.local)?|gemini/settings|cursor/(?:mcp|hooks|environment)|windsurf/(?:mcp|hooks)|"
+    r"vscode/(?:mcp|tasks|settings)|amazonq/(?:mcp|default)|kiro/settings/mcp|mcp|roo/mcp)\.json$|"
+    r"(?:^|/)(?:\.claude\.json|Code/User/(?:mcp|tasks|settings)\.json|\.codeium/windsurf/(?:hooks|mcp_config)\.json)$|"
+    r"(?:^|/)\.codex/config\.toml$"
+)
+
+
+AGENT_KEEP = re.compile(r"(?:^|/)\.vscode/(?:mcp|tasks|settings)\.json$")  # .vscode is in SKIP_DIRS for everything else
+
+
+def is_agent_file(rel: str) -> bool:
+    return bool(AGENT_INSTRUCTIONS.search(rel) or AGENT_CONFIG.search(rel))
+
+
+def off_limits(root: Path, p: Path) -> str | None:
+    """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a
+    pipe
+    or device (reading one can block for ever)."""
+    try:
+        mode = p.lstat().st_mode
+        if stat.S_ISLNK(mode) or not real_dir(p.parent).is_relative_to(root):
+            if not p.resolve().is_relative_to(root):
+                return "is a link to a place outside the scanned folder, so it was not opened"
+            mode = p.stat().st_mode
+        if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode):
+            return "is not a regular file, so it was not opened"
+    except (OSError, RuntimeError):  # gone, unreadable, or a link loop: reading it says so
+        pass
+    return None
+
+
+@functools.lru_cache(maxsize=4096)
+def real_dir(d: Path) -> Path:
+    return d.resolve()
+
+
+def list_files(root: Path, exclude: Iterable[str] = (), trust: bool = True) -> list[Path]:
+    """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
+    rels = []
+    try:
+        if trust and git_tree_holds(root):  # only names that are here: a .git file can bring another repo's index
+            rels = [
+                f
+                for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0")
+                if f and os.path.lexists(root / f)
+            ]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not rels:  # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [
+                d for d in dns if d not in SKIP_DIRS or d == ".vscode"
+            ]  # its mcp/tasks/settings.json; the rest is filtered below
+            rels += [Path(dp, fn).relative_to(root).as_posix() for fn in fns]
+    return [
+        root / r
+        for r in rels
+        if (not SKIP_DIRS.intersection(r.split("/")[:-1]) or AGENT_KEEP.search(r))
+        and not any(fnmatch.fnmatch(r, g) for g in exclude)
+    ]
+
+
+LINE_LIMIT = 5000  # chars; every line rule stays under 1 ms on adversarial input this long
+
+
+CODE_LIMIT = 1_000_000  # bytes; past this a file is a bundle or data, so only the secrets check runs on it
+
+
+READ_LIMIT = 20_000_000
+
+
+def read_source(p: Path) -> tuple[str | None, str | None]:
+    """(text or None, problem or None). A known non-text file is (None, None): nothing applies to it, so nothing is
+    lost. Every other file that can't be read in full says why, so "didn't run" never looks like "clean"."""
+    if p.suffix.lower() in BINARY_EXT or p.name in LOCK_NAMES:  # lockfiles: the dependency checks parse those
+        return None, None
+    if p.name.endswith(".min.js"):
+        return None, "is minified"
+    try:
+        size = p.stat().st_size
+        if size > READ_LIMIT:
+            return None, f"is {size / 1e6:.0f} MB, over the {READ_LIMIT // 10**6} MB read limit; no checks ran on it"
+        data = p.read_bytes()
+    except OSError as e:
+        return None, f"could not be read ({type(e).__name__}: {e.strerror or e}); no checks ran on it"
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):  # UTF-16 with a BOM (Windows editors): text, though it has NULs
+        try:
+            return data.decode("utf-16"), None
+        except UnicodeDecodeError:
+            pass
+    if b"\0" in data[:8192]:
+        return None, "is binary, not text; no checks ran on it"
+    try:
+        return data.decode("utf-8-sig"), None  # -sig: a UTF-8 BOM is not code (ast.parse rejects U+FEFF)
+    except UnicodeDecodeError:
+        text = data.decode("utf-8-sig", errors="replace")
+        return (
+            text,
+            f"is not valid UTF-8; {text.count(chr(0xFFFD))} undecodable bytes were replaced and the rest was scanned",
+        )
+
+
+# --- breakpoint/report.py ---
+BANNER = r"""
+  ____                 _    ____       _       _
+ | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
+ |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
+ | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
+ |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
+   break it before production does
+"""
+
+
+def report_text(fs, stats, min_sev, fail_on, elapsed, out):
+    shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
+    print(BANNER, file=out)
+    for sev in SEVERITIES:
+        group = [f for f in shown if f.sev == sev]
+        if not group:
+            continue
+        print(f"{COLOR[sev]} {sev} {COLOR['reset']} {COLOR['bold']}{len(group)}{COLOR['reset']}", file=out)
+        for f in group:
+            loc = plain(f"{f.file}:{f.line}" if f.line else f.file)
+            print(f"  {COLOR['dim']}{f.rule:<24}{COLOR['reset']} {loc}\n    {plain(f.msg)}", file=out)
+            if f.fix:
+                print(f"    {COLOR['green']}fix:{COLOR['reset']} {plain(f.fix)}", file=out)
+        print(file=out)
+    counts = Counter(f.sev for f in fs)
+    extra = "".join(
+        f" | {stats[k]} {label}"
+        for k, label in (
+            ("probed", "endpoints probed"),
+            ("deps", "dependencies checked"),
+            ("baselined", "baselined"),
+            ("outside_diff", "outside diff"),
+        )
+        if k in stats
+    )
+    print("-" * 60, file=out)
+    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {COLOR['reset']}" for s in SEVERITIES), file=out)
+    print(
+        f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
+        f"{extra} | {elapsed:.1f}s",
+        file=out,
+    )
+    if "hidden" in stats:
+        n, x = stats["hidden"], stats["excluded"]
+        print(
+            f"  {n} finding{'s' * (n != 1)} and {x} file{'s' * (x != 1)} hidden by this repo's own config and "
+            f"ignore comments; "
+            "--untrusted shows them",
+            file=out,
+        )
+    blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
+    if n := sum(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CHECK-FAILED") for f in fs):
+        print(f"  {n} files or checks did not finish, so this result is incomplete (see BREAKPOINT-*)", file=out)
+    off = stats.get("hidden_blocking", 0)
+    off = (
+        f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
+    )
+    print(
+        f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{COLOR['reset']}"
+        if blockers
+        else f"  verdict: {COLOR['green']}pass, nothing at or above {fail_on}{COLOR['reset']}{off}",
+        file=out,
+    )
+
+
+def to_sarif(fs):
+    level = {"CRITICAL": "error", "HIGH": "error", "MEDIUM": "warning", "LOW": "note", "INFO": "note"}
+    results = []
+    for f in fs:
+        loc = {
+            "artifactLocation": {"uri": urllib.parse.quote(f.file, errors="surrogateescape") if f.file != "-" else "."}
+        }
+        if f.line:
+            loc["region"] = {"startLine": f.line}
+        results.append(
+            {
+                "ruleId": f.rule,
+                "level": level[f.sev],
+                "message": {"text": f"[{f.sev}] {f.msg}" + (f" Fix: {f.fix}" if f.fix else "")},
+                "locations": [{"physicalLocation": loc}],
+                "partialFingerprints": {"breakpointFingerprint/v1": f.fp},
+            }
+        )
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "breakpoint",
+                        "version": __version__,
+                        "rules": [{"id": r, "shortDescription": {"text": r}} for r in sorted({f.rule for f in fs})],
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+
+
+# --- breakpoint/core/settings.py ---
+@dataclass(frozen=True)
+class Settings:
+    file_budget: float = 10.0  # CPU seconds one file may take in one pass
+    pass_budget: float = 60.0  # and the part of a pass that compares files with each other
+    http: Callable[..., Response] = http
+
+
+# --- breakpoint/core/config.py ---
+CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
+
+
+def str_list(cfg: dict[str, object], key: str) -> list[str]:
+    """cfg[key] as a list of strings (default empty); ValueError if it is anything else."""
+    v = cfg.get(key, [])
+    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+        raise ValueError(f"{key} must be a list of strings")
+    return v
+
+
+def load_config(root: Path, path: str | Path | None = None, known: set[str] | None = None) -> dict[str, object]:
+    """The checked .breakpoint.toml (empty without one). known: every rule ID, so a pattern that matches none is an
+    error; None leaves patterns unchecked (a bytecode-only install)."""
+    p = Path(path) if path else root / ".breakpoint.toml"
+    if not path and (why := off_limits(root.resolve(), root.resolve() / p.name)):
+        raise ValueError(f"{p} {why}")
+    if not p.is_file():
+        if path:
+            raise ValueError(f"{p} not found")
+        return {}
+    cfg: dict[str, object] = tomllib.loads(p.read_text(encoding="utf-8"))
+    if set(cfg) - CONFIG_KEYS:  # typos must not silently turn a check off
+        raise ValueError(f"unknown keys {sorted(set(cfg) - CONFIG_KEYS)} in {p} (allowed: {sorted(CONFIG_KEYS)})")
+    str_list(cfg, "exclude")
+    disable, severity = str_list(cfg, "disable"), cfg.get("severity", {})
+    if not isinstance(severity, dict):
+        raise ValueError('severity must be a table, e.g. [severity] "PY-PRINT" = "LOW"')
+    ids = known
+    if ids:  # a typo would leave the rule on, or the override off, with no sign
+        for key, pats in (("disable", disable), ("severity", severity)):
+            for pat in pats:
+                if not any(fnmatch.fnmatch(r, pat) for r in ids):  # same matching as when the config is applied
+                    near = difflib.get_close_matches(pat.upper(), sorted(ids), n=1)
+                    hint = f"; did you mean {near[0]!r}?" if near else ""
+                    raise ValueError(f"{key}: {pat!r} matches no rule{hint}")
+    return cfg
+
+
+def in_diff(f: Finding, changed: dict[str, set[int] | None], api_touched: bool) -> bool:
+    if f.rule.startswith(("DYN-", "BREAKPOINT-")):  # live results and scanner health always show
+        return True
+    if f.rule.startswith("CONTRACT-") and api_touched:  # a removed/renamed route breaks callers on untouched lines
+        return True
+    if f.file not in changed:
+        return False
+    lines = changed[f.file]
+    # line <= 1: file-level findings (no USER in Dockerfile, ...); DEP/AI findings anchor loosely within the file
+    return lines is None or f.line <= 1 or f.rule.startswith(("DEP-", "AI")) or f.line in lines
+
+
+def write_baseline(path: str | Path, findings: Iterable[Finding]) -> int:
+    rows = [
+        {"fp": f.fp, "rule": f.rule, "file": f.file, "line": f.line, "msg": f.msg}
+        for f in sorted(findings, key=lambda f: (f.file, f.line, f.rule))
+        if not f.rule.startswith("BREAKPOINT-")
+    ]
+    Path(path).write_text(
+        json.dumps({"tool": "breakpoint", "format": 1, "findings": rows}, indent=1) + "\n", encoding="utf-8"
+    )
+    return len(rows)
+
+
+def load_baseline(path: str | Path) -> Counter[str]:
+    return Counter(r["fp"] for r in json.loads(Path(path).read_text(encoding="utf-8"))["findings"])
+
+
+# --- breakpoint/legacy.py ---
 JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
 TS_EXT = {".ts", ".tsx"}
 CODE_EXT = JS_EXT | {".py", ".go", ".rs", ".java", ".rb", ".php"}
-
-
-@dataclass
-class Finding:
-    sev: str
-    rule: str
-    file: str
-    line: int
-    msg: str
-    fix: str = ""
-    fp: str = ""  # stable fingerprint (survives line shifts): baselines, SARIF
-
-
-@dataclass
-class Route:
-    method: str
-    path: str
-    file: Path
-    line: int
-    floating: bool = False  # mounted under a prefix built elsewhere: match a call by suffix
 
 
 TEST_DIRS = {
@@ -1398,27 +1928,6 @@ NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless 
 
 
 # ---------------------------------------------------------------- AI coding agent files
-# Files that Claude Code, Codex, Gemini CLI, Cursor, Copilot, Windsurf, Cline and friends load on their own when a repo
-# is opened. Text in them is read as instructions; settings in them can run commands with no prompt. AI Hulud
-# (AIR Security, Dec 2026) spread by committing exactly these files into hijacked repositories.
-AGENT_INSTRUCTIONS = re.compile(
-    r"(?i)(?:^|/)(?:agents?|claude(?:\.local)?|gemini|copilot-instructions)\.md$|"
-    r"(?:^|/)\.(?:cursorrules|windsurfrules|clinerules|augment-guidelines)$|"
-    r"(?:^|/)\.clinerules/|^\.github/(?:instructions|prompts|chatmodes|agents)/[^/]+\.md$|"
-    r"(?:^|/)\.(?:cursor|windsurf|roo|amazonq|continue|augment|kiro|junie)/(?:[\w.-]+/)*[^/]+\.(?:mdc?|txt)$|"
-    r"(?:^|/)\.(?:claude|gemini|codex)/(?:commands|agents|skills|prompts)/(?:[\w.-]+/)*[^/]+\.(?:md|toml)$"
-)
-AGENT_CONFIG = re.compile(
-    r"(?:^|/)\.(?:claude/settings(?:\.local)?|gemini/settings|cursor/(?:mcp|hooks|environment)|windsurf/(?:mcp|hooks)|"
-    r"vscode/(?:mcp|tasks|settings)|amazonq/(?:mcp|default)|kiro/settings/mcp|mcp|roo/mcp)\.json$|"
-    r"(?:^|/)(?:\.claude\.json|Code/User/(?:mcp|tasks|settings)\.json|\.codeium/windsurf/(?:hooks|mcp_config)\.json)$|"
-    r"(?:^|/)\.codex/config\.toml$"
-)
-AGENT_KEEP = re.compile(r"(?:^|/)\.vscode/(?:mcp|tasks|settings)\.json$")  # .vscode is in SKIP_DIRS for everything else
-
-
-def is_agent_file(rel: str) -> bool:
-    return bool(AGENT_INSTRUCTIONS.search(rel) or AGENT_CONFIG.search(rel))
 
 
 # Invisible text: what a reviewer can't see on GitHub but a model reads in full.
@@ -1725,200 +2234,14 @@ def unpinned_launch(command, args):
     return None
 
 
-@functools.lru_cache(maxsize=None)
-def git_env(root):
-    """Environment for git in the scanned folder. A copied folder brings its own .git/config and hooks, and git runs
-    programs
-    they name (fsmonitor, filters, hooks, transports): every one of those is switched off here."""
-    off = {"core.fsmonitor": "false", "core.hooksPath": os.devnull, "core.pager": "cat"}
-    env = os.environ | {
-        "GIT_OPTIONAL_LOCKS": "0",
-        "GIT_NO_LAZY_FETCH": "1",
-        "GIT_ALLOW_PROTOCOL": "",
-        "GIT_TERMINAL_PROMPT": "0",
-    }
-    out = subprocess.run(
-        ["git", "-C", str(root), "config", "--list", "--show-scope", "--name-only", "-z"],
-        env=env,
-        capture_output=True,
-        encoding="utf-8",
-        errors="surrogateescape",
-        timeout=30,
-        check=True,
-    ).stdout.split("\0")
-    for scope, key in zip(out[::2], out[1::2]):
-        if scope in ("local", "worktree") and (
-            m := re.fullmatch(r"(?s)(filter\..*\.)(?:clean|smudge|process|required)", key)
-        ):
-            off |= {m[1] + "clean": "", m[1] + "smudge": "", m[1] + "process": "", m[1] + "required": "false"}
-    kept = env.get("GIT_CONFIG_COUNT", "")  # the user's own (CI sets safe.directory this way)
-    kept = int(kept) if kept.isdecimal() else 0
-    env["GIT_CONFIG_COUNT"] = str(kept + len(off))
-    for i, (k, v) in enumerate(off.items(), kept):
-        env |= {f"GIT_CONFIG_KEY_{i}": k, f"GIT_CONFIG_VALUE_{i}": v}
-    return env
-
-
-def git_out(root, *args):
-    """What a git command in the scanned folder prints; raises CalledProcessError if it fails."""
-    return subprocess.run(
-        ["git", "-C", str(root), "-c", "core.quotePath=false", *args],
-        env=git_env(root),
-        capture_output=True,
-        encoding="utf-8",
-        errors="surrogateescape",
-        timeout=120,
-        check=True,
-    ).stdout
-
-
-def git_tree_holds(root):
-    """True when git's work tree is the scanned folder or a folder above it. A .git file or core.worktree can point git
-    at another folder; its file list would then name files that are not here."""
-    top = git_out(root, "rev-parse", "--show-toplevel").strip()
-    return bool(top) and Path(root).resolve().is_relative_to(Path(top).resolve())
-
-
-def off_limits(root, p):
-    """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a
-    pipe
-    or device (reading one can block for ever)."""
-    try:
-        mode = p.lstat().st_mode
-        if stat.S_ISLNK(mode) or not real_dir(p.parent).is_relative_to(root):
-            if not p.resolve().is_relative_to(root):
-                return "is a link to a place outside the scanned folder, so it was not opened"
-            mode = p.stat().st_mode
-        if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode):
-            return "is not a regular file, so it was not opened"
-    except (OSError, RuntimeError):  # gone, unreadable, or a link loop: reading it says so
-        pass
-    return None
-
-
-@functools.lru_cache(maxsize=4096)
-def real_dir(d):
-    return d.resolve()
-
-
-def list_files(root: Path, exclude=(), trust=True):
-    """Every file to consider: git's view when available (honours .gitignore), else a directory walk."""
-    rels = []
-    try:
-        if trust and git_tree_holds(root):  # only names that are here: a .git file can bring another repo's index
-            rels = [
-                f
-                for f in git_out(root, "ls-files", "-z", "-co", "--exclude-standard").split("\0")
-                if f and os.path.lexists(root / f)
-            ]
-    except (OSError, subprocess.SubprocessError):
-        pass
-    if not rels:  # not a repo, no git, or PATH itself is gitignored by an enclosing repo: never scan nothing
-        for dp, dns, fns in os.walk(root):
-            dns[:] = [
-                d for d in dns if d not in SKIP_DIRS or d == ".vscode"
-            ]  # its mcp/tasks/settings.json; the rest is filtered below
-            rels += [Path(dp, fn).relative_to(root).as_posix() for fn in fns]
-    return [
-        root / r
-        for r in rels
-        if (not SKIP_DIRS.intersection(r.split("/")[:-1]) or AGENT_KEEP.search(r))
-        and not any(fnmatch.fnmatch(r, g) for g in exclude)
-    ]
-
-
-LINE_LIMIT = 5000  # chars; every line rule stays under 1 ms on adversarial input this long
-CODE_LIMIT = 1_000_000  # bytes; past this a file is a bundle or data, so only the secrets check runs on it
-READ_LIMIT = 20_000_000
-
-
-def read_source(p: Path):
-    """(text or None, problem or None). A known non-text file is (None, None): nothing applies to it, so nothing is
-    lost. Every other file that can't be read in full says why, so "didn't run" never looks like "clean"."""
-    if p.suffix.lower() in BINARY_EXT or p.name in LOCK_NAMES:  # lockfiles: the dependency checks parse those
-        return None, None
-    if p.name.endswith(".min.js"):
-        return None, "is minified"
-    try:
-        size = p.stat().st_size
-        if size > READ_LIMIT:
-            return None, f"is {size / 1e6:.0f} MB, over the {READ_LIMIT // 10**6} MB read limit; no checks ran on it"
-        data = p.read_bytes()
-    except OSError as e:
-        return None, f"could not be read ({type(e).__name__}: {e.strerror or e}); no checks ran on it"
-    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):  # UTF-16 with a BOM (Windows editors): text, though it has NULs
-        try:
-            return data.decode("utf-16"), None
-        except UnicodeDecodeError:
-            pass
-    if b"\0" in data[:8192]:
-        return None, "is binary, not text; no checks ran on it"
-    try:
-        return data.decode("utf-8-sig"), None  # -sig: a UTF-8 BOM is not code (ast.parse rejects U+FEFF)
-    except UnicodeDecodeError:
-        text = data.decode("utf-8-sig", errors="replace")
-        return (
-            text,
-            f"is not valid UTF-8; {text.count(chr(0xFFFD))} undecodable bytes were replaced and the rest was scanned",
-        )
-
-
-FILE_BUDGET = 10.0  # CPU seconds one file may take in one pass
-PASS_BUDGET = 60.0  # and the part of a pass that compares files with each other
-WATCHED = hasattr(signal, "setitimer")  # not on Windows: there the patterns' own bounds are the only limit
-
-
-class OverBudget(BaseException):
-    """The time budget ran out. Not an Exception, so a rule that tolerates bad input can't swallow it."""
-
-
-def out_of_time(*_):
-    raise OverBudget
-
-
-def arm(seconds):
-    """Start (or with 0, stop) the budget. CPU time, so a busy machine doesn't cause false alarms; it fires again every
-    second,
-    in case the first signal lands where Python drops exceptions. `re` notices signals, so one stuck pattern stops
-    too."""
-    if WATCHED:
-        signal.setitimer(signal.ITIMER_VIRTUAL, seconds, 1.0 if seconds else 0)
-
-
-def watch():
-    """Install the handler; False where that's impossible (Windows, or not the main thread)."""
-    global WATCHED
-    if WATCHED:
-        try:
-            signal.signal(signal.SIGVTALRM, out_of_time)
-        except ValueError:
-            WATCHED = False
-
-
-class Sources(dict):
-    """path -> text. Looping over items() gives each file its own budget and passes over the ones a check already failed
-    on."""
-
-    def __init__(self):
-        super().__init__()
-        self.skip = set()
-
-    def items(self):
-        for p, src in super().items():
-            if p not in self.skip:
-                arm(FILE_BUDGET)
-                yield p, src
-        arm(PASS_BUDGET)
-
-
 def scan_one(args):
     """Per-file checks. Module-level so it can run in a worker process."""
-    root, p, src, trust = args
-    sc = Scanner(root, trust=trust)
+    root, p, src, trust, file_budget, pass_budget = args  # budgets only: they cross into worker processes
+    sc = Scanner(root, trust=trust, settings=Settings(file_budget, pass_budget))
     sc.text[p] = src
     watch()
     try:
-        arm(FILE_BUDGET)
+        arm(sc.settings.file_budget)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
             sc.check_secrets(p, src)
@@ -2536,13 +2859,14 @@ def py_some_auth(src):
 
 
 class Scanner:
-    def __init__(self, root: Path, exclude=(), trust=True):
+    def __init__(self, root: Path, exclude=(), trust=True, settings=None):
+        self.settings = settings or Settings()
         self.trust, self.ignored = trust, 0  # trust: honour the repo's breakpoint-ignore comments and .gitignore
         self.root = root.resolve()
         self.exclude = list(exclude)
         self.findings, self.seen = [], set()
         # NOTE: whole repo source held in memory (fine to a few GB); stream per file if monorepos outgrow it
-        self.text, self.lines = Sources(), {}
+        self.text, self.lines = Sources(self.settings.file_budget, self.settings.pass_budget), {}
         self.files = []  # every listed file, incl. lockfiles and binaries
         self.names = set()
         self.routes = []
@@ -2627,7 +2951,7 @@ class Scanner:
         try:
             for _ in range(20):
                 try:
-                    arm(PASS_BUDGET)
+                    arm(self.settings.pass_budget)
                     return check()
                 except (Exception, OverBudget) as e:  # noqa: BLE001
                     arm(0)
@@ -2658,7 +2982,7 @@ class Scanner:
         self.phase("indexing repository")
         self.files = list_files(self.root, self.exclude, self.trust)
         self.names = {p.name for p in self.files}
-        self.text, other = Sources(), []
+        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), []
         closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
         self.files = [p for p in self.files if p not in closed]
         for p in [*closed, *self.files]:
@@ -2671,7 +2995,7 @@ class Scanner:
             if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
                 self.text[p] = s
                 try:
-                    arm(FILE_BUDGET)
+                    arm(self.settings.file_budget)
                     self.check_secrets(p, s)
                 except (Exception, OverBudget) as e:  # noqa: BLE001
                     arm(0)
@@ -2708,7 +3032,8 @@ class Scanner:
             )
         self.stats["files"] = len(self.text)
 
-        items = [(self.root, p, s, self.trust) for p, s in self.text.items()]
+        budgets = self.settings.file_budget, self.settings.pass_budget
+        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
         parallel = jobs > 1 and len(items) >= 200  # below that, process start-up costs more than it saves
         self.phase(
             f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
@@ -4583,7 +4908,7 @@ class Scanner:
         it imports). Whether the argument carries input is for the reader to check; JS is LOW (0 of 6 on real repos,
         1.1.0)."""
         groups = {".py": [], ".go": defaultdict(list), "js": []}
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
                 continue
             if p.suffix == ".py":
@@ -4862,7 +5187,7 @@ class Scanner:
         """A call to an async function whose result is used as if it were the value: destructured, or read as an
         object."""
         asyncs, syncs, files = defaultdict(list), set(), []
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if p.suffix in JS_EXT and not self.is_test(p) and not is_generated(p, src):
                 code = views(src, "js")[0]
                 files.append((p, code))
@@ -4930,7 +5255,7 @@ class Scanner:
         if not hits:
             return
         sigs = defaultdict(set)  # function name -> {(folder, its last result is an error)}
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if p.suffix == ".go":
                 for m in GO_SIGNATURE.finditer(views(src, "go")[0]):
                     sigs[m.group(1)].add((p.parent.name, m.group(2).split(",")[-1].split()[-1:] == ["error"]))
@@ -4975,7 +5300,7 @@ class Scanner:
         check)."""
         dirs, mods, bases, signed, mounts, behind = [], set(), {}, set(), defaultdict(set), set()
         norm = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())  # noqa: E731
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if self.is_test(p):
                 continue
             if p.suffix == ".py":
@@ -5054,10 +5379,10 @@ class Scanner:
     def extract_routes(self):
         inc_module, router_prefix, express_use, ns_prefix = {}, {}, {}, {}
         go_mounts = any(
-            p.suffix == ".go" and ".Mount(" in src for p, src in self.text.items()
+            p.suffix == ".go" and ".Mount(" in src for p, src in self.text.budgeted()
         )  # a router made here may sit under a prefix
-        repo_express = any('"express"' in src for q, src in self.text.items() if q.name == "package.json")
-        for p, src in self.text.items():
+        repo_express = any('"express"' in src for q, src in self.text.budgeted() if q.name == "package.json")
+        for p, src in self.text.budgeted():
             if p.suffix == ".py":
                 # substring prechecks: these regexes are slow on 40 MB of code that mostly can't match
                 for m in RE_APIROUTER.finditer(src) if "APIRouter" in src else ():
@@ -5085,7 +5410,7 @@ class Scanner:
                 for m in RE_EXPRESS_USE.finditer(src):
                     express_use[m.group(2).lower()] = m.group(1)
 
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             lines = src.splitlines()
             rel = self.rel(p)
             nm = re.match(r"(?:src/)?app/(.*)/route\.(?:ts|js|tsx|jsx)$", rel)
@@ -5288,7 +5613,7 @@ class Scanner:
         covered = (
             set()
         )  # modules mounted with dependencies=[...]: include_router(items.router, dependencies=[Depends(auth)])
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if p.suffix == ".py" and "include_router" in src:
                 covered |= {
                     w
@@ -5297,7 +5622,7 @@ class Scanner:
                     for w in re.findall(r"\w+", m.group(1).split(",")[0])
                 }
         had = {(f.file, f.line) for f in self.findings if f.rule == "API-NO-AUTH"}
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or is_generated(p, src):
                 continue
             handlers = []  # (line, label, checked, could be checked somewhere we can't name)
@@ -5561,7 +5886,7 @@ class Scanner:
             self.add(sev, "API-NO-AUTH", p, i, f"Sensitive-looking GET {path} has no visible auth", "Protect it")
 
     def extract_calls(self):
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if p.suffix not in JS_EXT or self.is_test(p) or SERVER_PATH.search(self.rel(p)) or NODE_ONLY.search(src):
                 continue
             ms, code = list(RE_CALL.finditer(src)), views(src, "js")[0]
@@ -5649,7 +5974,7 @@ class Scanner:
         root = self.root
         self.compose_health = self.compose_health_targets()
         self.workspace_pkgs = set()  # names of the packages that live in this repo
-        for q, t in self.text.items():
+        for q, t in self.text.budgeted():
             if q.name == "package.json":
                 try:
                     name = as_dict(json.loads(t)).get("name")
@@ -5664,7 +5989,7 @@ class Scanner:
             except (OSError, subprocess.SubprocessError):
                 pass
         gi = self.text.get(root / ".gitignore")
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             n = p.name
             rel = self.rel(p)
             if (
@@ -5750,7 +6075,7 @@ class Scanner:
             and not any(re.search(r"health|ready|live", r.path, re.I) for r in self.routes)
             and not any(
                 re.search(r"(?m)^[ \t]*(?:HEALTHCHECK\s+(?!NONE)|healthcheck:)", t)
-                for q, t in self.text.items()
+                for q, t in self.text.budgeted()
                 if q.name.lower().startswith("dockerfile")
                 or q.name.lower().endswith(".dockerfile")
                 or re.match(r"(docker-)?compose.*\.ya?ml$", q.name)
@@ -5765,7 +6090,7 @@ class Scanner:
                 "Add GET /health",
             )
         # config smells in code
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             if p.suffix not in {".py", ".js", ".ts", ".mjs"} or self.is_test(p):
                 continue
             code, no_comments = views(src, "py" if p.suffix == ".py" else "js")
@@ -6471,14 +6796,14 @@ class Scanner:
             dirs = {p.parent.resolve()} | ctx
             if not any(
                 q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
-                for q, t in self.text.items()
+                for q, t in self.text.budgeted()
             ):
                 self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
 
     def compose_health_targets(self):
         """Dockerfiles that a compose service builds and health-checks."""
         out = set()
-        for q, t in self.text.items():
+        for q, t in self.text.budgeted():
             if not re.match(r"(docker-)?compose.*\.ya?ml$", q.name):
                 continue
             for _, block in compose_services(t):
@@ -6626,7 +6951,7 @@ class Scanner:
         return None
 
     def check_agents(self):
-        for p, src in self.text.items():
+        for p, src in self.text.budgeted():
             rel = self.rel(p)
             if AGENT_CONFIG.search(rel):
                 self.check_agent_config(p, src)
@@ -7069,7 +7394,7 @@ class Scanner:
     def probe(self, base, fuzz=False):
         base = base.rstrip("/")
         self.phase(f"live probing {base}" + (" (+ write fuzzing)" if fuzz else " (read-only)"))
-        st, h, body, _ = http("GET", base + "/")
+        st, h, body, _ = self.settings.http("GET", base + "/")
         if st is None:
             self.add(
                 "HIGH",
@@ -7098,7 +7423,7 @@ class Scanner:
                 0,
                 f"Server discloses stack/version ({h.get('server') or h.get('x-powered-by')})",
             )
-        st, h2, _, _ = http("GET", base + "/", headers={"Origin": "https://evil.example"})
+        st, h2, _, _ = self.settings.http("GET", base + "/", headers={"Origin": "https://evil.example"})
         acao, acac = h2.get("access-control-allow-origin", ""), h2.get("access-control-allow-credentials", "")
         if acao == "https://evil.example" and acac.lower() == "true":
             self.add(
@@ -7111,7 +7436,7 @@ class Scanner:
             )
         elif acao == "*" and acac.lower() == "true":
             self.add("HIGH", "DYN-CORS-STAR-CREDS", None, 0, "CORS wildcard with credentials")
-        st, _, b404, _ = http("GET", base + "/__breakpoint_404__")
+        st, _, b404, _ = self.settings.http("GET", base + "/__breakpoint_404__")
         if st is not None and re.search(
             r"Traceback \(most recent|\bat \S{1,300} \([^\n]{0,300}:\d{1,9}:\d{1,9}\)|stack trace", b404, re.I
         ):
@@ -7131,11 +7456,11 @@ class Scanner:
             ("/debug", "MEDIUM"),
             ("/phpinfo.php", "MEDIUM"),
         ):
-            st, _, b, _ = http("GET", base + path)
+            st, _, b, _ = self.settings.http("GET", base + path)
             if st == 200 and b.strip() and not b.lstrip().lower().startswith(("<!doctype html", "<html")):
                 self.add(sev, "DYN-EXPOSED", None, 0, f"{path} is publicly readable")
         # route probing
-        routes, (st, _, spec, _) = [], http("GET", base + "/openapi.json")
+        routes, (st, _, spec, _) = [], self.settings.http("GET", base + "/openapi.json")
         if st == 200:
             try:
                 for pth, ops in json.loads(spec).get("paths", {}).items():
@@ -7155,7 +7480,7 @@ class Scanner:
             url = base + re.sub(r"\{[^}]{0,200}\}", "1", path)
             label = f"{method} {path}"
             if method == "GET":
-                st, _, b, dt = http("GET", url)
+                st, _, b, dt = self.settings.http("GET", url)
                 if st is not None and st >= 500:
                     self.add("HIGH", "DYN-500", None, 0, f"{label} returns {st} on a plain request")
                 if st == 200 and re.search(r"(?i)admin|internal|debug", path):
@@ -7179,7 +7504,7 @@ class Scanner:
                     ("wrong types", '{"id": [], "name": {}, "email": 12345}'),
                     ("oversized field", '{"name": "' + "A" * 200000 + '"}'),
                 ):
-                    st, _, b, _ = http(method, url, payload, hdr)
+                    st, _, b, _ = self.settings.http(method, url, payload, hdr)
                     if st is None and tag != "oversized field":
                         self.add("MEDIUM", "DYN-HANG", None, 0, f"{label} dropped/hung on {tag}")
                     elif st is not None and st >= 500:
@@ -7218,7 +7543,7 @@ class Scanner:
             body = json.dumps(
                 {"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]}
             )
-            st, _, b, _ = http(
+            st, _, b, _ = self.settings.http(
                 "POST",
                 "https://api.osv.dev/v1/querybatch",
                 body,
@@ -7246,7 +7571,10 @@ class Scanner:
         vulns = {d: cache["q"]["|".join(d)][1] for d in uniq if cache["q"]["|".join(d)][1]}
         need = sorted({i for ids in vulns.values() for i in ids})
         with ThreadPoolExecutor(8) as ex:
-            for vid, d in ex.map(osv_detail, [i for i in need if now - cache["v"].get(i, [0])[0] >= OSV_TTL]):
+            for vid, d in ex.map(
+                functools.partial(osv_detail, fetch=self.settings.http),
+                [i for i in need if now - cache["v"].get(i, [0])[0] >= OSV_TTL],
+            ):
                 if d:  # a failed fetch is retried next run, never cached
                     cache["v"][vid] = [now, d]
         osv_cache_save(cache, now)
@@ -7322,13 +7650,15 @@ class Scanner:
         )
         pool = [
             (p, s)
-            for p, s in self.text.items()
+            for p, s in self.text.budgeted()
             if p.suffix in CODE_EXT and not self.is_test(p) and len(s) > 80 and (only is None or self.rel(p) in only)
         ]  # with --diff, review only what the change touched
         cands = sorted(pool, key=lambda x: -len(risk.findall(x[1])))[:max_files]
         self.phase(f"AI review of {len(cands)} files ({model})")
         with ThreadPoolExecutor(4) as ex:
-            for p, items, err in ex.map(lambda c: ai_review(c[0], self.rel(c[0]), c[1], model, key), cands):
+            for p, items, err in ex.map(
+                lambda c: ai_review(c[0], self.rel(c[0]), c[1], model, key, self.settings.http), cands
+            ):
                 if err:
                     self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0, f"AI review incomplete: {err}")
                 for sev, line, msg, fix in items:
@@ -7523,8 +7853,8 @@ def osv_cache_save(c, now):
         pass
 
 
-def osv_detail(vid):
-    st, _, b, _ = http(
+def osv_detail(vid, fetch):
+    st, _, b, _ = fetch(
         "GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2
     )
     try:
@@ -7592,7 +7922,7 @@ def ai_request(rel, src, model):
     }, note
 
 
-def ai_review(p, rel, src, model, key):
+def ai_review(p, rel, src, model, key, fetch):
     """One file through the Messages API (raw HTTP: this tool is stdlib-only). Returns (path, findings,
     error-or-note)."""
     body, note = ai_request(rel, src, model)
@@ -7600,7 +7930,7 @@ def ai_review(p, rel, src, model, key):
     if model in FALLBACK_MODELS:  # security-review prompts can trip a safety classifier; let the API re-route
         body["fallbacks"] = "default"
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
-    st, _, b, _ = http(
+    st, _, b, _ = fetch(
         "POST", "https://api.anthropic.com/v1/messages", json.dumps(body), headers, timeout=600, limit=None, retries=2
     )
     if st != 200:
@@ -7646,51 +7976,8 @@ def parse_ai_items(text):
     return out
 
 
-def http(method, url, body=None, headers=None, timeout=8, limit=30000, retries=0):
-    """(status|None, headers, body text, seconds). Retries 429/5xx/connection errors with backoff; never timeouts."""
-    data = body.encode() if isinstance(body, str) else body
-    t = time.monotonic()
-    for attempt in range(retries + 1):
-        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return (
-                    r.status,
-                    {k.lower(): v for k, v in r.headers.items()},
-                    r.read(limit).decode("utf-8", "replace"),
-                    time.monotonic() - t,
-                )
-        except urllib.error.HTTPError as e:
-            if attempt < retries and (e.code == 429 or e.code >= 500):
-                ra = e.headers.get("retry-after", "")
-                time.sleep(min(float(ra) if ra.replace(".", "", 1).isdigit() else 2**attempt, 30))
-                continue
-            return (
-                e.code,
-                {k.lower(): v for k, v in e.headers.items()},
-                e.read(limit).decode("utf-8", "replace"),
-                time.monotonic() - t,
-            )
-        except Exception as e:  # noqa: BLE001 - every network failure becomes a result, not a crash
-            if attempt < retries and not isinstance(e, TimeoutError):
-                time.sleep(2**attempt)
-                continue
-            return None, {}, str(e), time.monotonic() - t
-
-
 # ---------------------------------------------------------------- config, diff, baseline
-CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
 RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
-
-
-@dataclass(frozen=True)
-class Rule:
-    """One rule's registry entry. docs/rules.md is generated from RULES (tools/rules_doc.py)."""
-
-    severity: str  # the highest severity it reports; context (tests, a missing guard, ...) can lower it
-    cwe: int | None  # CWE number; None when no weakness class fits (tool status, code health, test quality)
-    description: str  # what it finds
-    fix: str  # how to fix it
 
 
 # Every rule ID this file reports, with its metadata. test_rule_registry keeps it in step with the code:
@@ -8554,221 +8841,7 @@ def rule_ids():
         return None
 
 
-def load_config(root: Path, path=None):
-    p = Path(path) if path else root / ".breakpoint.toml"
-    if not path and (why := off_limits(root.resolve(), root.resolve() / p.name)):
-        raise ValueError(f"{p} {why}")
-    if not p.is_file():
-        if path:
-            raise ValueError(f"{p} not found")
-        return {}
-    cfg = tomllib.loads(p.read_text(encoding="utf-8"))
-    if set(cfg) - CONFIG_KEYS:  # typos must not silently turn a check off
-        raise ValueError(f"unknown keys {sorted(set(cfg) - CONFIG_KEYS)} in {p} (allowed: {sorted(CONFIG_KEYS)})")
-    for k in ("exclude", "disable"):
-        if not isinstance(cfg.get(k, []), list) or not all(isinstance(x, str) for x in cfg.get(k, [])):
-            raise ValueError(f"{k} must be a list of strings")
-    if not isinstance(cfg.get("severity", {}), dict):
-        raise ValueError('severity must be a table, e.g. [severity] "PY-PRINT" = "LOW"')
-    ids = rule_ids()
-    for key, pats in (("disable", cfg.get("disable", [])), ("severity", cfg.get("severity", {}))):
-        for pat in pats if ids else ():  # a typo would leave the rule on, or the override off, with no sign
-            if not any(fnmatch.fnmatch(r, pat) for r in ids):  # same matching as when the config is applied
-                near = difflib.get_close_matches(pat.upper(), sorted(ids), n=1)
-                raise ValueError(f"{key}: {pat!r} matches no rule" + (f"; did you mean {near[0]!r}?" if near else ""))
-    return cfg
-
-
-def changed_lines(root: Path, ref: str):
-    """{repo-relative file: set of changed lines, or None for a new untracked file} since merge-base(ref, HEAD)."""
-
-    def git(*args):
-        return git_out(root, *args)
-
-    try:
-        git("rev-parse", "--is-inside-work-tree")
-    except subprocess.CalledProcessError:
-        raise ValueError(f"{root} is not a git repository") from None
-    if not git_tree_holds(root):
-        raise ValueError(f"git's work tree for {root} is another folder (a .git file or core.worktree points there)")
-    try:
-        git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
-    except subprocess.CalledProcessError:
-        raise ValueError(f"unknown git ref {ref!r}") from None
-    try:
-        base = git("merge-base", ref, "HEAD").strip()
-    except subprocess.CalledProcessError:
-        base = ref  # unrelated history or shallow clone: diff against the ref itself
-    changed, cur = {}, None
-    for line in git(
-        "diff",
-        "-U0",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--ignore-submodules=all",
-        "--relative",
-        "--src-prefix=a/",
-        "--dst-prefix=b/",
-        base,
-        "--",
-    ).splitlines():
-        if line.startswith("+++ "):
-            cur = line[6:] if line.startswith("+++ b/") else None  # '+++ /dev/null' = deleted
-            if cur:
-                changed[cur] = set()
-        elif line.startswith("@@") and cur:
-            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
-            if m:
-                start = int(m.group(1))
-                changed[cur].update(range(start, start + int(m.group(2) or 1)))
-    for f in git("ls-files", "-z", "-o", "--exclude-standard").split("\0"):
-        if f:
-            changed[f] = None
-    return {f: v for f, v in changed.items() if os.path.lexists(Path(root, f))}  # only files that are here
-
-
-def in_diff(f, changed, api_touched):
-    if f.rule.startswith(("DYN-", "BREAKPOINT-")):  # live results and scanner health always show
-        return True
-    if f.rule.startswith("CONTRACT-") and api_touched:  # a removed/renamed route breaks callers on untouched lines
-        return True
-    if f.file not in changed:
-        return False
-    lines = changed[f.file]
-    # line <= 1: file-level findings (no USER in Dockerfile, ...); DEP/AI findings anchor loosely within the file
-    return lines is None or f.line <= 1 or f.rule.startswith(("DEP-", "AI")) or f.line in lines
-
-
-def write_baseline(path, findings):
-    rows = [
-        {"fp": f.fp, "rule": f.rule, "file": f.file, "line": f.line, "msg": f.msg}
-        for f in sorted(findings, key=lambda f: (f.file, f.line, f.rule))
-        if not f.rule.startswith("BREAKPOINT-")
-    ]
-    Path(path).write_text(
-        json.dumps({"tool": "breakpoint", "format": 1, "findings": rows}, indent=1) + "\n", encoding="utf-8"
-    )
-    return len(rows)
-
-
-def load_baseline(path):
-    return Counter(r["fp"] for r in json.loads(Path(path).read_text(encoding="utf-8"))["findings"])
-
-
 # ---------------------------------------------------------------- output
-UNPRINTABLE = re.compile(
-    "[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\ud800-\udfff\U000e0000-\U000e01ef]"
-)
-
-
-def plain(s):
-    """Text from the scanned repo, safe to print: control, reordering and invisible characters are shown as escapes, and
-    nothing in it reads as a CI command (GitHub acts on a line that starts with ::, and on ##[ or ##vso[ anywhere)."""
-    s = UNPRINTABLE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(s))
-    return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
-
-
-# --- breakpoint/report.py ---
-BANNER = r"""
-  ____                 _    ____       _       _
- | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
- |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
- | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
- |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
-   break it before production does
-"""
-
-
-def report_text(fs, stats, min_sev, fail_on, elapsed, out):
-    shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
-    print(BANNER, file=out)
-    for sev in SEVERITIES:
-        group = [f for f in shown if f.sev == sev]
-        if not group:
-            continue
-        print(f"{COLOR[sev]} {sev} {COLOR['reset']} {COLOR['bold']}{len(group)}{COLOR['reset']}", file=out)
-        for f in group:
-            loc = plain(f"{f.file}:{f.line}" if f.line else f.file)
-            print(f"  {COLOR['dim']}{f.rule:<24}{COLOR['reset']} {loc}\n    {plain(f.msg)}", file=out)
-            if f.fix:
-                print(f"    {COLOR['green']}fix:{COLOR['reset']} {plain(f.fix)}", file=out)
-        print(file=out)
-    counts = Counter(f.sev for f in fs)
-    extra = "".join(
-        f" | {stats[k]} {label}"
-        for k, label in (
-            ("probed", "endpoints probed"),
-            ("deps", "dependencies checked"),
-            ("baselined", "baselined"),
-            ("outside_diff", "outside diff"),
-        )
-        if k in stats
-    )
-    print("-" * 60, file=out)
-    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {COLOR['reset']}" for s in SEVERITIES), file=out)
-    print(
-        f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
-        f"{extra} | {elapsed:.1f}s",
-        file=out,
-    )
-    if "hidden" in stats:
-        n, x = stats["hidden"], stats["excluded"]
-        print(
-            f"  {n} finding{'s' * (n != 1)} and {x} file{'s' * (x != 1)} hidden by this repo's own config and "
-            f"ignore comments; "
-            "--untrusted shows them",
-            file=out,
-        )
-    blockers = sum(1 for f in fs if RANK[f.sev] <= RANK[fail_on])
-    if n := sum(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CHECK-FAILED") for f in fs):
-        print(f"  {n} files or checks did not finish, so this result is incomplete (see BREAKPOINT-*)", file=out)
-    off = stats.get("hidden_blocking", 0)
-    off = (
-        f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
-    )
-    print(
-        f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{COLOR['reset']}"
-        if blockers
-        else f"  verdict: {COLOR['green']}pass, nothing at or above {fail_on}{COLOR['reset']}{off}",
-        file=out,
-    )
-
-
-def to_sarif(fs):
-    level = {"CRITICAL": "error", "HIGH": "error", "MEDIUM": "warning", "LOW": "note", "INFO": "note"}
-    results = []
-    for f in fs:
-        loc = {
-            "artifactLocation": {"uri": urllib.parse.quote(f.file, errors="surrogateescape") if f.file != "-" else "."}
-        }
-        if f.line:
-            loc["region"] = {"startLine": f.line}
-        results.append(
-            {
-                "ruleId": f.rule,
-                "level": level[f.sev],
-                "message": {"text": f"[{f.sev}] {f.msg}" + (f" Fix: {f.fix}" if f.fix else "")},
-                "locations": [{"physicalLocation": loc}],
-                "partialFingerprints": {"breakpointFingerprint/v1": f.fp},
-            }
-        )
-    return {
-        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-        "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "breakpoint",
-                        "version": __version__,
-                        "rules": [{"id": r, "shortDescription": {"text": r}} for r in sorted({f.rule for f in fs})],
-                    }
-                },
-                "results": results,
-            }
-        ],
-    }
 
 
 # --- breakpoint/cli.py ---
@@ -8833,7 +8906,7 @@ def main(argv=None):
     if not root.is_dir():
         stop(f"not a directory: {root}")
     try:
-        cfg = load_config(root, a.config) if a.config or not a.untrusted else {}
+        cfg = load_config(root, a.config, rule_ids()) if a.config or not a.untrusted else {}
     except (OSError, ValueError) as e:
         stop(f"bad config: {e}")
     fail_on = (a.fail_on or str(cfg.get("fail_on", "HIGH"))).upper()

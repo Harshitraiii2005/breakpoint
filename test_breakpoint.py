@@ -18,19 +18,19 @@ sys.path.insert(0, str(HERE))
 # package's code is one module, breakpoint.legacy.
 PACKAGE = os.environ.get("BREAKPOINT_TARGET") == "package"
 if PACKAGE:
+    import importlib
+    import pkgutil
     import types
 
-    import breakpoint.cli
-    import breakpoint.legacy
-    import breakpoint.report
+    import breakpoint
 
     class _OneNamespace(types.ModuleType):
-        """Interim (ADR 0001 amendment 3): the package's modules seen as the one namespace of the built file. Reading a
-        name finds it where it lives; setting one (a test override such as http or PASS_BUDGET) sets it in every module
-        that holds it, as `from ... import` copies names. The core step replaces these overrides with injected
-        settings and this goes."""
+        """The package's modules seen as the one namespace of the built file, read-only: a test reads a name where it
+        lives; settings are injected (core.settings.Settings), never set as module globals."""
 
-        MODULES = (breakpoint.cli, breakpoint.report, breakpoint.legacy)
+        MODULES = tuple(
+            importlib.import_module(m.name) for m in pkgutil.walk_packages(breakpoint.__path__, "breakpoint.")
+        )
 
         def __getattr__(self, name):
             for m in self.MODULES:
@@ -39,10 +39,7 @@ if PACKAGE:
             raise AttributeError(name)
 
         def __setattr__(self, name, value):
-            held = [m for m in self.MODULES if name in vars(m)]
-            assert held, f"no module defines {name}"
-            for m in held:
-                setattr(m, name, value)
+            raise AttributeError(f"tests inject settings; they don't set module globals ({name})")
 
     breakpoint_scan = _OneNamespace("breakpoint_scan")
     os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(HERE), os.environ.get("PYTHONPATH")]))
@@ -51,7 +48,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 8641  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 8197  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -467,14 +464,14 @@ def test_osv_cache_second_run_is_offline():
             0,
         )
 
-    real, old_env = breakpoint_scan.http, os.environ.get("XDG_CACHE_HOME")
+    old_env = os.environ.get("XDG_CACHE_HOME")
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as cache:
         Path(d, "requirements.txt").write_text("Django==3.0.0\n")
-        os.environ["XDG_CACHE_HOME"], breakpoint_scan.http = cache, fake_http
+        os.environ["XDG_CACHE_HOME"] = cache
         try:
 
             def deps():
-                sc = breakpoint_scan.Scanner(Path(d))
+                sc = breakpoint_scan.Scanner(Path(d), settings=breakpoint_scan.Settings(http=fake_http))
                 sc.files = [Path(d, "requirements.txt")]
                 sc.check_deps()
                 return [(f.sev, f.rule, f.line, f.msg, f.fix) for f in sc.findings]
@@ -483,7 +480,6 @@ def test_osv_cache_second_run_is_offline():
             assert n == 2 and first and first[0][1] == "DEP-VULN" and "3.0.1" in first[0][4], (calls, first)
             assert deps() == first and len(calls) == n, calls  # warm: same findings, no network
         finally:
-            breakpoint_scan.http = real
             if old_env is None:
                 os.environ.pop("XDG_CACHE_HOME")
             else:
@@ -3700,7 +3696,7 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
     every check."""
     if not hasattr(__import__("signal"), "setitimer"):
         return
-    S, saved = breakpoint_scan.Scanner, (breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET)
+    S = breakpoint_scan.Scanner
     real = {
         n: getattr(S, n)
         for n in (
@@ -3741,7 +3737,6 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
             },
         )
         try:
-            breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET = 0.3, 0.6
             S.check_lines, S.check_go_multiline = (
                 trap("check_lines", "slow.js", "spin"),
                 trap("check_go_multiline", "crash.go", "raise"),
@@ -3755,11 +3750,10 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
                 if p.parent.name == "stuck"
                 else trap("check_dockerfile", "bad", "raise")(self, p, src)
             )
-            sc, t = S(Path(d)), time.process_time()
+            sc, t = S(Path(d), settings=breakpoint_scan.Settings(file_budget=0.3, pass_budget=0.6)), time.process_time()
             sc.run_static()
             spent = time.process_time() - t
         finally:
-            breakpoint_scan.FILE_BUDGET, breakpoint_scan.PASS_BUDGET = saved
             for n, f in real.items():
                 setattr(S, n, f)
         got = {(f.rule, f.file) for f in sc.findings}

@@ -4,12 +4,7 @@ import urllib.parse
 from collections import Counter
 
 from breakpoint import __version__
-from breakpoint.legacy import (
-    COLOR,
-    RANK,
-    SEVERITIES,
-    plain,
-)
+from breakpoint.core.model import COLOR, RANK, SEVERITIES, plain
 
 BANNER = r"""
   ____                 _    ____       _       _
