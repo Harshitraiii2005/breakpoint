@@ -1,0 +1,38 @@
+Timeout (0:01:00)!
+Thread 0x00000001f838a240 (most recent call first):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 252 in main
+  File "<string>", line 1 in <module>
+/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py:147: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+Timeout (0:01:00)!
+Thread 0x00000001f838a240 (most recent call first):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 252 in main
+  File "<string>", line 1 in <module>
+/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py:147: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+Timeout (0:01:00)!
+Thread 0x00000001f838a240 (most recent call first):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 252 in main
+  File "<string>", line 1 in <module>
+/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py:147: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+Traceback (most recent call last):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 264, in main
+    cache[rtype].remove(name)
+KeyError: '/mp-7m5ekypg'
+Traceback (most recent call last):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 264, in main
+    cache[rtype].remove(name)
+KeyError: '/mp-8eno2w66'
+Traceback (most recent call last):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 264, in main
+    cache[rtype].remove(name)
+KeyError: '/mp-6ifzs4nb'
+Traceback (most recent call last):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 264, in main
+    cache[rtype].remove(name)
+KeyError: '/mp-jd7wqjrl'
+Traceback (most recent call last):
+  File "/Users/harshit/.pyenv/versions/3.12.13/lib/python3.12/multiprocessing/resource_tracker.py", line 264, in main
+    cache[rtype].remove(name)
+KeyError: '/mp-wqlkynv6'

@@ -123,11 +123,11 @@ def main(argv=None, settings=None):
     sc = Scanner(root, exclude, not a.untrusted, settings=settings)
     try:
         sc.run_static(max(1, a.jobs))
-        if a.url:
+        if a.url and not sc.ended:
             sc.probe(a.url, a.fuzz)
-        if a.deps:
+        if a.deps and not sc.ended:
             sc.check_deps()
-        if a.llm:
+        if a.llm and not sc.ended:
             sc.llm_pass(a.llm_max_files, a.model, changed)
     except KeyboardInterrupt:
         return 130
@@ -214,4 +214,5 @@ def main(argv=None, settings=None):
             print(file=out)
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    return 1 if any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
+    # a scan that ended early (BREAKPOINT-TIMEOUT) never passes the gate, whatever --fail-on says
+    return 1 if sc.ended or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0

@@ -42,7 +42,7 @@ applied elsewhere). CWE is left out where no weakness class fits (tool status, c
 | `BREAKPOINT-FILE-ERROR` | MEDIUM | none | A file a check crashed on; that check's results for the file are incomplete. | Report it; review the file by hand meanwhile. |
 | `BREAKPOINT-PROBE-CAPPED` | INFO | none | The live probe stopped at its route limit. | Probe the remaining routes in a second run, or raise the limit. |
 | `BREAKPOINT-SKIPPED` | LOW | none | A file skipped by the code checks (too large or generated); only the secrets check ran. | Split the file, or exclude it in .breakpoint.toml if it is generated. |
-| `BREAKPOINT-TIMEOUT` | MEDIUM | none | A file the scan ran out of time on before every check finished. | Read the file by hand, or exclude it in .breakpoint.toml if it is generated. |
+| `BREAKPOINT-TIMEOUT` | MEDIUM | none | A file the scan ran out of time on before every check finished, or a scan that ended early because its worker processes stopped responding. | Read the file by hand, or exclude it in .breakpoint.toml if it is generated; rerun a scan that ended early. |
 | `CFG-ALLOWED-HOSTS` | MEDIUM | [CWE-20](https://cwe.mitre.org/data/definitions/20.html) | Django ALLOWED_HOSTS that accepts any host header. | List the real hostnames. |
 | `CFG-CORS-WILDCARD` | HIGH | [CWE-942](https://cwe.mitre.org/data/definitions/942.html) | CORS that allows every origin, worst with credentials enabled. | Allow exact origins only. |
 | `CFG-DEBUG-TRUE` | HIGH | [CWE-489](https://cwe.mitre.org/data/definitions/489.html) | DEBUG = True hard-coded in settings. | Read it from the environment, defaulting to False. |

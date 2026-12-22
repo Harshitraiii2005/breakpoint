@@ -11,7 +11,6 @@ import tomllib
 import unicodedata
 import warnings
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
@@ -31,6 +30,7 @@ from breakpoint.core.files import (
 )
 from breakpoint.core.git import git_out, git_tree_holds
 from breakpoint.core.model import RANK, SEVERITIES, Route, Rule
+from breakpoint.core.pool import pool_map
 from breakpoint.core.settings import Settings
 from breakpoint.engines.formats import as_dict, as_list, compose_services, hcl_blocks, load_jsonc
 from breakpoint.engines.go import (
@@ -85,6 +85,7 @@ from breakpoint.engines.text import (
     views,
 )
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
+from breakpoint.rules.base import RULES_BASE
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
 
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
@@ -1345,21 +1346,22 @@ class Scanner(DepsChecks, AiReviewChecks):
 
         budgets = self.settings.file_budget, self.settings.pass_budget
         items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
-        parallel = jobs > 1 and len(items) >= 200  # below that, process start-up costs more than it saves
+        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
         self.phase(
             f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
         )
-        results = None
+        results, missing = None, 0
         if parallel:
             try:
-                with ProcessPoolExecutor(jobs) as ex:
-                    results = list(ex.map(scan_one, items, chunksize=32))
+                results, missing = pool_map(scan_one, items, jobs, self.settings.worker_timeout)
             except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
                 results = None
         for fs, ignored in results if results is not None else map(scan_one, items):
             self.ignored += ignored
             for f in fs:
                 self.push(f)
+        if missing:
+            return self.end_early(missing)
         self.guarded(self.check_js_unawaited)
         self.guarded(self.drop_go_non_errors)
         self.guarded(self.check_cmd_wrappers)
@@ -5966,12 +5968,6 @@ RULES = {
         "A file that is not valid UTF-8; the undecodable bytes were replaced and the rest was scanned.",
         "Save the file as UTF-8 if it is text.",
     ),
-    "BREAKPOINT-FILE-ERROR": Rule(
-        "MEDIUM",
-        None,
-        "A file a check crashed on; that check's results for the file are incomplete.",
-        "Report it; review the file by hand meanwhile.",
-    ),
     "BREAKPOINT-PROBE-CAPPED": Rule(
         "INFO",
         None,
@@ -5983,12 +5979,6 @@ RULES = {
         None,
         "A file skipped by the code checks (too large or generated); only the secrets check ran.",
         "Split the file, or exclude it in .breakpoint.toml if it is generated.",
-    ),
-    "BREAKPOINT-TIMEOUT": Rule(
-        "MEDIUM",
-        None,
-        "A file the scan ran out of time on before every check finished.",
-        "Read the file by hand, or exclude it in .breakpoint.toml if it is generated.",
     ),
     "CFG-ALLOWED-HOSTS": Rule(
         "MEDIUM", 20, "Django ALLOWED_HOSTS that accepts any host header.", "List the real hostnames."
@@ -6675,7 +6665,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_AI_REVIEW | RULES_DEPS
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS
 
 
 def rule_ids():

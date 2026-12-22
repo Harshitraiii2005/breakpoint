@@ -48,7 +48,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 6693  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6683  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -188,6 +188,26 @@ def test_parallel_matches_serial():
         serial = keys(1)
         assert serial == keys(4)
         assert sum(r == "JS-EVAL" for r, _, _ in serial) == 250
+
+
+
+def test_stuck_workers_end_the_scan():
+    """Workers that stop responding (here: blocked in sleep) are killed after the no-progress limit; the finished
+    results come back with the count left undone, and no worker outlives the call."""
+    import multiprocessing
+
+    t0 = time.monotonic()
+    out, missing = breakpoint_scan.pool_map(time.sleep, [30, 30], 2, 1.0)
+    assert (out, missing) == ([], 2) and time.monotonic() - t0 < 15, (out, missing, time.monotonic() - t0)
+    assert not multiprocessing.active_children()
+    assert breakpoint_scan.pool_map(abs, [-1, 2, -3], 2, 60.0) == ([1, 2, 3], 0)
+    # a scan that ended early fails the gate even when nothing it found reaches --fail-on
+    stalled = breakpoint_scan.Settings(worker_timeout=0, parallel_min=2)
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"a.py": "x = 1\n", "b.py": "y = 2\n"})
+        argv = ["scan", d, "-j", "2", "--fail-on", "CRITICAL", "--json", "-o", os.devnull]
+        assert breakpoint_scan.main(argv, stalled) == 1
+        assert breakpoint_scan.main([*argv[:2], "-j", "1", *argv[4:]], stalled) == 0  # one process: nothing to stall
 
 
 def test_manifest_parsers():
@@ -4238,11 +4258,13 @@ def osv_recorded(method, url, data=None, headers=None, **kw):
     return 200, {}, json.dumps(advisory), 0.0
 
 
-# Rules that need the network: their fixtures scan with these arguments, environment and recorded HTTP answers
-# (and an empty OSV cache).
-NETWORK_FIXTURES = {
-    "AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, ai_recorded),
-    "DEP-VULN": (["--deps"], {}, osv_recorded),
+# Rules whose fixtures need more than a plain scan: extra arguments, environment, and Settings (recorded HTTP answers
+# instead of the network; for BREAKPOINT-TIMEOUT, a pool that counts as stalled at once). Every fixture scan gets an
+# empty OSV cache.
+FIXTURE_SETUP = {
+    "AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, {"http": ai_recorded}),
+    "DEP-VULN": (["--deps"], {}, {"http": osv_recorded}),
+    "BREAKPOINT-TIMEOUT": (["-j", "2"], {}, {"worker_timeout": 0, "parallel_min": 2}),
 }
 
 
@@ -4274,15 +4296,15 @@ def fixture_findings(src, extra=(), settings=None):
 
 def test_rule_fixtures():
     """tests/rules/<RULE>/positive must report RULE at its registry severity; negative, a near miss, must not report
-    it. Rules in NETWORK_FIXTURES scan with recorded HTTP answers instead of the network."""
+    it. Rules in FIXTURE_SETUP scan with their extra arguments and settings."""
     folders = sorted(p for p in (HERE / "tests" / "rules").iterdir() if p.is_dir())
     assert folders and {p.name for p in folders} <= set(breakpoint_scan.RULES), "fixture for an unknown rule"
     for rule_dir in folders:
         rule, sev = rule_dir.name, breakpoint_scan.RULES[rule_dir.name].severity
         assert {p.name for p in rule_dir.iterdir()} == {"positive", "negative"}, rule
         assert any((rule_dir / "negative").rglob("*.*")), f"{rule}: the negative fixture is empty"
-        extra, env, fetch = NETWORK_FIXTURES.get(rule, ((), {}, None))
-        settings = fetch and breakpoint_scan.Settings(http=fetch)
+        extra, env, overrides = FIXTURE_SETUP.get(rule, ((), {}, None))
+        settings = overrides and breakpoint_scan.Settings(**overrides)
         cache = tempfile.TemporaryDirectory()
         env = {**env, "XDG_CACHE_HOME": cache.name}
         saved = {k: os.environ.get(k) for k in env}
