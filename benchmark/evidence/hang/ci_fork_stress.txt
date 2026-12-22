@@ -1,0 +1,61 @@
+One-off CI run 51124894639 (branch ci-fork-stress, commit d1b7419 = safety-net commit 74bd1a1 + this workflow), ubuntu-latest.
+test_parallel_matches_serial 100 times per mode per Python, start method asserted to be fork, 60 s per-run stack dump.
+
+stress (3.11)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:35.6741451Z start method: fork python 3.11.18
+stress (3.11)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:35.6741994Z STRESS OK 100/100 min 0.09 median 0.10 max 0.13
+stress (3.11)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:45.6407450Z start method: fork python 3.11.18
+stress (3.11)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:45.6408272Z STRESS OK 100/100 min 0.09 median 0.10 max 0.11
+stress (3.11)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:45.6435186Z worker tracebacks: built 0, package 0
+stress (3.12)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:29.2692236Z start method: fork python 3.12.16
+stress (3.12)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:29.2692645Z STRESS OK 100/100 min 0.16 median 0.17 max 0.25
+stress (3.12)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:46.5183485Z start method: fork python 3.12.16
+stress (3.12)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:46.5183872Z STRESS OK 100/100 min 0.17 median 0.17 max 0.27
+stress (3.12)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:46.5222493Z worker tracebacks: built 0, package 0
+stress (3.13)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:35.3576533Z start method: fork python 3.13.18
+stress (3.13)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:57.7555042Z STRESS OK 100/100 min 0.22 median 0.22 max 0.26
+stress (3.13)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:57.7555625Z start method: fork python 3.13.18
+stress (3.13)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:57.7556069Z STRESS OK 100/100 min 0.22 median 0.22 max 0.24
+stress (3.13)	100 runs in each mode, a 60 s per-run stack dump	2026-12-22T17:36:57.7606395Z worker tracebacks: built 0, package 0
+
+== workflow
+# One-off evidence job (never merged): test_parallel_matches_serial 100 times per Python on Ubuntu, fork start method.
+name: fork-stress
+on:
+  push:
+    branches: [ci-fork-stress]
+permissions:
+  contents: read
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 100 runs in each mode, a 60 s per-run stack dump
+        run: |
+          cat > stress.py <<'PY'
+          import faulthandler, multiprocessing, sys, time
+          import test_breakpoint as t
+          if __name__ == "__main__":
+              print("start method:", multiprocessing.get_start_method(), "python", sys.version.split()[0], flush=True)
+              assert multiprocessing.get_start_method() == "fork"
+              slow = []
+              for i in range(1, 101):
+                  faulthandler.dump_traceback_later(60, exit=True)
+                  t0 = time.monotonic()
+                  t.test_parallel_matches_serial()
+                  slow.append(time.monotonic() - t0)
+              faulthandler.cancel_dump_traceback_later()
+              slow.sort()
+              print(f"STRESS OK 100/100 min {slow[0]:.2f} median {slow[50]:.2f} max {slow[-1]:.2f}", flush=True)
+          PY
+          python stress.py 2> built.err | tail -2
+          BREAKPOINT_TARGET=package python stress.py 2> pkg.err | tail -2
+          echo "worker tracebacks: built $(grep -c '^Traceback' built.err || true), package $(grep -c '^Traceback' pkg.err || true)"
