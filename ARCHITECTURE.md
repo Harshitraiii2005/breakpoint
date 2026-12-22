@@ -86,5 +86,6 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 |---|---|
 | package, single-file build | done: `breakpoint/__init__.py` (docstring, `__version__`), `breakpoint/__main__.py` (`python -m breakpoint`), `tools/build_single_file.py`; tests run against both the built file and the package |
 | report, cli | moved: `breakpoint/report.py` (text report, SARIF), `breakpoint/cli.py` (`main`) |
-| core, engines, rules | still in `breakpoint/legacy.py` (8,641 lines; `test_legacy_shrinks` holds the ceiling) |
+| core | moved: `breakpoint/core/` — `model` (severities, styles, `Finding`, `Route`, `Rule`, `plain`), `settings` (`Settings`: budgets and the HTTP function, injected instead of module globals), `budget`, `git`, `files`, `config` (config, `--diff` filter, baseline), `net`; `mypy --strict` clean |
+| engines, rules | still in `breakpoint/legacy.py` (8,197 lines; `test_legacy_shrinks` holds the ceiling) |
 | rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD` |

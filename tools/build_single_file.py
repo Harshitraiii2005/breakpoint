@@ -118,7 +118,13 @@ def ordered(modules):
                 raise BuildError(f"{name} is defined in both {seen[name]} and {m.rel}: one namespace can't hold both")
             seen[name] = m.rel
     try:
-        order = TopologicalSorter({m.name: m.deps for m in modules}).static_order()
+        ts = TopologicalSorter({m.name: m.deps for m in modules})
+        ts.prepare()
+        order = []
+        while ts.is_active():  # modules ready together go in name order: the same file on every run
+            ready = sorted(ts.get_ready())
+            order += ready
+            ts.done(*ready)
         return [by_name[n] for n in order]
     except CycleError as e:
         raise BuildError(f"import cycle: {' -> '.join(e.args[1])}") from None

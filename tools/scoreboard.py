@@ -169,13 +169,16 @@ def row_complexity(fns, over15, over25):
 
 
 def row_mypy(typed, n_mypy):
-    in_packages = (PKG / "core").is_dir()  # the target is core/ and engines/, once they exist
-    return (
-        "mypy --strict",
-        "clean on core/ and engines/",
-        f"{n_mypy} errors on {', '.join(map(rel, typed))}",
-        in_packages and n_mypy == 0,
-    )
+    """Met only when core/ and engines/ exist and are --strict clean, and rules/ exists with every function
+    annotated."""
+    missing = [rel(PKG / d) for d in ("core", "engines", "rules") if not (PKG / d).is_dir()]
+    untyped = None
+    if (PKG / "rules").is_dir():
+        untyped = dict(mypy_errors([PKG / "rules"])[1]).get("no-untyped-def", 0)
+    measured = f"{n_mypy} errors on {', '.join(map(rel, typed))}"
+    measured += f"; not yet: {', '.join(missing)}" if missing else f"; rules/: {untyped} unannotated functions"
+    met = not missing and n_mypy == 0 and not untyped
+    return "mypy --strict", "clean on core/ and engines/; rules/ typed", measured, met
 
 
 def row_ruff(n_ruff):
@@ -254,7 +257,8 @@ def main():
     sha = hashlib.sha256((ROOT / "breakpoint_scan.py").read_bytes()).hexdigest()
     versions = "; ".join(tool(n, "--version").stdout.splitlines()[0] for n in ("radon", "mypy", "ruff", "coverage"))
     # mypy --strict targets core/ and engines/ once they exist; until then all the package (or the single file)
-    typed = [PKG / "core", PKG / "engines"] if (PKG / "core").is_dir() else [PKG if PKG.is_dir() else files[0]]
+    layers = [d for d in (PKG / "core", PKG / "engines") if d.is_dir()]  # mypy fails outright on a missing folder
+    typed = layers or [PKG if PKG.is_dir() else files[0]]
     fns, over15, over25 = complexity(files)
     n_mypy, mypy_codes = mypy_errors(typed)
     n_ruff, ruff_codes = ruff(files)

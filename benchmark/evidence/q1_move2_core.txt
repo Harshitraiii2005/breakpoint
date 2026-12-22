@@ -1,0 +1,103 @@
+Move 2 evidence: core out of breakpoint/legacy.py into breakpoint/core/ (model, settings, budget, git, files, config, net), typed for mypy --strict; injected settings replace module-global test overrides (ADR 0001, amendment 3).
+Scanner sha256: 3e767f0ab1e597593ae35e2be21cba73f2a355355615cdf20360778b3480c734 (main 91cd62c) -> c22d9fcca9ec47292ce642d3527e11772b91be538cf3ec97302ec46601bc1ed3 (commit 45f17f9).
+legacy.py: 8,641 -> 8,197 lines (LEGACY_CEILING 8197). mypy --strict on breakpoint/core: 0 errors.
+
+Behaviour-identical restructures (no finding can change; the diff below proves it):
+- Sources.budgeted() replaces the items() override (the override's return type can't match dict.items). All 20 callers
+  renamed; the Sources object is never aliased or passed on (checked by grep).
+- http(): while True over the same attempts (mypy can't see a for loop always returns); e.read() when limit is None.
+- changed_lines(): keeps the current hunk's set instead of indexing an Optional.
+- load_config(): list checks through str_list (same messages, same order); the rule-ID check hoisted under `if ids:`.
+- git_env(): the GIT_CONFIG_COUNT string and its int value get two names.
+Moved-code ruff fixes: functools.cache (UP033), zip(strict=False) (B905), an unused noqa removed (RUF100).
+
+Two bugs found and fixed on the way:
+1. Build nondeterminism (tools/build_single_file.py, from PR #13): graphlib's static_order() orders modules that are
+   ready together by hash. With core/ there are several per level: over 8 PYTHONHASHSEED values the old build gave
+   2 different files (5 and 3). Ready modules now go in name order; 6 seeds give one file; the build test runs --check
+   under two seeds.
+2. Scoreboard, mypy row: once core/ existed it ran mypy on core/ and the missing engines/. mypy then fails without
+   error lines, which read as 0 errors and could have marked the row met. Now mypy runs on folders that exist, and
+   the row is met only when core/, engines/ and rules/ exist, core and engines are clean, and rules/ is annotated.
+
+Unverified: one intermittent hang. In one gate run (g2b), the three package-mode suites ran every test, then did not
+exit (0% CPU, 15 min). It did not recur in 2 later parallel runs or 1 single run. The suite runner now sets
+PYTHONFAULTHANDLER=1 and sends SIGABRT after 600 s, so a recurrence leaves every thread's stack in the log.
+
+== Tests, separate worktree at 45f17f9 (CI adds 3.14)
+built file:
+python3.11: 88 ok, exit 0
+python3.12: 88 ok, exit 0
+python3.13: 88 ok, exit 0
+package:
+python3.11: 88 ok, exit 0
+python3.12: 88 ok, exit 0
+python3.13: 88 ok, exit 0
+
+== Findings diff against benchmark/baseline_113 (3 alternating rounds)
+main_1: 32 scans, 182890 findings in base: IDENTICAL
+main_2: 32 scans, 182890 findings in base: IDENTICAL
+main_3: 32 scans, 182890 findings in base: IDENTICAL
+built_1: 32 scans, 182890 findings in base: IDENTICAL
+built_2: 32 scans, 182890 findings in base: IDENTICAL
+built_3: 32 scans, 182890 findings in base: IDENTICAL
+package_1: 32 scans, 182890 findings in base: IDENTICAL
+package_2: 32 scans, 182890 findings in base: IDENTICAL
+package_3: 32 scans, 182890 findings in base: IDENTICAL
+
+== Scan time: total of per-scan perf_counter seconds over the 32 scans, median of 3 rounds, caffeinate -i
+main: runs [114.12, 109.51, 109.39], median 109.51 s, +0.0% vs main
+built: runs [117.46, 109.22, 109.63], median 109.63 s, +0.1% vs main
+package: runs [105.05, 103.44, 102.95], median 103.44 s, -5.5% vs main
+
+== Wheel
+wheel .py files: ['breakpoint_scan.py']
+version: breakpoint 1.1.3
+demo scan rc 1, PY-CMD-INJECTION: 1
+
+== Fixtures (core's read_source decides both)
+BREAKPOINT-ENCODING: positive app.py with a Latin-1 byte -> INFO; negative: the same text in valid UTF-8.
+BREAKPOINT-SKIPPED: positive blob.py holding NUL bytes -> LOW; negative: the same bytes as logo.png (a known binary type).
+
+== ruff on breakpoint/ + tools/: 91 -> 87. Line-level suppressions in breakpoint/: 21 -> 20 (net.py's unused BLE001 gone).
+
+== Scoreboard at 45f17f9
+## Maintainability scoreboard: 1/10
+
+Commit 45f17f9, `breakpoint_scan.py` sha256 c22d9fcca9ec47292ce642d3527e11772b91be538cf3ec97302ec46601bc1ed3. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 88 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 8197 (`breakpoint/legacy.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 258 functions: 52 over 15, 34 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/; rules/ typed | 0 errors on breakpoint/core; not yet: breakpoint/engines, breakpoint/rules | no |
+| 4 | ruff, pinned config | clean | 87 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.8% overall; core/ 87.9% | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 3 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 124 to 161 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md present, docs/adr present | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 2486
+- 115: `Scanner.extract_routes` line 4732
+- 87: `Scanner.check_python_ml` line 3203
+- 78: `main` line 24
+- 71: `Scanner.check_lines` line 3521
+- 71: `Scanner.check_deploy` line 5326
+- 67: `Scanner.py_wrappers` line 4289
+- 66: `Scanner.check_agent_config` line 6539
+- 59: `Scanner.check_llm_output` line 3424
+- 56: `Scanner.check_js_html` line 3879
+
+mypy --strict by code: 
+
+ruff by code: RUF021 51, B905 9, RUF005 8, E741 4, RUF100 3, RUF007 2, B007 2, UP033 2, UP031 2, SIM300 1, SIM114 1, SIM105 1
+
+CI runs: 51007445758 (91cd62c, success) 140 s; 50999467900 (46def77, success) 161 s; 50896638749 (6d0d08e, success) 155 s; 50890166618 (e989050, success) 129 s; 50886301867 (f3079ce, success) 124 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.
