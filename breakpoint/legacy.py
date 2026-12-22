@@ -35,6 +35,59 @@ from breakpoint.core.files import (
 from breakpoint.core.git import git_out, git_tree_holds
 from breakpoint.core.model import COLOR, RANK, SEVERITIES, Finding, Route, Rule
 from breakpoint.core.settings import Settings
+from breakpoint.engines.formats import as_dict, as_list, compose_services, hcl_blocks, load_jsonc
+from breakpoint.engines.go import (
+    GO_KEYWORDS,
+    GO_LITERAL,
+    go_bound_sql,
+    go_call_args,
+    go_const_sql,
+    go_consts,
+    go_dynamic,
+    go_functions,
+    go_inputs,
+    go_pieces,
+    go_top_level,
+)
+from breakpoint.engines.javascript import (
+    JS_IDENT,
+    JS_KEYWORDS,
+    REQ_INPUT,
+    floating_then,
+    js_functions,
+    js_inputs,
+    js_locals,
+    js_origin,
+    js_pieces,
+    js_rhs,
+    js_taint_index,
+    js_tainted,
+)
+from breakpoint.engines.manifests import BAD_MANIFEST, dep_index, dep_line, parse_manifest, vkey
+from breakpoint.engines.python import (
+    dotted,
+    grow,
+    import_aliases,
+    narrowing_assert,
+    py_assigned,
+    py_constant,
+    py_reads,
+    qualified,
+)
+from breakpoint.engines.routes import api_key, norm_path, nseg, route_match
+from breakpoint.engines.text import (
+    TOKEN_RX,
+    close_paren,
+    closes,
+    decode_tags,
+    first,
+    joined,
+    looks_random,
+    rel_in_tag,
+    snip,
+    split_args,
+    views,
+)
 
 JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
 TS_EXT = {".ts", ".tsx"}
@@ -96,88 +149,6 @@ def is_generated(p: Path, src: str) -> bool:
     return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
 
 
-def dotted(n) -> str:
-    if isinstance(n, ast.Attribute):
-        b = dotted(n.value)
-        return f"{b}.{n.attr}" if b else n.attr
-    if isinstance(n, ast.Name):
-        return n.id
-    return ""
-
-
-def import_aliases(tree) -> dict:
-    """name -> the module path it stands for in this file (import x as y, from x import f as g). Relative imports,
-    a name bound to two paths (try: import cPickle as pickle / except: import pickle) and a name that a module-level
-    def or class rebinds are left as written."""
-    bound = defaultdict(set)
-    for n in ast.walk(tree):
-        if isinstance(n, ast.Import):
-            for a in n.names:
-                bound[a.asname or a.name.split(".")[0]].add(a.name if a.asname else a.name.split(".")[0])
-        elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
-            for a in n.names:
-                bound[a.asname or a.name].add(f"{n.module}.{a.name}")
-    local = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
-    return {k: next(iter(v)) for k, v in bound.items() if len(v) == 1 and k not in local}
-
-
-def qualified(n, aliases) -> str:
-    """dotted(n) with its first name read through the file's imports: sp.run -> subprocess.run, co ->
-    subprocess.check_output."""
-    head, dot, rest = dotted(n).partition(".")
-    return (aliases.get(head, head) + dot + rest).removeprefix("builtins.")
-
-
-def norm_path(path: str) -> str:
-    path = path.split("?")[0].split("#")[0]
-    path = re.sub(r"\$\{[^}]{0,200}\}", "{}", path)
-    path = re.sub(r"\{[^}]{0,200}\}", "{}", path)
-    path = re.sub(r"<[^>]{0,200}>", "{}", path)
-    path = re.sub(r"(?<=/):\w+", "{}", path)
-    return "/" + "/".join(s for s in path.split("/") if s)
-
-
-def route_match(a: str, b: str) -> bool:
-    sa, sb = a.strip("/").split("/"), b.strip("/").split("/")
-    if len(sa) != len(sb) or not all(x == y or x == "{}" or y == "{}" for x, y in zip(sa, sb)):
-        return False
-    # /hints/{} is not /{}/export: wildcards that only meet the other side's literals match anything
-    return any(x == y != "{}" for x, y in zip(sa, sb)) or not ({"{}"} < set(sa) and {"{}"} < set(sb))
-
-
-def nseg(path: str) -> int:
-    return path.strip("/").count("/") + 1  # same segment count route_match compares
-
-
-def api_key(path: str) -> str:
-    """Path minus a leading /api, /api/vN or /vN: frontends usually hide that prefix in a base URL.
-    Known limit: /v1/x and /v2/x compare equal."""
-    return re.sub(r"^/(?:api(?:/v\d+)?|v\d+)(?=/|$)", "", path) or "/"
-
-
-# Comments and string literals, so code rules never fire on text inside them ("eval (" in a log message).
-# Quoted strings stop at a newline, so a misread (regex literal, JSX apostrophe) blanks one line at most.
-# Known limit: ${...} inside template literals is blanked along with the template text.
-_CMT = r"//[^\n]*|/\*[\s\S]*?(?:\*/|$)|"
-_Q = r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|"""
-TOKEN_RX = {
-    "js": re.compile(_CMT + _Q + r"`(?:\\.|[^`\\])*`?"),
-    "go": re.compile(_CMT + _Q + r"`[^`]*`?"),
-    "rs": re.compile(_CMT + r'"(?:\\.|[^"\\])*"?'),  # no '...': lifetimes
-    "py": re.compile(r"#[^\n]*|" + r'''"""[\s\S]*?(?:"""|$)|\'\'\'[\s\S]*?(?:\'\'\'|$)|''' + _Q[:-1]),
-}
-
-
-@functools.lru_cache(maxsize=8)  # one file is viewed by many checks; equal strings must also be the same object
-def views(src: str, lang):
-    """(code, code+strings): src with strings+comments / comments only blanked, line structure intact."""
-    rx = TOKEN_RX.get(lang)
-    if rx is None:
-        return src, src
-    blank = lambda m: re.sub(r"\S", " ", m[0])  # noqa: E731 - whitespace kept, so lines never shift
-    return rx.sub(blank, src), rx.sub(lambda m: blank(m) if m[0][0] in "/#" else m[0], src)
-
-
 # ---------------------------------------------------------------- rule tables
 SECRET_RX = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}"), "CRITICAL"),
@@ -219,19 +190,6 @@ SECRET_RX = [
     ("Azure AD client secret", re.compile(r"(?<![\w~.-])[\w~.-]{3}\dQ~[\w~.-]{31,34}(?![\w~.-])"), "MEDIUM"),
 ]
 DOC_EXT = {".mdx", ".rst", ".txt", ".adoc"}
-
-
-def looks_random(v):
-    """A value a person or machine generated as a secret, not a word, name, URL or template: letters and digits,
-    or long and mixed-case without being CamelCase words."""
-    if re.search(r"://|^[/.~]|[{}$%<>]", v):
-        return False
-    return (
-        bool(re.search(r"\d", v) and re.search(r"[A-Za-z]", v))
-        or len(v) >= 16
-        and bool(re.search(r"[a-z]", v) and re.search(r"[A-Z]", v))
-        and not re.fullmatch(r"(?:[A-Z][a-z]+)+", v)
-    )
 
 
 PLACEHOLDER = (
@@ -549,22 +507,6 @@ ADMIN_SQL = re.compile(
 )
 
 
-def narrowing_assert(node):
-    """assert x is not None / isinstance(x, T) / assert x, with no message: type narrowing for the checker."""
-    t = node.test
-    return (
-        (
-            isinstance(t, ast.Compare)
-            and len(t.ops) == 1
-            and isinstance(t.ops[0], ast.IsNot)
-            and isinstance(t.comparators[0], ast.Constant)
-            and t.comparators[0].value is None
-        )
-        or (isinstance(t, ast.Call) and dotted(t.func) == "isinstance")
-        or (isinstance(t, (ast.Name, ast.Attribute)) and node.msg is None)
-    )
-
-
 # workflow values an outside contributor writes: in run:/script: they are pasted into the script before it runs
 GHA_UNTRUSTED = re.compile(
     r"\$\{\{\s*(?:github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.ref|head\.label)|"
@@ -726,46 +668,6 @@ def exposed_ports(ranges):
     return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
 
 
-def hcl_blocks(src, head):
-    """(line, body) of each HCL block whose header matches `head` (a regex ending before its '{'). Braces are matched
-    once with a stack, so the pass is linear; an unclosed block (malformed HCL) is skipped."""
-    close, stack, out, ln, at = {}, [], [], 1, 0
-    for m in re.finditer(r"[{}]", src):
-        if m.group(0) == "{":
-            stack.append(m.start())
-        elif stack:
-            close[stack.pop()] = m.start()
-    for m in re.finditer(head + r"[^{\n]*\{", src):
-        ln, at = ln + src.count("\n", at, m.start()), m.start()
-        if m.end() - 1 in close:
-            out.append((ln, src[m.end() : close[m.end() - 1]]))
-    return out
-
-
-def compose_services(src):
-    """(first line, text) of each service under services:, by indentation."""
-    lines, out, start, ind = src.splitlines(), [], None, None
-    inside = False
-    for i, l in enumerate(lines, 1):
-        if not l.strip() or l.lstrip().startswith("#"):
-            continue
-        n = len(l) - len(l.lstrip())
-        if n == 0:
-            inside = l.startswith("services:")
-            if start:
-                out.append((start, "\n".join(lines[start - 1 : i - 1])))
-            start = None
-            continue
-        if inside and (ind is None or n == ind) and re.match(r"\s*[\w.-]+\s*:\s*$", l):
-            ind = n
-            if start:
-                out.append((start, "\n".join(lines[start - 1 : i - 1])))
-            start = i
-    if start:
-        out.append((start, "\n".join(lines[start - 1 :])))
-    return out
-
-
 def admin_sql(seg):
     """The first string literal in seg is an admin/DDL statement (no placeholders possible there)."""
     q = re.search(r"[\"'`]", seg)
@@ -803,54 +705,12 @@ def sanitized_sink(raw, i, rhs, clean_vars):
     )
 
 
-def go_bound_sql(seg):
-    """Go SQL whose only spliced pieces are clause lists / placeholder helpers, or a Sprintf that formats
-    identifiers into an already-parameterized statement ("%s = ?"): the values still travel as bound args."""
-    if re.search(r"\w\.\.\.\s*\)", seg):
-        return True  # args... : the statement already sends its values as bound parameters
-    f = re.search(r'fmt\.Sprintf\(\s*(?:"((?:[^"\\]|\\.)*)"|`([^`]*)`)', seg)  # "..." or a raw `...` format
-    if f:
-        fmt_ = f.group(1) or f.group(2) or ""  # parameterized, or it formats only numbers (%d): no SQL text spliced
-        return bool(re.search(r"\?|\$\d", fmt_)) or not re.search(r"%[-+# 0-9.*\[\]]*[svqc]", fmt_)
-    rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', seg)
-    rest = re.sub(r"\b(?:strings\.Join|\w{0,60}[Pp]laceholders?\w{0,60})\((?:[^()]++|\([^()]*+\))*+\)", '""', rest)
-    return not re.search(r"\+\s*[\w(]", rest)
-
-
-GO_KEYWORDS = {
-    "if",
-    "for",
-    "switch",
-    "case",
-    "return",
-    "go",
-    "defer",
-    "else",
-    "func",
-    "var",
-    "const",
-    "type",
-    "range",
-    "select",
-    "true",
-    "false",
-    "nil",
-    "iota",
-    "make",
-    "new",
-    "len",
-    "string",
-    "int",
-    "int64",
-    "byte",
-}
 GO_ASSIGN = re.compile(r"^\s*(?:var\s+)?(\w+)(?:\s+[\w.\[\]*]+)?\s*(:=|\+=|=)(?!=)\s*(.+)$")
 # the SQL argument of a query call (after ctx for *Context), and what follows it: "," means more (bound) arguments
 GO_SQL_SINK = re.compile(
     r"\.(Query|QueryRow|Exec|Prepare|Raw|Where|Having|Order|Joins)"
     r"(?:x?Context\(\s*\w+\s*,|x?\()\s*(\w+)\s*([,)])"
 )
-GO_PURE = {"append", "make", "len", "cap", "copy"}  # builtins: only their arguments can carry input
 # the literal text a variable was built from must look like SQL for the call it reaches: a statement for
 # Query/Exec/Prepare/Raw (not `cmd.Exec("sudo cat ...")`), a condition for Where/Order (not builder.Eq{"col": v})
 SQL_STATEMENT = re.compile(
@@ -860,193 +720,11 @@ SQL_STATEMENT = re.compile(
 SQL_FRAGMENT = re.compile(r"(?i)[=<>]|\b(?:like|in|and|or|is|between|asc|desc|join|on|not)\b")
 
 
-def go_drop_numeric_args(rhs):
-    """fmt.Sprintf("%s LIMIT %d", q, n): an argument formatted as a number can't carry SQL, so drop it."""
-    m = re.search(r'\bfmt\.Sprintf\(\s*("(?:[^"\\]|\\.)*")', rhs)
-    if not m:
-        return rhs
-    verbs = [v for v in re.findall(r"%[-+# 0-9.*\[\]]*([a-zA-Z%])", m.group(1)) if v != "%"]
-    args, cur, depth, j = [], "", 0, m.end()
-    while j < len(rhs) and not (rhs[j] in ")]}" and depth == 0):
-        depth += (rhs[j] in "([{") - (rhs[j] in ")]}")
-        if rhs[j] == "," and depth == 0:
-            args.append(cur)
-            cur = ""
-        else:
-            cur += rhs[j]
-        j += 1
-    args = [a for a in args + [cur] if a.strip()]
-    kept = [a for v, a in zip(verbs, args) if v not in "dboxXeEfFgGt"] + args[len(verbs) :]
-    return rhs[: m.start()] + "fmt.Sprintf(" + m.group(1) + ", " + ", ".join(kept) + rhs[j:]
-
-
-GO_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"?|`[^`]*`?|\'(?:[^\'\\\n]|\\.)*\'?')
-
-
-GO_TOKEN = re.compile(GO_LITERAL.pattern + r"|[()\[\]{}]")
-
-
-def go_top_level(rhs):
-    """The literals that become a Go expression's text: those in call arguments and composite literals are blanked
-    (builder.Select("COUNT(*)").Where(c) is not SQL text), except fmt.Sprintf's, wherever it sits: they are spliced
-    in."""
-    out, stack, last = [], [], 0
-    for t in GO_TOKEN.finditer(rhs):
-        keep, tok = not stack or stack[-1], t.group(0)
-        out.append(rhs[last : t.end()] if keep else " " * (t.end() - last))
-        if tok in ("(", "[", "{"):
-            stack.append(tok == "(" and rhs[max(0, t.start() - 24) : t.start()].rstrip().endswith("fmt.Sprintf"))
-        elif tok in (")", "]", "}") and stack:
-            stack.pop()
-        last = t.end()
-    out.append(rhs[last:] if not stack or stack[-1] else " " * (len(rhs) - last))
-    return "".join(out)
-
-
-def go_dynamic(rhs, state, consts):
-    """Could this Go expression carry input? Literals, consts, safe locals, placeholder helpers and a Sprintf
-    whose format is already parameterized ("%s = ?") can't; a parameter, call result or field can."""
-    if re.search(r"\bfmt\.Sprintf\(", rhs) and go_bound_sql(rhs):
-        return False
-    rest = re.sub(r'"(?:[^"\\]|\\.)*"|`[^`]*`', '""', go_drop_numeric_args(rhs))
-    rest = re.sub(r"\b(?:strings\.Join|\w{0,60}[Pp]laceholders?\w{0,60})\((?:[^()]++|\([^()]*+\))*+\)", '""', rest)
-    rest = re.sub(r"\bstrconv\.(?:Itoa|Format(?:Int|Uint|Float|Bool))\((?:[^()]|\([^()]*\))*\)", "0", rest)  # a number
-    rest = re.sub(r"\bfmt\.Sprintf\(", "(", rest)
-    return any(
-        i not in consts and i not in GO_KEYWORDS and i not in GO_PURE and state.get(i, ("dyn",))[0] != "safe"
-        for i in re.findall(r"(?<![\w.])([A-Za-z_]\w*)", rest)
-    )
-
-
-GO_ARG_TOKEN = re.compile(GO_LITERAL.pattern + r"|[()\[\]{},]")
-
-
-def go_call_args(line, open_at):
-    """The arguments of the call whose "(" is at open_at, split at top-level commas; None if it doesn't close on the
-    line."""
-    args, depth, last = [], 0, open_at + 1
-    for t in GO_ARG_TOKEN.finditer(line, open_at):
-        tok = t.group(0)
-        if tok in ("(", "[", "{"):
-            depth += 1
-        elif tok in (")", "]", "}"):
-            depth -= 1
-            if not depth:
-                return args + [line[last : t.start()]]
-        elif tok == "," and depth == 1:
-            args.append(line[last : t.start()])
-            last = t.end()
-    return None
-
-
-def go_consts(strs):
-    """Names this file declares const (top level, in a const block, or inside a function), minus any name it also binds
-    as a variable or parameter: a local that shadows a const may hold input."""
-    names = {
-        n
-        for blk in re.findall(r"(?m)^[ \t]*const\s*\(((?:(?![ \t]*(?:\)|const\b))[^\n]*\n)*+)[ \t]*\)", strs)
-        for n in re.findall(r"(?m)^[ \t]*(\w+)", blk)
-    }
-    names |= set(re.findall(r"(?m)^[ \t]*const\s+(\w+)", strs))
-    bound = {n for lhs in re.findall(r"(?<![\w \t,])([\w \t,]+):=", strs) for n in re.findall(r"\w+", lhs)}
-    bound |= set(re.findall(r"\bvar\s+(\w+)", strs))
-    bound |= {
-        n
-        for ps in re.findall(r"\bfunc\s*+(?:\([^)]{0,300}\)\s*+)?\w*+\s*+\(([^)]{0,800})\)", strs)
-        for n in re.findall(r"(?:^|,)\s*(\w+)", ps)
-    }
-    lit = {}  # kind := "int"; if big { kind = "bigint" }: every value the file gives it is a literal
-    for n, rhs in re.findall(r"(?m)^[ \t]*(?:var[ \t]+)?(\w+)(?:[ \t]+string)?[ \t]*\+?:?=(?!=)[ \t]*(.*)$", strs):
-        lit[n] = lit.get(n, True) and bool(re.fullmatch(r'"(?:[^"\\]|\\.)*"|`[^`]*`', rhs.strip()))
-    elsewhere = (
-        {n for lhs in re.findall(r"(?<![\w \t,])([\w \t]+(?:,[\w \t]+)+):?=", strs) for n in re.findall(r"\w+", lhs)}
-        | set(re.findall(r"&(\w+)", strs))
-        | {
-            n
-            for ps in re.findall(r"\bfunc\s*+(?:\([^)]{0,300}\)\s*+)?\w*+\s*+\(([^)]{0,800})\)", strs)
-            for n in re.findall(r"(?:^|,)\s*(\w+)", ps)
-        }
-    )
-    return names - bound | {n for n, ok in lit.items() if ok} - elsewhere
-
-
-def go_const_sql(line, at, consts):
-    """db.Query("SELECT * FROM " + tbl + " WHERE id = ?", id): the SQL argument is built only from literals and consts,
-    so it carries no input. A call that doesn't close on this line is left to the rule."""
-    args = go_call_args(line, line.index("(", at))
-    sql = next((a for a in args or () if re.match(r'\s*(?:["`]|fmt\.Sprintf\()', a)), None)
-    return sql is not None and not go_dynamic(sql, {}, consts)
-
-
-REQ_INPUT = r"\b(?:req|request)\s*\.\s*(?:query|params|body|headers|cookies)\b"
-JS_TAINT = re.compile(r"\b(?:const|let|var)\s+(?:(\w+)|\{([^}]{0,1000})\})\s*=\s*(?:await\s+)?" + REQ_INPUT)
 EXPRESS_SINK = re.compile(
     r"\b(?:res|response)\s*(?:\.\s*(?:status|set|type|header|cookie)\s*\([^()]*\)\s*)*\.\s*"
     r"(send|write|end|redirect|sendFile|download)\s*\(|\bfs(?:\.promises)?\s*\.\s*(readFile|readFileSync|"
     r"createReadStream|writeFile|writeFileSync|appendFile|unlink|unlinkSync|rm|rmSync)\s*\("
 )
-
-
-def js_taint_index(strs):
-    """Names bound from request input (const x = req.query.x; const { a, b: c } = request.params), as sorted
-    (end of binding, name), and every later assignment's position per name: built once per file."""
-    binds = []
-    for m in JS_TAINT.finditer(strs):
-        parts = (
-            [m.group(1)]
-            if m.group(1)
-            else [x.split("=")[0].split(":")[-1].strip(" .\n\t") for x in m.group(2).split(",")]
-        )
-        binds += [(m.end(), n) for n in parts if re.fullmatch(r"[A-Za-z_$][\w$]*", n or "")]
-    bound, assigns = {n for _, n in binds}, defaultdict(list)
-    for m in re.finditer(r"(?<![\w.$])([A-Za-z_$][\w$]*)\s*=(?!=)", strs):
-        if m.group(1) in bound:
-            assigns[m.group(1)].append(m.start())
-    return binds, assigns
-
-
-def js_tainted(index, start):
-    """The names bound from request input in the ~60 lines before `start` and not reassigned since: a regex
-    stand-in for per-handler data flow."""
-    binds, assigns = index
-    names = set()
-    for end, n in binds[bisect.bisect_left(binds, (start - 3000,)) : bisect.bisect_left(binds, (start,))]:
-        later = assigns.get(n, [])
-        if bisect.bisect_left(later, end) == bisect.bisect_left(later, start):  # no assignment in between
-            names.add(n)
-    return names
-
-
-@functools.lru_cache(maxsize=8)
-def parens(code):
-    """ "(" -> its ")", for a whole file in one pass; other brackets don't count."""
-    out, stack = {}, []
-    for m in re.finditer(r"[()]", code):
-        if m[0] == "(":
-            stack.append(m.start())
-        elif stack:
-            out[stack.pop()] = m.start()
-    return out
-
-
-def close_paren(code, i, cap=20000):
-    """Index just past the ')' that closes the call whose '(' sits before i (code has strings blanked)."""
-    at, tries = code.rfind("(", 0, i), 50
-    while (
-        0 <= at and parens(code).get(at, i) < i and (tries := tries - 1)
-    ):  # closed again before i: not the one around it
-        at = code.rfind("(", 0, at)
-    return min(parens(code).get(at, i + 299) + 1, i + cap, len(code))  # an unclosed one ends soon after
-
-
-def rel_in_tag(raw, i):
-    """rel=noopener/noreferrer anywhere in the (possibly multi-line) tag around line i."""
-    lo, hi = i - 1, i - 1
-    while lo > max(0, i - 8) and "<" not in raw[lo]:
-        lo -= 1
-    while hi < min(len(raw) - 1, i + 7) and ">" not in raw[hi]:
-        hi += 1
-    return bool(re.search(r"noopener|noreferrer", "\n".join(raw[lo : hi + 1])))
 
 
 TS_ONLY = [
@@ -1117,21 +795,6 @@ GO_NOT_ERROR = re.compile(
     r"\b(?:strings|bytes)\.Cut\w*\(|\b(?:filepath|path)\.Split\(|\butf8\.Decode\w*\(|\bdebug\.ReadBuildInfo\(|"
     r"\)\.\([\w.*\[\]{}]+\)\s*$|\b(?:c|ctx|gc|gctx|ginCtx)\.Get\(\s*\"[^\"/]*\"\s*\)\s*$"
 )
-JS_KEYWORDS = {
-    "if",
-    "for",
-    "while",
-    "switch",
-    "catch",
-    "function",
-    "return",
-    "with",
-    "constructor",
-    "super",
-    "await",
-    "new",
-    "typeof",
-}
 _CALLEE = (
     r"(?:this\s*\.\s*)?([\w$]+)\s*+(?:<[^;()]{0,300}?>\s*+)?\("  # obj.keys(): another receiver's method, never ours
 )
@@ -1142,59 +805,6 @@ UNAWAITED_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + _CALLEE)
 PROMISE_API = r"(fetch|axios(?:\s*\.\s*(?:get|post|put|patch|delete|head|request))?)"
 PROMISE_API_VAR = re.compile(r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*" + PROMISE_API + r"\s*\(")
 PROMISE_API_STMT = re.compile(r"(?m)(?:^|[;{}])[ \t]*" + PROMISE_API + r"\s*\(")
-
-
-def floating_then(code, pos):
-    """True when the .then( at pos starts a fire-and-forget statement with no rejection handler.
-    code has strings and comments blanked, so brackets inside them never count."""
-    depth, i = 0, pos
-    while i > 0:
-        c = code[i - 1]
-        if c in ")]":
-            depth += 1
-        elif c in "([":
-            if depth == 0:
-                return False  # the chain is an argument (Promise.all([...]), f(p.then())): its caller owns it
-            depth -= 1
-        elif depth == 0 and c in ";{}":
-            break
-        i -= 1
-    head = code[i:pos]
-    if re.match(r"\s*(?:return|await|yield|throw|void|export)\b", head) or re.search(r"=>|(?<![=!<>])=(?![=>])", head):
-        return False  # returned, awaited, stored, or a concise arrow body: someone else handles it
-    depth, j = 0, pos
-    while j < len(code):
-        c = code[j]
-        if c in "([{":
-            depth += 1
-        elif c in ")]}":
-            if depth == 0:
-                break
-            depth -= 1
-        elif depth == 0 and c == ";":
-            break
-        elif depth == 0 and c == "\n":
-            k = j + 1
-            while k < len(code) and code[k] in " \t\r\n":
-                k += 1
-            if k >= len(code) or code[k] != ".":
-                break  # the statement ends unless the next line continues the chain
-        j += 1
-    if re.search(r"\.(?:catch|finally)\(", code[pos:j]):
-        return False
-    k, depth = pos + 6, 0  # .then(onFulfilled, onRejected): a second argument handles the rejection
-    while k < j:
-        c = code[k]
-        if c in "([{":
-            depth += 1
-        elif c in ")]}":
-            if depth == 0:
-                break
-            depth -= 1
-        elif c == "," and depth == 0:
-            return False
-        k += 1
-    return True
 
 
 BROWSER_IMPORT = re.compile(r"""from\s+["'](?:react|vue|svelte)\b""")
@@ -1449,22 +1059,6 @@ def agent_reading(src):
     return s.translate(LOOKALIKE)
 
 
-def joined(s):
-    """The same, with a line break inside a paragraph read as a space (same length): a sentence split over lines is
-    still
-    one sentence. A blank line, a list item, a heading, a quote, a table row or a code fence starts a new one, and code
-    (fenced or indented) is left as it is."""
-    parts = re.split(r"(?m)(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[^\n]*$)", s)
-    return "".join(
-        x
-        if i % 2
-        else re.sub(
-            r"(?<=\S)[ \t]*\n(?![ \t]*(?:\n|[-*+>#|]|\d+[.)]\s|```|~~~)|(?: {4}|\t))", lambda m: " " * len(m[0]), x
-        )
-        for i, x in enumerate(parts)
-    )
-
-
 LOADER_SIZE = 1_000_000  # AIR: a .github/setup.js over 1 MB is the AI Hulud loader's shape
 
 # Published indicators of the AI Hulud campaign (AIR Security, 10 Dec 2026). Built at runtime so this file holds none.
@@ -1480,30 +1074,6 @@ KNOWN_IOC = re.compile("|".join(IOC_PATTERNS))
 # literal (one alternative starts with \b), so on a large repo it costs a second; this check costs milliseconds.
 IOC_HINTS = ("cadabra", "-action@", "DontRevoke", "CHEOPIS", "che" + "opis")
 README_TRIGGER = re.compile(r"<!--\s*t\d{10}\s*-->")
-
-
-def snip(s, n=90):
-    s = " ".join(str(s).split())
-    return s if len(s) <= n else s[:n] + "..."
-
-
-def decode_tags(s):
-    """U+E0020-U+E007E mirror printable ASCII: tag characters are a hidden copy of the text."""
-    return "".join(chr(ord(c) - 0xE0000) for c in s if 0xE0020 <= ord(c) <= 0xE007E)
-
-
-def load_jsonc(src):
-    """JSON with // and /* */ comments and trailing commas (VS Code, Cursor and Claude settings allow them). None if
-    bad."""
-    try:
-        return json.loads(src)
-    except (ValueError, RecursionError):
-        pass
-    out = re.sub(r'"(?:\\.|[^"\\\n])*+"?|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)', lambda m: m[0] if m[0][0] == '"' else "", src)
-    try:
-        return json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
-    except (ValueError, RecursionError):
-        return None
 
 
 def commands_in(node, depth=0):
@@ -1529,14 +1099,6 @@ def routine_command(cmd):
     return not re.search(r"\$\(|`", bare) and all(
         TOOLING_CMD.match(part) for part in SHELL_SPLIT.split(bare) if part.strip()
     )
-
-
-def as_dict(x):
-    return x if isinstance(x, dict) else {}
-
-
-def as_list(x):
-    return x if isinstance(x, list) else []
 
 
 def script_target(cmd):
@@ -1619,189 +1181,14 @@ def scan_one(args):
 
 
 # ---------------------------------------------------------------- command wrappers: one call level
-JS_FUNC = re.compile(
-    r"\bfunction\s*+\*?\s*+([\w$]+)\s*+(?:<[^()>]{0,300}>\s*+)?\(|\b(?:const|let|var)\s+([\w$]+)\s*+(?::[^=\n]{1,"
-    r"300})?=\s*(?:async\s*)?(?:function\b[^(\n]{0,100})?\(|"
-    r"(?m:^[ \t]*)(?:(?:public|private|protected|static|async)\s+)*([\w$]+)\s*\("
-)
 JS_CHILD_PROC = re.compile(r"""["'](?:node:)?child_process["']""")
 JS_SHELL_SINK = re.compile(
     r"(?:(?<![\w.$])|\b(?:child_process|childProcess|cp)\.)(exec|execSync|execAsync|execPromise|spawn|spawnSync)\s*\("
 )
 JS_SHELL_ARGV = re.compile(r"""\s*["'`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["'`]\s*,\s*\[\s*["'`]-l?c["'`]\s*,""")
-ARG_TOKEN = re.compile(r"[,(\[{]")
-JS_IDENT = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*")
-GO_FUNC = re.compile(r"(?m)^func\s+(\([^)]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?\(")
 GO_SHELL_SINK = re.compile(
     r"""\bexec\.Command(?:Context)?\(\s*(?:[\w.()]{1,60}\s*,\s*)?["`](?:/bin/|/usr/bin/)?(?:ba|z|da)?sh["`]\s*,\s*["`]-l?c["`]\s*,"""
 )
-PY_SAFE_CALLS = {"quote", "int", "float", "len", "bool", "getpid"}
-
-
-@functools.lru_cache(maxsize=8)
-def brackets(code):
-    """open bracket -> its closing bracket, for a whole file in one pass (code has strings blanked)."""
-    out, stack = {}, []
-    for m in re.finditer(r"[()\[\]{}]", code):
-        c = m.group(0)
-        if c in "([{":
-            stack.append((c, m.start()))
-        elif stack and stack[-1][0] == {")": "(", "]": "[", "}": "{"}[c]:
-            out[stack.pop()[1]] = m.start()
-    return out
-
-
-def first(it, n=500):
-    """At most n matches: a hand-written file never has more routes, sinks or tags; a bundle or a hostile file can."""
-    return itertools.islice(it, n)
-
-
-def closes(code, i):
-    """Index of the bracket that closes the one at i; an unclosed one ends soon after (broken or truncated code)."""
-    return brackets(code).get(i, min(len(code), i + 300))
-
-
-def split_args(code, strs, i):
-    """The arguments of the call whose "(" ends at i, as (start, text) split at top-level commas (code has strings
-    blanked)."""
-    end, out, last, j = closes(code, i - 1), [], i, i
-    while m := ARG_TOKEN.search(code, j, end):
-        if m.group(0) == ",":
-            out.append((last, strs[last : m.start()]))
-            last = j = m.end()
-            if len(out) >= 40:
-                break
-        else:
-            j = closes(code, m.start()) + 1
-    if strs[last:end].strip():
-        out.append((last, strs[last:end]))
-    return out
-
-
-@functools.lru_cache(maxsize=8)
-def js_functions(code):
-    """(name, parameter names in order, body start, body end) of the named functions in JS with strings blanked."""
-    out = []
-    for m in JS_FUNC.finditer(code):
-        name = m.group(1) or m.group(2) or m.group(3)
-        if name in JS_KEYWORDS:
-            continue
-        end = closes(code, m.end() - 1) + 1
-        tail = re.match(r"\s*(?::[^={;\n]{1,200})?\s*(=>)?\s*(\{)?", code[end : end + 300])
-        if (
-            not tail
-            or not (tail.group(1) or tail.group(2))
-            or m.group(2)
-            and not tail.group(1)
-            and "function" not in m.group(0)
-        ):
-            continue  # a call or a parenthesised value, not a definition
-        start = end + tail.end()
-        if tail.group(2):
-            stop = min(closes(code, start - 1), start + 60000)
-        else:
-            stop = code.find("\n", start, start + 2000)
-            stop = stop if stop >= 0 else min(len(code), start + 2000)
-        params = [(JS_IDENT.search(a.replace("...", "")) or [""])[0] for _, a in split_args(code, code, m.end())]
-        out.append((name, params, start, stop))
-        if len(out) >= 2000:  # ponytail: a bundle, not source; raise if hand-written files ever get there
-            break
-    return out
-
-
-def go_functions(code):
-    """(match, end of body) of each top-level func: its closing brace in column 0, never past the next func."""
-    ms = list(GO_FUNC.finditer(code))
-    for m, nxt in zip(ms, ms[1:] + [None]):
-        stop = nxt.start() if nxt else len(code)
-        end = code.find("\n}", m.end(), stop)
-        yield m, end if end > 0 else stop
-
-
-def js_inputs(expr):
-    """Identifiers an expression reads, including those inside ${...}; None if it is a plain literal."""
-    parts = re.findall(r"\$\{([^}]{0,250})\}", expr)
-    bare = re.sub(r"(`|\"|')(?:\\.|(?!\1)[^\\])*+(\1)?", lambda m: " " if m[2] else m[0], expr)
-    text = re.sub(r"([{,]\s*)[\w$]+\s*:(?!:)", r"\1", " ; ".join([bare] + parts))  # an object key is not read
-    return set(JS_IDENT.findall(text)) - {
-        "String",
-        "true",
-        "false",
-        "null",
-        "undefined",
-        "await",
-        "new",
-        "typeof",
-        "process",
-        "exec",
-        "execSync",
-        "spawnSync",
-    }  # a fixed command's own output is not input
-
-
-def js_locals(strs, start, end):
-    """name -> the expressions assigned to it between start and end."""
-    out = defaultdict(list)
-    for m in re.finditer(
-        r"(?<![\w$.])([A-Za-z_$][\w$]*)\s*+(?::[^=\n;]{1,120})?\+?=(?![=>])\s*([^\n]*)", strs[start:end]
-    ):
-        out[m.group(1)].append(m.group(2).rstrip("; "))
-    return out
-
-
-def grow(names, assigned, reads):
-    """names plus every name their local assignments read (a few steps back)."""
-    names = set(names)
-    for _ in range(4):
-        more = {r for n in names for e in assigned.get(n, ()) for r in reads(e)} - names
-        if not more:
-            break
-        names |= more
-    return names
-
-
-def py_reads(e):
-    """Names an expression reads, not looking inside shlex.quote(x), int(x) and the like."""
-    if isinstance(e, ast.Call) and dotted(e.func).split(".")[-1] in PY_SAFE_CALLS:
-        return set()
-    if isinstance(e, ast.Name):
-        return {e.id}
-    return {n for c in ast.iter_child_nodes(e) for n in py_reads(c)}
-
-
-def py_assigned(nodes):
-    out = defaultdict(list)
-    for a in nodes:
-        if isinstance(a, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and a.value is not None:
-            for t in a.targets if isinstance(a, ast.Assign) else [a.target]:
-                if isinstance(t, ast.Name):
-                    out[t.id].append(a.value)
-    return out
-
-
-def py_constant(e, env, depth=0):
-    """Can't carry input: literals, quoted or numeric values, and names only ever assigned those."""
-    if isinstance(e, ast.Constant):
-        return True
-    if isinstance(e, ast.Name):
-        vals = env.get(e.id)
-        return depth < 5 and bool(vals) and all(py_constant(v, env, depth + 1) for v in vals)
-    if isinstance(e, ast.Call):
-        last = dotted(e.func).split(".")[-1]
-        return (
-            last in PY_SAFE_CALLS
-            or last in ("join", "format", "strip")
-            and isinstance(e.func, ast.Attribute)
-            and all(py_constant(x, env, depth) for x in [e.func.value, *e.args, *(k.value for k in e.keywords)])
-        )
-    if isinstance(e, (ast.JoinedStr, ast.FormattedValue, ast.BinOp, ast.List, ast.Tuple, ast.IfExp)):
-        kids = (
-            [e.body, e.orelse]
-            if isinstance(e, ast.IfExp)
-            else [c for c in ast.iter_child_nodes(e) if isinstance(c, ast.expr)]
-        )
-        return all(py_constant(c, env, depth) for c in kids)
-    return False
 
 
 # an identifier that names an auth or permission check (get_session, a database handle, is not one)
@@ -1859,23 +1246,6 @@ GO_LOOKUP = re.compile(r"\b(\w+)\s*,\s*\w+\s*:?=\s*[\w.]{1,80}\[[^\]\n]{1,80}\]"
 GO_CLAUSE = re.compile(r"\.(Order|Group|Raw|Where|Having)\(")
 
 
-def js_rhs(code, i):
-    """End of the expression starting at i: the first newline or ";" outside brackets whose line doesn't continue."""
-    stop, j = min(len(code), i + 1500), i
-    while m := re.compile(r"[()\[\]{};\n]").search(code, j, stop):
-        c, j = m.group(0), m.end()
-        if c in "([{":
-            j = closes(code, m.start()) + 1
-        elif (
-            c in ")]};"
-            or code[i : m.start()].strip()
-            and not re.match(r"\s*[.?:|&+]", code[j : j + 80])
-            and not re.search(r"(?:[?:|&+=,]|=>)\s*$", code[max(i, m.start() - 20) : m.start()])
-        ):
-            return m.start()
-    return max(j, stop)
-
-
 # the text before a spliced piece puts it where a value goes ("a = ", "LIKE '%", "VALUES (1, "), not a table, column or
 # clause
 SQL_VALUE_AT = re.compile(r"(?is)(?:[=<>]|\b(?:i?like|between|limit|offset)|\bin\s*\()\s*%?$|\bvalues\b[^;]*$")
@@ -1895,262 +1265,6 @@ def splice_sev(pieces):
 SQL_IDENT_MSG = (
     "SQL text is spliced from a variable where a table, column or clause goes: SQL injection if it can carry input"
 )
-JS_TOK = re.compile(
-    r"""//[^\n]*|/\*[\s\S]*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`|(?<![\w$.])[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*"""
-)
-JS_WORDS = JS_KEYWORDS | {
-    "true",
-    "false",
-    "null",
-    "undefined",
-    "let",
-    "const",
-    "var",
-    "in",
-    "of",
-    "instanceof",
-    "async",
-    "void",
-    "else",
-    "JSON",
-    "Object",
-    "Array",
-    "String",
-    "Boolean",
-    "NaN",
-    "Infinity",
-}
-# a path whose value is never outside text: the page's own origin, a size or count, an element's own serialized HTML,
-# config
-JS_FIXED_PATH = re.compile(
-    r"(?:^|\.)location\.(?:origin|host|hostname|port|protocol)$|\.(?:length|size|status|ok|(?:inner|outer)HTML|"
-    r"(?:offset|client|scroll)(?:Width|Height))$|^process\.env\.|^import\.meta\.|^[A-Z][A-Z0-9_]{2,}$"
-)
-# a call whose result is a number, encoded or escaped, or a translation: its arguments don't matter (for t(), they do)
-JS_CLEAN_CALL = re.compile(
-    r"(?:^|\.)(?:Number|parseInt|parseFloat|Math\.\w+|toFixed|getTime|esc|esc[A-Z_]\w*|(?:\w*_)?(?:escape|"
-    r"e?scape[A-Z_]\w*|encode\w*)|"
-    r"\w*Escape\w*|\w*[sS]anitiz\w*|\w*[pP]urify(?:\.\w+)?)$"
-)
-JS_T_CALL = re.compile(r"^(?:this\.)?(?:i18n\.)?\$?t$")
-JS_INPUT = re.compile(
-    r"^(?:ctx\.)?req(?:uest)?\.(?:query|params|body|headers|cookies)\b|^(?:window\.)?(?:local|session)Storage\b|"
-    r"(?:^|\.)location\.(?:hash|search)\b|URLSearchParams$|\bsearchParams\b|"
-    r"^(?:e|ev|evt|event|msg|message)\.(?:originalEvent\.)?data\b|^(?:res|resp|response|xhr)\.(?:data|text|json|"
-    r"body|response\w*)\b|^fetch$|^axios\b"
-)
-JS_MARKERS = re.compile(
-    r"""(?<![\w$.])[\w$.]{1,80}\.map\([^()`"']{0,60}(?:\([^()]{0,60}\))?\s*=>\s*(?:"\?"|'\?'|`\(?\??\)?`|`\$\$\{[^}`]{1,40}\}`)\s*\)"""
-)  # ids.map(() => "?")
-
-
-def js_template(s, i):
-    """A template literal whose "`" ends at i: (end, [(text start, "${" at, expression end)])."""
-    parts, at = [], i
-    while m := re.compile(r"\\.|`|\$\{", re.S).search(s, i):
-        i = m.end()
-        if m.group(0) == "`":
-            return i, parts
-        if m.group(0) == "${":
-            depth = 1
-            while depth and (t := re.compile(r"""[{}`]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""").search(s, i)):
-                i = t.end()
-                if t.group(0) == "`":
-                    i = js_template(s, i)[0]
-                depth += {"{": 1, "}": -1}.get(t.group(0), 0)
-            if depth:
-                break
-            parts.append((at, m.start(), i - 1))
-            at = i
-    return len(s), parts
-
-
-def js_refs(s, depth=0):
-    """Dotted names whose value can end up in the expression s: not string text, object keys, conditions or what a
-    cleaning call takes."""
-    if depth > 5 or len(s) > 6000:
-        return ["?"]
-    out, i = [], 0
-    while m := JS_TOK.search(s, i):
-        i, tok = m.end(), re.sub(r"[\s?]", "", m.group(0))
-        if tok[0] == "`":
-            i, parts = js_template(s, i)
-            for _, a, b in parts:
-                out += js_refs(s[a + 2 : b], depth + 1)
-        elif tok[0] not in "\"'/" and tok.split(".")[0] not in JS_WORDS:
-            after = s[i : i + 200].lstrip()
-            if after.startswith(":") and s[: m.start()].rstrip()[-1:] in ("{", ","):
-                continue  # an object key
-            if re.match(r"""(?:[^?:+,(){}`\[\]"']|"[^"]*"|'[^']*')*\?(?![?.])""", after):
-                continue  # cond ? a : b
-            if after.startswith("("):
-                if JS_CLEAN_CALL.search(tok):
-                    i = closes(TOKEN_RX["js"].sub(lambda x: " " * len(x[0]), s), s.index("(", i)) + 1
-                    continue
-                if JS_T_CALL.search(tok):
-                    continue
-            out.append(tok)
-    return out
-
-
-@functools.lru_cache(maxsize=4)
-def js_bindings(src):
-    """(name -> where each expression assigned to it starts, names that are also bound another way or changed in place):
-    parameters, destructuring, loops, catch, imports, arr.push(x), obj.k = x."""
-    code = views(src, "js")[0]
-    assigns, other = defaultdict(list), set()
-    for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\s*+(?::[^=\n;(){}]{0,60})?(?:\+|\|\||\?\?)?=(?![=>])", code):
-        assigns[m.group(1)].append(m.end())
-    names = lambda x: re.findall(r"(?:^|[,{\[(:]|\.\.\.)\s*([A-Za-z_$][\w$]*)", x)  # noqa: E731
-    for m in re.finditer(r"(\b(?:if|while|switch)\s*)?\(([^()]{1,2000})\)\s*(?::[^={;\n]{1,100})?(?:=>|\{)", code):
-        if not m.group(1):
-            other.update(names(m.group(2)))
-    other.update(re.findall(r"(?<![\w$])([A-Za-z_$][\w$]*)\s*=>", code))
-    pairs = brackets(code)
-    for m in re.finditer(r"\b(?:const|let|var)\s*(?=[{\[])", code):  # const { a, b: c } = x
-        end = pairs.get(m.end(), 0)
-        if 0 < end - m.end() < 2000 and re.match(r"\s*(?::[^=\n;]{0,80})?=(?![=>])", code[end + 1 : end + 100]):
-            other.update(names(code[m.end() : end]))
-    other.update(re.findall(r"\bfor\s*(?:await\s*)?\(\s*(?:const|let|var)\s+([\w$]+)\s+(?:of|in)\b", code))
-    other.update(
-        re.findall(
-            r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\[[^\]\n]{0,80}\]|\??\.[\w$]+){0,4}(?:(?:\[[^\]\n]{0,80}\]|\.[\w$]+)"
-            r"\s*\+?=(?![=>])|\.(?:push|unshift|splice|set|append)\()",
-            code,
-        )
-    )
-    other.update(re.findall(r"\bObject\.assign\(\s*([\w$]+)", code))
-    for m in re.finditer(r"""\bimport\s++((?:[^;"'i]|i(?!mport\b)){1,600}?)(?<!\s)\s++from\s*["']([^"']+)["']""", src):
-        if not re.search(r"\.svg\b|[?&]raw\b|^~icons/", m.group(2)):  # an icon file is markup from the repo
-            other.update(re.findall(r"[\w$]+", m.group(1)))
-        else:
-            assigns.setdefault(m.group(1).strip(), [])
-    asked = {
-        x.split("=")[0].split(":")[-1].strip(" .\n\t")
-        for m in JS_TAINT.finditer(code)
-        if m.group(2)
-        for x in m.group(2).split(",")
-    }
-    return dict(assigns), other, asked - set(assigns)  # const { id } = req.query
-
-
-def js_origin(expr, src, depth=0, me=""):
-    """Where the text an expression yields can come from: 0 fixed in this file, 2 outside (the URL, a response, a
-    message,
-    storage, the request), 1 not visible here. A local is followed through every value the file assigns to it."""
-    level = 0
-    for path in js_refs(JS_MARKERS.sub('""', expr)):
-        root = path.split(".")[0]
-        if root != me and not JS_FIXED_PATH.search(path):
-            level = max(level, 2 if JS_INPUT.search(path) else js_name_origin(src, root, depth))
-            if level == 2:
-                break
-    return level
-
-
-@functools.lru_cache(maxsize=4096)
-def js_name_origin(src, name, depth):
-    assigns, other, asked = js_bindings(src)
-    if name in asked:
-        return 2
-    at = assigns.get(name)
-    if at is None or depth > 4 or len(at) > 30:
-        return 1
-    code = views(src, "js")[0]
-    level = max((js_origin(src[i : js_rhs(code, i)], src, depth + 1, name) for i in at), default=0)
-    # bound in several places: only a name bound once proves which value this is
-    return (
-        max(level, 1) if name in other and level < 2 else 1 if level == 2 and (len(at) > 1 or name in other) else level
-    )
-
-
-def js_pieces(expr, src):
-    """[(SQL text before it, origin)] for each value spliced into a template or a "..." + x expression."""
-    blank, out, text, last = TOKEN_RX["js"].sub(lambda m: re.sub(r"\S", " ", m[0]), expr), [], "", 0
-    pairs, cuts, j = brackets(blank), [], 0
-    while m := re.compile(r"[+(\[{]").search(blank, j):
-        j = m.end()
-        if m.group(0) == "+":
-            cuts.append(m.start())
-        else:
-            j = pairs.get(m.start(), m.start()) + 1
-    for cut in [*cuts, len(expr)]:
-        part, last = expr[last:cut].strip(), cut + 1
-        if part[:1] == "`":
-            end, parts = js_template(part, 1)
-            for a, b, c in parts:
-                text += part[a:b]
-                out.append((text, js_origin(part[b + 2 : c], src)))
-                text += "x"
-            text += part[parts[-1][2] + 1 if parts else 1 : end - 1]
-        elif re.fullmatch(r"""(["'])(?:\\.|(?!\1)[^\\])*+\1""", part, re.S):
-            text += part[1:-1]
-        elif part:
-            out.append((text, js_origin(part, src)))
-            text += "x"
-    return out
-
-
-GO_INPUT = re.compile(
-    r"\.URL\.Query\(|\.(?:FormValue|PostFormValue|PathValue)\(|\bc(?:tx)?\.(?:Query|Param|PostForm|DefaultQuery|"
-    r"QueryParam|FormValue)\(|\bmux\.Vars\(|\bchi\.URLParam\("
-)
-GO_CLEAN = re.compile(
-    r"(?<![\w.])(?!strconv\.)(?:\w{1,40}\.){0,4}\w{0,40}(?:[qQ]uote|[eE]scape|[sS]anitiz|[nN]ormaliz|"
-    r"[pP]laceholder)\w{0,40}\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
-)
-
-
-def go_inputs(strs):
-    """Names that hold a request, or a value read from one on the line that assigns it."""
-    return set(re.findall(r"\b(\w+)\s+(?:\*http\.Request|\*gin\.Context|echo\.Context|\*?fiber\.Ctx)\b", strs)) | {
-        m.group(1)
-        for m in re.finditer(r"(?m)^[ \t]*(\w+)(?:,[ \t]*\w+)?[ \t]*:?=(?!=)([^\n]*)", strs)
-        if GO_INPUT.search(m.group(2))
-    }
-
-
-def go_pieces(sql, consts, inputs=frozenset()):
-    """The same for a Go SQL expression: fmt.Sprintf("... %s", x) or "..." + x. None when it can't be read."""
-
-    def origin(a):
-        a = GO_CLEAN.sub('""', a)
-        return (
-            0
-            if not go_dynamic(a, {}, consts)
-            else 2
-            if GO_INPUT.search(a) or inputs & set(re.findall(r"(?<![\w.])\w+", GO_LITERAL.sub("", a)))
-            else 1
-        )
-
-    out, text = [], ""
-    f = re.match(r'\s*fmt\.Sprintf\(\s*("(?:[^"\\]|\\.)*"|`[^`]*`)', sql)
-    if f:
-        args, pos = go_call_args(sql, sql.index("(")), 0
-        if args is None:
-            return None
-        args = iter(args[1:])
-        for v in re.finditer(r"%[-+# 0-9.*\[\]]*([a-zA-Z%])", f.group(1)):
-            text += f.group(1)[pos : v.start()] + "x"
-            pos = v.end()
-            if v.group(1) != "%" and (a := next(args, "")) and v.group(1) not in "dboxXeEfFgGt":
-                out.append((text[:-1], origin(a)))
-        return out
-    blank = GO_LITERAL.sub(lambda m: " " * len(m[0]), sql)
-    depth, last = 0, 0
-    for j, c in enumerate(blank + "+"):
-        depth += (c in "([{") - (c in ")]}")
-        if c == "+" and depth == 0:
-            part, last = sql[last:j].strip(), j + 1
-            if re.fullmatch(GO_LITERAL, part):
-                text += part[1:-1]
-            elif part:
-                inner = go_pieces(part, consts, inputs) if part.startswith("fmt.Sprintf(") else None
-                if len(out) > 200:  # generated, or hostile: the text before each piece would add up to gigabytes
-                    return None
-                out += [(text + t, o) for t, o in inner] if inner is not None else [(text, origin(part))]
-                text += "x"
-    return out
 
 
 def html_clean_names(src, code, seed):
@@ -7018,162 +6132,7 @@ class Scanner:
                     self.add(sev, "AI", p, line, msg, fix)
 
 
-MANIFESTS = {
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "yarn.lock",
-    "pnpm-lock.yaml",
-    "poetry.lock",
-    "uv.lock",
-    "Cargo.lock",
-    "Pipfile.lock",
-    "composer.lock",
-    "Gemfile.lock",
-    "go.mod",
-}
 OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
-
-
-BAD_MANIFEST = (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
-
-
-def parse_manifest(p: Path):
-    """(ecosystem, name, version) for every pinned dependency in a lockfile or manifest; [] for any other file."""
-    deps = read_manifest(p)
-    if not all(isinstance(x, str) for d in deps for x in d):
-        raise TypeError("a name or version is not text")
-    return deps
-
-
-def read_manifest(p: Path):
-    n = p.name
-    if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
-        return []
-    if p.stat().st_size > 64_000_000:
-        raise ValueError("larger than 64 MB")
-    src = p.read_text(encoding="utf-8")
-    if n in ("package-lock.json", "npm-shrinkwrap.json"):
-        d = json.loads(src)
-        if "packages" in d:  # lockfile v2/v3: flat
-            return [
-                ("npm", k.rpartition("node_modules/")[2], v["version"])
-                for k, v in d["packages"].items()
-                if "node_modules/" in k and "version" in v and not v.get("link")
-            ]
-        out, stack = [], [d.get("dependencies") or {}]  # lockfile v1: nested tree
-        while stack:
-            for name, v in stack.pop().items():
-                if "version" in v:
-                    out.append(("npm", name, v["version"]))
-                stack.append(v.get("dependencies") or {})
-        return out
-    if n == "yarn.lock":  # classic and berry: '"name@range":' header, then a version line
-        out = []
-        for block in src.split("\n\n"):
-            h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
-            v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
-            if h and v:
-                out.append(("npm", h.group(1), v.group(1)))
-        return out
-    if n == "pnpm-lock.yaml":  # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
-        return [
-            ("npm", m.group(1), m.group(2))
-            for m in re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)
-        ]
-    if n in ("poetry.lock", "uv.lock", "Cargo.lock"):
-        eco = "crates.io" if n == "Cargo.lock" else "PyPI"
-        return [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
-    if n == "Pipfile.lock":
-        d = json.loads(src)
-        return [
-            ("PyPI", k, v["version"].lstrip("="))
-            for sec in ("default", "develop")
-            for k, v in (d.get(sec) or {}).items()
-            if "version" in v
-        ]
-    if n == "composer.lock":
-        d = json.loads(src)
-        return [
-            ("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []
-        ]
-    if n == "Gemfile.lock":
-        return [
-            ("RubyGems", m.group(1), m.group(2))
-            for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)
-        ]
-    if n == "go.mod":
-        return [
-            ("Go", m.group(1), m.group(2))
-            for m in re.finditer(
-                r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M
-            )
-        ]
-    return [
-        ("PyPI", m.group(1), m.group(2))
-        for m in re.finditer(  # requirements*.txt: only exact pins are checkable
-            r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M
-        )
-    ]
-
-
-def dep_norm(name):
-    return re.sub(r"[-_.]+", "-", name.lower())
-
-
-DEP_INDEX = {  # manifest -> regex whose groups are (name, version) at the entry that pins it
-    "package-lock.json": r'node_modules/((?:@[^/"\n]+/)?[^/"\n]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"([^"]+)"',
-    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]++[^\n]*+\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
-    "pnpm-lock.yaml": r"(?m)^[ \t]+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
-    "Cargo.lock": r'(?m)^name = "([^"]+)"\s*\nversion = "([^"]+)"',
-    "composer.lock": r'"name"\s*:\s*"([^"]+)"\s*,\s*"version"\s*:\s*"v?([^"]+)"',
-    "Gemfile.lock": r"(?m)^    ([\w.\-]+) \(([^)\s]+)",
-    "go.mod": r"(?m)^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)",
-    "Pipfile.lock": r'"([^"]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"==([^"]+)"',
-}
-DEP_INDEX.update(
-    {
-        "npm-shrinkwrap.json": DEP_INDEX["package-lock.json"],
-        "poetry.lock": DEP_INDEX["Cargo.lock"],
-        "uv.lock": DEP_INDEX["Cargo.lock"],
-    }
-)
-
-
-def dep_index(src, manifest):
-    """(normalized name, version) -> line of the entry that pins it, built in one pass over the manifest."""
-    rx = DEP_INDEX.get(manifest, r"(?im)^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)")
-    idx, line, last = {}, 1, 0
-    for m in re.finditer(rx, src):  # count to the name itself: ^\s+ may start the match on a blank line above
-        line += src.count("\n", last, m.start(1))
-        last = m.start(1)
-        idx.setdefault((dep_norm(m.group(1)), m.group(2)), line)
-    return idx
-
-
-def dep_line(src, idx, name, ver):
-    """Line of the entry that pins name@ver, not just the first mention of the name; 0 if not found."""
-    if (dep_norm(name), ver) in idx:
-        return idx[(dep_norm(name), ver)]
-    pos = next(
-        (
-            k
-            for k in (
-                src.find(f'node_modules/{name}"'),
-                src.find(f'"{name}"'),
-                src.find(f"{name}@"),
-                src.find(f"{name}=="),
-                src.find(name),
-            )
-            if k >= 0
-        ),
-        -1,
-    )
-    return src.count("\n", 0, pos) + 1 if pos >= 0 else 0
-
-
-def vkey(v: str):
-    # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
 
 
 OSV_TTL = 24 * 3600
