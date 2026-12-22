@@ -1,0 +1,83 @@
+Move 3 evidence: engines out of breakpoint/legacy.py into breakpoint/engines/ (text, python, go, javascript, formats, manifests, routes), typed for mypy --strict.
+Scanner sha256: c22d9fcca9ec47292ce642d3527e11772b91be538cf3ec97302ec46601bc1ed3 (main ae6c2ba) -> a3e4aae51cafd544a3ad1c899cef0e647d347bab93e17fc9f7f43abae66c0270 (commit 6213185).
+legacy.py: 8,197 -> 7,156 lines (LEGACY_CEILING 7156). mypy --strict on core/ + engines/: 0 errors (16 files).
+What moved: every top-level helper whose dependency closure holds no rule ID and no Scanner (computed by AST, not by hand).
+Behaviour-identical typing changes: two lambdas -> nested defs (2 E731 suppressions gone); grow() generic, working set
+renamed; py_constant reads env.get(name) or () (same truth value); go_pieces' argument iterator renamed; js_tainted
+bisects with key= on the binding's end (the same index as probing with (start,) against (end, name) tuples).
+Moved-code ruff: RUF021 x4, RUF005 x4, SIM300, B905 x4 (strict=False), E741 (rename checked by AST).
+Engines report no rules: no fixtures are due in this PR.
+
+== Tests, separate worktree (CI adds 3.14)
+built file:
+python3.11: 88 ok, exit 0
+python3.12: 88 ok, exit 0
+python3.13: 88 ok, exit 0
+package:
+python3.11: 88 ok, exit 0
+python3.12: 88 ok, exit 0
+python3.13: 88 ok, exit 0
+
+== Findings diff against benchmark/baseline_113 (3 alternating rounds)
+main_1: 32 scans, 182890 findings in base: IDENTICAL
+main_2: 32 scans, 182890 findings in base: IDENTICAL
+main_3: 32 scans, 182890 findings in base: IDENTICAL
+built_1: 32 scans, 182890 findings in base: IDENTICAL
+built_2: 32 scans, 182890 findings in base: IDENTICAL
+built_3: 32 scans, 182890 findings in base: IDENTICAL
+package_1: 32 scans, 182890 findings in base: IDENTICAL
+package_2: 32 scans, 182890 findings in base: IDENTICAL
+package_3: 32 scans, 182890 findings in base: IDENTICAL
+
+== Scan time: total of per-scan perf_counter seconds over the 32 scans, median of 3 rounds, caffeinate -i
+main: runs [149.62, 156.16, 153.77], median 153.77 s, +0.0% vs main
+built: runs [151.65, 155.97, 156.35], median 155.97 s, +1.4% vs main
+package: runs [146.09, 147.25, 146.13], median 146.13 s, -5.0% vs main
+
+== Wheel
+wheel .py files: ['breakpoint_scan.py']
+version: breakpoint 1.1.3
+demo scan rc 1, PY-CMD-INJECTION: 1
+
+== ruff on breakpoint/ + tools/: 87 -> 73 (engines/ clean). Line-level suppressions in breakpoint/: 20 -> 18.
+
+== Scoreboard
+## Maintainability scoreboard: 1/10
+
+Commit 6213185, `breakpoint_scan.py` sha256 a3e4aae51cafd544a3ad1c899cef0e647d347bab93e17fc9f7f43abae66c0270. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 88 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 7156 (`breakpoint/legacy.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 260 functions: 52 over 15, 34 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/; rules/ typed | 0 errors on breakpoint/core, breakpoint/engines; not yet: breakpoint/rules | no |
+| 4 | ruff, pinned config | clean | 73 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 89.0% overall; core/ 87.9% | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 3 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 129 to 173 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md present, docs/adr present | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 1600
+- 115: `Scanner.extract_routes` line 3846
+- 87: `Scanner.check_python_ml` line 2317
+- 78: `main` line 24
+- 71: `Scanner.check_lines` line 2635
+- 71: `Scanner.check_deploy` line 4440
+- 67: `Scanner.py_wrappers` line 3403
+- 66: `Scanner.check_agent_config` line 5653
+- 59: `Scanner.check_llm_output` line 2538
+- 56: `Scanner.check_js_html` line 2993
+
+mypy --strict by code: 
+
+ruff by code: RUF021 47, B905 5, RUF005 4, RUF100 3, E741 3, RUF007 2, B007 2, UP033 2, UP031 2, SIM114 1, SIM105 1, F841 1
+
+CI runs: 51053628225 (ae6c2ba, success) 173 s; 51007445758 (91cd62c, success) 140 s; 50999467900 (46def77, success) 161 s; 50896638749 (6d0d08e, success) 155 s; 50890166618 (e989050, success) 129 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.
