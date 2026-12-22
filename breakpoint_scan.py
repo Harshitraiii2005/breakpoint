@@ -57,6 +57,55 @@ from types import FrameType
 __version__ = "1.1.3"
 
 
+# --- breakpoint/core/budget.py ---
+WATCHED = hasattr(signal, "setitimer")  # not on Windows: there the patterns' own bounds are the only limit
+
+
+class OverBudget(BaseException):
+    """The time budget ran out. Not an Exception, so a rule that tolerates bad input can't swallow it."""
+
+
+def out_of_time(_signum: int, _frame: FrameType | None) -> None:
+    raise OverBudget
+
+
+def arm(seconds: float) -> None:
+    """Start (or with 0, stop) the budget. CPU time, so a busy machine doesn't cause false alarms; it fires again every
+    second,
+    in case the first signal lands where Python drops exceptions. `re` notices signals, so one stuck pattern stops
+    too."""
+    if WATCHED:
+        signal.setitimer(signal.ITIMER_VIRTUAL, seconds, 1.0 if seconds else 0)
+
+
+def watch() -> None:
+    """Install the handler; False where that's impossible (Windows, or not the main thread)."""
+    global WATCHED
+    if WATCHED:
+        try:
+            signal.signal(signal.SIGVTALRM, out_of_time)
+        except ValueError:
+            WATCHED = False
+
+
+class Sources(dict[Path, str]):
+    """path -> text. Looping over budgeted() gives each file its own budget and passes over the ones a check already
+    failed on."""
+
+    def __init__(self, file_budget: float, pass_budget: float) -> None:
+        super().__init__()
+        self.skip: set[Path] = set()
+        self.file_budget, self.pass_budget = file_budget, pass_budget
+
+    def budgeted(self) -> Iterator[tuple[Path, str]]:
+        """Like items(), but arms the file budget before each file and the pass budget once the loop is done."""
+        for p, src in self.items():
+            if p not in self.skip:
+                arm(self.file_budget)
+                yield p, src
+        arm(self.pass_budget)
+
+
 # --- breakpoint/core/git.py ---
 @functools.cache
 def git_env(root: Path | str) -> dict[str, str]:
@@ -230,55 +279,6 @@ def plain(s: object) -> str:
     nothing in it reads as a CI command (GitHub acts on a line that starts with ::, and on ##[ or ##vso[ anywhere)."""
     s = UNPRINTABLE.sub(lambda m: m[0].encode("unicode_escape").decode(), str(s))
     return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
-
-
-# --- breakpoint/core/budget.py ---
-WATCHED = hasattr(signal, "setitimer")  # not on Windows: there the patterns' own bounds are the only limit
-
-
-class OverBudget(BaseException):
-    """The time budget ran out. Not an Exception, so a rule that tolerates bad input can't swallow it."""
-
-
-def out_of_time(_signum: int, _frame: FrameType | None) -> None:
-    raise OverBudget
-
-
-def arm(seconds: float) -> None:
-    """Start (or with 0, stop) the budget. CPU time, so a busy machine doesn't cause false alarms; it fires again every
-    second,
-    in case the first signal lands where Python drops exceptions. `re` notices signals, so one stuck pattern stops
-    too."""
-    if WATCHED:
-        signal.setitimer(signal.ITIMER_VIRTUAL, seconds, 1.0 if seconds else 0)
-
-
-def watch() -> None:
-    """Install the handler; False where that's impossible (Windows, or not the main thread)."""
-    global WATCHED
-    if WATCHED:
-        try:
-            signal.signal(signal.SIGVTALRM, out_of_time)
-        except ValueError:
-            WATCHED = False
-
-
-class Sources(dict[Path, str]):
-    """path -> text. Looping over budgeted() gives each file its own budget and passes over the ones a check already
-    failed on."""
-
-    def __init__(self, file_budget: float, pass_budget: float) -> None:
-        super().__init__()
-        self.skip: set[Path] = set()
-        self.file_budget, self.pass_budget = file_budget, pass_budget
-
-    def budgeted(self) -> Iterator[tuple[Path, str]]:
-        """Like items(), but arms the file budget before each file and the pass budget once the loop is done."""
-        for p, src in self.items():
-            if p not in self.skip:
-                arm(self.file_budget)
-                yield p, src
-        arm(self.pass_budget)
 
 
 # --- breakpoint/core/net.py ---
@@ -504,6 +504,14 @@ def read_source(p: Path) -> tuple[str | None, str | None]:
         )
 
 
+# --- breakpoint/core/settings.py ---
+@dataclass(frozen=True)
+class Settings:
+    file_budget: float = 10.0  # CPU seconds one file may take in one pass
+    pass_budget: float = 60.0  # and the part of a pass that compares files with each other
+    http: Callable[..., Response] = http
+
+
 # --- breakpoint/report.py ---
 BANNER = r"""
   ____                 _    ____       _       _
@@ -604,14 +612,6 @@ def to_sarif(fs):
             }
         ],
     }
-
-
-# --- breakpoint/core/settings.py ---
-@dataclass(frozen=True)
-class Settings:
-    file_budget: float = 10.0  # CPU seconds one file may take in one pass
-    pass_budget: float = 60.0  # and the part of a pass that compares files with each other
-    http: Callable[..., Response] = http
 
 
 # --- breakpoint/core/config.py ---

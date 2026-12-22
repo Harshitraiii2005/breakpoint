@@ -4187,6 +4187,14 @@ def test_single_file_is_built_from_the_package():
     assert b.stale(built, (HERE / "breakpoint_scan.py").read_text(encoding="utf-8")) is None, b.stale(
         built, (HERE / "breakpoint_scan.py").read_text(encoding="utf-8")
     )
+    for seed in ("1", "2"):  # the same file whatever the hash seed (set and dict order must not leak into it)
+        r = subprocess.run(
+            [sys.executable, str(HERE / "tools" / "build_single_file.py"), "--check"],
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            capture_output=True,
+            text=True,
+        )
+        assert r.returncode == 0, (seed, r.stderr)
     lines = built.splitlines()
     at = lines.index("def rule_ids():") + 1
     edited = "\n".join([*lines[: at - 1], "def rule_ids():  # edited by hand", *lines[at:]]) + "\n"
