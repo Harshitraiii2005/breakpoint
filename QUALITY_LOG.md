@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Step 3: ADR 0001 accepted with three amendments (PR #12), scaffold done (`breakpoint/` is the source, `breakpoint_scan.py` is built from it). Next: the first move PR, report + cli. Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Step 3: ADR 0001 accepted with three amendments (PR #12), scaffold done (`breakpoint/` is the source, `breakpoint_scan.py` is built from it). Move 1 (report + cli) done; legacy.py 8,641 lines. Next: core (move 2), with injected settings. Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -43,6 +43,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | format | ruff format and line-length fixes only; AST identical except docstring whitespace | identical (32 scans, 182,890 findings) | 8368a445… → **abeaeab8…**: formatting only | `benchmark/evidence/q1_format.txt` |
 | 2 | rule registry (196 rules: severity, CWE, description, fix), generated `docs/rules.md` with a staleness test; `noqa: B023` with reasons | identical (32 scans, 182,890 findings) | abeaeab8… → **c2491167…**: registry and comments only | `benchmark/evidence/q1_step2.txt` |
 | 3 scaffold | `breakpoint/` package (`__init__`, `legacy`, `__main__`); `tools/build_single_file.py` builds `breakpoint_scan.py`; tests run against both; `test_legacy_shrinks` (ceiling 8,934) | identical for main, built file and package, 3 rounds each (32 scans, 182,890 findings); time median +1.6% built, −2.7% package | c2491167… → **803064d9…**: GENERATED header, section markers, one import sorted | `benchmark/evidence/q1_step3_scaffold.txt` |
+| move 1 | report + cli → `breakpoint/report.py`, `breakpoint/cli.py`; colour styles in one dict cleared in place; rule fixtures start (`tests/rules/`, 1 of 196) | identical for main, built file and package, 3 rounds; time +1.3% built, −2.6% package | 803064d9… → **3e767f0a…** | `benchmark/evidence/q1_move1_report_cli.txt` |
 
 ## Phase 0: release safety
 
@@ -75,6 +76,10 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **ADR 0001 accepted with three amendments (maintainer, 2026-12-22):** the built `breakpoint_scan.py` carries a GENERATED header and the build check names the package file to edit; rule modules register their own rules, with ADR 0002 (rule functions taking a context object) as the follow-up for criterion 8; tests run against the package and the built file, module-global test overrides become injected settings in the core step, and `legacy.py` must shrink in every move PR (`test_legacy_shrinks`) and is deleted when the split is done.
 - **The scoreboard measures `breakpoint/`, not the generated file,** once the package exists: size, complexity and ruff on `breakpoint/` + `tools/`; coverage from package-mode tests; mypy on `breakpoint/` until `core/` exists.
 - **Scan-time gate:** total of per-scan `perf_counter` seconds over the 32 baseline scans, median of 3 alternating rounds against main, with `caffeinate -i` so the Mac can't sleep mid-run.
+
+## Line-level suppressions in breakpoint/ (cap 20, each with a code and a reason)
+
+21 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 6 `E731` (lambdas), 4 `BLE001` (catch-all around one file or one network call). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
 
 ## Open issues
 
