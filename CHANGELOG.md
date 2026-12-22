@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A scan that stops early because its worker processes stopped responding (no file finished for 900 s) now reports `BREAKPOINT-TIMEOUT` with the number of files not analyzed, says the result is incomplete, and **exits 1 regardless of `--fail-on`**. `--allow-incomplete` opts out: the exit code then follows the findings alone. Before, a stuck worker could hang the scan.
+
 ## 1.1.3 (2026-12-21)
 
 Checks for the files AI coding agents load on their own, and a scanner that a hostile repo will find much harder to turn against you. Every number below comes from `benchmark/REPORT.md` (1.1.3 section) and the evidence files it names. All of it is post-hoc: no unseen repos were scanned for this release.

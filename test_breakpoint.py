@@ -207,6 +207,7 @@ def test_stuck_workers_end_the_scan():
         make_repo(d, {"a.py": "x = 1\n", "b.py": "y = 2\n"})
         argv = ["scan", d, "-j", "2", "--fail-on", "CRITICAL", "--json", "-o", os.devnull]
         assert breakpoint_scan.main(argv, stalled) == 1
+        assert breakpoint_scan.main([*argv, "--allow-incomplete"], stalled) == 0  # opted out: exit by the findings
         assert breakpoint_scan.main([*argv[:2], "-j", "1", *argv[4:]], stalled) == 0  # one process: nothing to stall
 
 

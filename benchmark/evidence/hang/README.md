@@ -26,8 +26,8 @@ pool worker (through `sitecustomize`, loaded only by the test processes).
 
 Checked as asked: the per-file CPU budget (`ITIMER_VIRTUAL`, disarmed in `scan_one`'s `finally`), result-queue
 backpressure, shutdown waiting on a stuck worker, spawn (macOS, these runs) vs fork (Linux, CI 3.11 to 3.14): no run
-under any of these conditions hung. Fork wasn't stressed locally (macOS spawns); CI on Linux has run the suite green on
-every push.
+under any of these conditions hung. Fork wasn't stressed: macOS spawns. CI runs on `ubuntu-latest` (`.github/workflows/ci.yml`), where 3.11 to 3.13
+fork, and the CI runs recorded in this repo's evidence files all passed.
 
 ## Safety net, whatever the cause
 

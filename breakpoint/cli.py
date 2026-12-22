@@ -66,6 +66,11 @@ def main(argv=None, settings=None):
         action="store_true",
         help="with --url: also send malformed POST/PUT/PATCH bodies (WRITES DATA; staging only)",
     )
+    sp.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="a scan that stops early (BREAKPOINT-TIMEOUT) exits by its findings, not 1",
+    )
     sp.add_argument("--llm", action="store_true", help="AI review of the riskiest files (needs ANTHROPIC_API_KEY)")
     sp.add_argument("--llm-max-files", type=int, default=15)
     sp.add_argument("--model", default=os.environ.get("BREAKPOINT_MODEL", "claude-sonnet-5-5"))
@@ -214,5 +219,5 @@ def main(argv=None, settings=None):
             print(file=out)
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    # a scan that ended early (BREAKPOINT-TIMEOUT) never passes the gate, whatever --fail-on says
-    return 1 if sc.ended or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
+    # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete
+    return 1 if (sc.ended and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
