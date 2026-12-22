@@ -2606,7 +2606,8 @@ def test_new_checks_stay_fast_on_hostile_files():
         p, sc = Path("/repo") / name, breakpoint_scan.Scanner(Path("/repo"))
         sc.text[p] = head + x * (120_000 // len(x))
         t = time.time()
-        found, _ = breakpoint_scan.scan_one((Path("/repo"), p, sc.text[p], True))
+        budgets = sc.settings.file_budget, sc.settings.pass_budget
+        found, _ = breakpoint_scan.scan_one((Path("/repo"), p, sc.text[p], True, *budgets))
         sc.check_cmd_wrappers()
         sc.check_auth_consistency()
         assert time.time() - t < 10, (name, time.time() - t)
