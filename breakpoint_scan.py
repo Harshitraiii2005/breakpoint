@@ -51,7 +51,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import FrameType
-from typing import TypeVar
+from typing import Any, TypeVar, TypedDict
 
 
 # --- breakpoint/__init__.py ---
@@ -645,168 +645,6 @@ def go_pieces(
                 out += [(text + t, o) for t, o in inner] if inner is not None else [(text, origin(part))]
                 text += "x"
     return out
-
-
-# --- breakpoint/engines/manifests.py ---
-Dep = tuple[str, str, str]  # (ecosystem, name, version)
-
-MANIFESTS = {
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "yarn.lock",
-    "pnpm-lock.yaml",
-    "poetry.lock",
-    "uv.lock",
-    "Cargo.lock",
-    "Pipfile.lock",
-    "composer.lock",
-    "Gemfile.lock",
-    "go.mod",
-}
-
-
-BAD_MANIFEST = (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
-
-
-def parse_manifest(p: Path) -> list[Dep]:
-    """(ecosystem, name, version) for every pinned dependency in a lockfile or manifest; [] for any other file."""
-    deps = read_manifest(p)
-    if not all(isinstance(x, str) for d in deps for x in d):
-        raise TypeError("a name or version is not text")
-    return deps
-
-
-def read_manifest(p: Path) -> list[Dep]:
-    n = p.name
-    if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
-        return []
-    if p.stat().st_size > 64_000_000:
-        raise ValueError("larger than 64 MB")
-    src = p.read_text(encoding="utf-8")
-    if n in ("package-lock.json", "npm-shrinkwrap.json"):
-        d = json.loads(src)
-        if "packages" in d:  # lockfile v2/v3: flat
-            return [
-                ("npm", k.rpartition("node_modules/")[2], v["version"])
-                for k, v in d["packages"].items()
-                if "node_modules/" in k and "version" in v and not v.get("link")
-            ]
-        out: list[Dep] = []
-        stack = [d.get("dependencies") or {}]  # lockfile v1: nested tree
-        while stack:
-            for name, v in stack.pop().items():
-                if "version" in v:
-                    out.append(("npm", name, v["version"]))
-                stack.append(v.get("dependencies") or {})
-        return out
-    if n == "yarn.lock":  # classic and berry: '"name@range":' header, then a version line
-        out = []
-        for block in src.split("\n\n"):
-            h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
-            v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
-            if h and v:
-                out.append(("npm", h.group(1), v.group(1)))
-        return out
-    if n == "pnpm-lock.yaml":  # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
-        return [
-            ("npm", m.group(1), m.group(2))
-            for m in re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)
-        ]
-    if n in ("poetry.lock", "uv.lock", "Cargo.lock"):
-        eco = "crates.io" if n == "Cargo.lock" else "PyPI"
-        return [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
-    if n == "Pipfile.lock":
-        d = json.loads(src)
-        return [
-            ("PyPI", k, v["version"].lstrip("="))
-            for sec in ("default", "develop")
-            for k, v in (d.get(sec) or {}).items()
-            if "version" in v
-        ]
-    if n == "composer.lock":
-        d = json.loads(src)
-        return [
-            ("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []
-        ]
-    if n == "Gemfile.lock":
-        return [
-            ("RubyGems", m.group(1), m.group(2))
-            for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)
-        ]
-    if n == "go.mod":
-        return [
-            ("Go", m.group(1), m.group(2))
-            for m in re.finditer(
-                r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M
-            )
-        ]
-    return [
-        ("PyPI", m.group(1), m.group(2))
-        for m in re.finditer(  # requirements*.txt: only exact pins are checkable
-            r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M
-        )
-    ]
-
-
-def dep_norm(name: str) -> str:
-    return re.sub(r"[-_.]+", "-", name.lower())
-
-
-DEP_INDEX = {  # manifest -> regex whose groups are (name, version) at the entry that pins it
-    "package-lock.json": r'node_modules/((?:@[^/"\n]+/)?[^/"\n]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"([^"]+)"',
-    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]++[^\n]*+\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
-    "pnpm-lock.yaml": r"(?m)^[ \t]+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
-    "Cargo.lock": r'(?m)^name = "([^"]+)"\s*\nversion = "([^"]+)"',
-    "composer.lock": r'"name"\s*:\s*"([^"]+)"\s*,\s*"version"\s*:\s*"v?([^"]+)"',
-    "Gemfile.lock": r"(?m)^    ([\w.\-]+) \(([^)\s]+)",
-    "go.mod": r"(?m)^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)",
-    "Pipfile.lock": r'"([^"]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"==([^"]+)"',
-}
-DEP_INDEX.update(
-    {
-        "npm-shrinkwrap.json": DEP_INDEX["package-lock.json"],
-        "poetry.lock": DEP_INDEX["Cargo.lock"],
-        "uv.lock": DEP_INDEX["Cargo.lock"],
-    }
-)
-
-
-def dep_index(src: str, manifest: str) -> dict[tuple[str, str], int]:
-    """(normalized name, version) -> line of the entry that pins it, built in one pass over the manifest."""
-    rx = DEP_INDEX.get(manifest, r"(?im)^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)")
-    idx: dict[tuple[str, str], int] = {}
-    line, last = 1, 0
-    for m in re.finditer(rx, src):  # count to the name itself: ^\s+ may start the match on a blank line above
-        line += src.count("\n", last, m.start(1))
-        last = m.start(1)
-        idx.setdefault((dep_norm(m.group(1)), m.group(2)), line)
-    return idx
-
-
-def dep_line(src: str, idx: Mapping[tuple[str, str], int], name: str, ver: str) -> int:
-    """Line of the entry that pins name@ver, not just the first mention of the name; 0 if not found."""
-    if (dep_norm(name), ver) in idx:
-        return idx[(dep_norm(name), ver)]
-    pos = next(
-        (
-            k
-            for k in (
-                src.find(f'node_modules/{name}"'),
-                src.find(f'"{name}"'),
-                src.find(f"{name}@"),
-                src.find(f"{name}=="),
-                src.find(name),
-            )
-            if k >= 0
-        ),
-        -1,
-    )
-    return src.count("\n", 0, pos) + 1 if pos >= 0 else 0
-
-
-def vkey(v: str) -> tuple[int, ...]:
-    # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
 
 
 # --- breakpoint/engines/python.py ---
@@ -1815,6 +1653,245 @@ def js_pieces(expr: str, src: str) -> list[tuple[str, int]]:
     return out
 
 
+# --- breakpoint/engines/manifests.py ---
+Dep = tuple[str, str, str]  # (ecosystem, name, version)
+
+MANIFESTS = {
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "poetry.lock",
+    "uv.lock",
+    "Cargo.lock",
+    "Pipfile.lock",
+    "composer.lock",
+    "Gemfile.lock",
+    "go.mod",
+}
+
+
+BAD_MANIFEST = (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+
+
+def parse_manifest(p: Path) -> list[Dep]:
+    """(ecosystem, name, version) for every pinned dependency in a lockfile or manifest; [] for any other file."""
+    deps = read_manifest(p)
+    if not all(isinstance(x, str) for d in deps for x in d):
+        raise TypeError("a name or version is not text")
+    return deps
+
+
+def read_manifest(p: Path) -> list[Dep]:
+    n = p.name
+    if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
+        return []
+    if p.stat().st_size > 64_000_000:
+        raise ValueError("larger than 64 MB")
+    src = p.read_text(encoding="utf-8")
+    if n in ("package-lock.json", "npm-shrinkwrap.json"):
+        d = json.loads(src)
+        if "packages" in d:  # lockfile v2/v3: flat
+            return [
+                ("npm", k.rpartition("node_modules/")[2], v["version"])
+                for k, v in d["packages"].items()
+                if "node_modules/" in k and "version" in v and not v.get("link")
+            ]
+        out: list[Dep] = []
+        stack = [d.get("dependencies") or {}]  # lockfile v1: nested tree
+        while stack:
+            for name, v in stack.pop().items():
+                if "version" in v:
+                    out.append(("npm", name, v["version"]))
+                stack.append(v.get("dependencies") or {})
+        return out
+    if n == "yarn.lock":  # classic and berry: '"name@range":' header, then a version line
+        out = []
+        for block in src.split("\n\n"):
+            h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
+            v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
+            if h and v:
+                out.append(("npm", h.group(1), v.group(1)))
+        return out
+    if n == "pnpm-lock.yaml":  # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
+        return [
+            ("npm", m.group(1), m.group(2))
+            for m in re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)
+        ]
+    if n in ("poetry.lock", "uv.lock", "Cargo.lock"):
+        eco = "crates.io" if n == "Cargo.lock" else "PyPI"
+        return [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
+    if n == "Pipfile.lock":
+        d = json.loads(src)
+        return [
+            ("PyPI", k, v["version"].lstrip("="))
+            for sec in ("default", "develop")
+            for k, v in (d.get(sec) or {}).items()
+            if "version" in v
+        ]
+    if n == "composer.lock":
+        d = json.loads(src)
+        return [
+            ("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []
+        ]
+    if n == "Gemfile.lock":
+        return [
+            ("RubyGems", m.group(1), m.group(2))
+            for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)
+        ]
+    if n == "go.mod":
+        return [
+            ("Go", m.group(1), m.group(2))
+            for m in re.finditer(
+                r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M
+            )
+        ]
+    return [
+        ("PyPI", m.group(1), m.group(2))
+        for m in re.finditer(  # requirements*.txt: only exact pins are checkable
+            r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M
+        )
+    ]
+
+
+def dep_norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower())
+
+
+DEP_INDEX = {  # manifest -> regex whose groups are (name, version) at the entry that pins it
+    "package-lock.json": r'node_modules/((?:@[^/"\n]+/)?[^/"\n]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"([^"]+)"',
+    "yarn.lock": r'(?m)^"?(@?[^@"\s,]+)@[^\n]*\n(?:[ \t]++[^\n]*+\n){0,8}?[ \t]+version:?\s+"?([^"\s]+)',
+    "pnpm-lock.yaml": r"(?m)^[ \t]+'?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)",
+    "Cargo.lock": r'(?m)^name = "([^"]+)"\s*\nversion = "([^"]+)"',
+    "composer.lock": r'"name"\s*:\s*"([^"]+)"\s*,\s*"version"\s*:\s*"v?([^"]+)"',
+    "Gemfile.lock": r"(?m)^    ([\w.\-]+) \(([^)\s]+)",
+    "go.mod": r"(?m)^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)",
+    "Pipfile.lock": r'"([^"]+)"\s*:\s*\{[^{}]{0,400}?"version"\s*:\s*"==([^"]+)"',
+}
+DEP_INDEX.update(
+    {
+        "npm-shrinkwrap.json": DEP_INDEX["package-lock.json"],
+        "poetry.lock": DEP_INDEX["Cargo.lock"],
+        "uv.lock": DEP_INDEX["Cargo.lock"],
+    }
+)
+
+
+def dep_index(src: str, manifest: str) -> dict[tuple[str, str], int]:
+    """(normalized name, version) -> line of the entry that pins it, built in one pass over the manifest."""
+    rx = DEP_INDEX.get(manifest, r"(?im)^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)")
+    idx: dict[tuple[str, str], int] = {}
+    line, last = 1, 0
+    for m in re.finditer(rx, src):  # count to the name itself: ^\s+ may start the match on a blank line above
+        line += src.count("\n", last, m.start(1))
+        last = m.start(1)
+        idx.setdefault((dep_norm(m.group(1)), m.group(2)), line)
+    return idx
+
+
+def dep_line(src: str, idx: Mapping[tuple[str, str], int], name: str, ver: str) -> int:
+    """Line of the entry that pins name@ver, not just the first mention of the name; 0 if not found."""
+    if (dep_norm(name), ver) in idx:
+        return idx[(dep_norm(name), ver)]
+    pos = next(
+        (
+            k
+            for k in (
+                src.find(f'node_modules/{name}"'),
+                src.find(f'"{name}"'),
+                src.find(f"{name}@"),
+                src.find(f"{name}=="),
+                src.find(name),
+            )
+            if k >= 0
+        ),
+        -1,
+    )
+    return src.count("\n", 0, pos) + 1 if pos >= 0 else 0
+
+
+def vkey(v: str) -> tuple[int, ...]:
+    # NOTE: numeric-tuple version order; ignores pre-release tags, per-ecosystem comparators if that bites
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+
+
+OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
+OSV_TTL = 24 * 3600
+
+OsvJson = dict[str, Any]  # an advisory as api.osv.dev sends it: read only by osv_severity and osv_fixed
+
+
+class OsvCache(TypedDict):
+    q: dict[str, tuple[float, list[str]]]  # "eco|name|version" -> (time, advisory ids)
+    v: dict[str, tuple[float, OsvJson]]  # advisory id -> (time, advisory)
+
+
+def osv_cache_path() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "breakpoint" / "osv.json"
+
+
+def osv_cache_load() -> OsvCache:
+    """OSV answers from the last 24 h: {"q": {"eco|name|version": [time, ids]}, "v": {id: [time, advisory]}}."""
+    try:
+        c: OsvCache = json.loads(osv_cache_path().read_text(encoding="utf-8"))
+        if isinstance(c.get("q"), dict) and isinstance(c.get("v"), dict):
+            return c
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"q": {}, "v": {}}
+
+
+def osv_cache_save(c: OsvCache, now: float) -> None:
+    p = osv_cache_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        kept = {k: {key: e for key, e in c[k].items() if now - e[0] < OSV_TTL} for k in ("q", "v")}
+        tmp = p.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(kept), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:  # read-only home in CI: run uncached
+        pass
+
+
+def osv_detail(vid: str, fetch: Callable[..., Response]) -> tuple[str, OsvJson]:
+    st, _, b, _ = fetch(
+        "GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2
+    )
+    try:
+        d = json.loads(b) if st == 200 else {}
+    except ValueError:
+        d = {}
+    return vid, d if isinstance(d, dict) else {}
+
+
+def osv_details(ids: list[str], cache: OsvCache, now: float, fetch: Callable[..., Response]) -> None:
+    """Fetch the advisories the cache lacks or holds for over a day."""
+    with ThreadPoolExecutor(8) as ex:
+        for vid, d in ex.map(
+            functools.partial(osv_detail, fetch=fetch),
+            [i for i in ids if now - cache["v"].get(i, (0, {}))[0] >= OSV_TTL],
+        ):
+            if d:  # a failed fetch is retried next run, never cached
+                cache["v"][vid] = (now, d)
+
+
+def osv_severity(advisory: OsvJson) -> str | None:
+    return OSV_SEV.get(str((advisory.get("database_specific") or {}).get("severity", "")).upper())
+
+
+def osv_fixed(advisory: OsvJson, name: str, ver: str) -> list[str]:
+    """The advisory's fixed releases above ver, for this package (git ranges aside)."""
+    return [
+        e["fixed"]
+        for a in advisory.get("affected") or []
+        if str((a.get("package") or {}).get("name", "")).lower() == name.lower()
+        for r in a.get("ranges") or []
+        if r.get("type") != "GIT"
+        for e in r.get("events") or []
+        if "fixed" in e and vkey(e["fixed"]) > vkey(ver)
+    ]
+
+
 # --- breakpoint/report.py ---
 BANNER = r"""
   ____                 _    ____       _       _
@@ -2191,6 +2268,126 @@ class AiReviewChecks(ScanBase):
                     self.add("MEDIUM", "BREAKPOINT-CHECK-FAILED", p, 0, f"AI review incomplete: {err}")
                 for sev, line, msg, fix in items:
                     self.add(sev, "AI", p, line, msg, fix)
+
+
+# --- breakpoint/rules/deps.py ---
+RULES_DEPS = {
+    "DEP-VULN": Rule(
+        "CRITICAL", 1395, "A pinned dependency with known vulnerabilities in OSV.", "Upgrade to a fixed version."
+    ),
+}
+
+
+def dep_severity(ids: list[str], info: dict[str, OsvJson]) -> str:
+    known = [s for s in (osv_severity(info[i]) for i in ids) if s]
+    return min(known, key=RANK.__getitem__) if known else "HIGH"  # unrated advisory: assume it matters
+
+
+def dep_fix(name: str, ver: str, ids: list[str], info: dict[str, OsvJson]) -> str:
+    """Per advisory, the lowest fixed release above ours; the highest of those clears them all."""
+    need: list[str] = []
+    unfixed = 0
+    for i in ids:
+        fx = osv_fixed(info[i], name, ver)
+        if fx:
+            need.append(min(fx, key=vkey))
+        else:
+            unfixed += 1
+    return (
+        (f"Upgrade to {max(need, key=vkey)} or later" if need else "No fixed release published: replace or mitigate")
+        + (f" ({unfixed} of the advisories have no fix yet)" if need and unfixed else "")
+        + f"; https://osv.dev/vulnerability/{ids[0]}"
+    )
+
+
+def manifest_text(p: Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+class DepsChecks(ScanBase):
+    def manifest_deps(self) -> dict[Dep, Path]:
+        """(ecosystem, name, version) -> the manifest it came from."""
+        deps: dict[Dep, Path] = {}
+        for p in self.files:
+            try:
+                for d in parse_manifest(p):
+                    deps.setdefault(d, p)
+            except BAD_MANIFEST as e:
+                self.add(
+                    "MEDIUM",
+                    "BREAKPOINT-CHECK-FAILED",
+                    p,
+                    0,
+                    f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked",
+                )
+        return deps
+
+    def osv_query(self, todo: list[Dep], cache: OsvCache, now: float) -> bool:
+        """Ask OSV which advisories affect each dependency, into the cache. False (and reported) if OSV failed."""
+        for i in range(0, len(todo), 1000):  # OSV batch limit
+            batch = todo[i : i + 1000]
+            body = json.dumps(
+                {"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]}
+            )
+            st, _, b, _ = self.settings.http(
+                "POST",
+                "https://api.osv.dev/v1/querybatch",
+                body,
+                {"Content-Type": "application/json"},
+                timeout=60,
+                limit=None,
+                retries=2,
+            )
+            try:
+                results = json.loads(b)["results"] if st == 200 else None
+            except (ValueError, KeyError):
+                results = None
+            if results is None:
+                self.add(
+                    "MEDIUM",
+                    "BREAKPOINT-CHECK-FAILED",
+                    None,
+                    0,
+                    f"OSV lookup failed ({st or b[:120]}); dependency CVEs were NOT checked",
+                )
+                return False
+            # NOTE: ignores OSV next_page_token (only packages with 1000+ advisories hit it)
+            for dep, res in zip(batch, results, strict=False):
+                cache["q"]["|".join(dep)] = (now, sorted(v["id"] for v in res.get("vulns") or []))
+        return True
+
+    def check_deps(self) -> None:
+        self.phase("dependency vulnerabilities (api.osv.dev)")
+        deps = self.manifest_deps()
+        self.stats["deps"] = len(deps)
+        uniq, cache, now = sorted(deps), osv_cache_load(), time.time()
+        todo = [d for d in uniq if now - cache["q"].get("|".join(d), (0, []))[0] >= OSV_TTL]
+        if not self.osv_query(todo, cache, now):
+            return
+        vulns = {d: cache["q"]["|".join(d)][1] for d in uniq if cache["q"]["|".join(d)][1]}
+        need = sorted({i for ids in vulns.values() for i in ids})
+        osv_details(need, cache, now, self.settings.http)
+        osv_cache_save(cache, now)
+        info = {i: cache["v"].get(i, (0, {}))[1] for i in need}
+        texts: dict[Path, tuple[str, dict[tuple[str, str], int]]] = {}
+        for (eco, name, ver), ids in sorted(vulns.items()):
+            p = deps[(eco, name, ver)]
+            if p not in texts:
+                src = manifest_text(p)
+                texts[p] = (src, dep_index(src, p.name))
+            src, index = texts[p]
+            more = f" (+{len(ids) - 4} more)" if len(ids) > 4 else ""
+            self.add(
+                dep_severity(ids, info),
+                "DEP-VULN",
+                p,
+                dep_line(src, index, name, ver),
+                f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}",
+                dep_fix(name, ver, ids, info),
+            )
 
 
 # --- breakpoint/legacy.py ---
@@ -3393,7 +3590,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(AiReviewChecks):
+class Scanner(DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -7937,165 +8134,6 @@ class Scanner(AiReviewChecks):
                     if st is not None and re.search(r"Traceback \(most recent|SQLSTATE", b):
                         self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals on {tag}")
 
-    # ------------------------------------------------------------ dependency CVEs
-    def check_deps(self):
-        self.phase("dependency vulnerabilities (api.osv.dev)")
-        deps = {}  # (ecosystem, name, version) -> manifest it came from
-        for p in self.files:
-            try:
-                for d in parse_manifest(p):
-                    deps.setdefault(d, p)
-            except BAD_MANIFEST as e:
-                self.add(
-                    "MEDIUM",
-                    "BREAKPOINT-CHECK-FAILED",
-                    p,
-                    0,
-                    f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked",
-                )
-        self.stats["deps"] = len(deps)
-        uniq, cache, now = sorted(deps), osv_cache_load(), time.time()
-        todo = [d for d in uniq if now - cache["q"].get("|".join(d), [0])[0] >= OSV_TTL]
-        for i in range(0, len(todo), 1000):  # OSV batch limit
-            batch = todo[i : i + 1000]
-            body = json.dumps(
-                {"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]}
-            )
-            st, _, b, _ = self.settings.http(
-                "POST",
-                "https://api.osv.dev/v1/querybatch",
-                body,
-                {"Content-Type": "application/json"},
-                timeout=60,
-                limit=None,
-                retries=2,
-            )
-            try:
-                results = json.loads(b)["results"] if st == 200 else None
-            except (ValueError, KeyError):
-                results = None
-            if results is None:
-                self.add(
-                    "MEDIUM",
-                    "BREAKPOINT-CHECK-FAILED",
-                    None,
-                    0,
-                    f"OSV lookup failed ({st or b[:120]}); dependency CVEs were NOT checked",
-                )
-                return
-            # NOTE: ignores OSV next_page_token (only packages with 1000+ advisories hit it)
-            for dep, res in zip(batch, results):
-                cache["q"]["|".join(dep)] = [now, sorted(v["id"] for v in res.get("vulns") or [])]
-        vulns = {d: cache["q"]["|".join(d)][1] for d in uniq if cache["q"]["|".join(d)][1]}
-        need = sorted({i for ids in vulns.values() for i in ids})
-        with ThreadPoolExecutor(8) as ex:
-            for vid, d in ex.map(
-                functools.partial(osv_detail, fetch=self.settings.http),
-                [i for i in need if now - cache["v"].get(i, [0])[0] >= OSV_TTL],
-            ):
-                if d:  # a failed fetch is retried next run, never cached
-                    cache["v"][vid] = [now, d]
-        osv_cache_save(cache, now)
-        info = {i: cache["v"].get(i, [0, {}])[1] for i in need}
-        texts, indexes = {}, {}
-        for (eco, name, ver), ids in sorted(vulns.items()):
-            p = deps[(eco, name, ver)]
-            known = [
-                s
-                for s in (
-                    OSV_SEV.get(str((info[i].get("database_specific") or {}).get("severity", "")).upper()) for i in ids
-                )
-                if s
-            ]
-            sev = min(known, key=RANK.get) if known else "HIGH"  # unrated advisory: assume it matters
-            need, unfixed = [], 0  # per advisory: lowest fixed release above ours; the max of those clears them all
-            for i in ids:
-                fx = [
-                    e["fixed"]
-                    for a in info[i].get("affected") or []
-                    if str((a.get("package") or {}).get("name", "")).lower() == name.lower()
-                    for r in a.get("ranges") or []
-                    if r.get("type") != "GIT"
-                    for e in r.get("events") or []
-                    if "fixed" in e and vkey(e["fixed"]) > vkey(ver)
-                ]
-                if fx:
-                    need.append(min(fx, key=vkey))
-                else:
-                    unfixed += 1
-            fix = (
-                (
-                    f"Upgrade to {max(need, key=vkey)} or later"
-                    if need
-                    else "No fixed release published: replace or mitigate"
-                )
-                + (f" ({unfixed} of the advisories have no fix yet)" if need and unfixed else "")
-                + f"; https://osv.dev/vulnerability/{ids[0]}"
-            )
-            if p not in texts:
-                try:
-                    texts[p] = p.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    texts[p] = ""
-            src = texts[p]
-            if p not in indexes:
-                indexes[p] = dep_index(src, p.name)
-            more = f" (+{len(ids) - 4} more)" if len(ids) > 4 else ""
-            self.add(
-                sev,
-                "DEP-VULN",
-                p,
-                dep_line(src, indexes[p], name, ver),
-                f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}",
-                fix,
-            )
-
-    # ------------------------------------------------------------ AI review
-
-
-OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
-
-
-OSV_TTL = 24 * 3600
-
-
-def osv_cache_path():
-    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "breakpoint" / "osv.json"
-
-
-def osv_cache_load():
-    """OSV answers from the last 24 h: {"q": {"eco|name|version": [time, ids]}, "v": {id: [time, advisory]}}."""
-    try:
-        c = json.loads(osv_cache_path().read_text(encoding="utf-8"))
-        if isinstance(c.get("q"), dict) and isinstance(c.get("v"), dict):
-            return c
-    except (OSError, ValueError, AttributeError):
-        pass
-    return {"q": {}, "v": {}}
-
-
-def osv_cache_save(c, now):
-    p = osv_cache_path()
-    try:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        c = {k: {key: e for key, e in c[k].items() if now - e[0] < OSV_TTL} for k in ("q", "v")}
-        tmp = p.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(c), encoding="utf-8")
-        os.replace(tmp, p)
-    except OSError:  # read-only home in CI: run uncached
-        pass
-
-
-def osv_detail(vid, fetch):
-    st, _, b, _ = fetch(
-        "GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2
-    )
-    try:
-        d = json.loads(b) if st == 200 else {}
-    except ValueError:
-        d = {}
-    return vid, d if isinstance(d, dict) else {}
-
 
 # ---------------------------------------------------------------- config, diff, baseline
 RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
@@ -8333,9 +8371,6 @@ RULES = {
     ),
     "DEP-UNPINNED": Rule(
         "LOW", 829, "A Python requirement without an exact version.", "Pin it with ==, or install from a lockfile."
-    ),
-    "DEP-VULN": Rule(
-        "CRITICAL", 1395, "A pinned dependency with known vulnerabilities in OSV.", "Upgrade to a fixed version."
     ),
     "DEP-WILDCARD": Rule(
         "MEDIUM",
@@ -8944,7 +8979,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_AI_REVIEW
+} | RULES_AI_REVIEW | RULES_DEPS
 
 
 def rule_ids():

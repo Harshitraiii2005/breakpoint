@@ -48,7 +48,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 6861  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6693  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4225,8 +4225,25 @@ def ai_recorded(method, url, data=None, headers=None, **kw):
     return 200, {}, json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}), 0.0
 
 
-# Rules that need the network: their fixtures scan with these arguments, environment and recorded HTTP answers.
-NETWORK_FIXTURES = {"AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, ai_recorded)}
+def osv_recorded(method, url, data=None, headers=None, **kw):
+    """api.osv.dev's answers, recorded: every package queried has advisory GHSA-fixture, CRITICAL, fixed in 99.0."""
+    if url.endswith("/querybatch"):
+        results = [{"vulns": [{"id": "GHSA-fixture"}]} for _ in json.loads(data)["queries"]]
+        return 200, {}, json.dumps({"results": results}), 0.0
+    advisory = {
+        "id": "GHSA-fixture",
+        "database_specific": {"severity": "CRITICAL"},
+        "affected": [{"package": {"name": "flask"}, "ranges": [{"type": "ECOSYSTEM", "events": [{"fixed": "99.0"}]}]}],
+    }
+    return 200, {}, json.dumps(advisory), 0.0
+
+
+# Rules that need the network: their fixtures scan with these arguments, environment and recorded HTTP answers
+# (and an empty OSV cache).
+NETWORK_FIXTURES = {
+    "AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, ai_recorded),
+    "DEP-VULN": (["--deps"], {}, osv_recorded),
+}
 
 
 def fixture_findings(src, extra=(), settings=None):
@@ -4266,6 +4283,8 @@ def test_rule_fixtures():
         assert any((rule_dir / "negative").rglob("*.*")), f"{rule}: the negative fixture is empty"
         extra, env, fetch = NETWORK_FIXTURES.get(rule, ((), {}, None))
         settings = fetch and breakpoint_scan.Settings(http=fetch)
+        cache = tempfile.TemporaryDirectory()
+        env = {**env, "XDG_CACHE_HOME": cache.name}
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
         try:
@@ -4279,6 +4298,7 @@ def test_rule_fixtures():
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+            cache.cleanup()
 
 
 def test_legacy_shrinks():

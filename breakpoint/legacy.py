@@ -5,17 +5,13 @@ import bisect
 import functools
 import itertools
 import json
-import os
 import re
 import subprocess
-import time
 import tomllib
 import unicodedata
-import urllib.parse
-import urllib.request
 import warnings
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
@@ -64,7 +60,6 @@ from breakpoint.engines.javascript import (
     js_taint_index,
     js_tainted,
 )
-from breakpoint.engines.manifests import BAD_MANIFEST, dep_index, dep_line, parse_manifest, vkey
 from breakpoint.engines.python import (
     dotted,
     grow,
@@ -90,6 +85,7 @@ from breakpoint.engines.text import (
     views,
 )
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
+from breakpoint.rules.deps import RULES_DEPS, DepsChecks
 
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
 SEED_DATA = re.compile(
@@ -1290,7 +1286,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(AiReviewChecks):
+class Scanner(DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -5834,165 +5830,6 @@ class Scanner(AiReviewChecks):
                     if st is not None and re.search(r"Traceback \(most recent|SQLSTATE", b):
                         self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals on {tag}")
 
-    # ------------------------------------------------------------ dependency CVEs
-    def check_deps(self):
-        self.phase("dependency vulnerabilities (api.osv.dev)")
-        deps = {}  # (ecosystem, name, version) -> manifest it came from
-        for p in self.files:
-            try:
-                for d in parse_manifest(p):
-                    deps.setdefault(d, p)
-            except BAD_MANIFEST as e:
-                self.add(
-                    "MEDIUM",
-                    "BREAKPOINT-CHECK-FAILED",
-                    p,
-                    0,
-                    f"Could not parse dependency manifest ({type(e).__name__}: {e}); its packages were NOT checked",
-                )
-        self.stats["deps"] = len(deps)
-        uniq, cache, now = sorted(deps), osv_cache_load(), time.time()
-        todo = [d for d in uniq if now - cache["q"].get("|".join(d), [0])[0] >= OSV_TTL]
-        for i in range(0, len(todo), 1000):  # OSV batch limit
-            batch = todo[i : i + 1000]
-            body = json.dumps(
-                {"queries": [{"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in batch]}
-            )
-            st, _, b, _ = self.settings.http(
-                "POST",
-                "https://api.osv.dev/v1/querybatch",
-                body,
-                {"Content-Type": "application/json"},
-                timeout=60,
-                limit=None,
-                retries=2,
-            )
-            try:
-                results = json.loads(b)["results"] if st == 200 else None
-            except (ValueError, KeyError):
-                results = None
-            if results is None:
-                self.add(
-                    "MEDIUM",
-                    "BREAKPOINT-CHECK-FAILED",
-                    None,
-                    0,
-                    f"OSV lookup failed ({st or b[:120]}); dependency CVEs were NOT checked",
-                )
-                return
-            # NOTE: ignores OSV next_page_token (only packages with 1000+ advisories hit it)
-            for dep, res in zip(batch, results):
-                cache["q"]["|".join(dep)] = [now, sorted(v["id"] for v in res.get("vulns") or [])]
-        vulns = {d: cache["q"]["|".join(d)][1] for d in uniq if cache["q"]["|".join(d)][1]}
-        need = sorted({i for ids in vulns.values() for i in ids})
-        with ThreadPoolExecutor(8) as ex:
-            for vid, d in ex.map(
-                functools.partial(osv_detail, fetch=self.settings.http),
-                [i for i in need if now - cache["v"].get(i, [0])[0] >= OSV_TTL],
-            ):
-                if d:  # a failed fetch is retried next run, never cached
-                    cache["v"][vid] = [now, d]
-        osv_cache_save(cache, now)
-        info = {i: cache["v"].get(i, [0, {}])[1] for i in need}
-        texts, indexes = {}, {}
-        for (eco, name, ver), ids in sorted(vulns.items()):
-            p = deps[(eco, name, ver)]
-            known = [
-                s
-                for s in (
-                    OSV_SEV.get(str((info[i].get("database_specific") or {}).get("severity", "")).upper()) for i in ids
-                )
-                if s
-            ]
-            sev = min(known, key=RANK.get) if known else "HIGH"  # unrated advisory: assume it matters
-            need, unfixed = [], 0  # per advisory: lowest fixed release above ours; the max of those clears them all
-            for i in ids:
-                fx = [
-                    e["fixed"]
-                    for a in info[i].get("affected") or []
-                    if str((a.get("package") or {}).get("name", "")).lower() == name.lower()
-                    for r in a.get("ranges") or []
-                    if r.get("type") != "GIT"
-                    for e in r.get("events") or []
-                    if "fixed" in e and vkey(e["fixed"]) > vkey(ver)
-                ]
-                if fx:
-                    need.append(min(fx, key=vkey))
-                else:
-                    unfixed += 1
-            fix = (
-                (
-                    f"Upgrade to {max(need, key=vkey)} or later"
-                    if need
-                    else "No fixed release published: replace or mitigate"
-                )
-                + (f" ({unfixed} of the advisories have no fix yet)" if need and unfixed else "")
-                + f"; https://osv.dev/vulnerability/{ids[0]}"
-            )
-            if p not in texts:
-                try:
-                    texts[p] = p.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    texts[p] = ""
-            src = texts[p]
-            if p not in indexes:
-                indexes[p] = dep_index(src, p.name)
-            more = f" (+{len(ids) - 4} more)" if len(ids) > 4 else ""
-            self.add(
-                sev,
-                "DEP-VULN",
-                p,
-                dep_line(src, indexes[p], name, ver),
-                f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}",
-                fix,
-            )
-
-    # ------------------------------------------------------------ AI review
-
-
-OSV_SEV = {"CRITICAL": "CRITICAL", "HIGH": "HIGH", "MODERATE": "MEDIUM", "MEDIUM": "MEDIUM", "LOW": "LOW"}
-
-
-OSV_TTL = 24 * 3600
-
-
-def osv_cache_path():
-    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "breakpoint" / "osv.json"
-
-
-def osv_cache_load():
-    """OSV answers from the last 24 h: {"q": {"eco|name|version": [time, ids]}, "v": {id: [time, advisory]}}."""
-    try:
-        c = json.loads(osv_cache_path().read_text(encoding="utf-8"))
-        if isinstance(c.get("q"), dict) and isinstance(c.get("v"), dict):
-            return c
-    except (OSError, ValueError, AttributeError):
-        pass
-    return {"q": {}, "v": {}}
-
-
-def osv_cache_save(c, now):
-    p = osv_cache_path()
-    try:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        c = {k: {key: e for key, e in c[k].items() if now - e[0] < OSV_TTL} for k in ("q", "v")}
-        tmp = p.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(c), encoding="utf-8")
-        os.replace(tmp, p)
-    except OSError:  # read-only home in CI: run uncached
-        pass
-
-
-def osv_detail(vid, fetch):
-    st, _, b, _ = fetch(
-        "GET", f"https://api.osv.dev/v1/vulns/{urllib.parse.quote(vid)}", timeout=30, limit=None, retries=2
-    )
-    try:
-        d = json.loads(b) if st == 200 else {}
-    except ValueError:
-        d = {}
-    return vid, d if isinstance(d, dict) else {}
-
 
 # ---------------------------------------------------------------- config, diff, baseline
 RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
@@ -6230,9 +6067,6 @@ RULES = {
     ),
     "DEP-UNPINNED": Rule(
         "LOW", 829, "A Python requirement without an exact version.", "Pin it with ==, or install from a lockfile."
-    ),
-    "DEP-VULN": Rule(
-        "CRITICAL", 1395, "A pinned dependency with known vulnerabilities in OSV.", "Upgrade to a fixed version."
     ),
     "DEP-WILDCARD": Rule(
         "MEDIUM",
@@ -6841,7 +6675,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_AI_REVIEW
+} | RULES_AI_REVIEW | RULES_DEPS
 
 
 def rule_ids():
