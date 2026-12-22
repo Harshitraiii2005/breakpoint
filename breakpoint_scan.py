@@ -24,6 +24,7 @@ Stdlib only, Python 3.11+. Install with `pipx install breakpoint-scan`, or run t
 import argparse
 import ast
 import bisect
+import contextlib
 import difflib
 import fnmatch
 import functools
@@ -57,24 +58,25 @@ __version__ = "1.1.3"
 # --- breakpoint/legacy.py ---
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
-COLOR = {"CRITICAL": "\033[1;97;41m", "HIGH": "\033[1;91m", "MEDIUM": "\033[93m", "LOW": "\033[96m", "INFO": "\033[90m"}
-RESET, BOLD, DIM, GREEN = "\033[0m", "\033[1m", "\033[2m", "\033[92m"
+# Terminal styles by severity, plus reset/bold/dim/green. One dict, cleared in place by disable_color(), so every
+# module that imports it sees the change.
+COLOR = {
+    "CRITICAL": "\033[1;97;41m",
+    "HIGH": "\033[1;91m",
+    "MEDIUM": "\033[93m",
+    "LOW": "\033[96m",
+    "INFO": "\033[90m",
+    "reset": "\033[0m",
+    "bold": "\033[1m",
+    "dim": "\033[2m",
+    "green": "\033[92m",
+}
 
 
 def disable_color():
-    global COLOR, RESET, BOLD, DIM, GREEN
-    COLOR = {k: "" for k in COLOR}
-    RESET = BOLD = DIM = GREEN = ""
+    for k in COLOR:
+        COLOR[k] = ""
 
-
-BANNER = r"""
-  ____                 _    ____       _       _
- | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
- |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
- | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
- |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
-   break it before production does
-"""
 
 SKIP_DIRS = {
     ".git",
@@ -2595,7 +2597,7 @@ class Scanner:
             self.findings.append(f)
 
     def phase(self, name):
-        print(f"{DIM}>{RESET} {name}", file=sys.stderr, flush=True)
+        print(f"{COLOR['dim']}>{COLOR['reset']} {name}", file=sys.stderr, flush=True)
 
     def gave_up(self, p, e, what="analyze this file"):
         if isinstance(e, OverBudget):
@@ -8667,6 +8669,17 @@ def plain(s):
     return re.sub(r"##(?=[\w.-]*\[)", "# #", re.sub(r"^\s*::", ": :", s))
 
 
+# --- breakpoint/report.py ---
+BANNER = r"""
+  ____                 _    ____       _       _
+ | __ ) _ __ ___  __ _| | _|  _ \ ___ (_)_ __ | |_
+ |  _ \| '__/ _ \/ _` | |/ / |_) / _ \| | '_ \| __|
+ | |_) | | |  __/ (_| |   <|  __/ (_) | | | | | |_
+ |____/|_|  \___|\__,_|_|\_\_|   \___/|_|_| |_|\__|
+   break it before production does
+"""
+
+
 def report_text(fs, stats, min_sev, fail_on, elapsed, out):
     shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
     print(BANNER, file=out)
@@ -8674,12 +8687,12 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
         group = [f for f in shown if f.sev == sev]
         if not group:
             continue
-        print(f"{COLOR[sev]} {sev} {RESET} {BOLD}{len(group)}{RESET}", file=out)
+        print(f"{COLOR[sev]} {sev} {COLOR['reset']} {COLOR['bold']}{len(group)}{COLOR['reset']}", file=out)
         for f in group:
             loc = plain(f"{f.file}:{f.line}" if f.line else f.file)
-            print(f"  {DIM}{f.rule:<24}{RESET} {loc}\n    {plain(f.msg)}", file=out)
+            print(f"  {COLOR['dim']}{f.rule:<24}{COLOR['reset']} {loc}\n    {plain(f.msg)}", file=out)
             if f.fix:
-                print(f"    {GREEN}fix:{RESET} {plain(f.fix)}", file=out)
+                print(f"    {COLOR['green']}fix:{COLOR['reset']} {plain(f.fix)}", file=out)
         print(file=out)
     counts = Counter(f.sev for f in fs)
     extra = "".join(
@@ -8693,7 +8706,7 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
         if k in stats
     )
     print("-" * 60, file=out)
-    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {RESET}" for s in SEVERITIES), file=out)
+    print("  " + "  ".join(f"{COLOR[s]} {s} {counts[s]} {COLOR['reset']}" for s in SEVERITIES), file=out)
     print(
         f"  {stats.get('files', 0)} files | {stats.get('routes', 0)} routes | {stats.get('calls', 0)} frontend calls"
         f"{extra} | {elapsed:.1f}s",
@@ -8715,9 +8728,9 @@ def report_text(fs, stats, min_sev, fail_on, elapsed, out):
         f", but {off} finding{'s' * (off != 1)} would block without this repo's own config (--untrusted)" if off else ""
     )
     print(
-        f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{RESET}"
+        f"  verdict: {COLOR['HIGH']}BLOCK RELEASE ({blockers} findings at or above {fail_on}){off}{COLOR['reset']}"
         if blockers
-        else f"  verdict: {GREEN}pass, nothing at or above {fail_on}{RESET}{off}",
+        else f"  verdict: {COLOR['green']}pass, nothing at or above {fail_on}{COLOR['reset']}{off}",
         file=out,
     )
 
@@ -8758,7 +8771,7 @@ def to_sarif(fs):
     }
 
 
-# ---------------------------------------------------------------- cli
+# --- breakpoint/cli.py ---
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="breakpoint", description="Local full-stack bug scanner and release gate")
     ap.add_argument("--version", action="version", version=f"breakpoint {__version__}")
@@ -8932,8 +8945,8 @@ def main(argv=None):
     if hidden or left_out:
         sc.stats["hidden"], sc.stats["excluded"] = hidden, left_out
 
-    out = open(a.output, "w", encoding="utf-8") if a.output else sys.stdout
-    try:
+    # the report file is closed when done; stdout is left open
+    with open(a.output, "w", encoding="utf-8") if a.output else contextlib.nullcontext(sys.stdout) as out:
         shown = [f for f in fs if RANK[f.sev] <= RANK[min_sev]]
         if a.format == "json":
             json.dump(
@@ -8952,9 +8965,6 @@ def main(argv=None):
             print(file=out)
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
-    finally:
-        if a.output:
-            out.close()
     return 1 if any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
 
 
