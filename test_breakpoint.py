@@ -13,9 +13,20 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import breakpoint_scan  # noqa: E402
+# ADR 0001: the tests run against the built breakpoint_scan.py (the default) and against the package itself
+# (BREAKPOINT_TARGET=package). Until the core step replaces module-global overrides with injected settings, the
+# package's code is one module, breakpoint.legacy.
+PACKAGE = os.environ.get("BREAKPOINT_TARGET") == "package"
+if PACKAGE:
+    import breakpoint.legacy as breakpoint_scan
 
-CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
+    os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(HERE), os.environ.get("PYTHONPATH")]))
+    CLI = [sys.executable, "-m", "breakpoint", "scan"]
+else:
+    import breakpoint_scan
+
+    CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
+LEGACY_CEILING = 8934  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4143,6 +4154,48 @@ def test_compatibility_contract():
     assert project["project"]["dynamic"] == ["version"]
     assert setup["dynamic"]["version"] == {"attr": "breakpoint_scan.__version__"}
     assert callable(breakpoint_scan.main)
+
+
+def test_single_file_is_built_from_the_package():
+    """breakpoint_scan.py is what tools/build_single_file.py builds from breakpoint/ (ADR 0001). A hand edit fails
+    with a message naming the package file to edit; the build refuses what it can't assemble safely."""
+    sys.path.insert(0, str(HERE / "tools"))
+    import build_single_file as b
+
+    built = b.build()
+    assert built.splitlines()[1] == b.HEADER
+    assert b.stale(built, (HERE / "breakpoint_scan.py").read_text(encoding="utf-8")) is None, b.stale(
+        built, (HERE / "breakpoint_scan.py").read_text(encoding="utf-8")
+    )
+    lines = built.splitlines()
+    at = lines.index("def rule_ids():") + 1
+    edited = "\n".join([*lines[: at - 1], "def rule_ids():  # edited by hand", *lines[at:]]) + "\n"
+    why = b.stale(built, edited)
+    assert why and f"line {at}" in why and "edit breakpoint/legacy.py" in why, why
+    cases = {
+        "duplicate": ({"a.py": "X = 1\n", "b.py": "X = 2\n"}, "defined in both"),
+        "plain import": ({"a.py": "import pkg.b\n", "b.py": "Y = 1\n"}, "not 'import pkg"),
+        "alias": ({"a.py": "from pkg.b import Y as Z\n", "b.py": "Y = 1\n"}, "no alias"),
+        "relative": ({"a.py": "from .b import Y\n", "b.py": "Y = 1\n"}, "no alias"),
+        "cycle": ({"a.py": "from pkg.b import Y\nX = 1\n", "b.py": "from pkg.a import X\nY = 1\n"}, "import cycle"),
+        "not stdlib": ({"a.py": "import requests\n"}, "not in the standard library"),
+    }
+    for name, (files, error) in cases.items():
+        with tempfile.TemporaryDirectory() as d:
+            pkg = Path(d, "pkg")
+            make_repo(pkg, {"__init__.py": '"""doc"""\n', **files, "c.py": "import sys\n\n\ndef main():\n    pass\n"})
+            try:
+                b.build(pkg)
+                raise AssertionError(f"{name}: built")
+            except b.BuildError as e:
+                assert error in str(e), (name, str(e))
+
+
+def test_legacy_shrinks():
+    """breakpoint/legacy.py holds the code not yet moved; it may only shrink, and goes when the split is done."""
+    legacy = HERE / "breakpoint" / "legacy.py"
+    lines = len(legacy.read_text(encoding="utf-8").splitlines())
+    assert lines <= LEGACY_CEILING, f"breakpoint/legacy.py grew to {lines} lines (ceiling {LEGACY_CEILING})"
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: git --version && python test_breakpoint.py
+      - name: The same tests against the package (ADR 0001)
+        run: BREAKPOINT_TARGET=package python test_breakpoint.py
 
   scoreboard:
     # The 10 maintainability criteria of QUALITY_LOG.md, published to this job's summary. Reports only: it never fails

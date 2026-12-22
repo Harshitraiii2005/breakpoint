@@ -1,0 +1,89 @@
+Step 3, scaffold PR evidence: breakpoint/ is the source; breakpoint_scan.py is built from it by tools/build_single_file.py (ADR 0001 with its three amendments).
+Scanner sha256: c2491167fb9283b1e4fe330ce0c9eb609382cedabd0f989d7c86a065ed712444 (main 6d0d08e) -> 803064d980f0efeecd712c774e69709b8383a71af93d08925253e2450f89d9c2 (commit b72540f).
+What changed in the built file: the GENERATED header line, '# --- breakpoint/<path> ---' section markers, and the dataclasses import sorted (asdict, dataclass). No code changed: breakpoint/legacy.py is the old body verbatim.
+
+== Tests, separate worktree at b72540f (CI adds 3.14)
+built file (default):
+python3.11: 87 ok, exit 0
+python3.12: 87 ok, exit 0
+python3.13: 87 ok, exit 0
+package (BREAKPOINT_TARGET=package):
+python3.11: 87 ok, exit 0
+python3.12: 87 ok, exit 0
+python3.13: 87 ok, exit 0
+
+== Findings diff against benchmark/baseline_113: 3 alternating rounds, main 6d0d08e / built file / package (python -m breakpoint)
+main_1: 32 scans, 182890 findings in base: IDENTICAL
+main_2: 32 scans, 182890 findings in base: IDENTICAL
+main_3: 32 scans, 182890 findings in base: IDENTICAL
+built_1: 32 scans, 182890 findings in base: IDENTICAL
+built_2: 32 scans, 182890 findings in base: IDENTICAL
+built_3: 32 scans, 182890 findings in base: IDENTICAL
+package_1: 32 scans, 182890 findings in base: IDENTICAL
+package_2: 32 scans, 182890 findings in base: IDENTICAL
+package_3: 32 scans, 182890 findings in base: IDENTICAL
+
+== Scan time: total of the 32 scans' seconds (perf_counter, per scan), median of 3 alternating rounds, alone on the machine
+main:    runs 153.88, 147.53, 141.78 s; median 147.53 s
+built:   runs 156.47, 148.50, 149.94 s; median 149.94 s (+1.6% vs main)
+package: runs 148.37, 141.40, 143.55 s; median 143.55 s (-2.7% vs main)
+Gate: within 5%: pass for both. Note: the Mac slept during round 2 (one process alive 24 min for a 19 s scan);
+perf_counter does not count sleep, so per-scan times are unaffected. caffeinate -i held it awake from then on.
+
+== Wheel (pip wheel --no-deps from b72540f)
+.py files in the wheel: ['breakpoint_scan.py']; breakpoint --version: breakpoint 1.1.3; demo scan rc 1 with PY-CMD-INJECTION.
+
+== Negative proofs (worktree, each reverted after)
+proof 1, hand edit of breakpoint_scan.py (rule_ids line):
+  breakpoint_scan.py does not match the package (first difference at line 8546). It is generated: edit breakpoint/legacy.py, then run python tools/build_single_file.py
+  --check exit 1; test_single_file_is_built_from_the_package fails with the same message
+proof 2, one line appended to breakpoint/legacy.py:
+  AssertionError: breakpoint/legacy.py grew to 8935 lines (ceiling 8934)
+proof 3, 'import requests' in breakpoint/__init__.py:
+  build_single_file: requests is not in the standard library: the single file must stand alone (exit 1)
+The test also checks that the build refuses a duplicate name, 'import pkg.x', an alias, a relative import, a cycle and a non-stdlib import.
+
+== ruff: 92 (unchanged; all in breakpoint/legacy.py, the same findings as before). The generated file is no longer counted.
+RUF021: none in moved code (no code moved in this PR).
+Fixtures: none due (no rule module moved in this PR).
+
+== Scoreboard at b72540f (coverage now from package-mode tests, measuring breakpoint/; mypy on breakpoint/)
+## Maintainability scoreboard: 1/10
+
+Commit b72540f, `breakpoint_scan.py` sha256 803064d980f0efeecd712c774e69709b8383a71af93d08925253e2450f89d9c2. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 87 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 8934 (`breakpoint/legacy.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 257 functions: 53 over 15, 34 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/ | 1038 errors on breakpoint | no |
+| 4 | ruff, pinned config | clean | 92 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 88.7% overall; core/ doesn't exist yet | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: rules/ and engines/ don't exist yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 0 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 91 to 155 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md present, docs/adr present | no |
+
+### Details
+
+Most complex functions:
+
+- 143: `Scanner.check_python` line 2782
+- 115: `Scanner.extract_routes` line 5028
+- 87: `Scanner.check_python_ml` line 3499
+- 79: `main` line 8738
+- 71: `Scanner.check_lines` line 3817
+- 71: `Scanner.check_deploy` line 5622
+- 67: `Scanner.py_wrappers` line 4585
+- 66: `Scanner.check_agent_config` line 6835
+- 59: `Scanner.check_llm_output` line 3720
+- 56: `Scanner.check_js_html` line 4175
+
+mypy --strict by code: no-untyped-call 740, no-untyped-def 206, var-annotated 29, attr-defined 24, union-attr 16, assignment 10, operator 4, arg-type 3
+
+ruff by code: RUF021 51, B905 10, RUF005 8, E741 4, RUF100 4, UP033 3, RUF007 2, B007 2, UP031 2, I001 1, SIM300 1, SIM114 1
+
+CI runs: 50896638749 (6d0d08e, success) 155 s; 50890166618 (e989050, success) 129 s; 50886301867 (f3079ce, success) 124 s; 50883319343 (ae35b75, success) 91 s; 50880089646 (ba2d715, success) 97 s
+
+Criterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. Score: one point per criterion met.

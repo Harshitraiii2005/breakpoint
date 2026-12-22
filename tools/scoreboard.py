@@ -28,8 +28,9 @@ def tool(name, *args, **kw):
 
 
 def sources():
-    files = [ROOT / "breakpoint_scan.py", *sorted((ROOT / "tools").glob("*.py"))]
-    return files + (sorted(PKG.rglob("*.py")) if PKG.is_dir() else [])
+    """The code we maintain: the package once it exists (breakpoint_scan.py is then generated from it), and tools/."""
+    code = sorted(PKG.rglob("*.py")) if PKG.is_dir() else [ROOT / "breakpoint_scan.py"]
+    return code + sorted((ROOT / "tools").glob("*.py"))
 
 
 def largest(files):
@@ -86,7 +87,10 @@ def coverage():
         pth = Path(sysconfig.get_paths()["purelib"], "zz_breakpoint_cov.pth")
         pth.write_text("import coverage; coverage.process_startup()\n")
         try:
-            t = run(sys.executable, "test_breakpoint.py", env={**os.environ, "COVERAGE_PROCESS_START": str(rc)})
+            env = {**os.environ, "COVERAGE_PROCESS_START": str(rc)}
+            if PKG.is_dir():
+                env["BREAKPOINT_TARGET"] = "package"  # measure breakpoint/ itself, not the generated file
+            t = run(sys.executable, "test_breakpoint.py", env=env)
         finally:
             pth.unlink()
         tool("coverage", "combine", f"--rcfile={rc}", "-q")
@@ -165,7 +169,7 @@ def row_complexity(fns, over15, over25):
 
 
 def row_mypy(typed, n_mypy):
-    in_packages = typed[0] != ROOT / "breakpoint_scan.py"  # the target is core/ and engines/, once they exist
+    in_packages = (PKG / "core").is_dir()  # the target is core/ and engines/, once they exist
     return (
         "mypy --strict",
         "clean on core/ and engines/",
@@ -249,7 +253,8 @@ def main():
     commit = run("git", "rev-parse", "--short", "HEAD").stdout.strip()
     sha = hashlib.sha256((ROOT / "breakpoint_scan.py").read_bytes()).hexdigest()
     versions = "; ".join(tool(n, "--version").stdout.splitlines()[0] for n in ("radon", "mypy", "ruff", "coverage"))
-    typed = [PKG / "core", PKG / "engines"] if (PKG / "core").is_dir() else [ROOT / "breakpoint_scan.py"]
+    # mypy --strict targets core/ and engines/ once they exist; until then all the package (or the single file)
+    typed = [PKG / "core", PKG / "engines"] if (PKG / "core").is_dir() else [PKG if PKG.is_dir() else files[0]]
     fns, over15, over25 = complexity(files)
     n_mypy, mypy_codes = mypy_errors(typed)
     n_ruff, ruff_codes = ruff(files)
