@@ -2,7 +2,7 @@
 
 Read this first when resuming. Every number names the commit, the scanner sha256 and the evidence file it came from.
 
-**Current phase:** 1 (maintainability). Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Step 3: ADR 0001 accepted with three amendments (PR #12), scaffold done (`breakpoint/` is the source, `breakpoint_scan.py` is built from it). Moves 1 (report + cli) and 2 (core, typed, settings injected) done; legacy.py 8,197 lines. Next: engines (move 3). Phase 0 done: every release-safety gate passes, including the live tag test.
+**Current phase:** 1 (maintainability). Steps 0, 1 and 2 done (plus the B023 review and the format-only PR). Step 3: ADR 0001 accepted with three amendments (PR #12), scaffold done (`breakpoint/` is the source, `breakpoint_scan.py` is built from it). Moves 1 (report + cli), 2 (core) and 3 (engines) done, core and engines mypy-clean; legacy.py 7,156 lines. Next: the rule domains, smallest first. Phase 0 done: every release-safety gate passes, including the live tag test.
 
 ## Scoreboard
 
@@ -45,6 +45,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | 3 scaffold | `breakpoint/` package (`__init__`, `legacy`, `__main__`); `tools/build_single_file.py` builds `breakpoint_scan.py`; tests run against both; `test_legacy_shrinks` (ceiling 8,934) | identical for main, built file and package, 3 rounds each (32 scans, 182,890 findings); time median +1.6% built, −2.7% package | c2491167… → **803064d9…**: GENERATED header, section markers, one import sorted | `benchmark/evidence/q1_step3_scaffold.txt` |
 | move 1 | report + cli → `breakpoint/report.py`, `breakpoint/cli.py`; colour styles in one dict cleared in place; rule fixtures start (`tests/rules/`, 1 of 196) | identical for main, built file and package, 3 rounds; time +1.3% built, −2.6% package | 803064d9… → **3e767f0a…** | `benchmark/evidence/q1_move1_report_cli.txt` |
 | move 2 | core → `breakpoint/core/` (mypy --strict clean); `Settings` injected instead of module globals; deterministic build; stricter mypy row | identical for main, built file and package, 3 rounds; time +0.1% built, −5.5% package | 3e767f0a… → **c22d9fcc…** | `benchmark/evidence/q1_move2_core.txt` |
+| move 3 | engines → `breakpoint/engines/` (mypy --strict clean) | identical for main, built file and package, 3 rounds; time +1.4% built, −5.0% package | c22d9fcc… → **a3e4aae5…** | `benchmark/evidence/q1_move3_engines.txt` |
 
 ## Phase 0: release safety
 
@@ -80,7 +81,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 ## Line-level suppressions in breakpoint/ (cap 20, each with a code and a reason)
 
-20 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 6 `E731` (lambdas), 3 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
+18 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 4 `E731` (lambdas), 3 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
 
 ## Open issues
 
