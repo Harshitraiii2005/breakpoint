@@ -1,0 +1,32 @@
+Gates for f7f76f8 (gate runner in tools/gates, main da9a499 merged in), run by the new runner itself in its own worktree vs main da9a499. No scanner change: breakpoint_scan.py sha256 8fb0cbb423ce5ca5624dac09069e031afa107edaf2d55248b96c1905c7accbfd, the same as main.
+Test-count floor: tools/gates/min_tests = 96 (committed); the runner checked against 96 on its first run.
+built file:
+python3.11: 96 ok, exit 0
+python3.12: 96 ok, exit 0
+python3.13: 96 ok, exit 0
+package:
+python3.11: 96 ok, exit 0
+python3.12: 96 ok, exit 0
+python3.13: 96 ok, exit 0
+test counts: every suite ran 96 of 96 defined tests (previous run 96)
+Findings vs baseline_113 (the runner diffs against baseline_113; the approved #27 deltas show up until a new baseline is pinned):
+main_1: 32 scans, 182890 findings in base: 2 differ
+main_2: 32 scans, 182890 findings in base: 2 differ
+main_3: 32 scans, 182890 findings in base: 2 differ
+built_1: 32 scans, 182890 findings in base: 2 differ
+built_2: 32 scans, 182890 findings in base: 2 differ
+built_3: 32 scans, 182890 findings in base: 2 differ
+package_1: 32 scans, 182890 findings in base: 2 differ
+package_2: 32 scans, 182890 findings in base: 2 differ
+package_3: 32 scans, 182890 findings in base: 2 differ
+  The 2 differing scans are hostile_default and hostile_untrusted in every run, main included: each adds the same 7 BREAKPOINT-CAPPED INFO findings approved in #27 (011/use.js, 012/use2.js, 013/routes.js, 022/j0.js, 078/j28.js, 080/j29.js at cap 500; 296/a.vue at cap 3000), removes 0, and every other key (exit, stats, args) is unchanged. All 9 runs (main, built, package x 3) are identical to each other, so the branch finds exactly what main finds.
+Timing (median of 3 alternating rounds, wall and CPU user+sys per round):
+main: wall [83.99, 93.72, 88.09], median 88.09 s, +0.0% vs main; cpu [250.2, 305.63, 284.51], median 284.51 s, +0.0% vs main
+built: wall [85.8, 89.35, 89.86], median 89.35 s, +1.4% vs main; cpu [258.42, 289.54, 293.05], median 289.54 s, +1.8% vs main
+package: wall [86.62, 84.73, 91.26], median 86.62 s, -1.7% vs main; cpu [270.46, 256.75, 280.57], median 270.46 s, -4.9% vs main
+wheel .py files: ['breakpoint_scan.py']
+version: breakpoint 1.1.3
+demo scan rc 1, PY-CMD-INJECTION: 1
+no timing round slept
+whole run (outside the timing rounds it does not fail the gate): no sleep or wake events from 2026-12-23 20:54:56 to 2026-12-23 21:11:37
+no stash created during the run (       0 before and after)
