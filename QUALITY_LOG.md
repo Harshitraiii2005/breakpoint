@@ -105,6 +105,4 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 - **Follow-up (logged 2026-12-23, maintainer):** check lines over 5,000 characters in overlapping chunks instead of skipping them, which removes the blind spot in every mode. This changes findings, so it is a stop-and-explain PR.
 
-- **Follow-up (maintainer decision 2026-12-23), next PR:** when `first()` or the JS sanitizer pass stops at its match cap, report `BREAKPOINT-CAPPED` (file and cap), INFO by default and incomplete under `--untrusted`.
-
 - 1.1.2 is not yanked on PyPI and the GHSA advisory is not published (checked 2026-12-22): both are the maintainer's actions.

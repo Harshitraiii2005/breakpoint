@@ -3,7 +3,7 @@
 Generated from `RULES` in `breakpoint_scan.py` by `tools/rules_doc.py`. Don't edit it by hand: change the
 registry and run `python tools/rules_doc.py`.
 
-196 rules. Severity is the highest the rule reports; context can lower it (a test file, a guard
+197 rules. Severity is the highest the rule reports; context can lower it (a test file, a guard
 applied elsewhere). CWE is left out where no weakness class fits (tool status, code health, test quality).
 
 | Highest severity | Rules |
@@ -12,7 +12,7 @@ applied elsewhere). CWE is left out where no weakness class fits (tool status, c
 | HIGH | 39 |
 | MEDIUM | 84 |
 | LOW | 45 |
-| INFO | 10 |
+| INFO | 11 |
 
 | Rule | Severity | CWE | What it finds | Fix |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ applied elsewhere). CWE is left out where no weakness class fits (tool status, c
 | `API-AUTH-INCONSISTENT` | LOW | [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | A route with no auth check in a file where most handlers have one. | Add the same check, or confirm the route is meant to be public. |
 | `API-NO-AUTH` | MEDIUM | [CWE-306](https://cwe.mitre.org/data/definitions/306.html) | A state-changing route with no visible authentication or authorization. | Add authentication and authorization, or confirm the route is meant to be public. |
 | `API-UNUSED-ROUTE` | INFO | [CWE-561](https://cwe.mitre.org/data/definitions/561.html) | A backend route the frontend never calls. | Remove the endpoint, or document who calls it. |
+| `BREAKPOINT-CAPPED` | INFO | none | A check stopped at its match limit in this file (a hand-written file never reaches it; a bundle or a hostile file can), so the matches past it were not checked. | Read the rest of the file by hand, or exclude it in .breakpoint.toml if it is generated. |
 | `BREAKPOINT-CHECK-FAILED` | MEDIUM | none | A check that could not run (a lookup failed, a key is missing, a manifest is unreadable). | Read the message; the result is incomplete until the check runs. |
 | `BREAKPOINT-ENCODING` | INFO | none | A file that is not valid UTF-8; the undecodable bytes were replaced and the rest was scanned. | Save the file as UTF-8 if it is text. |
 | `BREAKPOINT-FILE-ERROR` | MEDIUM | none | A file a check crashed on; that check's results for the file are incomplete. | Report it; review the file by hand meanwhile. |
