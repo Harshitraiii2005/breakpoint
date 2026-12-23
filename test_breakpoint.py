@@ -49,7 +49,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 6466  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6465  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -243,6 +243,15 @@ def test_untrusted_counts_every_file_a_check_skipped():
         {"banner.py": "BANNER = '" + "=" * 6000 + "'\n", "b.py": "y = 1\n"},  # its AST checks ran
     ):
         assert untrusted_exits(files) == (0, 0, 0), list(files)
+
+
+def test_untrusted_counts_a_check_that_hit_its_match_cap():
+    """A check that stops at its match cap reports BREAKPOINT-CAPPED (INFO): fine by default, incomplete under
+    --untrusted. The fixture's server has one route and one socket handler past the caps; its near miss, none."""
+    fixture = HERE / "tests" / "rules" / "BREAKPOINT-CAPPED"
+    for kind, want in (("positive", (0, 1, 0)), ("negative", (0, 0, 0))):
+        files = {p.name: p.read_text() for p in (fixture / kind).iterdir()}
+        assert untrusted_exits(files) == want, kind
 
 
 def test_untrusted_ignores_generated_markers():

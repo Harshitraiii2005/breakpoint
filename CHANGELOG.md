@@ -10,6 +10,7 @@
 - With `--untrusted`, **more skipped files count as not fully checked (exit 1)**: an agent file (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, MCP and agent settings, whatever its extension) or a config file (CI workflows, Dockerfile, compose, Kubernetes YAML, Terraform) skipped for size or binary content, and lines over 5,000 characters skipped by the line rules in JS/TS, Go, Rust, Java, Ruby and PHP (in Python only when the file did not parse, since its AST checks cover the rest). `--allow-incomplete` opts out; default mode is unchanged.
 - With `--untrusted`, a "generated, do not edit" header or a generated-code file name no longer turns off the code rules: the scanned repo could put one on any file. Default mode is unchanged.
 - The obfuscation check on a script that an agent hook or task runs now reads the whole script up to 1 MB, not its first 256 KB, in every mode (over 1 MB was already CRITICAL). Its long-run patterns now start only at the beginning of a run, so a worst-case 1 MB script takes about 1 s to check.
+- New `BREAKPOINT-CAPPED` (INFO): a check stopped at its match limit in a file (500 routes or sinks, 20 socket handlers, 3,000 assignments in the JS sanitizer pass, and a few others). Before, the matches past the limit were dropped without a word. With `--untrusted` it counts as not fully checked (exit 1); `--allow-incomplete` opts out.
 
 ## 1.1.3 (2026-12-21)
 
