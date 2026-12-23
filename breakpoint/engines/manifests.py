@@ -15,21 +15,6 @@ from breakpoint.core.net import Response
 
 Dep = tuple[str, str, str]  # (ecosystem, name, version)
 
-MANIFESTS = {
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "yarn.lock",
-    "pnpm-lock.yaml",
-    "poetry.lock",
-    "uv.lock",
-    "Cargo.lock",
-    "Pipfile.lock",
-    "composer.lock",
-    "Gemfile.lock",
-    "go.mod",
-}
-
-
 BAD_MANIFEST = (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
 
 
@@ -41,76 +26,104 @@ def parse_manifest(p: Path) -> list[Dep]:
     return deps
 
 
+def npm_lock(src: str) -> list[Dep]:
+    d = json.loads(src)
+    if "packages" in d:  # lockfile v2/v3: flat
+        return [
+            ("npm", k.rpartition("node_modules/")[2], v["version"])
+            for k, v in d["packages"].items()
+            if "node_modules/" in k and "version" in v and not v.get("link")
+        ]
+    out: list[Dep] = []
+    stack = [d.get("dependencies") or {}]  # lockfile v1: nested tree
+    while stack:
+        for name, v in stack.pop().items():
+            if "version" in v:
+                out.append(("npm", name, v["version"]))
+            stack.append(v.get("dependencies") or {})
+    return out
+
+
+def yarn_lock(src: str) -> list[Dep]:  # classic and berry: '"name@range":' header, then a version line
+    out: list[Dep] = []
+    for block in src.split("\n\n"):
+        h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
+        v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
+        if h and v:
+            out.append(("npm", h.group(1), v.group(1)))
+    return out
+
+
+def pnpm_lock(src: str) -> list[Dep]:  # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
+    return [
+        ("npm", m.group(1), m.group(2))
+        for m in re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)
+    ]
+
+
+def toml_lock(eco: str) -> Callable[[str], list[Dep]]:  # poetry.lock, uv.lock, Cargo.lock: [[package]] tables
+    return lambda src: [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
+
+
+def pipfile_lock(src: str) -> list[Dep]:
+    d = json.loads(src)
+    return [
+        ("PyPI", k, v["version"].lstrip("="))
+        for sec in ("default", "develop")
+        for k, v in (d.get(sec) or {}).items()
+        if "version" in v
+    ]
+
+
+def composer_lock(src: str) -> list[Dep]:
+    d = json.loads(src)
+    return [("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []]
+
+
+def gemfile_lock(src: str) -> list[Dep]:
+    return [
+        ("RubyGems", m.group(1), m.group(2))
+        for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)
+    ]
+
+
+def go_mod(src: str) -> list[Dep]:
+    return [
+        ("Go", m.group(1), m.group(2))
+        for m in re.finditer(r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M)
+    ]
+
+
+def requirements_txt(src: str) -> list[Dep]:  # only exact pins are checkable
+    return [
+        ("PyPI", m.group(1), m.group(2))
+        for m in re.finditer(r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M)
+    ]
+
+
+READERS: dict[str, Callable[[str], list[Dep]]] = {
+    "package-lock.json": npm_lock,
+    "npm-shrinkwrap.json": npm_lock,
+    "yarn.lock": yarn_lock,
+    "pnpm-lock.yaml": pnpm_lock,
+    "poetry.lock": toml_lock("PyPI"),
+    "uv.lock": toml_lock("PyPI"),
+    "Cargo.lock": toml_lock("crates.io"),
+    "Pipfile.lock": pipfile_lock,
+    "composer.lock": composer_lock,
+    "Gemfile.lock": gemfile_lock,
+    "go.mod": go_mod,
+}
+
+
 def read_manifest(p: Path) -> list[Dep]:
     n = p.name
-    if n not in MANIFESTS and not (n.startswith("requirements") and n.endswith(".txt")):
+    read = READERS.get(n) or (requirements_txt if n.startswith("requirements") and n.endswith(".txt") else None)
+    if read is None:
         return []
     if p.stat().st_size > 64_000_000:
         raise ValueError("larger than 64 MB")
-    src = p.read_text(encoding="utf-8")
-    if n in ("package-lock.json", "npm-shrinkwrap.json"):
-        d = json.loads(src)
-        if "packages" in d:  # lockfile v2/v3: flat
-            return [
-                ("npm", k.rpartition("node_modules/")[2], v["version"])
-                for k, v in d["packages"].items()
-                if "node_modules/" in k and "version" in v and not v.get("link")
-            ]
-        out: list[Dep] = []
-        stack = [d.get("dependencies") or {}]  # lockfile v1: nested tree
-        while stack:
-            for name, v in stack.pop().items():
-                if "version" in v:
-                    out.append(("npm", name, v["version"]))
-                stack.append(v.get("dependencies") or {})
-        return out
-    if n == "yarn.lock":  # classic and berry: '"name@range":' header, then a version line
-        out = []
-        for block in src.split("\n\n"):
-            h = re.search(r'^"?(@?[^@"\s,]+)@', block, re.M)
-            v = re.search(r'^[ \t]+version:?\s+"?([^"\s]+)', block, re.M)
-            if h and v:
-                out.append(("npm", h.group(1), v.group(1)))
-        return out
-    if n == "pnpm-lock.yaml":  # v5 '/name/1.0.0:', v6 '/name@1.0.0:', v9 'name@1.0.0:'
-        return [
-            ("npm", m.group(1), m.group(2))
-            for m in re.finditer(r"^  '?/?((?:@[^/\s']+/)?[^@/\s']+)[@/](\d[^\s:'(]*)", src, re.M)
-        ]
-    if n in ("poetry.lock", "uv.lock", "Cargo.lock"):
-        eco = "crates.io" if n == "Cargo.lock" else "PyPI"
-        return [(eco, x["name"], x["version"]) for x in tomllib.loads(src).get("package", []) if "version" in x]
-    if n == "Pipfile.lock":
-        d = json.loads(src)
-        return [
-            ("PyPI", k, v["version"].lstrip("="))
-            for sec in ("default", "develop")
-            for k, v in (d.get(sec) or {}).items()
-            if "version" in v
-        ]
-    if n == "composer.lock":
-        d = json.loads(src)
-        return [
-            ("Packagist", x["name"], x["version"]) for sec in ("packages", "packages-dev") for x in d.get(sec) or []
-        ]
-    if n == "Gemfile.lock":
-        return [
-            ("RubyGems", m.group(1), m.group(2))
-            for m in re.finditer(r"^    ([\w.\-]+) \((\d[\w.]*+)[^)\n]*+\)$", src, re.M)
-        ]
-    if n == "go.mod":
-        return [
-            ("Go", m.group(1), m.group(2))
-            for m in re.finditer(
-                r"^[ \t]*(?:require\s+)?([\w\-]++(?:\.[\w\-]++)++/[\w.\-/]++)\s++(v[\w.\-+]+)", src, re.M
-            )
-        ]
-    return [
-        ("PyPI", m.group(1), m.group(2))
-        for m in re.finditer(  # requirements*.txt: only exact pins are checkable
-            r"^[ \t]*([A-Za-z0-9][\w.\-]*)(?:\[[^\]\n]*\])?\s*==\s*([\w.!+\-]+)", src, re.M
-        )
-    ]
+    return read(p.read_text(encoding="utf-8"))
 
 
 def dep_norm(name: str) -> str:
