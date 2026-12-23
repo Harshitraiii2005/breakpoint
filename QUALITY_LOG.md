@@ -37,6 +37,8 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 **Refactor baseline:** `benchmark/baseline_113/` (see `PIN.txt` and `SHA256SUMS`). Full JSON findings for the 28 regression repos, the hostile corpus (default and `--untrusted`) and both AI Hulud repros, plus each scan's time. Pinned to scanner sha256 8368a445…; produced by `benchmark/evidence/baseline_v113.py`. Every refactor step must reproduce these findings exactly, with scan times within 5%.
 
+**Current baseline:** the folder `benchmark/BASELINE` names. After each approved findings change a new one is pinned as `benchmark/baseline_main_<sha>/` (`PIN.txt`, `SHA256SUMS`, and `CHANGES.md` listing every approved delta and its PR), and later PRs are diffed against it. `baseline_113` stays as the 1.1.3 release reference. First: `baseline_main_da9a499` (the #26 and #27 changes; 182,904 findings).
+
 | Step | Change | Findings vs baseline_113 | Scanner sha256 | Evidence |
 |---|---|---|---|---|
 | 1 | pinned ruff config, pinned dev tools, scoreboard CI job | identical (32 scans, 182,890 findings) | 8368a445…, unchanged | `benchmark/evidence/q1_step1.txt`; scoreboard in CI run 50882380213 (1/10) |
@@ -84,7 +86,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **Rule for all work: never change a working tree while tests or measurements run on it;** runs get their own `git worktree`.
 - **Registry severity is the highest a rule reports;** context can lower it. `test_rule_registry` fails if the code gives a rule a literal severity above the declared one, if the IDs differ from `rule_ids()`, or if `docs/rules.md` is stale (all proven to fail in `q1_step2.txt`).
 - **CWE is `None` for 36 rules** (tool status, code health, test quality) rather than a forced mapping. CWEs are stored as numbers: `rule_ids()` reads quoted dash-shaped strings from the source, so a `"CWE-89"` string would become a rule ID.
-- **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/baseline_113 NEW` compares every scan's exit code, stats and full findings, but not scan time.
+- **Findings check per step:** `benchmark/evidence/findings_diff.py benchmark/$(cat benchmark/BASELINE) NEW` (`baseline_113` until #28) compares every scan's exit code, stats and full findings, but not scan time.
 - **Rulesets have no bypass actors**: the maintainer's own pushes to main go through pull requests too.
 - **ADR 0001 accepted with three amendments (maintainer, 2026-12-22):** the built `breakpoint_scan.py` carries a GENERATED header and the build check names the package file to edit; rule modules register their own rules, with ADR 0002 (rule functions taking a context object) as the follow-up for criterion 8; tests run against the package and the built file, module-global test overrides become injected settings in the core step, and `legacy.py` must shrink in every move PR (`test_legacy_shrinks`) and is deleted when the split is done.
 - **The scoreboard measures `breakpoint/`, not the generated file,** once the package exists: size, complexity and ruff on `breakpoint/` + `tools/`; coverage from package-mode tests; mypy on `breakpoint/` until `core/` exists.

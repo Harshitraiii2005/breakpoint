@@ -1,8 +1,9 @@
 #!/bin/bash
 # gates.sh PR_WT MAIN_WT OUT: every per-PR gate, in order, each run alone; writes OUT/*.txt, exit 1 if a gate fails.
 #   tests (3.11-3.13, built file and package; none may run fewer tests than before), findings and exit codes identical
-#   to baseline_113 for main, the built file and the package, scan time within 5% of main (median of 3 alternating
-#   rounds), the wheel ships only breakpoint_scan.py and its demo scan works, then the scoreboard.
+#   to the baseline the PR's benchmark/BASELINE names (the newest pinned one) for main, the built file and the
+#   package, scan time within 5% of main (median of 3 alternating rounds), the wheel ships only breakpoint_scan.py and
+#   its demo scan works, then the scoreboard.
 # Each timing round records its wall time, its CPU time (user+sys of its scans) and its own window in the power log;
 # a round with a Sleep/Wake/DarkWake in its window is run again (up to 3 tries), and the gate fails only if a kept
 # round slept. Runs under caffeinate -i; refuses a checkout with uncommitted changes; fails if a stash appeared.
@@ -45,7 +46,7 @@ for i in 1 2 3; do for v in main built package; do
 done; done
 
 for r in main built package; do for i in 1 2 3; do
-  echo "${r}_$i: $(python3 "$W/benchmark/evidence/findings_diff.py" "$W/benchmark/baseline_113" "$O/${r}_$i" 2>&1 | tail -1)"
+  echo "${r}_$i: $(python3 "$W/benchmark/evidence/findings_diff.py" "$W/benchmark/$(cat "$W/benchmark/BASELINE")" "$O/${r}_$i" 2>&1 | tail -1)"
 done; done > "$O/findings.txt"
 grep -vq IDENTICAL "$O/findings.txt" && fail=1
 python3 - "$O" > "$O/timing.txt" <<'PY' || fail=1
