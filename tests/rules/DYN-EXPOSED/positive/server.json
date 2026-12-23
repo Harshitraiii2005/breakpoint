@@ -1,0 +1,18 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'"
+  },
+  "<html>home</html>",
+  0.1
+ ],
+ "GET /.env": [
+  200,
+  {},
+  "SECRET_KEY=change-me\nDATABASE_URL=postgres://db/app\n",
+  0.1
+ ]
+}

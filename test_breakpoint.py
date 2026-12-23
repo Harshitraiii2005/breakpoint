@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 from collections import defaultdict
 from pathlib import Path
 
@@ -48,7 +49,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 6672  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6481  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4290,13 +4291,54 @@ def osv_recorded(method, url, data=None, headers=None, **kw):
     return 200, {}, json.dumps(advisory), 0.0
 
 
+def recorded_app(fixture):
+    """The app at --url, recorded in the fixture's server.json: "METHOD /path" (plus " from evil.example" when the
+    request carries a foreign Origin) -> [status, headers, body, seconds], null for no answer; "*" for any other
+    request, else 404."""
+    table = json.loads((fixture / "server.json").read_text())
+
+    def http(method, url, data=None, headers=None, **kw):
+        key = f"{method} {urllib.parse.urlsplit(url).path}" + (" from evil.example" if (headers or {}).get("Origin") else "")
+        answer = table[key] if key in table else table.get("*", [404, {}, "", 0.0])
+        return (None, {}, "connection refused", 0.0) if answer is None else tuple(answer)
+
+    return http
+
+
+PROBE = ["--url", "http://app.test"]
+
 # Rules whose fixtures need more than a plain scan: extra arguments, environment, and Settings (recorded HTTP answers
-# instead of the network; for BREAKPOINT-TIMEOUT, a pool that counts as stalled at once). Every fixture scan gets an
+# instead of the network, which may depend on the fixture folder; for BREAKPOINT-TIMEOUT, a pool that counts as
+# stalled at once). Every fixture scan gets an
 # empty OSV cache.
 FIXTURE_SETUP = {
     "AI": (["--llm"], {"ANTHROPIC_API_KEY": "fixture"}, {"http": ai_recorded}),
     "DEP-VULN": (["--deps"], {}, {"http": osv_recorded}),
     "BREAKPOINT-TIMEOUT": (["-j", "2"], {}, {"worker_timeout": 0, "parallel_min": 2}),
+} | {  # live probing: the app answers from the fixture's server.json
+    rule: (args, {}, lambda fixture: {"http": recorded_app(fixture)})
+    for rule, args in {
+        **dict.fromkeys(
+            [
+                "BREAKPOINT-PROBE-CAPPED",
+                "DYN-500",
+                "DYN-CORS-REFLECT",
+                "DYN-CORS-STAR-CREDS",
+                "DYN-ERROR-LEAK",
+                "DYN-EXPOSED",
+                "DYN-HEADER",
+                "DYN-OPEN-ADMIN",
+                "DYN-SLOW",
+                "DYN-TRACE-LEAK",
+                "DYN-UNREACHABLE",
+                "DYN-VERSION-LEAK",
+            ],
+            PROBE,
+        ),
+        "DYN-HSTS": ["--url", "https://app.test"],
+        "DYN-500-INPUT": [*PROBE, "--fuzz"],
+        "DYN-HANG": [*PROBE, "--fuzz"],
+    }.items()
 }
 
 
@@ -4336,16 +4378,17 @@ def test_rule_fixtures():
         assert {p.name for p in rule_dir.iterdir()} == {"positive", "negative"}, rule
         assert any((rule_dir / "negative").rglob("*.*")), f"{rule}: the negative fixture is empty"
         extra, env, overrides = FIXTURE_SETUP.get(rule, ((), {}, None))
-        settings = overrides and breakpoint_scan.Settings(**overrides)
         cache = tempfile.TemporaryDirectory()
         env = {**env, "XDG_CACHE_HOME": cache.name}
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
         try:
-            hits = [f["sev"] for f in fixture_findings(rule_dir / "positive", extra, settings) if f["rule"] == rule]
-            assert sev in hits, (rule, "positive", hits)
-            hits = [f["sev"] for f in fixture_findings(rule_dir / "negative", extra, settings) if f["rule"] == rule]
-            assert not hits, (rule, "negative", hits)
+            for kind in ("positive", "negative"):
+                folder = rule_dir / kind
+                made = overrides(folder) if callable(overrides) else overrides
+                found = fixture_findings(folder, extra, made and breakpoint_scan.Settings(**made))
+                hits = [f["sev"] for f in found if f["rule"] == rule]
+                assert sev in hits if kind == "positive" else not hits, (rule, kind, hits)
         finally:
             for k, v in saved.items():
                 if v is None:

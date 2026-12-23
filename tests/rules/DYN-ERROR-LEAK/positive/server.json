@@ -1,0 +1,26 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'"
+  },
+  "<html>home</html>",
+  0.1
+ ],
+ "GET /openapi.json": [
+  200,
+  {
+   "content-type": "application/json"
+  },
+  "{\"paths\": {\"/items\": {\"get\": {}}}}",
+  0.1
+ ],
+ "GET /items": [
+  200,
+  {},
+  "SQLSTATE[42S02]: Base table or view not found",
+  0.1
+ ]
+}

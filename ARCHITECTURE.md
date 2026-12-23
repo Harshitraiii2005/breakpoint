@@ -92,5 +92,6 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | rules base | `breakpoint/rules/base.py`: `ScanBase` (a scan's state, `add`, `push`, `rel`, `gave_up`, `guarded`) and `is_test`; typed for `mypy --strict`. Rule modules subclass it as mixins; `Scanner` combines them |
 | `ai_review` | `breakpoint/rules/ai_review.py`: `AiReviewChecks.llm_pass` and `RULES_AI_REVIEW` (the `AI` rule); its request and answer parsing in `breakpoint/engines/ai.py` |
 | `deps` | `breakpoint/rules/deps.py`: `DepsChecks.check_deps` and `RULES_DEPS` (`DEP-VULN`); the OSV cache and advisory reading in `breakpoint/engines/manifests.py` |
-| rule domains | the rest still in `breakpoint/legacy.py` (6,693 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
-| rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD` |
+| `probe` | `breakpoint/rules/probe.py`: `ProbeChecks.probe` (`--url`, `--fuzz`) and `RULES_PROBE` (the `DYN-*` rules and `BREAKPOINT-PROBE-CAPPED`) |
+| rule domains | the rest still in `breakpoint/legacy.py` (6,481 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
+| rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD`; for live-probe rules a `server.json` records how the app at `--url` answers |
