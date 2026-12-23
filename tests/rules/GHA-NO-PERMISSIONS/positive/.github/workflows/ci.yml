@@ -1,0 +1,6 @@
+on: issue_comment
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello

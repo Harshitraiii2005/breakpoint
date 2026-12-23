@@ -1,0 +1,4 @@
+test:
+  image: python:latest
+  script:
+    - pytest
