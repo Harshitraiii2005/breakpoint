@@ -1320,19 +1320,8 @@ class Scanner(DepsChecks, AiReviewChecks):
                     f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
                     f"only the secrets check ran"
                 )
-            if not problem:
-                continue
-            if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
-                self.add(
-                    "LOW",
-                    "BREAKPOINT-SKIPPED",
-                    p,
-                    0,
-                    f"Source file {problem}",
-                    "Split the file, or exclude it in .breakpoint.toml if it is generated",
-                )
-            else:
-                other.append(self.rel(p))
+            if problem:
+                self.skipped(p, problem, other, p in closed)
         if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
             self.add(
                 "INFO",

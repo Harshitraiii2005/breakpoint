@@ -48,7 +48,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 6683  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 6672  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -190,7 +190,6 @@ def test_parallel_matches_serial():
         assert sum(r == "JS-EVAL" for r, _, _ in serial) == 250
 
 
-
 def test_stuck_workers_end_the_scan():
     """Workers that stop responding (here: blocked in sleep) are killed after the no-progress limit; the finished
     results come back with the count left undone, and no worker outlives the call."""
@@ -209,6 +208,22 @@ def test_stuck_workers_end_the_scan():
         assert breakpoint_scan.main(argv, stalled) == 1
         assert breakpoint_scan.main([*argv, "--allow-incomplete"], stalled) == 0  # opted out: exit by the findings
         assert breakpoint_scan.main([*argv[:2], "-j", "1", *argv[4:]], stalled) == 0  # one process: nothing to stall
+
+
+def test_untrusted_skipped_source_exits_1():
+    """Under --untrusted, a source file the code checks skipped (here padded past the 1 MB limit) fails the gate;
+    default mode exits by the findings. A large image is an asset, not unread code: it does not count."""
+    pad = "x = 1\n" + "# padding\n" * 120_000  # 1.2 MB of source, nothing else wrong
+    with tempfile.TemporaryDirectory() as d:
+        make_repo(d, {"big.py": pad, "b.py": "y = 1\n"})
+        argv = ["scan", d, "--json", "-o", os.devnull]
+        assert breakpoint_scan.main(argv) == 0
+        assert breakpoint_scan.main([*argv, "--untrusted"]) == 1
+        assert breakpoint_scan.main([*argv, "--untrusted", "--allow-incomplete"]) == 0
+    with tempfile.TemporaryDirectory() as d:  # near miss: the oversized file is a picture, the code is all read
+        make_repo(d, {"b.py": "y = 1\n"})
+        Path(d, "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5000)
+        assert breakpoint_scan.main(["scan", d, "--untrusted", "--json", "-o", os.devnull]) == 0
 
 
 def test_untrusted_incomplete_scan_exits_1():
@@ -4373,8 +4388,11 @@ def test_flake_list_is_complete():
 
     src = inspect.getsource(sys.modules[__name__])
     tests = {n.name: n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")}
-    signs = {name for name, n in tests.items() if name != "test_flake_list_is_complete" and FLAKE_SIGNS.search(
-        ast.get_source_segment(src, n))}
+    signs = {
+        name
+        for name, n in tests.items()
+        if name != "test_flake_list_is_complete" and FLAKE_SIGNS.search(ast.get_source_segment(src, n))
+    }
     assert set(FLAKE_PRONE) <= set(tests), set(FLAKE_PRONE) - set(tests)
     assert signs <= set(FLAKE_PRONE), f"add to FLAKE_PRONE: {sorted(signs - set(FLAKE_PRONE))}"
 

@@ -222,9 +222,11 @@ def main(argv=None, settings=None):
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
     # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete;
-    # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it).
-    # sc.findings, not fs: the scanned repo's config, baseline or --diff can't hide these.
+    # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it, or by
+    # padding a source file past the size limit). sc.findings and sc.unread, not fs: the scanned repo's config,
+    # baseline or --diff can't hide these.
     incomplete = sc.ended or (
-        a.untrusted and any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings)
+        a.untrusted
+        and (sc.unread or any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings))
     )
     return 1 if (incomplete and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
