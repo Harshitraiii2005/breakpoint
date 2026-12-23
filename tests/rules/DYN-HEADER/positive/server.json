@@ -1,0 +1,10 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-frame-options": "DENY"
+  },
+  "<html>home</html>",
+  0.1
+ ]
+}

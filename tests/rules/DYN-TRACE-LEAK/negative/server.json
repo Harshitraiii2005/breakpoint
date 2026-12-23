@@ -1,0 +1,18 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'"
+  },
+  "<html>home</html>",
+  0.1
+ ],
+ "GET /__breakpoint_404__": [
+  404,
+  {},
+  "Not found. No trace of that page here.",
+  0.1
+ ]
+}

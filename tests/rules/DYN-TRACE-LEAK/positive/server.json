@@ -1,0 +1,18 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'"
+  },
+  "<html>home</html>",
+  0.1
+ ],
+ "GET /__breakpoint_404__": [
+  500,
+  {},
+  "Traceback (most recent call last):\n  File \"app.py\", line 9, in view\nKeyError: \"id\"",
+  0.1
+ ]
+}

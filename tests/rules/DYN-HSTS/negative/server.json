@@ -1,0 +1,13 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'",
+   "strict-transport-security": "max-age=31536000"
+  },
+  "<html>home</html>",
+  0.1
+ ]
+}
