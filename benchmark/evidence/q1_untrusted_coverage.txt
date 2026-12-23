@@ -1,0 +1,56 @@
+Gates for b4839f4 (--untrusted: agent, config and long-line skips; generated markers ignored; hook scripts read to 1 MB), gates.sh in its own worktree vs main a8eafce.
+findings_diff compares every scan's target, args, exit code, stats and full findings, so IDENTICAL covers exit codes.
+
+== baseline_113 --untrusted scans: hostile_untrusted only
+exit 1 | findings at CRITICAL/HIGH: 7716
+long-line notes: 157 {'.js': 66, '.go': 22, '.py': 10, '.tsx': 55, '.vue': 3, '.rs': 1}
+  counted now: 156 (every non-Python file, and Python files with PY-SYNTAX)
+agent file in the skipped summary: ['306/AGENTS.md']
+generated markers in the corpus generator (benchmark/evidence/hostile_v113.py): 0
+=> already exit 1 by its findings; the new rules add reasons, so the exit code stays 1 and no finding changes.
+Default mode: no baseline repo has a hook or task script between 256 KB and 1 MB (the AI Hulud loaders are over 1 MB: CRITICAL before and after), so the full read changes no finding.
+
+== OBFUSCATED, worst case (python3.11, alone): 3999-char base64 runs, 256 KB 1.32 s and 1 MB 5.15 s before; 1 MB 1.003 s after; old and new agree on 3,007 inputs
+
+built file:
+python3.11: 95 ok, exit 0
+python3.12: 95 ok, exit 0
+python3.13: 95 ok, exit 0
+package:
+python3.11: 95 ok, exit 0
+python3.12: 95 ok, exit 0
+python3.13: 95 ok, exit 0
+test counts: every suite ran 95 of 95 defined tests (previous run 92)
+main_1: 32 scans, 182890 findings in base: IDENTICAL
+main_2: 32 scans, 182890 findings in base: IDENTICAL
+main_3: 32 scans, 182890 findings in base: IDENTICAL
+built_1: 32 scans, 182890 findings in base: IDENTICAL
+built_2: 32 scans, 182890 findings in base: IDENTICAL
+built_3: 32 scans, 182890 findings in base: IDENTICAL
+package_1: 32 scans, 182890 findings in base: IDENTICAL
+package_2: 32 scans, 182890 findings in base: IDENTICAL
+package_3: 32 scans, 182890 findings in base: IDENTICAL
+main: runs [156.8, 156.77, 154.66], median 156.77 s, +0.0% vs main
+built: runs [157.09, 154.8, 154.55], median 154.80 s, -1.3% vs main
+package: runs [148.33, 154.94, 150.42], median 150.42 s, -4.1% vs main
+wheel .py files: ['breakpoint_scan.py']
+version: breakpoint 1.1.3
+demo scan rc 1, PY-CMD-INJECTION: 1
+no sleep or wake events from 2026-12-23 18:33:53 to 2026-12-23 19:02:30
+no stash created during the run (       0 before and after)
+## Maintainability scoreboard: 2/10
+
+Commit b4839f4, `breakpoint_scan.py` sha256 00899d0e9468ed2d3fda412a66fd577a65423eedd4cacb201c54db1f1a28b517. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 95 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 6466 (`breakpoint/legacy.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 293 functions: 50 over 15, 31 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/; rules/ typed | 0 errors on breakpoint/core, breakpoint/engines; rules/: 0 unannotated functions | **yes** |
+| 4 | ruff, pinned config | clean | 70 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 91.7% overall; core/ 89.0% | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: not run yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 21 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 318 to 387 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md present, docs/adr present | no |
