@@ -83,7 +83,7 @@ breakpoint reads the repo; it never runs it. It treats the scanned folder as hos
 - Only regular files inside the folder are read. Symlinks that point outside it, FIFOs and devices are skipped.
 - On 100 KB of crafted text, the slowest of the 557 patterns took 405 ms (`benchmark/evidence/v113_pattern_times.txt`), and none of 307 crafted hostile files took over 2 s. A file that still takes too long is reported, as above.
 - Control and escape characters in file names and findings are escaped in text output, so a finding can't rewrite your terminal or forge a CI annotation.
-- The summary counts findings and files hidden by the repo's own `.breakpoint.toml`, `breakpoint-ignore` comments and `.gitignore`. `--untrusted` ignores all three.
+- The summary counts findings and files hidden by the repo's own `.breakpoint.toml`, `breakpoint-ignore` comments and `.gitignore`. `--untrusted` ignores all three, and also "generated, do not edit" headers, which otherwise turn off the code rules for a file.
 
 ```bash
 breakpoint scan path/to/their-repo --untrusted
@@ -167,7 +167,7 @@ jobs:
 
 ## Reference
 
-- Exit codes: `0` pass, `1` a finding at or above `--fail-on`, or a scan that stopped early (`BREAKPOINT-TIMEOUT`, workers not responding), or with `--untrusted` any file not fully checked (`BREAKPOINT-FILE-ERROR`, `BREAKPOINT-TIMEOUT`, or a source file skipped as over 1 MB, minified or binary); `--allow-incomplete` opts out, `2` usage or config error.
+- Exit codes: `0` pass, `1` a finding at or above `--fail-on`, or a scan that stopped early (`BREAKPOINT-TIMEOUT`, workers not responding), or with `--untrusted` any file not fully checked (`BREAKPOINT-FILE-ERROR`, `BREAKPOINT-TIMEOUT`, or a source, agent or config file skipped as over 1 MB, minified or binary, or over-long lines skipped by the line rules); `--allow-incomplete` opts out, `2` usage or config error.
 - Output: `--format text|json|sarif`, `-o FILE`.
 - Speed: the per-file pass runs on every CPU (`-j N`), and git repos are listed through `git ls-files` so `.gitignore` is respected. Python's 2,500-file standard library scans in about 5s on 8 cores.
 - Tests: `python test_breakpoint.py`

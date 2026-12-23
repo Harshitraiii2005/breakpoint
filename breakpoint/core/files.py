@@ -103,6 +103,49 @@ def is_agent_file(rel: str) -> bool:
     return bool(AGENT_INSTRUCTIONS.search(rel) or AGENT_CONFIG.search(rel))
 
 
+GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
+GENERATED_MARK = re.compile(
+    r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
+    r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)"
+)
+
+
+def is_generated(p: Path, src: str) -> bool:
+    """protoc/grpc-gateway/codegen output: nobody hand-edits it, so code rules don't apply. A repo can claim it for any
+    file, so a scan with --untrusted ignores it (ScanBase.generated)."""
+    return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
+
+
+K8S_WORKLOAD = re.compile(
+    r"(?m)^kind:\s*['\"]?(?:Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Job|CronJob)\b"
+)
+CI_FILE = re.compile(
+    r"(?:^|/)(?:\.circleci/config|azure-pipelines[\w.-]*|bitbucket-pipelines|\.travis|\.drone)\.ya?ml$"
+)
+
+
+def config_file(rel: str, src: str | None) -> bool:
+    """A file one of the config checks reads whole (the chain in Scanner.check_deploy): CI workflows and actions,
+    Jenkins, GitLab and other CI files, Dockerfiles, compose, terraform, and Kubernetes YAML (by its kind:, or any
+    YAML whose text could not be read)."""
+    n = rel.rpartition("/")[2]
+    low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
+    return bool(
+        (rel.startswith(".github/workflows/") and yaml)
+        or n in ("action.yml", "action.yaml")
+        or n.startswith("Jenkinsfile")
+        or low.endswith(".jenkinsfile")
+        or n.endswith((".groovy", ".gitlab-ci.yml", ".tf"))
+        or (rel.startswith(".gitlab/") and yaml)
+        or CI_FILE.search(rel)
+        or low == "dockerfile"
+        or low.startswith("dockerfile.")
+        or low.endswith(".dockerfile")
+        or re.match(r"(docker-)?compose.*\.ya?ml$", n)
+        or (yaml and (src is None or K8S_WORKLOAD.search(src)))
+    )
+
+
 def off_limits(root: Path, p: Path) -> str | None:
     """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a
     pipe
