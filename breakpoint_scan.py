@@ -2221,6 +2221,7 @@ class ScanBase:
         self.calls: list[tuple[str, str, Path, int]] = []  # (method, path, file, line)
         self.stats: dict[str, int] = {}
         self.ended = False  # the scan stopped early (BREAKPOINT-TIMEOUT): later passes don't run
+        self.unread: list[str] = []  # source files the code checks skipped (too big, binary, minified): --untrusted
 
     # ------------------------------------------------------------ plumbing
     def rel(self, p: Path | str) -> str:
@@ -2291,6 +2292,23 @@ class ScanBase:
                 f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
                 "Report it; these checks are incomplete",
             )
+
+    def skipped(self, p: Path, problem: str, other: list[str], linked: bool) -> None:
+        """A file the code checks did not read: a LOW finding for a source file, else its name for the one summary of
+        data, assets and minified bundles. A source-extension file inside the repo (not a link or FIFO) is unread."""
+        if p.suffix in CODE_EXT and not linked:
+            self.unread.append(self.rel(p))
+        if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
+            self.add(
+                "LOW",
+                "BREAKPOINT-SKIPPED",
+                p,
+                0,
+                f"Source file {problem}",
+                "Split the file, or exclude it in .breakpoint.toml if it is generated",
+            )
+        else:
+            other.append(self.rel(p))
 
     def end_early(self, missing: int) -> None:
         """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""
@@ -3739,19 +3757,8 @@ class Scanner(DepsChecks, AiReviewChecks):
                     f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
                     f"only the secrets check ran"
                 )
-            if not problem:
-                continue
-            if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
-                self.add(
-                    "LOW",
-                    "BREAKPOINT-SKIPPED",
-                    p,
-                    0,
-                    f"Source file {problem}",
-                    "Split the file, or exclude it in .breakpoint.toml if it is generated",
-                )
-            else:
-                other.append(self.rel(p))
+            if problem:
+                self.skipped(p, problem, other, p in closed)
         if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
             self.add(
                 "INFO",
@@ -9304,10 +9311,12 @@ def main(argv=None, settings=None):
         else:
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
     # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete;
-    # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it).
-    # sc.findings, not fs: the scanned repo's config, baseline or --diff can't hide these.
+    # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it, or by
+    # padding a source file past the size limit). sc.findings and sc.unread, not fs: the scanned repo's config,
+    # baseline or --diff can't hide these.
     incomplete = sc.ended or (
-        a.untrusted and any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings)
+        a.untrusted
+        and (sc.unread or any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings))
     )
     return 1 if (incomplete and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from breakpoint.core.budget import OverBudget, Sources, arm
+from breakpoint.core.files import CODE_EXT
 from breakpoint.core.model import COLOR, Finding, Route, Rule
 from breakpoint.core.settings import Settings
 
@@ -86,6 +87,7 @@ class ScanBase:
         self.calls: list[tuple[str, str, Path, int]] = []  # (method, path, file, line)
         self.stats: dict[str, int] = {}
         self.ended = False  # the scan stopped early (BREAKPOINT-TIMEOUT): later passes don't run
+        self.unread: list[str] = []  # source files the code checks skipped (too big, binary, minified): --untrusted
 
     # ------------------------------------------------------------ plumbing
     def rel(self, p: Path | str) -> str:
@@ -156,6 +158,23 @@ class ScanBase:
                 f"breakpoint could not fully {what} ({type(e).__name__}: {e})",
                 "Report it; these checks are incomplete",
             )
+
+    def skipped(self, p: Path, problem: str, other: list[str], linked: bool) -> None:
+        """A file the code checks did not read: a LOW finding for a source file, else its name for the one summary of
+        data, assets and minified bundles. A source-extension file inside the repo (not a link or FIFO) is unread."""
+        if p.suffix in CODE_EXT and not linked:
+            self.unread.append(self.rel(p))
+        if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
+            self.add(
+                "LOW",
+                "BREAKPOINT-SKIPPED",
+                p,
+                0,
+                f"Source file {problem}",
+                "Split the file, or exclude it in .breakpoint.toml if it is generated",
+            )
+        else:
+            other.append(self.rel(p))
 
     def end_early(self, missing: int) -> None:
         """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""

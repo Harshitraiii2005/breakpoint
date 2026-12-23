@@ -6,6 +6,7 @@
 
 - A scan that stops early because its worker processes stopped responding (no file finished for 900 s) now reports `BREAKPOINT-TIMEOUT` with the number of files not analyzed, says the result is incomplete, and **exits 1 regardless of `--fail-on`**. `--allow-incomplete` opts out: the exit code then follows the findings alone. Before, a stuck worker could hang the scan.
 - With `--untrusted`, a scan **exits 1 if any file was not fully checked** (`BREAKPOINT-FILE-ERROR`, a per-file `BREAKPOINT-TIMEOUT`, or the scan stopping early), regardless of `--fail-on` and of any config: a hostile repo could otherwise crash or stall a check to get past the gate. `--allow-incomplete` opts out. Default mode is unchanged.
+- With `--untrusted`, a **source file the code checks skipped also counts as not fully checked (exit 1)**: a file with a source-code extension that is over the 1 MB limit, a minified bundle (`*.min.js`) over it, or a source file with binary content (`BREAKPOINT-SKIPPED`). Images, fonts, archives and other non-source files don't count, nor do links out of the repo. Without this, padding a file past 1 MB hid its code from every check but secrets. `--allow-incomplete` opts out; default mode is unchanged.
 
 ## 1.1.3 (2026-12-21)
 
