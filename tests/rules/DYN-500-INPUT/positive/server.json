@@ -1,0 +1,26 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'"
+  },
+  "<html>home</html>",
+  0.1
+ ],
+ "GET /openapi.json": [
+  200,
+  {
+   "content-type": "application/json"
+  },
+  "{\"paths\": {\"/items\": {\"post\": {}}}}",
+  0.1
+ ],
+ "POST /items": [
+  500,
+  {},
+  "Internal Server Error",
+  0.1
+ ]
+}

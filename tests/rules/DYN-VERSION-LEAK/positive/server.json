@@ -1,0 +1,13 @@
+{
+ "GET /": [
+  200,
+  {
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "content-security-policy": "default-src 'self'",
+   "server": "nginx/1.25.3"
+  },
+  "<html>home</html>",
+  0.1
+ ]
+}

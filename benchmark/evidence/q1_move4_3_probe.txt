@@ -1,0 +1,44 @@
+Gates for b25452b (move probe), gates.sh in its own worktree vs main fb01a30. Earlier local test runs on this branch were stopped by machine sleep (pmset: sleep from 13:20); not used.
+
+built file:
+python3.11: 92 ok, exit 0
+python3.12: 92 ok, exit 0
+python3.13: 92 ok, exit 0
+package:
+python3.11: 92 ok, exit 0
+python3.12: 92 ok, exit 0
+python3.13: 92 ok, exit 0
+test counts: every suite ran 92 of 92 defined tests (previous run 92)
+main_1: 32 scans, 182890 findings in base: IDENTICAL
+main_2: 32 scans, 182890 findings in base: IDENTICAL
+main_3: 32 scans, 182890 findings in base: IDENTICAL
+built_1: 32 scans, 182890 findings in base: IDENTICAL
+built_2: 32 scans, 182890 findings in base: IDENTICAL
+built_3: 32 scans, 182890 findings in base: IDENTICAL
+package_1: 32 scans, 182890 findings in base: IDENTICAL
+package_2: 32 scans, 182890 findings in base: IDENTICAL
+package_3: 32 scans, 182890 findings in base: IDENTICAL
+main: runs [162.86, 158.74, 157.24], median 158.74 s, +0.0% vs main
+built: runs [151.55, 162.1, 160.63], median 160.63 s, +1.2% vs main
+package: runs [156.36, 155.93, 149.77], median 155.93 s, -1.8% vs main
+wheel .py files: ['breakpoint_scan.py']
+version: breakpoint 1.1.3
+demo scan rc 1, PY-CMD-INJECTION: 1
+no sleep or wake events from 2026-12-23 17:55:25 to 2026-12-23 18:24:27
+no stash created during the run (       0 before and after)
+## Maintainability scoreboard: 2/10
+
+Commit b25452b, `breakpoint_scan.py` sha256 6f1967326d79e500b74c2f762191e2af742b20578ca9fd716402a7fbf87dedb6. Tools: 6.0.1; mypy 2.5.0 (compiled: yes); ruff 0.17.8; Coverage.py, version 7.18.0 with C extension. Tests under coverage: 92 ok.
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Largest module | ≤ 600 lines | 6481 (`breakpoint/legacy.py`) | no |
+| 2 | Complexity per function (radon) | ≤ 15, none > 25 | 290 functions: 49 over 15, 31 over 25 | no |
+| 3 | mypy --strict | clean on core/ and engines/; rules/ typed | 0 errors on breakpoint/core, breakpoint/engines; rules/: 0 unannotated functions | **yes** |
+| 4 | ruff, pinned config | clean | 70 findings | no |
+| 5 | Branch coverage | ≥ 90% overall, ≥ 95% core/ | 91.6% overall; core/ 88.8% | no |
+| 6 | Mutation score (mutmut) | ≥ 80% on rules/ and engines/ | not measured: not run yet | no |
+| 7 | Rules with positive and negative fixtures | 100% | 21 of 196 | no |
+| 8 | Adding a rule touches ≤ 2 files | proven via CONTRIBUTING.md | proved by hand with a sample rule; not done yet | no |
+| 9 | CI time | < 10 min | 112 to 387 s, last 5 runs on main | **yes** |
+| 10 | CONTRIBUTING.md, ARCHITECTURE.md with a diagram, ADRs | present | CONTRIBUTING.md missing, ARCHITECTURE.md present, docs/adr present | no |

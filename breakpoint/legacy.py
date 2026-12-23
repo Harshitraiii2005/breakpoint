@@ -90,6 +90,7 @@ from breakpoint.engines.text import (
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
 from breakpoint.rules.base import LONG_LINES, RULES_BASE
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
+from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
 
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
 SEED_DATA = re.compile(
@@ -1272,7 +1273,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(DepsChecks, AiReviewChecks):
+class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -5677,135 +5678,6 @@ class Scanner(DepsChecks, AiReviewChecks):
                     "Approve only read-only tools automatically",
                 )
 
-    # ------------------------------------------------------------ dynamic probing
-    def probe(self, base, fuzz=False):
-        base = base.rstrip("/")
-        self.phase(f"live probing {base}" + (" (+ write fuzzing)" if fuzz else " (read-only)"))
-        st, h, body, _ = self.settings.http("GET", base + "/")
-        if st is None:
-            self.add(
-                "HIGH",
-                "DYN-UNREACHABLE",
-                None,
-                0,
-                f"Target {base} unreachable: {body}",
-                "Start the app, then re-run with --url",
-            )
-            return
-        # security headers / cors / info leaks
-        for hdr, why in (
-            ("x-content-type-options", "MIME sniffing"),
-            ("x-frame-options", "clickjacking (or use CSP frame-ancestors)"),
-            ("content-security-policy", "XSS mitigation"),
-        ):
-            if hdr not in h:
-                self.add("LOW", "DYN-HEADER", None, 0, f"Missing {hdr}: {why}")
-        if base.startswith("https") and "strict-transport-security" not in h:
-            self.add("MEDIUM", "DYN-HSTS", None, 0, "Missing Strict-Transport-Security on HTTPS")
-        if re.search(r"\d\.\d", h.get("server", "")) or "x-powered-by" in h:
-            self.add(
-                "INFO",
-                "DYN-VERSION-LEAK",
-                None,
-                0,
-                f"Server discloses stack/version ({h.get('server') or h.get('x-powered-by')})",
-            )
-        st, h2, _, _ = self.settings.http("GET", base + "/", headers={"Origin": "https://evil.example"})
-        acao, acac = h2.get("access-control-allow-origin", ""), h2.get("access-control-allow-credentials", "")
-        if acao == "https://evil.example" and acac.lower() == "true":
-            self.add(
-                "CRITICAL",
-                "DYN-CORS-REFLECT",
-                None,
-                0,
-                "CORS reflects arbitrary Origin with credentials: any site can act as the user",
-                "Whitelist origins",
-            )
-        elif acao == "*" and acac.lower() == "true":
-            self.add("HIGH", "DYN-CORS-STAR-CREDS", None, 0, "CORS wildcard with credentials")
-        st, _, b404, _ = self.settings.http("GET", base + "/__breakpoint_404__")
-        if st is not None and re.search(
-            r"Traceback \(most recent|\bat \S{1,300} \([^\n]{0,300}:\d{1,9}:\d{1,9}\)|stack trace", b404, re.I
-        ):
-            self.add(
-                "HIGH",
-                "DYN-TRACE-LEAK",
-                None,
-                0,
-                "Stack trace leaked on a 404/error page",
-                "Disable debug, add a generic error handler",
-            )
-        for path, sev in (
-            ("/.env", "CRITICAL"),
-            ("/.git/config", "CRITICAL"),
-            ("/actuator/env", "HIGH"),
-            ("/server-status", "MEDIUM"),
-            ("/debug", "MEDIUM"),
-            ("/phpinfo.php", "MEDIUM"),
-        ):
-            st, _, b, _ = self.settings.http("GET", base + path)
-            if st == 200 and b.strip() and not b.lstrip().lower().startswith(("<!doctype html", "<html")):
-                self.add(sev, "DYN-EXPOSED", None, 0, f"{path} is publicly readable")
-        # route probing
-        routes, (st, _, spec, _) = [], self.settings.http("GET", base + "/openapi.json")
-        if st == 200:
-            try:
-                for pth, ops in json.loads(spec).get("paths", {}).items():
-                    for me in ops:
-                        if me.upper() in ("GET", "POST", "PUT", "PATCH"):
-                            routes.append((me.upper(), pth))
-            except ValueError:
-                pass
-        if not routes:
-            routes = [("GET" if r.method == "ANY" else r.method, r.path) for r in self.routes if r.method != "DELETE"]
-        routes = sorted({r for r in routes if fuzz or r[0] == "GET"})  # writes only with --fuzz
-        if len(routes) > 150:
-            self.add("INFO", "BREAKPOINT-PROBE-CAPPED", None, 0, f"Probed the first 150 of {len(routes)} endpoints")
-            routes = routes[:150]
-        self.stats["probed"] = len(routes)
-        for method, path in routes:
-            url = base + re.sub(r"\{[^}]{0,200}\}", "1", path)
-            label = f"{method} {path}"
-            if method == "GET":
-                st, _, b, dt = self.settings.http("GET", url)
-                if st is not None and st >= 500:
-                    self.add("HIGH", "DYN-500", None, 0, f"{label} returns {st} on a plain request")
-                if st == 200 and re.search(r"(?i)admin|internal|debug", path):
-                    self.add(
-                        "HIGH",
-                        "DYN-OPEN-ADMIN",
-                        None,
-                        0,
-                        f"{label} answers 200 to an anonymous request",
-                        "Require auth",
-                    )
-                if st is not None and re.search(r"Traceback \(most recent|SQLSTATE|syntax error at or near", b):
-                    self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals in its response")
-                if dt > 2.0:
-                    self.add("LOW", "DYN-SLOW", None, 0, f"{label} took {dt:.1f}s")
-            else:
-                hdr = {"Content-Type": "application/json"}
-                for tag, payload in (
-                    ("empty body", "{}"),
-                    ("malformed JSON", "{bad json"),
-                    ("wrong types", '{"id": [], "name": {}, "email": 12345}'),
-                    ("oversized field", '{"name": "' + "A" * 200000 + '"}'),
-                ):
-                    st, _, b, _ = self.settings.http(method, url, payload, hdr)
-                    if st is None and tag != "oversized field":
-                        self.add("MEDIUM", "DYN-HANG", None, 0, f"{label} dropped/hung on {tag}")
-                    elif st is not None and st >= 500:
-                        self.add(
-                            "HIGH",
-                            "DYN-500-INPUT",
-                            None,
-                            0,
-                            f"{label} returns {st} on {tag}: input validation missing",
-                            "Validate and return 4xx",
-                        )
-                    if st is not None and re.search(r"Traceback \(most recent|SQLSTATE", b):
-                        self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals on {tag}")
-
 
 # ---------------------------------------------------------------- config, diff, baseline
 RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
@@ -5941,12 +5813,6 @@ RULES = {
         None,
         "A file that is not valid UTF-8; the undecodable bytes were replaced and the rest was scanned.",
         "Save the file as UTF-8 if it is text.",
-    ),
-    "BREAKPOINT-PROBE-CAPPED": Rule(
-        "INFO",
-        None,
-        "The live probe stopped at its route limit.",
-        "Probe the remaining routes in a second run, or raise the limit.",
     ),
     "BREAKPOINT-SKIPPED": Rule(
         "LOW",
@@ -6093,63 +5959,6 @@ RULES = {
     ),
     "DOCKER-UNPINNED": Rule(
         "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-    "DYN-500": Rule(
-        "HIGH",
-        755,
-        "Live probe: a route answers 500 to a plain request.",
-        "Handle the error and return a proper status.",
-    ),
-    "DYN-500-INPUT": Rule(
-        "HIGH", 20, "Live probe: a route answers 500 to unexpected input.", "Validate input and return a 4xx."
-    ),
-    "DYN-CORS-REFLECT": Rule(
-        "CRITICAL", 942, "Live probe: CORS reflects any Origin with credentials allowed.", "Allow exact origins only."
-    ),
-    "DYN-CORS-STAR-CREDS": Rule(
-        "HIGH", 942, "Live probe: CORS wildcard together with credentials.", "Allow exact origins only."
-    ),
-    "DYN-ERROR-LEAK": Rule(
-        "HIGH",
-        209,
-        "Live probe: an error response leaks internals (stack, query, paths).",
-        "Return a generic error; log the details server-side.",
-    ),
-    "DYN-EXPOSED": Rule(
-        "CRITICAL",
-        538,
-        "Live probe: a sensitive path (.env, .git, debug or status pages) is publicly readable.",
-        "Block the path at the server or remove the file from the web root.",
-    ),
-    "DYN-HANG": Rule(
-        "MEDIUM",
-        400,
-        "Live probe: a request hangs or the connection drops.",
-        "Add timeouts and handle the failing input.",
-    ),
-    "DYN-HEADER": Rule(
-        "LOW", 693, "Live probe: a security header is missing.", "Set the header in the server or framework config."
-    ),
-    "DYN-HSTS": Rule(
-        "MEDIUM", 319, "Live probe: an HTTPS site without Strict-Transport-Security.", "Send Strict-Transport-Security."
-    ),
-    "DYN-OPEN-ADMIN": Rule(
-        "HIGH",
-        306,
-        "Live probe: an admin path answers 200 to an anonymous request.",
-        "Require authentication on admin routes.",
-    ),
-    "DYN-SLOW": Rule(
-        "LOW", 400, "Live probe: a route is slow to answer.", "Profile the route; add caching or pagination."
-    ),
-    "DYN-TRACE-LEAK": Rule(
-        "HIGH", 209, "Live probe: a stack trace in an error page.", "Turn off debug and add a generic error handler."
-    ),
-    "DYN-UNREACHABLE": Rule(
-        "HIGH", None, "Live probe: the target URL could not be reached.", "Start the app, then re-run with --url."
-    ),
-    "DYN-VERSION-LEAK": Rule(
-        "INFO", 200, "Live probe: the server discloses its stack or version.", "Remove the version headers."
     ),
     "GHA-NO-PERMISSIONS": Rule(
         "LOW",
@@ -6639,7 +6448,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE
 
 
 def rule_ids():
