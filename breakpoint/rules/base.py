@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from breakpoint.core.budget import OverBudget, Sources, arm
-from breakpoint.core.files import CODE_EXT
+from breakpoint.core.files import CODE_EXT, is_agent_file, is_generated
 from breakpoint.core.model import COLOR, Finding, Route, Rule
 from breakpoint.core.settings import Settings
 
@@ -66,6 +66,9 @@ def is_test(p: Path) -> bool:
         or ".spec." in n
         or n == "conftest.py"
     )
+
+
+LONG_LINES = "were not checked by the line rules"  # the BREAKPOINT-SKIPPED note for a file's over-long lines
 
 
 class ScanBase:
@@ -159,10 +162,11 @@ class ScanBase:
                 "Report it; these checks are incomplete",
             )
 
-    def skipped(self, p: Path, problem: str, other: list[str], linked: bool) -> None:
+    def skipped(self, p: Path, problem: str, other: list[str], linked: bool, config: bool = False) -> None:
         """A file the code checks did not read: a LOW finding for a source file, else its name for the one summary of
-        data, assets and minified bundles. A source-extension file inside the repo (not a link or FIFO) is unread."""
-        if p.suffix in CODE_EXT and not linked:
+        data, assets and minified bundles. A source, agent or config file inside the repo (not a link or FIFO) that
+        a check would have read whole is unread."""
+        if not linked and (p.suffix in CODE_EXT or config or is_agent_file(self.rel(p))):
             self.unread.append(self.rel(p))
         if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
             self.add(
@@ -175,6 +179,25 @@ class ScanBase:
             )
         else:
             other.append(self.rel(p))
+
+    def generated(self, p: Path, src: str) -> bool:
+        """Code rules skip generated files; the repo can claim that for any file, so --untrusted ignores the claim."""
+        return self.trust and is_generated(p, src)
+
+    def incomplete(self) -> bool:
+        """For --untrusted: a file not fully checked. A file error or timeout, a skipped source, agent or config file,
+        or over-long lines skipped by the line rules where they are a language's main checks (Python's come from its
+        AST, so only a Python file that did not parse counts)."""
+        broken = {f.file for f in self.findings if f.rule == "PY-SYNTAX"}
+        return bool(self.unread) or any(
+            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR")
+            or (
+                f.rule == "BREAKPOINT-SKIPPED"
+                and LONG_LINES in f.msg
+                and (not f.file.endswith(".py") or f.file in broken)
+            )
+            for f in self.findings
+        )
 
     def end_early(self, missing: int) -> None:
         """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""

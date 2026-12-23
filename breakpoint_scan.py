@@ -1096,6 +1096,49 @@ def is_agent_file(rel: str) -> bool:
     return bool(AGENT_INSTRUCTIONS.search(rel) or AGENT_CONFIG.search(rel))
 
 
+GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
+GENERATED_MARK = re.compile(
+    r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
+    r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)"
+)
+
+
+def is_generated(p: Path, src: str) -> bool:
+    """protoc/grpc-gateway/codegen output: nobody hand-edits it, so code rules don't apply. A repo can claim it for any
+    file, so a scan with --untrusted ignores it (ScanBase.generated)."""
+    return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
+
+
+K8S_WORKLOAD = re.compile(
+    r"(?m)^kind:\s*['\"]?(?:Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Job|CronJob)\b"
+)
+CI_FILE = re.compile(
+    r"(?:^|/)(?:\.circleci/config|azure-pipelines[\w.-]*|bitbucket-pipelines|\.travis|\.drone)\.ya?ml$"
+)
+
+
+def config_file(rel: str, src: str | None) -> bool:
+    """A file one of the config checks reads whole (the chain in Scanner.check_deploy): CI workflows and actions,
+    Jenkins, GitLab and other CI files, Dockerfiles, compose, terraform, and Kubernetes YAML (by its kind:, or any
+    YAML whose text could not be read)."""
+    n = rel.rpartition("/")[2]
+    low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
+    return bool(
+        (rel.startswith(".github/workflows/") and yaml)
+        or n in ("action.yml", "action.yaml")
+        or n.startswith("Jenkinsfile")
+        or low.endswith(".jenkinsfile")
+        or n.endswith((".groovy", ".gitlab-ci.yml", ".tf"))
+        or (rel.startswith(".gitlab/") and yaml)
+        or CI_FILE.search(rel)
+        or low == "dockerfile"
+        or low.startswith("dockerfile.")
+        or low.endswith(".dockerfile")
+        or re.match(r"(docker-)?compose.*\.ya?ml$", n)
+        or (yaml and (src is None or K8S_WORKLOAD.search(src)))
+    )
+
+
 def off_limits(root: Path, p: Path) -> str | None:
     """Why p must not be opened, or None: a link that leaves the scanned folder (it could point at a private file), or a
     pipe
@@ -2202,6 +2245,9 @@ def is_test(p: Path) -> bool:
     )
 
 
+LONG_LINES = "were not checked by the line rules"  # the BREAKPOINT-SKIPPED note for a file's over-long lines
+
+
 class ScanBase:
     def __init__(
         self, root: Path, exclude: Iterable[str] = (), trust: bool = True, settings: Settings | None = None
@@ -2293,10 +2339,11 @@ class ScanBase:
                 "Report it; these checks are incomplete",
             )
 
-    def skipped(self, p: Path, problem: str, other: list[str], linked: bool) -> None:
+    def skipped(self, p: Path, problem: str, other: list[str], linked: bool, config: bool = False) -> None:
         """A file the code checks did not read: a LOW finding for a source file, else its name for the one summary of
-        data, assets and minified bundles. A source-extension file inside the repo (not a link or FIFO) is unread."""
-        if p.suffix in CODE_EXT and not linked:
+        data, assets and minified bundles. A source, agent or config file inside the repo (not a link or FIFO) that
+        a check would have read whole is unread."""
+        if not linked and (p.suffix in CODE_EXT or config or is_agent_file(self.rel(p))):
             self.unread.append(self.rel(p))
         if p.suffix in CODE_EXT and not p.name.endswith(".min.js"):
             self.add(
@@ -2309,6 +2356,25 @@ class ScanBase:
             )
         else:
             other.append(self.rel(p))
+
+    def generated(self, p: Path, src: str) -> bool:
+        """Code rules skip generated files; the repo can claim that for any file, so --untrusted ignores the claim."""
+        return self.trust and is_generated(p, src)
+
+    def incomplete(self) -> bool:
+        """For --untrusted: a file not fully checked. A file error or timeout, a skipped source, agent or config file,
+        or over-long lines skipped by the line rules where they are a language's main checks (Python's come from its
+        AST, so only a Python file that did not parse counts)."""
+        broken = {f.file for f in self.findings if f.rule == "PY-SYNTAX"}
+        return bool(self.unread) or any(
+            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR")
+            or (
+                f.rule == "BREAKPOINT-SKIPPED"
+                and LONG_LINES in f.msg
+                and (not f.file.endswith(".py") or f.file in broken)
+            )
+            for f in self.findings
+        )
 
     def end_early(self, missing: int) -> None:
         """The worker processes stopped responding: report it, and stop the scan here (later passes don't run)."""
@@ -2752,18 +2818,6 @@ DEV_DIR = re.compile(
     r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/|"
     r"(?:^|/)(?:build|gulpfile|gruntfile|release|setup|noxfile|tasks)\.\w+$"
 )  # the same, at any depth
-GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
-GENERATED_MARK = re.compile(
-    r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
-    r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)"
-)
-
-
-def is_generated(p: Path, src: str) -> bool:
-    """protoc/grpc-gateway/codegen output: nobody hand-edits it, so code rules don't apply."""
-    return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
-
-
 # ---------------------------------------------------------------- rule tables
 SECRET_RX = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}"), "CRITICAL"),
@@ -3139,9 +3193,6 @@ GHA_HEAD_CHECKOUT = re.compile(
 GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
 
 
-K8S_WORKLOAD = re.compile(
-    r"(?m)^kind:\s*['\"]?(?:Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Job|CronJob)\b"
-)
 K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
 K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
     (
@@ -3181,9 +3232,6 @@ K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents 
     ),
 ]
 # CI/CD (1.0.7, MEDIUM or lower until measured)
-CI_FILE = re.compile(
-    r"(?:^|/)(?:\.circleci/config|azure-pipelines[\w.-]*|bitbucket-pipelines|\.travis|\.drone)\.ya?ml$"
-)
 CURL_PIPE = re.compile(
     r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+\S+\s+)?(?:ba|z|da)?sh\b|"
     r"\b(?:ba|z)?sh\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*(?:curl|wget)\b"
@@ -3636,7 +3684,7 @@ TOOLING_CMD = re.compile(
 SHELL_SPLIT = re.compile(r"(?<![>&])&&?(?!>)|\|\|?|[;\n]")
 START_EVENTS = {"sessionstart", "setup", "userpromptsubmit", "beforesubmitprompt", "beforeagent", "onstart", "startup"}
 OBFUSCATED = re.compile(
-    r"[^\n]{5000}|[A-Za-z0-9+/=]{4000}|(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,"
+    r"[^\n]{5000}|(?<![A-Za-z0-9+/=])[A-Za-z0-9+/=]{4000}|(?<!\\x[0-9a-fA-F]{2})(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,"
     r"200}\b_0x[0-9a-f]{4,6}\b|"
     r"\beval\s*\(\s*(?:atob|Buffer\.from|unescape|String\.fromCharCode)\b|\bexec\s*\(\s*(?:base64\.b64decode|"
     r"zlib\.decompress|marshal\.loads)"
@@ -3777,7 +3825,7 @@ def scan_one(args):
             sc.check_secrets(p, src)
             if not is_agent_file(sc.rel(p)):  # agent files get the stricter AGENT-HIDDEN-TEXT check instead
                 sc.check_hidden_unicode(p, src)
-            if is_generated(p, src):
+            if sc.generated(p, src):
                 return sc.findings, sc.ignored
             if p.suffix == ".py":
                 sc.check_python(p, src)
@@ -3974,7 +4022,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                     f"only the secrets check ran"
                 )
             if problem:
-                self.skipped(p, problem, other, p in closed)
+                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
         if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
             self.add(
                 "INFO",
@@ -5244,7 +5292,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 p,
                 long_lines[0],
                 f"{len(long_lines)} line(s) over {LINE_LIMIT} characters "
-                "were not checked by the line rules (the secrets check did run on them)",
+                f"{LONG_LINES} (the secrets check did run on them)",
                 "Exclude the file in .breakpoint.toml if it is generated",
             )
 
@@ -5864,7 +5912,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         1.1.0)."""
         groups = {".py": [], ".go": defaultdict(list), "js": []}
         for p, src in self.text.budgeted():
-            if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
+            if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or self.generated(p, src):
                 continue
             if p.suffix == ".py":
                 groups[".py"].append((p, src))
@@ -6143,7 +6191,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         object."""
         asyncs, syncs, files = defaultdict(list), set(), []
         for p, src in self.text.budgeted():
-            if p.suffix in JS_EXT and not self.is_test(p) and not is_generated(p, src):
+            if p.suffix in JS_EXT and not self.is_test(p) and not self.generated(p, src):
                 code = views(src, "js")[0]
                 files.append((p, code))
                 for n in {n for m in ASYNC_DEF_RX.finditer(code) for n in m.groups() if n}:
@@ -6578,7 +6626,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 }
         had = {(f.file, f.line) for f in self.findings if f.rule == "API-NO-AUTH"}
         for p, src in self.text.budgeted():
-            if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or is_generated(p, src):
+            if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or self.generated(p, src):
                 continue
             handlers = []  # (line, label, checked, could be checked somewhere we can't name)
             if p.suffix == ".py":
@@ -7887,7 +7935,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             f = self.root / target
             try:
                 size = f.stat().st_size if f.is_file() and not off_limits(self.root, f) else 0
-                head = f.read_bytes()[:262144].decode("utf-8", "replace") if size else ""
+                head = f.read_bytes()[:LOADER_SIZE].decode("utf-8", "replace") if size else ""  # all of it, to 1 MB
             except OSError:
                 size, head = 0, ""
             if size > LOADER_SIZE:
@@ -9336,12 +9384,9 @@ def main(argv=None, settings=None):
             report_text(fs, sc.stats, min_sev, fail_on, time.monotonic() - t0, out)
     # a scan that ended early (BREAKPOINT-TIMEOUT) fails the gate whatever --fail-on says, unless --allow-incomplete;
     # under --untrusted so does any file left unread (a repo built to dodge a check by crashing or stalling it, or by
-    # padding a source file past the size limit). sc.findings and sc.unread, not fs: the scanned repo's config,
-    # baseline or --diff can't hide these.
-    incomplete = sc.ended or (
-        a.untrusted
-        and (sc.unread or any(f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR") for f in sc.findings))
-    )
+    # padding a file past a limit). sc.incomplete() reads the scanner's own findings, not fs: the scanned repo's
+    # config, baseline or --diff can't hide these.
+    incomplete = sc.ended or (a.untrusted and sc.incomplete())
     return 1 if (incomplete and not a.allow_incomplete) or any(RANK[f.sev] <= RANK[fail_on] for f in fs) else 0
 
 

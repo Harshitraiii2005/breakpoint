@@ -55,6 +55,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 | read_manifest split | one reader per lockfile format from a `READERS` table; radon `read_manifest` 40 → 6, highest in `engines/manifests.py` 12 | identical incl. exit codes for main, built file and package, 3 rounds; time +1.2% built, −3.9% package (rerun; first run had sleep, failed) | ad732442… → **e938db6d…** | `benchmark/evidence/q1_read_manifest.txt` |
 | untrusted skipped | `--untrusted`: a source-extension file skipped by the code checks (over 1 MB, minified bundle, binary content) exits 1 (behaviour change, approved; `--allow-incomplete` opts out); skip decision moved to `ScanBase.skipped`; legacy.py 6683 → 6672 | identical incl. exit codes for main, built file and package, 3 rounds; baseline's `--untrusted` scan has 3 such files, already exits 1; time −1.3% built, −4.1% package | e938db6d… → **308f90b9…** | `benchmark/evidence/q1_untrusted_skipped.txt` |
 | move 4.3 probe | `rules/probe.py`: `ProbeChecks`, `RULES_PROBE` (14 `DYN-*`, `BREAKPOINT-PROBE-CAPPED`); `probe()` split, highest radon 14; fixtures for all 15 (`server.json` recorded apps); legacy.py 6672 → 6481 | identical incl. exit codes for main, built file and package, 3 rounds; time +1.2% built, −1.8% package | 308f90b9… → **6f196732…** | `benchmark/evidence/q1_move4_3_probe.txt` |
+| untrusted coverage | `--untrusted`: agent and config files skipped for size or binary, and long-line skips (CODE_EXT line-rule languages; Python only when it did not parse) exit 1; generated markers ignored; every mode: hook scripts read whole to 1 MB for obfuscation, linear run patterns (behaviour changes, approved); legacy.py 6481 → 6466 | identical incl. exit codes for main, built file and package, 3 rounds; baseline's `--untrusted` scan already exits 1; time −1.3% built, −4.1% package | 6f196732… → **00899d0e…** | `benchmark/evidence/q1_untrusted_coverage.txt` |
 
 ## Phase 0: release safety
 
@@ -101,5 +102,9 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 - **Intermittent test hang: explained (2026-12-22).** No deadlock: all three sightings were the Mac in clamshell sleep (power-log times match to the second), and a 300-run stress per mode under full-core load never hung. A no-progress limit on the worker pool now ends a stuck scan with `BREAKPOINT-TIMEOUT` instead of hanging. Evidence: `benchmark/evidence/hang/README.md`.
 
 - Mutation testing (criterion 6) can't run until `rules/` and `engines/` exist: one suite run takes about 80 s, so mutating the 5,000-line file whole isn't practical.
+
+- **Follow-up (logged 2026-12-23, maintainer):** check lines over 5,000 characters in overlapping chunks instead of skipping them, which removes the blind spot in every mode. This changes findings, so it is a stop-and-explain PR.
+
+- **Follow-up (maintainer decision 2026-12-23), next PR:** when `first()` or the JS sanitizer pass stops at its match cap, report `BREAKPOINT-CAPPED` (file and cap), INFO by default and incomplete under `--untrusted`.
 
 - 1.1.2 is not yanked on PyPI and the GHSA advisory is not published (checked 2026-12-22): both are the maintainer's actions.

@@ -18,11 +18,14 @@ from breakpoint.core.budget import OverBudget, Sources, arm, watch
 from breakpoint.core.files import (
     AGENT_CONFIG,
     AGENT_INSTRUCTIONS,
+    CI_FILE,
     CODE_EXT,
     CODE_LIMIT,
     JS_EXT,
+    K8S_WORKLOAD,
     LINE_LIMIT,
     TS_EXT,
+    config_file,
     is_agent_file,
     list_files,
     off_limits,
@@ -85,7 +88,7 @@ from breakpoint.engines.text import (
     views,
 )
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
-from breakpoint.rules.base import RULES_BASE
+from breakpoint.rules.base import LONG_LINES, RULES_BASE
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
 from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
 
@@ -100,18 +103,6 @@ DEV_DIR = re.compile(
     r"(?:^|/)(?:scripts?|tools|\.github|release|bench(?:mark)?s?|hack|ci|examples?|docs)/|"
     r"(?:^|/)(?:build|gulpfile|gruntfile|release|setup|noxfile|tasks)\.\w+$"
 )  # the same, at any depth
-GENERATED_NAME = re.compile(r"\.pb(?:\.gw)?\.go$|[._]gen\.go$|^zz_generated|\.generated\.\w+$|_pb2(?:_grpc)?\.py$")
-GENERATED_MARK = re.compile(
-    r"(?im)^[ \t]*(?://|#|/?\*|<!--|--)[^\n]*(?:do not edit|@generated|"
-    r"(?:file|code) (?:is |was )?(?:auto-?|automatically )?generated)"
-)
-
-
-def is_generated(p: Path, src: str) -> bool:
-    """protoc/grpc-gateway/codegen output: nobody hand-edits it, so code rules don't apply."""
-    return bool(GENERATED_NAME.search(p.name) or GENERATED_MARK.search("\n".join(src.splitlines()[:10])))
-
-
 # ---------------------------------------------------------------- rule tables
 SECRET_RX = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}"), "CRITICAL"),
@@ -487,9 +478,6 @@ GHA_HEAD_CHECKOUT = re.compile(
 GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
 
 
-K8S_WORKLOAD = re.compile(
-    r"(?m)^kind:\s*['\"]?(?:Pod|Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Job|CronJob)\b"
-)
 K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
 K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
     (
@@ -529,9 +517,6 @@ K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents 
     ),
 ]
 # CI/CD (1.0.7, MEDIUM or lower until measured)
-CI_FILE = re.compile(
-    r"(?:^|/)(?:\.circleci/config|azure-pipelines[\w.-]*|bitbucket-pipelines|\.travis|\.drone)\.ya?ml$"
-)
 CURL_PIPE = re.compile(
     r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+\S+\s+)?(?:ba|z|da)?sh\b|"
     r"\b(?:ba|z)?sh\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*(?:curl|wget)\b"
@@ -984,7 +969,7 @@ TOOLING_CMD = re.compile(
 SHELL_SPLIT = re.compile(r"(?<![>&])&&?(?!>)|\|\|?|[;\n]")
 START_EVENTS = {"sessionstart", "setup", "userpromptsubmit", "beforesubmitprompt", "beforeagent", "onstart", "startup"}
 OBFUSCATED = re.compile(
-    r"[^\n]{5000}|[A-Za-z0-9+/=]{4000}|(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,"
+    r"[^\n]{5000}|(?<![A-Za-z0-9+/=])[A-Za-z0-9+/=]{4000}|(?<!\\x[0-9a-fA-F]{2})(?:\\x[0-9a-fA-F]{2}){200}|\b_0x[0-9a-f]{4,6}\b[\s\S]{0,"
     r"200}\b_0x[0-9a-f]{4,6}\b|"
     r"\beval\s*\(\s*(?:atob|Buffer\.from|unescape|String\.fromCharCode)\b|\bexec\s*\(\s*(?:base64\.b64decode|"
     r"zlib\.decompress|marshal\.loads)"
@@ -1125,7 +1110,7 @@ def scan_one(args):
             sc.check_secrets(p, src)
             if not is_agent_file(sc.rel(p)):  # agent files get the stricter AGENT-HIDDEN-TEXT check instead
                 sc.check_hidden_unicode(p, src)
-            if is_generated(p, src):
+            if sc.generated(p, src):
                 return sc.findings, sc.ignored
             if p.suffix == ".py":
                 sc.check_python(p, src)
@@ -1322,7 +1307,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                     f"only the secrets check ran"
                 )
             if problem:
-                self.skipped(p, problem, other, p in closed)
+                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
         if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
             self.add(
                 "INFO",
@@ -2592,7 +2577,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 p,
                 long_lines[0],
                 f"{len(long_lines)} line(s) over {LINE_LIMIT} characters "
-                "were not checked by the line rules (the secrets check did run on them)",
+                f"{LONG_LINES} (the secrets check did run on them)",
                 "Exclude the file in .breakpoint.toml if it is generated",
             )
 
@@ -3212,7 +3197,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         1.1.0)."""
         groups = {".py": [], ".go": defaultdict(list), "js": []}
         for p, src in self.text.budgeted():
-            if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or is_generated(p, src):
+            if self.is_test(p) or DEV_DIR.search(self.rel(p)) or len(src) > 400_000 or self.generated(p, src):
                 continue
             if p.suffix == ".py":
                 groups[".py"].append((p, src))
@@ -3491,7 +3476,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         object."""
         asyncs, syncs, files = defaultdict(list), set(), []
         for p, src in self.text.budgeted():
-            if p.suffix in JS_EXT and not self.is_test(p) and not is_generated(p, src):
+            if p.suffix in JS_EXT and not self.is_test(p) and not self.generated(p, src):
                 code = views(src, "js")[0]
                 files.append((p, code))
                 for n in {n for m in ASYNC_DEF_RX.finditer(code) for n in m.groups() if n}:
@@ -3926,7 +3911,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 }
         had = {(f.file, f.line) for f in self.findings if f.rule == "API-NO-AUTH"}
         for p, src in self.text.budgeted():
-            if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or is_generated(p, src):
+            if self.is_test(p) or p.suffix not in JS_EXT | {".py", ".go"} or self.generated(p, src):
                 continue
             handlers = []  # (line, label, checked, could be checked somewhere we can't name)
             if p.suffix == ".py":
@@ -5235,7 +5220,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             f = self.root / target
             try:
                 size = f.stat().st_size if f.is_file() and not off_limits(self.root, f) else 0
-                head = f.read_bytes()[:262144].decode("utf-8", "replace") if size else ""
+                head = f.read_bytes()[:LOADER_SIZE].decode("utf-8", "replace") if size else ""  # all of it, to 1 MB
             except OSError:
                 size, head = 0, ""
             if size > LOADER_SIZE:
