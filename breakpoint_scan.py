@@ -2192,6 +2192,7 @@ def load_baseline(path: str | Path) -> Counter[str]:
 
 # --- breakpoint/rules/base.py ---
 Out = TypeVar("Out")
+Item = TypeVar("Item")
 
 # The rules a scan reports about itself: a file or a whole scan it could not finish.
 RULES_BASE = {
@@ -2200,6 +2201,13 @@ RULES_BASE = {
         None,
         "A file a check crashed on; that check's results for the file are incomplete.",
         "Report it; review the file by hand meanwhile.",
+    ),
+    "BREAKPOINT-CAPPED": Rule(
+        "INFO",
+        None,
+        "A check stopped at its match limit in this file (a hand-written file never reaches it; a bundle or a hostile "
+        "file can), so the matches past it were not checked.",
+        "Read the rest of the file by hand, or exclude it in .breakpoint.toml if it is generated.",
     ),
     "BREAKPOINT-TIMEOUT": Rule(
         "MEDIUM",
@@ -2357,17 +2365,25 @@ class ScanBase:
         else:
             other.append(self.rel(p))
 
+    def first(self, it: Iterable[Item], p: Path, n: int = 500) -> Iterator[Item]:
+        """At most n matches; one more means the check stops here, reported as BREAKPOINT-CAPPED (incomplete under
+        --untrusted). A caller that stops early never asks for the extra one, so it reports nothing."""
+        it = iter(it)
+        yield from itertools.islice(it, n)
+        if next(it, None) is not None:
+            self.add("INFO", "BREAKPOINT-CAPPED", p, 0, f"a check stopped after its first {n} matches in this file")
+
     def generated(self, p: Path, src: str) -> bool:
         """Code rules skip generated files; the repo can claim that for any file, so --untrusted ignores the claim."""
         return self.trust and is_generated(p, src)
 
     def incomplete(self) -> bool:
-        """For --untrusted: a file not fully checked. A file error or timeout, a skipped source, agent or config file,
-        or over-long lines skipped by the line rules where they are a language's main checks (Python's come from its
-        AST, so only a Python file that did not parse counts)."""
+        """For --untrusted: a file not fully checked. A file error, timeout or match cap, a skipped source, agent or
+        config file, or over-long lines skipped by the line rules where they are a language's main checks (Python's
+        come from its AST, so only a Python file that did not parse counts)."""
         broken = {f.file for f in self.findings if f.rule == "PY-SYNTAX"}
         return bool(self.unread) or any(
-            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR")
+            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CAPPED")
             or (
                 f.rule == "BREAKPOINT-SKIPPED"
                 and LONG_LINES in f.msg
@@ -3930,7 +3946,7 @@ SQL_IDENT_MSG = (
 )
 
 
-def html_clean_names(src, code, seed):
+def html_clean_names(src, code, seed, take=itertools.islice):
     """Names that hold escaped or sanitized HTML: assigned (through refs, computed values and other such names) from a
     sanitizer, an escaping renderer or highlighter, a function that sanitizes, or a helper imported from a sanitizing
     module."""
@@ -3948,7 +3964,7 @@ def html_clean_names(src, code, seed):
     out |= {n for n, _, a, b in js_functions(code) if SANITIZER.search(src[a:b])}
     sets = [
         (m.group(1), src[m.end() : js_rhs(code, m.end())])
-        for m in itertools.islice(
+        for m in take(
             re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)(?:\.value)?\s*(?::[^=\n;]{0,200})?=(?![=>])", code), 3000
         )
     ]
@@ -5476,7 +5492,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         if not JS_EXEC_SINK.search(code) or not (JS_MESSAGE.search(src) or JS_LLM_REPLY.search(src)):
             return
         strs, fns, scopes = views(src, "js")[1], list(js_functions(code)), []
-        for m in first(JS_MESSAGE.finditer(strs), 200):
+        for m in self.first(JS_MESSAGE.finditer(strs), p, 200):
             h = re.match(
                 r"(?:async\s*)?(?:function\b[^(]*)?\(|(?:async\s+)?([\w$]+)\s*(=>)?", code[m.end() : m.end() + 200]
             )
@@ -5509,7 +5525,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 ):
                     if js_inputs(d.group(4)) & names or JS_LLM_REPLY.search(d.group(4)):
                         names |= set(re.findall(r"[\w$]+", d.group(1) or d.group(2) or d.group(3) or ""))
-            for c in first(JS_EXEC_SINK.finditer(code, a, b), 50):
+            for c in self.first(JS_EXEC_SINK.finditer(code, a, b), p, 50):
                 if "exec" in c.group(0) and not JS_CHILD_PROC.search(src):
                     continue
                 args = split_args(code, strs, c.end())
@@ -5534,7 +5550,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             return src.count("\n", 0, i) + 1
 
         if p.suffix in (".vue", ".svelte") and re.search(r"v-html|\{@html", src):
-            clean = html_clean_names(src, code, sanitized_vars(raw))
+            clean = html_clean_names(src, code, sanitized_vars(raw), lambda it, n: self.first(it, p, n))
             # a file that sanitizes or highlights somewhere usually did so here too, through a prop or callback: LOW
             cared = (
                 re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js|\bshiki\b", src)
@@ -5604,7 +5620,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                     at, word = checks[bisect.bisect_left(checks, (m.end(), ""))]
                     if word != "\n" and at - m.end() <= 200:
                         url_checked.add(m[1])
-            for m in first(re.finditer(r"<(?:embed|object)\b", src), 100):
+            for m in self.first(re.finditer(r"<(?:embed|object)\b", src), p, 100):
                 nxt = src.find("<", m.end(), m.end() + 1500)
                 a = re.compile(r"\s((?:v-bind)?:?(?:src|data))\s*=\s*(?:(\{)|\"([^\"\n]{0,500})\")").search(
                     src, m.end(), nxt if nxt > 0 else m.end() + 1500
@@ -5780,7 +5796,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             text_vars |= {
                 n for n, vs in local.items() if any(re.search(r'["`]|fmt\.Sprintf', v) and "{" not in v for v in vs)
             }
-            for c in first(GO_CLAUSE.finditer(code, m.end(), end), 100):
+            for c in self.first(GO_CLAUSE.finditer(code, m.end(), end), p, 100):
                 args = split_args(code, strs, c.end())
                 expr = args[0][1].strip() if args else ""
                 recv = re.search(r"(\w+)\s*$", code[max(0, c.start() - 60) : c.start()])
@@ -6349,7 +6365,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                         if x not in (".", "..", "index")
                     ]
                     files[m.group(1) or m.group(3)] = norm(parts[-1]) if parts else ""
-                for m in first(re.finditer(r"\b(\w+)\.use\(", code)):
+                for m in self.first(re.finditer(r"\b(\w+)\.use\(", code), p):
                     args = [a for _, a in split_args(code, src, m.end())]
                     path = bool(args and re.match(r"""\s*(?:["'`/]|\[)""", args[0]))
                     at = next(
@@ -6477,7 +6493,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                 roots = set() if go_mounts else set(RE_GO_ROOT.findall(code))
                 spans = [
                     (m.start(), closes(blank, code.find("(", m.start())), m[1])
-                    for m in first(RE_GO_SUBROUTER.finditer(code))
+                    for m in self.first(RE_GO_SUBROUTER.finditer(code), p)
                 ]
 
                 def prefix(var, depth=0):
@@ -6634,12 +6650,12 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
                     continue
                 handlers = self.py_handlers(p, src, p.stem in covered)
             elif p.suffix == ".go" and GO_ROUTER_PKG.search(src):
-                handlers = self.go_handlers(src)
+                handlers = self.go_handlers(p, src)
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"}:
                 if "socket.io" in src:
                     self.js_socket_handlers(p, src)
                 if "express" in src:
-                    handlers = self.express_handlers(src)
+                    handlers = self.express_handlers(p, src)
             checked = sum(h[2] for h in handlers)
             if checked < 4 or checked < 0.75 * len(handlers):
                 continue
@@ -6745,7 +6761,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             "Look up the authenticated user for this connection and check their access before acting",
         )
 
-    def go_handlers(self, src):
+    def go_handlers(self, p, src):
         code, strs = views(src, "go")
         parent = {m[1]: m[2] for m in RE_GO_GROUP.finditer(strs)}
         guarded = {m.group(1) for m in re.finditer(r"\b(\w+)\.Use\(([^\n]*)", code) if AUTH_TOUCH.search(m.group(2))}
@@ -6755,7 +6771,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             if AUTH_TOUCH.search(m.group(2))
         }
         out = []
-        for m in first(RE_GO_ROUTE.finditer(strs)):
+        for m in self.first(RE_GO_ROUTE.finditer(strs), p):
             var, seen = m.group(1), set()
             while var not in guarded and var in parent and var not in seen:
                 seen.add(var)
@@ -6777,7 +6793,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
             )
         return out
 
-    def express_handlers(self, src):
+    def express_handlers(self, p, src):
         code = views(src, "js")[0]
         if re.search(
             r"\b(?:app|\w{0,60}[rR]outer)\.use\([^\n]{0,100}(?i:auth|jwt|passport|protect|verify|session|user|login)",
@@ -6785,7 +6801,7 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         ):
             return []
         out = []
-        for m in first(RE_EXPRESS.finditer(src)):
+        for m in self.first(RE_EXPRESS.finditer(src), p):
             if not re.fullmatch(r"app|\w*[rR]outer", m.group(1)) or PUBLIC_ROUTE.search(m.group(3)):
                 continue
             args = split_args(code, code, code.find("(", m.start()) + 1)[1:]
@@ -6808,9 +6824,9 @@ class Scanner(ProbeChecks, DepsChecks, AiReviewChecks):
         code = views(src, "js")[0]
         if not re.search(r"""["']socket\.io["']""", src) or re.search(r"\b\w+\.use\(", code):
             return  # socket.io-client, or a middleware that sees every connection
-        for m in first(re.finditer(r"""\b\w+\.on\(\s*["']connection["']\s*,""", src), 20):
+        for m in self.first(re.finditer(r"""\b\w+\.on\(\s*["']connection["']\s*,""", src), p, 20):
             end = closes(code, src.find("(", m.start()))
-            events = list(first(re.finditer(r"""\b(\w+)\.on\(\s*["']([\w:.-]+)["']\s*,""", src[m.end() : end])))
+            events = list(self.first(re.finditer(r"""\b(\w+)\.on\(\s*["']([\w:.-]+)["']\s*,""", src[m.end() : end]), p))
             before = code[m.end() : m.end() + (events[0].start() if events else 0)]
             if AUTH_TOUCH.search(before):
                 continue  # the connection is checked before any handler is attached

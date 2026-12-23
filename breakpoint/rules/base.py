@@ -2,10 +2,11 @@
 file is reported instead of aborting the scan. Rule modules subclass ScanBase as mixins; Scanner combines them."""
 
 import hashlib
+import itertools
 import os
 import re
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import TypeVar
 
@@ -15,6 +16,7 @@ from breakpoint.core.model import COLOR, Finding, Route, Rule
 from breakpoint.core.settings import Settings
 
 Out = TypeVar("Out")
+Item = TypeVar("Item")
 
 # The rules a scan reports about itself: a file or a whole scan it could not finish.
 RULES_BASE = {
@@ -23,6 +25,13 @@ RULES_BASE = {
         None,
         "A file a check crashed on; that check's results for the file are incomplete.",
         "Report it; review the file by hand meanwhile.",
+    ),
+    "BREAKPOINT-CAPPED": Rule(
+        "INFO",
+        None,
+        "A check stopped at its match limit in this file (a hand-written file never reaches it; a bundle or a hostile "
+        "file can), so the matches past it were not checked.",
+        "Read the rest of the file by hand, or exclude it in .breakpoint.toml if it is generated.",
     ),
     "BREAKPOINT-TIMEOUT": Rule(
         "MEDIUM",
@@ -180,17 +189,25 @@ class ScanBase:
         else:
             other.append(self.rel(p))
 
+    def first(self, it: Iterable[Item], p: Path, n: int = 500) -> Iterator[Item]:
+        """At most n matches; one more means the check stops here, reported as BREAKPOINT-CAPPED (incomplete under
+        --untrusted). A caller that stops early never asks for the extra one, so it reports nothing."""
+        it = iter(it)
+        yield from itertools.islice(it, n)
+        if next(it, None) is not None:
+            self.add("INFO", "BREAKPOINT-CAPPED", p, 0, f"a check stopped after its first {n} matches in this file")
+
     def generated(self, p: Path, src: str) -> bool:
         """Code rules skip generated files; the repo can claim that for any file, so --untrusted ignores the claim."""
         return self.trust and is_generated(p, src)
 
     def incomplete(self) -> bool:
-        """For --untrusted: a file not fully checked. A file error or timeout, a skipped source, agent or config file,
-        or over-long lines skipped by the line rules where they are a language's main checks (Python's come from its
-        AST, so only a Python file that did not parse counts)."""
+        """For --untrusted: a file not fully checked. A file error, timeout or match cap, a skipped source, agent or
+        config file, or over-long lines skipped by the line rules where they are a language's main checks (Python's
+        come from its AST, so only a Python file that did not parse counts)."""
         broken = {f.file for f in self.findings if f.rule == "PY-SYNTAX"}
         return bool(self.unread) or any(
-            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR")
+            f.rule in ("BREAKPOINT-TIMEOUT", "BREAKPOINT-FILE-ERROR", "BREAKPOINT-CAPPED")
             or (
                 f.rule == "BREAKPOINT-SKIPPED"
                 and LONG_LINES in f.msg
