@@ -10,13 +10,14 @@
 # that run is invalid too. Runs under caffeinate -i; refuses to start on battery or with uncommitted changes (in the
 # PR, main or the runner's own checkout); fails if a stash appeared. integrity.txt names the runner, PR and main commits.
 # Environment: BREAKPOINT_WORK (the benchmark/work clones, required), GATES_PYTHON (a python with the dev tools, for
-# the scoreboard; default python3), GATES_STATE (where the last test count is kept; default ~/.cache/breakpoint-gates).
+# the scoreboard; default python3), GATES_DRY_RUN (set: pmset faked as AC, stops after the checks and the commits line
+# of integrity.txt, before any test or timing round), GATES_STATE (where the last test count is kept; default ~/.cache/breakpoint-gates).
 [ -z "$GATES_CAFFEINATED" ] && exec env GATES_CAFFEINATED=1 caffeinate -i "$0" "$@"
 G=$(cd "$(dirname "$0")" && pwd); W=$1; M=$2; O=$3
 WORK=${BREAKPOINT_WORK:?set BREAKPOINT_WORK to the benchmark/work clones}; DEVPY=${GATES_PYTHON:-python3}
 STATE=${GATES_STATE:-$HOME/.cache/breakpoint-gates}; mkdir -p "$STATE"
 now() { date "+%Y-%m-%d %H:%M:%S"; }
-src=$("$G/power_source.sh")
+src=$("$G/power_source.sh"); [ -n "$GATES_DRY_RUN" ] && src="AC Power"  # dry run: pmset faked as AC
 if [ "$src" != "AC Power" ]; then echo "REFUSED: the Mac is on '$src'; timing needs AC power (plug in, lid open)"; exit 3; fi
 R=$(git -C "$G" rev-parse --show-toplevel)
 for c in "$W" "$M" "$R"; do
@@ -24,7 +25,8 @@ for c in "$W" "$M" "$R"; do
 done
 stashes=$(git -C "$W" stash list | wc -l); started=$(now); started_on=$src
 shas="runner $(git -C "$R" rev-parse HEAD) ($(git -C "$R" rev-parse --abbrev-ref HEAD)); PR $(git -C "$W" rev-parse HEAD); main $(git -C "$M" rev-parse HEAD)"
-rm -rf "$O"; mkdir -p "$O"; fail=0
+rm -rf "$O"; mkdir -p "$O"; fail=0; echo "commits: $shas" > "$O/integrity.txt"
+if [ -n "$GATES_DRY_RUN" ]; then echo "dry run: stopped before the tests and timing rounds"; cat "$O/integrity.txt"; exit 0; fi
 "$G/suites.sh" "$W" "$O/tests_built" > /dev/null || fail=1
 BREAKPOINT_TARGET=package "$G/suites.sh" "$W" "$O/tests_pkg" > /dev/null || fail=1
 { echo "built file:"; cat "$O/tests_built"; echo "package:"; cat "$O/tests_pkg"; } > "$O/tests.txt"
@@ -83,10 +85,9 @@ d=$(mktemp -d "$O/demo.XXXX"); printf 'import os\n\nos.system(input())\n' > "$d/
 grep -q "\['breakpoint_scan.py'\]" "$O/wheel.txt" && [ $rc = 1 ] || fail=1
 (cd "$W" && "$DEVPY" tools/scoreboard.py) > "$O/scoreboard.txt" 2>&1
 rm -rf "$O"/scratch_* "$O/wheel" "$O/wvenv" "$O"/demo.*
-{ echo "commits: $shas"
-  if [ -s "$O/invalid_rounds.txt" ]; then echo "timing rounds run again (sleep or power change):"; cat "$O/invalid_rounds.txt"
+{ if [ -s "$O/invalid_rounds.txt" ]; then echo "timing rounds run again (sleep or power change):"; cat "$O/invalid_rounds.txt"
   else echo "every timing round valid: AC power throughout, no sleep"; fi
   "$G/round_check.sh" "$started" "$(now)" "$started_on" "$("$G/power_source.sh")" | sed 's/^/whole run (outside the timing rounds it does not fail the gate): /'
   if [ "$(git -C "$W" stash list | wc -l)" != "$stashes" ]; then echo "STASH CREATED during the run:"; git -C "$W" stash list | head -3; fail=1
-  else echo "no stash created during the run ($stashes before and after)"; fi; } > "$O/integrity.txt"
+  else echo "no stash created during the run ($stashes before and after)"; fi; } >> "$O/integrity.txt"
 cat "$O/tests.txt" "$O/findings.txt" "$O/timing.txt" "$O/wheel.txt" "$O/integrity.txt"; head -16 "$O/scoreboard.txt"; exit $fail
