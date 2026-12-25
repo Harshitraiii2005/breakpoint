@@ -12,8 +12,13 @@ Noisy: the paired ratios of either variant spread over more than 0.10 (max - min
 Also:  the built file's and the package's findings must be identical to the baseline benchmark/BASELINE names in every
        round. Main's findings are reported, not judged (a PR that pins a new baseline changes them).
 
+Scope: a pull request that changes none of SCANNER_PATHS (the scanner, the built file, the timing harness, the
+       baseline and the workflow) can't change scan time or findings, so the job records SKIPPED and passes. Any
+       other change, an unknown diff or a manual run (workflow_dispatch) runs the full gate.
+
 usage: python3 tools/gates/ci_timing.py MAIN_DIR PR_DIR WORK_DIR OUT_DIR [--rounds N]
-       python3 tools/gates/ci_timing.py --self-test   (the verdict rules on synthetic rounds)
+       python3 tools/gates/ci_timing.py --scope BASE_SHA PR_DIR OUT_DIR   (prints run=true|false for $GITHUB_OUTPUT)
+       python3 tools/gates/ci_timing.py --self-test   (the verdict and scope rules on synthetic input)
 Writes OUT_DIR/rounds.json (every run), timing.txt (the verdict) and integrity.txt (commits, runner, power-free note).
 Exit 0 pass, 1 slower or findings differ, 3 noisy."""
 import argparse
@@ -30,6 +35,39 @@ from pathlib import Path
 
 LIMIT, SPREAD = 1.05, 0.10
 VARIANTS = ("main", "built", "package")
+# What a scan reads, and what measures it: a change under any of these runs the timing gate (prefix match).
+SCANNER_PATHS = ("breakpoint/", "breakpoint_scan.py", "pyproject.toml", "tools/build_single_file.py", "tools/gates/ci_",
+                 "benchmark/evidence/", "benchmark/BASELINE", "benchmark/baseline_", "benchmark/holdout5_repos.json",
+                 ".github/workflows/")
+
+
+def needs_timing(changed):
+    """True unless every changed path is outside SCANNER_PATHS; an empty or unknown diff (None) runs the gate."""
+    return not changed or any(p.startswith(SCANNER_PATHS) for p in changed)
+
+
+def scope(base, pr_dir, out):
+    """Write run=true|false to $GITHUB_OUTPUT; on a skip, timing.txt and the job summary say why."""
+    subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", base], cwd=pr_dir)
+    r = subprocess.run(["git", "diff", "--name-only", base, "HEAD"], cwd=pr_dir, capture_output=True, text=True)
+    changed = r.stdout.split() if r.returncode == 0 else None
+    run_it = needs_timing(changed)
+    if not run_it:
+        verdict = "SKIPPED (no scanner or harness change; scan time can't change)"
+    else:
+        verdict = "RUN (scanner or harness changed)" if changed else "RUN (no diff to judge)"
+    head = f"scope: {len(changed or [])} changed files vs {base}" + ("" if changed is not None else " (diff failed)")
+    lines = [head, *(changed or []), "VERDICT: " + verdict]
+    print("\n".join(lines))
+    if not run_it:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "timing.txt").write_text("\n".join(lines) + "\n")
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                f.write("## Scan-time gate (CI)\n\n```\n" + "\n".join(lines) + "\n```\n")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"run={'true' if run_it else 'false'}\n")
 
 
 def sha(d):
@@ -129,12 +167,22 @@ def self_test():
     assert code == 3 and lines[-1].startswith("VERDICT: NOISY"), lines
     code, lines = judge(runs(identical=False), 5)
     assert code == 1 and "FINDINGS DIFFER from the baseline:" in lines, lines
-    print("ci_timing self-test: 6 verdict cases ok")
+    assert judge(runs(drift=(1.0, 1.1, 0.95)), 3)[0] == 0 and judge(runs(built=1.20, drift=(1.0, 1.1, 0.95)), 3)[0] == 1
+    assert not needs_timing(["docs/adr/0002-rule-functions.md", "CONTRIBUTING.md", "test_breakpoint.py"])
+    assert not needs_timing(["tools/gates/min_tests", "QUALITY_LOG.md", "benchmark/RELEASE_NOTES.md"])
+    for p in ("breakpoint/rules/ci.py", "breakpoint_scan.py", "tools/gates/ci_timing.py", "benchmark/BASELINE",
+              "benchmark/baseline_main_da9a499/PIN.txt", "benchmark/evidence/findings_diff.py",
+              ".github/workflows/ci.yml", "pyproject.toml"):
+        assert needs_timing(["README.md", p]), p
+    assert needs_timing([]) and needs_timing(None)
+    print("ci_timing self-test: 8 verdict cases and 12 scope cases ok")
 
 
 def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
+    if sys.argv[1:2] == ["--scope"] and len(sys.argv) == 5:
+        return scope(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))
     ap = argparse.ArgumentParser()
     ap.add_argument("main_dir", type=Path)
     ap.add_argument("pr_dir", type=Path)

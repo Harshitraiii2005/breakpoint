@@ -1,0 +1,27 @@
+Skip proof for the CI speed PR (#42): draft PR #43, a docs-only change (docs/skip-proof.md) based on ci-speed c85c38f.
+workflow run: https://github.com/Harshitraiii2005/breakpoint/actions/runs/51832385395 (attempt 1); PR closed and branch deleted after the run.
+
+timing job steps (gh api .../runs/51832385395/jobs):
+timing: completed success
+2026-12-25T18:54:20Z -> 2026-12-25T18:54:30Z
+success Set up job
+success Run actions/checkout@v5
+success Run actions/checkout@v5
+success Run actions/setup-python@v6
+success Run python pr/tools/gates/ci_timing.py --self-test
+success Run python pr/tools/gates/ci_timing.py --scope "c85c38f2c4df536bce9ea06d58d1859af13ede30" pr "$RUNNER_TEMP/timing"
+skipped The corpus (28 pinned repos; the harness needs it at benchmark/work)
+skipped Run python pr/tools/gates/ci_corpus.py pr pr/benchmark/work
+skipped Run python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 3
+success Run actions/upload-artifact@v4
+success Post Run actions/setup-python@v6
+success Post Run actions/checkout@v5
+success Post Run actions/checkout@v5
+success Complete job
+
+[exited with code 0]
+
+timing.txt from the run's artifact:
+scope: 1 changed files vs c85c38f2c4df536bce9ea06d58d1859af13ede30
+docs/skip-proof.md
+VERDICT: SKIPPED (no scanner or harness change; scan time can't change)

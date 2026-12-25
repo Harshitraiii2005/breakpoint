@@ -47,10 +47,11 @@ jobs:
 
   timing:
     # The scan-time gate on a CI runner (tools/gates/ci_timing.py): main's built file, the PR's built file and the PR's
-    # package scan the baseline corpus in a rotating order on one runner, 5 rounds each, judged as paired ratios
+    # package scan the baseline corpus in a rotating order on one runner, 3 rounds each, judged as paired ratios
     # against main's run in the same round. Fails if either is more than 5% slower in wall or CPU time, or if their
-    # findings differ from the pinned baseline; fails as NOISY if the ratios spread over 10%. The local gate runner
-    # (tools/gates/gates.sh) stays as a second opinion when a Mac is on AC power.
+    # findings differ from the pinned baseline; fails as NOISY if the ratios spread over 10%. A pull request that
+    # changes no scanner or harness file (ci_timing.py SCANNER_PATHS) records SKIPPED and passes; a manual run always
+    # measures. The local gate runner (tools/gates/gates.sh) stays as a second opinion when a Mac is on AC power.
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -66,14 +67,20 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - run: python pr/tools/gates/ci_timing.py --self-test
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: python pr/tools/gates/ci_timing.py --scope "${{ github.event.pull_request.base.sha }}" pr "$RUNNER_TEMP/timing"
       - name: The corpus (28 pinned repos; the harness needs it at benchmark/work)
+        if: steps.scope.outputs.run != 'false'
         uses: actions/cache@v4
         with:
           path: pr/benchmark/work
           key: ci-corpus-${{ hashFiles('pr/tools/gates/ci_corpus_pins.json') }}
-      - run: python pr/tools/gates/ci_timing.py --self-test
-      - run: python pr/tools/gates/ci_corpus.py pr pr/benchmark/work
-      - run: python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 5
+      - if: steps.scope.outputs.run != 'false'
+        run: python pr/tools/gates/ci_corpus.py pr pr/benchmark/work
+      - if: steps.scope.outputs.run != 'false'
+        run: python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 3
       - if: always()
         uses: actions/upload-artifact@v4
         with:
