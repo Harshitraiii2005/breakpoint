@@ -97,7 +97,7 @@ Measured by `benchmark/evidence/maintainability.sh` on commit 94c15e0, scanner s
 
 ## Line-level suppressions in breakpoint/ (cap 20, each with a code and a reason)
 
-17 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`), 4 `E731` (lambdas), 2 `BLE001` (catch-all around one file or one check; BLE isn't in the selected rules, so these are candidates for removal). Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
+15 today, all pre-existing in `breakpoint/legacy.py`: 11 `B023` (reviewed, `q1_b023_review.md`) and 4 `E731` (lambdas). The 2 `BLE001` were removed in the ruff cleanup (BLE isn't in the selected rules, so they suppressed nothing); their reasons stay as plain comments. Each is fixed or given a one-line reason when its code moves; the list is updated per PR.
 
 ## `Any` in breakpoint/ outside legacy.py (JSON/TOML parse boundaries only)
 
