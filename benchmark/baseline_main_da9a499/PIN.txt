@@ -1,0 +1,11 @@
+Refactor baseline after the approved findings changes of #26 and #27. Every later PR's findings must match this
+baseline exactly, unless an approved findings change pins a newer one. benchmark/BASELINE names the current baseline.
+baseline_113 stays as the 1.1.3 release reference.
+Scanner: breakpoint_scan.py sha256 8fb0cbb423ce5ca5624dac09069e031afa107edaf2d55248b96c1905c7accbfd
+         (main da9a499, the merge of #27, the commit the run was made from)
+Run: 2026-12-23 21:12:54 to 21:14:17, alone on the machine, AC power, under caffeinate -i, no sleep events
+Command: python3 benchmark/evidence/baseline_v113.py breakpoint_scan.py WORK_DIR SCRATCH_DIR OUT_DIR, then gzip -9 -n
+Contents: the same 32 scans as baseline_113 (28 regression repos, hostile_default, hostile_untrusted, hulud_7mb,
+hulud_30b). Each JSON holds target, args, exit code, seconds, stats and the full findings. SHA256SUMS covers every file.
+Check: findings_diff.py against the three main rounds of the #28 gate run (main da9a499): IDENTICAL 3/3, 182,904 findings.
+Changes since the previous baseline (baseline_113): CHANGES.md.

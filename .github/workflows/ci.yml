@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:      # run the timing gate (and everything else) on any branch against main
 
 permissions:
   contents: read
@@ -43,6 +44,44 @@ jobs:
       - run: python test_breakpoint.py --flake 20
         env:
           BREAKPOINT_TARGET: ${{ matrix.target }}
+
+  timing:
+    # The scan-time gate on a CI runner (tools/gates/ci_timing.py): main's built file, the PR's built file and the PR's
+    # package scan the baseline corpus in a rotating order on one runner, 5 rounds each, judged as paired ratios
+    # against main's run in the same round. Fails if either is more than 5% slower in wall or CPU time, or if their
+    # findings differ from the pinned baseline; fails as NOISY if the ratios spread over 10%. The local gate runner
+    # (tools/gates/gates.sh) stays as a second opinion when a Mac is on AC power.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: pr
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v5
+        with:
+          path: main
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: The corpus (28 pinned repos; the harness needs it at benchmark/work)
+        uses: actions/cache@v4
+        with:
+          path: pr/benchmark/work
+          key: ci-corpus-${{ hashFiles('pr/tools/gates/ci_corpus_pins.json') }}
+      - run: python pr/tools/gates/ci_timing.py --self-test
+      - run: python pr/tools/gates/ci_corpus.py pr pr/benchmark/work
+      - run: python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 5
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/timing/*.txt
+            ${{ runner.temp }}/timing/*.json
+            ${{ runner.temp }}/timing/*.log
 
   scoreboard:
     # The 10 maintainability criteria of QUALITY_LOG.md, published to this job's summary. Reports only: it never fails

@@ -1,0 +1,44 @@
+Pin run for benchmark/baseline_main_da9a499: main da9a499, breakpoint_scan.py sha256 8fb0cbb423ce5ca5624dac09069e031afa107edaf2d55248b96c1905c7accbfd, 2026-12-23 21:12:54 to 21:14:17, alone, AC power, caffeinate -i, no sleep events.
+Raw output of baseline_v113.py:
+CTFd__CTFd: exit 1, 736 findings, 3.23 s
+ChatGPTNextWeb__NextChat: exit 1, 504 findings, 0.98 s
+ItzCrazyKns__Perplexica: exit 1, 253 findings, 0.66 s
+Lissy93__dashy: exit 1, 115 findings, 0.95 s
+Mintplex-Labs__anything-llm: exit 1, 416 findings, 5.26 s
+OpenSignLabs__OpenSign: exit 1, 269 findings, 1.47 s
+advplyr__audiobookshelf: exit 1, 665 findings, 2.41 s
+apache__answer: exit 1, 701 findings, 1.84 s
+binwiederhier__ntfy: exit 0, 219 findings, 1.43 s
+casdoor__casdoor: exit 1, 2709 findings, 5.08 s
+dgtlmoon__changedetection.io: exit 1, 482 findings, 2.21 s
+fastapi__full-stack-fastapi-template: exit 1, 32 findings, 0.54 s
+getfider__fider: exit 1, 227 findings, 1.1 s
+gethomepage__homepage: exit 1, 45 findings, 1.13 s
+hoppscotch__hoppscotch: exit 1, 1166 findings, 3.93 s
+karakeep-app__karakeep: exit 1, 285 findings, 2.72 s
+lfnovo__open-notebook: exit 1, 78 findings, 1.72 s
+linkwarden__linkwarden: exit 1, 445 findings, 1.33 s
+louislam__uptime-kuma: exit 1, 341 findings, 1.86 s
+mealie-recipes__mealie: exit 1, 508 findings, 2.17 s
+pocket-id__pocket-id: exit 1, 147 findings, 1.93 s
+rybbit-io__rybbit: exit 1, 430 findings, 5.92 s
+spliit-app__spliit: exit 1, 59 findings, 0.75 s
+statping-ng__statping-ng: exit 1, 920 findings, 1.16 s
+thedevs-network__kutt: exit 0, 44 findings, 0.49 s
+umami-software__umami: exit 1, 539 findings, 2.08 s
+usememos__memos: exit 1, 69 findings, 2.61 s
+wizarrrr__wizarr: exit 1, 216 findings, 1.41 s
+hostile_default: exit 1, 85130 findings, 11.97 s
+hostile_untrusted: exit 1, 85130 findings, 11.37 s
+hulud_7mb: exit 1, 13 findings, 0.6 s
+hulud_30b: exit 1, 11 findings, 0.12 s
+Pin run vs the three main rounds of the #28 gate run (g18, same commit):
+32 scans, 182904 findings in base: IDENTICAL
+32 scans, 182904 findings in base: IDENTICAL
+32 scans, 182904 findings in base: IDENTICAL
+baseline_113 vs the new baseline:
+DIFFERENT hostile_default.json: ['findings']; findings 85123 -> 85130
+DIFFERENT hostile_untrusted.json: ['findings']; findings 85123 -> 85130
+32 scans, 182890 findings in base: 2 differ
+SHA256SUMS check:
+32
