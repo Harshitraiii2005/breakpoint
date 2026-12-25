@@ -4558,9 +4558,134 @@ def test_gate_runner_dry_run():
         assert r.returncode == 2 and "REFUSED" in r.stdout and "runner" in r.stdout, r.stdout
 
 
+def test_core_http_answers_retries_and_failures():
+    """core.net.http on a local server: a body read up to the limit, an error status returned (not raised), 429/5xx
+    retried with Retry-After or backoff, a refused connection retried, a timeout never retried."""
+    import http.server
+    import socket
+    import threading
+
+    replies = []  # (status, headers, body), one per request, in order
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            status, headers, body = replies.pop(0)
+            self.send_response(status)
+            for k, v in {**headers, "Content-Length": str(len(body))}.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        do_POST = do_GET
+
+        def log_message(self, *_):
+            pass
+
+    http_ = breakpoint_scan.http
+    slept, real_sleep = [], time.sleep
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    time.sleep = slept.append  # the backoff is recorded, not waited for
+    try:
+        replies[:] = [(200, {"X-Kind": "ok"}, b"hello world")]
+        status, headers, body, seconds = http_("POST", url, body="x", limit=5)
+        assert (status, headers["x-kind"], body) == (200, "ok", "hello") and seconds >= 0
+        replies[:] = [(404, {}, b"missing")]
+        assert http_("GET", url, retries=2)[0::2] == (404, "missing") and slept == []  # 4xx: no retry
+        replies[:] = [(503, {"Retry-After": "0.5"}, b""), (429, {}, b""), (200, {}, b"ok")]
+        assert http_("GET", url, retries=2)[0::2] == (200, "ok") and slept == [0.5, 2]  # Retry-After, then 2**1
+        slept.clear()
+        replies[:] = [(500, {}, b"down")]
+        assert http_("GET", url, limit=None)[0::2] == (500, "down") and slept == [] and replies == []
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            closed = s.getsockname()[1]
+        status, headers, _, _ = http_("GET", f"http://127.0.0.1:{closed}/", retries=1)
+        assert (status, headers, slept) == (None, {}, [1]), slept  # refused: one backoff, then a result
+        slept.clear()
+        with socket.socket() as s:  # accepts the connection (backlog), never answers
+            s.bind(("127.0.0.1", 0))
+            s.listen(1)
+            status, _, _, _ = http_("GET", f"http://127.0.0.1:{s.getsockname()[1]}/", timeout=0.3, retries=3)
+        assert (status, slept) == (None, []), slept  # a timeout is final
+    finally:
+        time.sleep = real_sleep
+        server.shutdown()
+        server.server_close()
+
+
+def test_core_config_rejects_bad_shapes():
+    """core.config: each malformed .breakpoint.toml shape is a ValueError naming the problem; without rule IDs the
+    patterns are left unchecked. In a diff, CONTRACT- findings show whenever the API was touched, and live DYN- results
+    always show."""
+    load = breakpoint_scan.load_config
+    with tempfile.TemporaryDirectory() as d:
+        root, toml = Path(d), Path(d, ".breakpoint.toml")
+
+        def error(text, **kw):
+            toml.write_text(text)
+            try:
+                load(root, **kw)
+            except ValueError as e:
+                return str(e)
+            raise AssertionError(f"accepted: {text!r}")
+
+        assert "exclude must be a list of strings" in error('exclude = "build/"')
+        assert "disable must be a list of strings" in error("disable = [1]")
+        assert "severity must be a table" in error('severity = "LOW"')
+        assert error("", path=root / "missing.toml").endswith("missing.toml not found")
+        toml.write_text('disable = ["NO-SUCH-RULE"]')
+        assert load(root, known=None) == {"disable": ["NO-SUCH-RULE"]}  # a bytecode-only install can't check IDs
+    f = breakpoint_scan.Finding("HIGH", "CONTRACT-MISSING-ROUTE", "web/api.js", 9, "m")
+    assert breakpoint_scan.in_diff(f, {}, api_touched=True) and not breakpoint_scan.in_diff(f, {}, api_touched=False)
+    live = breakpoint_scan.Finding("HIGH", "DYN-500", "GET /admin", 0, "m")
+    assert breakpoint_scan.in_diff(live, {}, api_touched=False)  # live results show whatever changed
+
+
+def test_core_read_source_reports_what_it_cannot_read():
+    """core.files.read_source: a file over the read limit and an entry that can't be read are reported, never
+    scanned as empty."""
+    read = breakpoint_scan.read_source
+    with tempfile.TemporaryDirectory() as d:
+        big = Path(d, "huge.py")
+        with big.open("wb") as fh:  # sparse: no 20 MB written
+            fh.truncate(breakpoint_scan.READ_LIMIT + 1)
+        text, why = read(big)
+        assert text is None and "over the 20 MB read limit" in why, why
+        Path(d, "folder.py").mkdir()
+        text, why = read(Path(d, "folder.py"))
+        assert text is None and why.startswith("could not be read (IsADirectoryError"), why
+
+
+def test_core_changed_lines_across_unrelated_history():
+    """core.git.changed_lines with a ref that shares no history with HEAD: the diff is taken against the ref itself."""
+    if not shutil.which("git"):
+        return
+    with tempfile.TemporaryDirectory() as d:
+
+        def git(*a):
+            return subprocess.run(
+                ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+
+        make_repo(d, {"a.py": "x = 1\n"})
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "one")
+        old = git("rev-parse", "HEAD")
+        git("checkout", "-q", "--orphan", "other")
+        Path(d, "a.py").write_text("x = 1\ny = 2\n")
+        git("add", "-A")
+        git("commit", "-qm", "unrelated")
+        assert breakpoint_scan.changed_lines(Path(d), old) == {"a.py": {2}}
+
+
 # Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
 # race shows up on the pull request, not on main. test_flake_list_is_complete keeps this list in step with the tests.
 FLAKE_PRONE = (
+    "test_core_http_answers_retries_and_failures",
     "test_parallel_matches_serial",
     "test_stuck_workers_end_the_scan",
     "test_rule_fixtures",
