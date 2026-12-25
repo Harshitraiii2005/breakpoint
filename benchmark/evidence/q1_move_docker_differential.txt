@@ -1,0 +1,4 @@
+# tools: benchmark/evidence/docker_differential.py OLD_BUILT NEW_BUILT ROOTS...
+# old = breakpoint_scan.py of move-infra cdcb96b (sha256 7c330915f27dd2d0…), new = this branch 331f5b5 (sha256 0b5bc1f0578c583e…)
+# roots: benchmark/work (the 28 regression repos), tests/rules, benchmark
+files 439, inputs 42290, findings (old) 104892, differing inputs 0

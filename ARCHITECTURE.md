@@ -95,5 +95,6 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | `probe` | `breakpoint/rules/probe.py`: `ProbeChecks.probe` (`--url`, `--fuzz`) and `RULES_PROBE` (the `DYN-*` rules and `BREAKPOINT-PROBE-CAPPED`) |
 | `ci` | `breakpoint/rules/ci.py`: `CiChecks` (`check_workflow`, `check_jenkins`, `check_gitlab`, `ci_curl_pipe`) and `RULES_CI` (the `GHA-*`, `JENKINS-*`, `GITLAB-*` rules and `CI-CURL-PIPE`); called from `check_deploy` in legacy |
 | `infra` | `breakpoint/rules/infra.py`: `InfraChecks` (`check_k8s`, `check_terraform`) and `RULES_INFRA` (the `K8S-*` and `TF-*` rules); called from `check_deploy` in legacy |
-| rule domains | the rest still in `breakpoint/legacy.py` (5,821 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
+| `docker` | `breakpoint/rules/docker.py`: `DockerChecks` (`check_dockerfile`, `check_compose`, `compose_health_targets`) and `RULES_DOCKER` (the `DOCKER-*` and `COMPOSE-*` rules); called from `check_deploy` in legacy |
+| rule domains | the rest still in `breakpoint/legacy.py` (5,528 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
 | rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD`; for live-probe rules a `server.json` records how the app at `--url` answers |
