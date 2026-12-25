@@ -1117,26 +1117,36 @@ CI_FILE = re.compile(
 )
 
 
-def config_file(rel: str, src: str | None) -> bool:
-    """A file one of the config checks reads whole (the chain in Scanner.check_deploy): CI workflows and actions,
-    Jenkins, GitLab and other CI files, Dockerfiles, compose, terraform, and Kubernetes YAML (by its kind:, or any
-    YAML whose text could not be read)."""
-    n = rel.rpartition("/")[2]
-    low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
+def ci_config(rel: str, n: str, low: str, yaml: bool) -> bool:
+    """CI workflows and actions, Jenkins, GitLab and other CI files."""
     return bool(
         (rel.startswith(".github/workflows/") and yaml)
         or n in ("action.yml", "action.yaml")
         or n.startswith("Jenkinsfile")
         or low.endswith(".jenkinsfile")
-        or n.endswith((".groovy", ".gitlab-ci.yml", ".tf"))
+        or n.endswith((".groovy", ".gitlab-ci.yml"))
         or (rel.startswith(".gitlab/") and yaml)
         or CI_FILE.search(rel)
+    )
+
+
+def deploy_config(n: str, low: str, yaml: bool, src: str | None) -> bool:
+    """Dockerfiles, compose, terraform, and Kubernetes YAML (by its kind:, or any YAML whose text could not be read)."""
+    return bool(
+        n.endswith(".tf")
         or low == "dockerfile"
         or low.startswith("dockerfile.")
         or low.endswith(".dockerfile")
         or re.match(r"(docker-)?compose.*\.ya?ml$", n)
         or (yaml and (src is None or K8S_WORKLOAD.search(src)))
     )
+
+
+def config_file(rel: str, src: str | None) -> bool:
+    """A file one of the config checks reads whole (the chain in Scanner.check_deploy)."""
+    n = rel.rpartition("/")[2]
+    low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
+    return ci_config(rel, n, low, yaml) or deploy_config(n, low, yaml, src)
 
 
 def off_limits(root: Path, p: Path) -> str | None:
