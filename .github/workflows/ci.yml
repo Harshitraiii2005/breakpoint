@@ -101,6 +101,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  complexity:
+    # Complexity can't regress: no more functions over 15 or over 25 (radon, as the scoreboard counts them) than the
+    # pull request's base, or than the previous main on a push to main.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0          # the base commit, to count its functions
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m venv .dev && .dev/bin/pip install -q -r requirements-dev.txt
+      - run: .dev/bin/python tools/complexity_check.py "${{ github.event.pull_request.base.sha || github.event.before }}"
+
   release-check:
     # Every push and pull request: __version__, RELEASES_PLANNED.md and CHANGELOG.md must agree (plan mode).
     # On a version tag, before anything is built or uploaded, also: the tag must equal __version__, be listed in
