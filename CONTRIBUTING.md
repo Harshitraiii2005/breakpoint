@@ -112,7 +112,11 @@ Scoreboard criterion 8 asks for nothing else to change; ADR 0002 is the plan to 
 
 **What a rule has to meet before it merges:**
 - **General pattern:** it describes a general pattern. It names no project, path, function or string taken from a
-  specific advisory, and it catches at least two unrelated real cases in the dev set.
+  specific advisory, and it catches at least two unrelated real cases in the dev set. CI enforces the identifier
+  part: `test_rules_carry_no_advisory_identifiers` fails if `breakpoint/` contains a GHSA ID, CVE ID, fix-commit
+  SHA (or a prefix of 7+ characters) or owner/repo slug from any advisory list in `ADVISORY_LISTS`. It prints only
+  the file, line and identifier type. A new holdout list joins `ADVISORY_LISTS` only after it is frozen and scanned;
+  the test fails while an unlisted `holdout*_repos.json` exists. Function names and strings still need review.
 - **Precision:** it keeps CRITICAL/HIGH precision at 80% or more on the noise corpus (`benchmark/PROTOCOL.md`).
 - **Findings:** it changes findings on the baseline corpus, so it needs the maintainer's approval and a new pinned
   baseline (see below).
