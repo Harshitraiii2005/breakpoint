@@ -4481,6 +4481,83 @@ def test_legacy_shrinks():
     assert lines <= LEGACY_CEILING, f"breakpoint/legacy.py grew to {lines} lines (ceiling {LEGACY_CEILING})"
 
 
+
+def test_gate_runner_power_checks():
+    """tools/gates: a timing round counts only on AC power at both ends, with no battery entry and no sleep or wake in
+    its window; the runner refuses to start on battery. pmset is replaced by a script replaying recorded output."""
+    gates = HERE / "tools" / "gates"
+    a, b = "2026-12-23 22:15:50", "2026-12-23 22:17:31"
+    on_ac = "2026-12-23 22:16:00 +0530 Assertions          \tSummary- [System: PrevIdle kDisp] Using AC(Charge: 99)\n"
+    to_batt = on_ac.replace("22:16:00", "22:16:45").replace("Using AC", "Using Batt")
+    slept = "2026-12-23 22:16:10 +0530 Sleep               \tEntering Sleep state due to 'Clamshell Sleep'\n"
+    before = "2026-12-23 22:10:00 +0530 Sleep               \tEntering Sleep state due to 'Idle Sleep'\n"
+    with tempfile.TemporaryDirectory() as d:
+        fake = Path(d, "pmset")
+        fake.write_text('#!/bin/bash\nif [ "$2" = batt ]; then cat "$FAKE_BATT"; else cat "$FAKE_LOG"; fi\n')
+        fake.chmod(0o755)
+
+        def run(script, *args, now="AC Power", log=""):
+            Path(d, "batt").write_text(f"Now drawing from '{now}'\n -InternalBattery-0 (id=1)\t99%; charged\n")
+            Path(d, "log").write_text(log)
+            env = {**os.environ, "PMSET": str(fake), "FAKE_BATT": f"{d}/batt", "FAKE_LOG": f"{d}/log"}
+            env.update(GATES_CAFFEINATED="1", BREAKPOINT_WORK=d)
+            r = subprocess.run(["bash", str(gates / script), *args], env=env, capture_output=True, text=True)
+            return r.returncode, r.stdout
+
+        assert run("power_source.sh") == (0, "AC Power\n")
+        assert run("power_source.sh", now="Battery Power") == (0, "Battery Power\n")
+        # AC throughout: AC entries in the window, a sleep before it
+        assert run("round_check.sh", a, b, "AC Power", "AC Power", log=before + on_ac)[0] == 0
+        # AC -> battery mid-round
+        rc, out = run("round_check.sh", a, b, "AC Power", "Battery Power", log=on_ac + to_batt)
+        assert rc == 1 and "'Battery Power' at the end" in out and "Using Batt" in out, out
+        # on AC at both ends, but on battery for a while in between
+        rc, out = run("round_check.sh", a, b, "AC Power", "AC Power", log=to_batt + on_ac)
+        assert rc == 1 and "Using Batt" in out, out
+        # battery at the start
+        rc, out = run("round_check.sh", a, b, "Battery Power", "AC Power", log=on_ac)
+        assert rc == 1 and "'Battery Power' at the start" in out, out
+        # slept in the window
+        rc, out = run("round_check.sh", a, b, "AC Power", "AC Power", log=slept)
+        assert rc == 1 and "Sleep" in out, out
+        # the runner itself: refuses on battery before touching anything
+        rc, out = run("gates.sh", d, d, f"{d}/out", now="Battery Power")
+        assert rc == 3 and "REFUSED" in out and "Battery Power" in out and not Path(d, "out").exists(), out
+
+def test_gate_runner_dry_run():
+    """tools/gates/gates.sh past the battery refusal: GATES_DRY_RUN fakes AC and stops after integrity.txt names the
+    runner, PR and main commits; a dirty runner checkout is refused. The runner, PR and main are throwaway repos."""
+    with tempfile.TemporaryDirectory() as d:
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        repos = {}
+        for name in ("runner", "pr", "main"):
+            p = Path(d, name)
+            p.mkdir()
+            if name == "runner":
+                shutil.copytree(HERE / "tools" / "gates", p / "tools" / "gates")
+            else:
+                Path(p, "x").write_text(name)
+            for cmd in (["init", "-q", "-b", name], ["add", "."], ["commit", "-qm", name]):
+                subprocess.run([*git, "-C", str(p), *cmd], check=True, capture_output=True)
+            head = subprocess.run(["git", "-C", str(p), "rev-parse", "HEAD"], capture_output=True, text=True)
+            repos[name] = head.stdout.strip()
+        env = {**os.environ, "GATES_CAFFEINATED": "1", "GATES_DRY_RUN": "1", "BREAKPOINT_WORK": d}
+        env["GATES_STATE"] = f"{d}/state"
+
+        def run():
+            cmd = ["bash", f"{d}/runner/tools/gates/gates.sh", f"{d}/pr", f"{d}/main", f"{d}/out"]
+            return subprocess.run(cmd, env=env, capture_output=True, text=True)
+
+        r = run()
+        want = f"commits: runner {repos['runner']} (runner); PR {repos['pr']}; main {repos['main']}\n"
+        assert r.returncode == 0 and Path(d, "out", "integrity.txt").read_text() == want, r.stdout + r.stderr
+        assert not Path(d, "out", "tests.txt").exists()
+        runner = Path(d, "runner", "tools", "gates", "gates.sh")
+        runner.write_text(runner.read_text() + "\n")
+        r = run()
+        assert r.returncode == 2 and "REFUSED" in r.stdout and "runner" in r.stdout, r.stdout
+
+
 # Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
 # race shows up on the pull request, not on main. test_flake_list_is_complete keeps this list in step with the tests.
 FLAKE_PRONE = (
