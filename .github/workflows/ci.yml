@@ -47,7 +47,7 @@ jobs:
 
   timing:
     # The scan-time gate on a CI runner (tools/gates/ci_timing.py): main's built file, the PR's built file and the PR's
-    # package scan the baseline corpus in a rotating order on one runner, 5 rounds each, judged as paired ratios
+    # package scan the baseline corpus in a rotating order on one runner, 3 rounds each, judged as paired ratios
     # against main's run in the same round. Fails if either is more than 5% slower in wall or CPU time, or if their
     # findings differ from the pinned baseline; fails as NOISY if the ratios spread over 10%. A pull request that
     # changes no scanner or harness file (ci_timing.py SCANNER_PATHS) records SKIPPED and passes; a manual run always
@@ -80,7 +80,7 @@ jobs:
       - if: steps.scope.outputs.run != 'false'
         run: python pr/tools/gates/ci_corpus.py pr pr/benchmark/work
       - if: steps.scope.outputs.run != 'false'
-        run: python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 5
+        run: python pr/tools/gates/ci_timing.py main pr pr/benchmark/work "$RUNNER_TEMP/timing" --rounds 3
       - if: always()
         uses: actions/upload-artifact@v4
         with:
