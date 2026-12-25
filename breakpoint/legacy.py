@@ -35,7 +35,7 @@ from breakpoint.core.git import git_out, git_tree_holds
 from breakpoint.core.model import RANK, SEVERITIES, Route, Rule
 from breakpoint.core.pool import pool_map
 from breakpoint.core.settings import Settings
-from breakpoint.engines.formats import as_dict, as_list, compose_services, hcl_blocks, load_jsonc
+from breakpoint.engines.formats import as_dict, as_list, compose_services, load_jsonc
 from breakpoint.engines.go import (
     GO_KEYWORDS,
     GO_LITERAL,
@@ -89,6 +89,7 @@ from breakpoint.engines.text import (
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
 from breakpoint.rules.base import LONG_LINES, RULES_BASE
 from breakpoint.rules.ci import RULES_CI, CiChecks
+from breakpoint.rules.infra import RULES_INFRA, InfraChecks
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
 from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
 
@@ -461,44 +462,6 @@ ADMIN_SQL = re.compile(
 )
 
 
-K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
-K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
-    (
-        K8S_KEY + r"privileged:\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-PRIVILEGED",
-        "Privileged container: root on the node if it is compromised",
-        "Drop privileged; add only the capabilities it needs",
-    ),
-    (
-        K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-HOST-NAMESPACE",
-        "Pod shares the node's network/PID/IPC namespace",
-        "Remove hostNetwork/hostPID/hostIPC unless this is a node agent",
-    ),
-    (
-        r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock",
-        "MEDIUM",
-        "K8S-RUNTIME-SOCK",
-        "Container runtime socket mounted: container escape = node root",
-        "Avoid it, or use a restricted proxy",
-    ),
-    (
-        K8S_KEY + r"runAsUser:\s*0\b",
-        "MEDIUM",
-        "K8S-RUN-AS-ROOT",
-        "Container runs as UID 0",
-        "runAsNonRoot: true with a non-zero runAsUser",
-    ),
-    (
-        K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b",
-        "LOW",
-        "K8S-PRIV-ESCALATION",
-        "allowPrivilegeEscalation: true lets a process gain more privileges than its parent",
-        "Set allowPrivilegeEscalation: false",
-    ),
-]
 # pseudo-assertions: on a Mock these return a new (truthy) Mock, so they never fail
 MOCK_NOOP = {
     "called_once_with": "assert_called_once_with",
@@ -554,32 +517,6 @@ LLM_REPLY = re.compile(
     r"\.output_text\b|\.generate_content(?:_async)?\(|\b\w{0,60}(?i:llm|chain|chat|agent)\w{0,60}\.a?(?:invoke|"
     r"predict|run)\("
 )
-
-
-ADMIN_PORTS = {
-    22: "SSH",
-    3389: "RDP",
-    3306: "MySQL",
-    5432: "PostgreSQL",
-    1433: "SQL Server",
-    27017: "MongoDB",
-    6379: "Redis",
-    9200: "Elasticsearch",
-    5601: "Kibana",
-    2375: "Docker API",
-}
-
-
-def exposed_ports(ranges):
-    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
-    hit = set()
-    for r in ranges:
-        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
-            return "every port"
-        lo, _, hi = r.strip().partition("-")
-        if lo.isdigit() and (hi or lo).isdigit():
-            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
-    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
 
 
 def admin_sql(seg):
@@ -1239,7 +1176,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -4523,231 +4460,6 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 "Add .dockerignore",
             )
 
-    def check_k8s(self, p, src):
-        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
-        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
-        lines, agent = src.splitlines(), False
-        for i, line in enumerate(lines, 1):
-            if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
-                doc = itertools.takewhile(
-                    lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0 :]
-                )
-                agent = any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
-            if line.lstrip().startswith("#"):
-                continue
-            for rx, sev, rule, msg, fix in K8S_RULES:
-                if re.search(rx, line):
-                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
-            m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
-            if (
-                m
-                and not re.search(r"[{$]", m.group(1))
-                and "@sha256:" not in m.group(1)
-                and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest"))
-            ):
-                self.add(
-                    "LOW",
-                    "K8S-UNPINNED",
-                    p,
-                    i,
-                    f"Image '{m.group(1)}' has no tag or uses latest: a redeploy can pull different code",
-                    "Pin a version tag or digest",
-                )
-
-    def check_terraform(self, p, src):
-        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
-        and databases, storage encryption turned off."""
-        code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
-        rules = (
-            hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
-            + [
-                (ln, b)
-                for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
-                if re.search(r'\btype\s*=\s*"ingress"', b)
-            ]
-            + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
-        )
-        for ln, body in rules:
-            if not re.search(
-                r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|'
-                r'::/0)"',
-                body,
-            ):
-                continue
-            ports = [re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port")]
-            proto = re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body)
-            if (
-                proto
-                and not all(ports)
-                or all(ports)
-                and int(ports[0].group(1)) <= 0
-                and int(ports[1].group(1)) in (0, -1, 65535)
-            ):
-                exposed = "every port"
-            elif all(ports):
-                exposed = exposed_ports([f"{ports[0].group(1)}-{ports[1].group(1)}"])
-            else:
-                continue  # ports from variables: can't tell
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Ingress from the whole internet to {exposed}",
-                    "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
-                )
-        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
-            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
-                r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
-            ):
-                continue
-            for _, allow in hcl_blocks(body, r"\ballow\s*"):
-                ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
-                exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
-                if exposed:
-                    self.add(
-                        "MEDIUM",
-                        "TF-OPEN-INGRESS",
-                        p,
-                        ln,
-                        f"Firewall allows the whole internet to {exposed}",
-                        "Restrict source_ranges to known ranges, or use IAP / a bastion",
-                    )
-                    break
-        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
-            code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
-        )
-        for ln, body in nsg:
-            if (
-                re.search(r'\bdirection\s*=\s*"Inbound"', body)
-                and re.search(r'\baccess\s*=\s*"Allow"', body)
-                and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
-            ):
-                one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
-                many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
-                exposed = exposed_ports(
-                    [one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else []
-                )
-                if exposed:
-                    self.add(
-                        "MEDIUM",
-                        "TF-OPEN-INGRESS",
-                        p,
-                        ln,
-                        f"Network security rule allows the whole internet to {exposed}",
-                        "Restrict source_address_prefix, or use Bastion / a VPN",
-                    )
-        for i, line in enumerate(code.splitlines(), 1):
-            if re.search(r'^\s*acl\s*=\s*"public-read(?:-write)?"', line):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    "Bucket ACL makes every object readable by anyone",
-                    "Use private ACLs and serve public files through a CDN with an origin identity",
-                )
-            if re.search(r"^\s*publicly_accessible\s*=\s*true\b", line):
-                self.add(
-                    "MEDIUM", "TF-PUBLIC-DB", p, i, "Database gets a public endpoint", "publicly_accessible = false"
-                )
-            if re.search(r"^\s*(?:storage_)?encrypted\s*=\s*false\b", line):
-                self.add(
-                    "LOW",
-                    "TF-UNENCRYPTED",
-                    p,
-                    i,
-                    "Storage encryption turned off",
-                    "Set it to true (and pick a KMS key)",
-                )
-            m = re.search(
-                r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b",
-                line,
-            )
-            if m:
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    f"S3 public access block turned off ({m.group(1)} = false): a public "
-                    "ACL or bucket policy now takes effect",
-                    f"{m.group(1)} = true",
-                )
-            if re.search(
-                r"^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|"
-                r'^\s*container_access_type\s*=\s*"(?:blob|container)"',
-                line,
-            ):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    "Azure storage allows anonymous public reads",
-                    'Turn it off; container_access_type = "private"',
-                )
-            if re.search(r'^\s*http_tokens\s*=\s*"optional"', line):
-                self.add(
-                    "LOW",
-                    "TF-IMDSV1",
-                    p,
-                    i,
-                    "Instance metadata v1 allowed: an SSRF in the app can read the instance's cloud credentials",
-                    'http_tokens = "required"',
-                )
-        for ln, body in hcl_blocks(
-            code,
-            r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
-        ):
-            if re.search(r'"all(?:Authenticated)?Users"', body):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    ln,
-                    "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
-                    "the internet (or with any Google account) can read it",
-                    "Grant named principals; serve public files via a CDN",
-                )
-        # IAM: an Allow statement whose actions and resources are both "*" (HCL statement {}, jsonencode or heredoc
-        # JSON)
-        close, stacks, hits = {}, {"{": [], "[": []}, []  # one pass: matched {} and [] pairs, and each Action key
-        for m in re.finditer(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*', code):
-            c = m.group(0)
-            if c in "{[":
-                stacks[c].append(m.start())
-            elif c in "}]":
-                if stacks["{" if c == "}" else "["]:
-                    close[stacks["{" if c == "}" else "["].pop()] = m.end()
-            else:  # the statement is the innermost '{' open around the key
-                hits.append((m, stacks["{"][-1] if stacks["{"] else None))
-
-        def star_at(i):  # the value at i is "*", or a list holding "*"
-            return code.startswith('"*"', i) or code.startswith("[", i) and i in close and '"*"' in code[i : close[i]]
-
-        nl, judged = [m.start() for m in re.finditer("\n", code)], {}
-        for m, at in hits:
-            if at not in close or not star_at(m.end()):
-                continue
-            if at not in judged:  # each statement read once, however many Action keys it holds
-                stmt = code[at : close[at]]
-                judged[at] = any(
-                    star_at(at + r.end())
-                    for r in re.finditer(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*', stmt)
-                ) and not re.search(r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt)
-            if judged[at]:
-                self.add(
-                    "MEDIUM",
-                    "TF-IAM-WILDCARD",
-                    p,
-                    bisect.bisect_left(nl, m.start()) + 1,
-                    "IAM policy allows every action on "
-                    "every resource: whoever gets this role or key is admin of the account",
-                    "List the actions and resources it needs",
-                )
-
     def check_compose(self, p, src):
         test = self.is_test(p)  # docker-compose.test.yml: a throwaway CI database
         built = {
@@ -5867,23 +5579,6 @@ RULES = {
         "A template directive that renders raw HTML (for example v-html) with a non-constant value.",
         "Sanitize the value, or render it as text.",
     ),
-    "K8S-HOST-NAMESPACE": Rule(
-        "MEDIUM",
-        668,
-        "A pod that shares the node's network, PID or IPC namespace.",
-        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
-    ),
-    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
-    "K8S-PRIVILEGED": Rule(
-        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
-    ),
-    "K8S-RUN-AS-ROOT": Rule(
-        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
-    ),
-    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
-    "K8S-UNPINNED": Rule(
-        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
     "ML-FIT-BEFORE-SPLIT": Rule(
         "LOW",
         None,
@@ -6097,32 +5792,6 @@ RULES = {
         "An async assertion whose promise nobody awaits; the test ends before it runs.",
         "await expect(...).",
     ),
-    "TF-IAM-WILDCARD": Rule(
-        "MEDIUM",
-        269,
-        "An IAM policy allowing every action on every resource.",
-        "List the actions and resources it needs.",
-    ),
-    "TF-IMDSV1": Rule(
-        "LOW",
-        1188,
-        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
-        'Set http_tokens = "required".',
-    ),
-    "TF-OPEN-INGRESS": Rule(
-        "MEDIUM",
-        284,
-        "A security group or firewall rule that admits the whole internet.",
-        "Restrict the CIDR, or reach it through a bastion or VPN.",
-    ),
-    "TF-PUBLIC-BUCKET": Rule(
-        "MEDIUM",
-        732,
-        "A bucket ACL that makes every object readable by anyone.",
-        "Use private ACLs; serve public files through a CDN with an origin identity.",
-    ),
-    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
-    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
     "TODO": Rule("INFO", 546, "An unfinished-work marker (TODO, FIXME, XXX, HACK).", "Resolve it before release."),
     "TS-ANY": Rule("LOW", None, "The TypeScript any type.", "Type it properly, or use unknown."),
     "TS-IGNORE": Rule(
@@ -6134,7 +5803,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA
 
 
 def rule_ids():
