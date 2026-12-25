@@ -1,30 +1,191 @@
-# ADR 0002: Rules as functions taking a context object (follow-up to ADR 0001)
+# ADR 0002: Rules as registered functions taking a context
 
-- Status: proposed. Recorded on 2026-12-22 by the maintainer's amendment 2 to ADR 0001; to be decided after the
-  ADR 0001 split is complete.
+- **Status:** proposed, 2026-12-25, for the maintainer's decision. It was recorded as a follow-up to ADR 0001 by
+  amendment 2 (2026-12-22), and is brought forward because every domain moved as a mixin would otherwise have to be
+  converted a second time.
+- **Scope:** the shape every rule takes from now on, the engine that runs rules, and how the domains already moved as
+  mixins convert. No code changes until this ADR is accepted.
 
 ## Context
 
-ADR 0001 moves each rule domain into its own module as a mixin class on `Scanner`. That keeps every check's body
-unchanged during the split, but a check still reaches into the scanner's state (`self.add`, `self.text`,
-`self.routes`, `self.root`, ...). A rule's inputs and outputs are implicit, and a new rule has to know the mixin
-conventions.
+These figures were measured on branch `move-docker` (99de24e): main plus the open infra and docker moves.
 
-## Proposal
+- **Registry:** 197 rules. 62 now live in their domain modules, and 135 are still in `breakpoint/legacy.py` (5,528
+  lines, 47 `Scanner` methods).
+- **Mixins:** the moved domains are mixin classes on `Scanner`. Their sizes and the scanner state each reads:
 
-After the split, convert each mixin method into a rule function with an explicit signature, for example
-`def check(ctx: Context) -> None`. `Context` gives the read-only inputs (files and their text, routes, config, the
-scan root) and one way to report (`ctx.add(...)`). Each rule module registers its rules (metadata plus the functions
-that report them), and the scanner runs the registered functions.
+  | Module | Lines | What it reads from `self` besides `add` |
+  |---|---|---|
+  | `rules/ci.py` | 380 | nothing |
+  | `rules/infra.py` | 383 | nothing |
+  | `rules/docker.py` | 339 | `text` (get, budgeted), `root`, `rel`, `is_test`, `compose_health` |
+  | `rules/deps.py` | 142 | `settings`, `stats`, `phase`, `files` |
+  | `rules/probe.py` | 222 | `settings`, `stats`, `phase`, `routes` |
+  | `rules/ai_review.py` | 55 | `settings`, `text`, `rel`, `is_test`, `phase` |
 
-## Why
+- **Phases:** a scan runs in fixed phases, in `legacy.py`'s `Scanner.run`:
+  1. **Index:** list and read the files; secrets checks on files too big for code checks.
+  2. **Per-file:** `scan_one`, in worker processes. It runs the secrets and hidden-Unicode checks, then the Python,
+     line, JavaScript-multiline and Go-multiline checks, chosen by file suffix.
+  3. **Project passes, in this order:**
+     - `check_js_unawaited`;
+     - `drop_go_non_errors`, a filter that removes findings;
+     - `check_cmd_wrappers`;
+     - `extract_routes`, which computes facts other checks read;
+     - `check_auth_consistency`;
+     - `extract_calls`, which also computes facts;
+     - `check_api`;
+     - `check_deploy`: an if/elif chain on the file name sends each file to at most one of the CI, docker, infra and
+       env checks;
+     - `check_agents`.
+  4. **Opt-in passes** started by the CLI: `probe` (`--url`), `check_deps` (`--deps`), `llm_pass` (`--llm`).
+- **Order matters:** `findings_diff.py`, which backs the "findings identical" gate, compares each scan's findings as
+  an ordered list. The CLI's sort by severity, file and line is stable, so findings that tie keep the order they were
+  emitted in. Emission order is therefore part of the output, and any conversion must keep it.
+- **Criterion 8 isn't met:** a new rule edits its domain module and its fixture folder, which is the target. But a
+  new domain also edits `legacy.py` in three places (an import, the `Scanner` bases and the `RULES` union) and the
+  dispatch chain.
 
-- Criterion 8 (adding a rule touches at most two files: the rule's module and its fixture folder) is then met by
-  construction, not by convention.
-- Rules become testable alone, with a small `Context`, which helps the per-rule fixtures and mutation testing.
+## Decision (proposed)
+
+### 1. A rule module declares metadata and checks, nothing else
+
+Each module in `breakpoint/rules/` holds:
+- `RULES_<DOMAIN>`, the metadata exactly as today (`Rule(severity, cwe, description, fix)`);
+- check functions, each registered with a decorator that names the rule IDs it may emit;
+- plain helper functions.
+
+There are no classes and no access to scanner internals.
+
+```python
+from breakpoint.rules.registry import file_check, project_check
+
+@file_check(kind="terraform", emits={"TF-OPEN-INGRESS", "TF-PUBLIC-BUCKET", ...})
+def check_terraform(ctx: FileContext) -> None:
+    code = strip_comments(ctx.src)
+    for line, exposed in aws_ingress(code):
+        ctx.add("MEDIUM", "TF-OPEN-INGRESS", line, f"Ingress from the whole internet to {exposed}", "...")
+```
+
+### 2. Five kinds of registered function
+
+| Kind | Signature | Runs | Today's equivalent |
+|---|---|---|---|
+| `file_check(kind=…)` | `(ctx: FileContext) -> None` | once per file of that kind: in the worker phase (`kind` from the suffix: `python`, `code`, `js`, `go`, `any`) or in the deploy phase (`kind` from the deploy classifier) | `check_python`, `check_lines`, `check_terraform`, … |
+| `project_check(phase=…, needs=…)` | `(ctx: ProjectContext) -> None` | once per scan, in its phase | `check_auth_consistency`, `check_api`, `check_agents`, … |
+| `fact(name)` | `(ctx: ProjectContext) -> T` | once, before the first check that `needs` it; the value is cached | `extract_routes`, `extract_calls`, `compose_health_targets`, `workspace_pkgs` |
+| `finding_filter(phase=…)` | `(ctx: ProjectContext, findings) -> findings` | between phases | `drop_go_non_errors` |
+| `project_check(…, when=flag)` | as `project_check` | only when its CLI flag is set | `probe`, `check_deps`, `llm_pass` |
+
+### 3. Two contexts, read-only views of the scan
+
+The scanner keeps its state, and checks see it only through these views.
+
+- **`FileContext`:**
+  - attributes `path`, `rel`, `src`, `settings`;
+  - `lines()`, `is_test()` and `generated()`;
+  - `add(severity, rule_id, line, message, fix="")`.
+- **`ProjectContext`:**
+  - `root`, `files`, `names`, `settings`;
+  - `text`, a read-only `Sources` with `get` and `budgeted`;
+  - `fact(name)`, `rel(p)`, `is_test(p)` and `phase(label)`;
+  - `add(severity, rule_id, path, line, message, fix="")`.
+
+`add` also refuses a rule ID that the registering check didn't declare in `emits` (a test catches that in CI), and
+the existing check that a rule's severity is at least as high as any the code gives it stays.
+
+### 4. Registration and discovery need no edit outside the module
+
+Registration happens when the module is imported.
+- **Package mode:** `breakpoint/rules/__init__.py` imports every module in the folder, sorted by name (`pkgutil`).
+- **Built file:** `tools/build_single_file.py` already includes every module. It will put the rule modules in the
+  same sorted order.
+
+`RULES` becomes the union of every module's `RULES_<DOMAIN>`, built by the registry, not written out by hand.
+
+### 5. File kinds come from one classifier
+
+The deploy phase's if/elif chain moves to `core/files.py` as `deploy_kind(rel, name, src)`: the same tests in the
+same order, first match wins. It returns one kind per file, so a Dockerfile is never also checked as Kubernetes.
+
+- **A new rule for an existing kind** needs no classifier change.
+- **A new file kind** (a new domain) adds one branch there. That is the one case where a second non-rule file
+  changes, and it is a new domain, not a new rule.
+
+### 6. Order is explicit and kept
+
+The engine runs:
+1. the per-file phase;
+2. the filters;
+3. the project phases in today's order (`js`, `go-filter`, `wrappers`, `routes`, `auth`, `calls`, `api`, `deploy`,
+   `agents`);
+4. the opt-in passes.
+
+Within a phase, checks run in module order (sorted by name), then in declaration order within the module. Each
+converted domain keeps today's order with an `order=` number. A new check in a module runs after that module's
+existing ones, so existing findings keep their positions.
+
+### 7. Scanner becomes the engine
+
+`Scanner.run` keeps indexing, budgets, worker processes, timeouts and `BREAKPOINT-*` reporting. It drives the
+registry instead of calling methods by name.
+- **Workers:** a worker process imports the rule modules, which rebuilds the registry there. Check functions are
+  module-level, so nothing new has to be pickled.
+- **Legacy code:** while code is still in `legacy.py`, its passes register as project checks or file checks that call
+  the old methods. Behaviour doesn't change, and each remaining domain moves once, straight into the new shape.
+
+## Criterion 8 under this ADR
+
+A new rule is a new function in an existing rule module (or a new module) plus its `tests/rules/<RULE-ID>/` folder.
+Nothing else is hand-edited.
+
+Two generated files still change: `docs/rules.md` and `breakpoint_scan.py`. Both are committed today, and CI checks
+that both are current. The maintainer chooses (see "To decide"):
+
+- **(A) Count hand-edited files only.** Keep committing both generated files; the proof test asserts that only the
+  module, the fixture folder and the two generated files changed.
+- **(B) Stop committing them.** CI and packaging would build them instead. This would change the `timing` job (it
+  times main's committed built file), the release build and what users see in the repository.
+
+**Proof for the scoreboard, under either choice:** a test copies the repository to a temporary folder and adds a
+sample rule: one module with one registered check, and one fixture folder. It then rebuilds, runs `test_rule_fixtures`
+in both modes and checks `git status` for exactly the expected paths. Row 8 flips when that test is in CI.
+
+## How the domains already moved convert
+
+Each conversion is one pull request with the usual gates:
+- findings identical to `benchmark/BASELINE`, in order;
+- `timing` within 5%;
+- `complexity` not above main;
+- a positive and a negative fixture for every rule;
+- an old-against-new differential on the corpus plus mutated inputs, like `infra_differential.py` and
+  `docker_differential.py`.
+
+| Domain | What changes | Main risk | Estimate |
+|---|---|---|---|
+| engine (first) | `core/context.py` (the two contexts), `rules/registry.py` (decorators, ordered registry, `emits` check), `deploy_kind` in `core/files.py`, `Scanner.run` driving the registry with every remaining legacy pass wrapped, build-tool ordering, the criterion-8 proof test | Order and scan time: the per-file classifier is computed once per file, and registry iteration is small next to the regexes | the largest PR: about 400–600 lines plus tests |
+| `ci` | 4 entry methods become `file_check`s for kinds `workflow`, `jenkins`, `gitlab` and `ci-other`. The 7 helper methods become functions taking `ctx`. Reads no state besides `add`. | Low: the method bodies are already at complexity 8 or less. A differential script needs writing, as none exists for ci. | about 380 lines touched, mostly `self.` → `ctx.`; about an hour of work plus CI |
+| `infra` | `check_k8s` and `check_terraform` become `file_check`s; the 5 Terraform helper methods take `ctx`. Reads no state besides `add`. | Low; the differential exists | about 380 lines touched; under an hour plus CI |
+| `docker` | `check_dockerfile` and `check_compose` become `file_check`s. `compose_health_targets` becomes `fact("compose_health")`. `self.text`, `root`, `rel` and `is_test` come from the context. | Medium: the fact must be computed before the first Dockerfile, as `check_deploy` does today. The compose base-file lookup reads `ctx.text`. | about 340 lines touched; one to two hours plus CI |
+| `deps`, `probe`, `ai_review` | Opt-in `project_check`s; probe reads `fact("routes")` | Low to medium: they need `phase` and `stats` on the context | about 420 lines together; one pull request each |
+
+These are my estimates of the work, not measurements. Each pull request also waits for CI, whose `timing` job has
+taken 33–56 minutes per run so far. The 135 rules still in `legacy.py` then move once, straight into this shape, so no
+domain is converted twice.
+
+## Consequences
+
+- **Domain moves pause** until this ADR is decided. After that, the engine pull request comes first.
+- **Isolated tests:** a check can be tested alone with a small `FileContext` or `ProjectContext`, which also helps
+  mutation testing (criterion 6).
+- **Mixins go away:** the three new mixins (ci, infra, docker) and the three older ones (deps, probe, ai_review)
+  disappear. ADR 0001's module list stays; only the shape inside each module changes.
 
 ## To decide
 
-The `Context` interface, the order checks run in (some read what earlier phases computed, such as routes), how
-per-file and whole-project rules differ, and how the conversion is gated (same gates as ADR 0001: findings identical
-against the baseline, scan time within 5%).
+1. Criterion 8: (A) count hand-edited files, or (B) stop committing the generated files.
+2. Whether the engine pull request may land with every remaining legacy pass wrapped as a registered check. This is
+   the recommendation: it keeps each pull request to one logical change.
+3. The order rule in section 6 (explicit `order=` for converted checks, declaration order for new ones), or comparing
+   findings as unordered collections instead. The second would loosen the gate and change the JSON output's order,
+   so it is not recommended.
