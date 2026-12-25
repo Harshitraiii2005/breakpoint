@@ -2,6 +2,7 @@
 
 import ast
 import bisect
+import contextlib
 import functools
 import itertools
 import json
@@ -35,7 +36,7 @@ from breakpoint.core.git import git_out, git_tree_holds
 from breakpoint.core.model import RANK, SEVERITIES, Route, Rule
 from breakpoint.core.pool import pool_map
 from breakpoint.core.settings import Settings
-from breakpoint.engines.formats import as_dict, as_list, compose_services, load_jsonc
+from breakpoint.engines.formats import as_dict, as_list, load_jsonc
 from breakpoint.engines.go import (
     GO_KEYWORDS,
     GO_LITERAL,
@@ -89,8 +90,9 @@ from breakpoint.engines.text import (
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
 from breakpoint.rules.base import LONG_LINES, RULES_BASE
 from breakpoint.rules.ci import RULES_CI, CiChecks
-from breakpoint.rules.infra import RULES_INFRA, InfraChecks
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
+from breakpoint.rules.docker import RULES_DOCKER, DockerChecks
+from breakpoint.rules.infra import RULES_INFRA, InfraChecks
 from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
 
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
@@ -552,7 +554,7 @@ def sanitized_sink(raw, i, rhs, clean_vars):
     elsewhere in the file says nothing about this sink (1.0.5 skipped the whole file)."""
     return bool(
         SANITIZER.search("\n".join(raw[max(0, i - 4) : i + 2]))
-        or clean_vars & set(re.findall(r"\w+", "\n".join([rhs] + raw[i : i + 2])))
+        or clean_vars & set(re.findall(r"\w+", "\n".join([rhs, *raw[i : i + 2]])))
     )
 
 
@@ -736,9 +738,6 @@ AUTH_EXEMPT = re.compile(
     r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
     r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify|invit|new-?password|/setup|onboard|captcha"
 )
-
-
-NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
 
 
 # ---------------------------------------------------------------- AI coding agent files
@@ -971,9 +970,7 @@ def unpinned_launch(command, args):
     local."""
     exe = Path(str(command)).name.lower().removesuffix(".cmd").removesuffix(".exe")
     rest = list(args)
-    if exe in ("pnpm", "yarn") and rest[:1] == ["dlx"]:
-        rest = rest[1:]
-    elif exe == "pipx" and rest[:1] == ["run"]:
+    if (exe in ("pnpm", "yarn") and rest[:1] == ["dlx"]) or (exe == "pipx" and rest[:1] == ["run"]):
         rest = rest[1:]
     elif exe not in ("npx", "bunx", "uvx"):
         return None
@@ -1023,7 +1020,7 @@ def scan_one(args):
                 sc.check_js_multiline(p, src)
             if p.suffix == ".go":
                 sc.check_go_multiline(p, src)
-    except (Exception, OverBudget) as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
+    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
         arm(0)
         sc.gave_up(p, e)
     finally:
@@ -1176,7 +1173,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -1198,7 +1195,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 try:
                     arm(self.settings.file_budget)
                     self.check_secrets(p, s)
-                except (Exception, OverBudget) as e:  # noqa: BLE001
+                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
                     arm(0)
                     self.gave_up(p, e)
                 finally:
@@ -1452,14 +1449,14 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if isinstance(e, ast.Name):
                 if ("built", e.id, line) not in memo:
                     memo["built", e.id, line] = any(
-                        built(v, ln, depth + 1) or aug and dyn(v, ln, depth + 1) for ln, v, aug in history(e.id, line)
+                        built(v, ln, depth + 1) or (aug and dyn(v, ln, depth + 1)) for ln, v, aug in history(e.id, line)
                     )
                 return memo["built", e.id, line]
             if (
                 isinstance(e, ast.JoinedStr)
                 or is_format(e)
-                or isinstance(e, ast.BinOp)
-                and isinstance(e.op, (ast.Add, ast.Mod))
+                or (isinstance(e, ast.BinOp)
+                and isinstance(e.op, (ast.Add, ast.Mod)))
             ):
                 return dyn(e, line, depth)
             return False
@@ -1495,7 +1492,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     memo["parts", e.id, line] = [x for ln, v, _ in h[:40] for x in sql_parts(v, ln, depth + 1)][:80]
                 return memo["parts", e.id, line]
             mod = isinstance(e, ast.BinOp) and isinstance(e.op, ast.Mod)
-            if mod and isinstance(e.left, ast.Constant) or is_format(e):
+            if (mod and isinstance(e.left, ast.Constant)) or is_format(e):
                 args = (
                     [k.value for k in e.keywords] + e.args
                     if not mod
@@ -1514,7 +1511,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if len(vals) == len(text) - 1 and not (not mod and e.keywords)
                     else [max(vals, default=0)] * (len(text) - 1)
                 )
-                return [x for t, v in zip(text, [*each, None]) for x in (t, v) if x is not None]
+                return [x for t, v in zip(text, [*each, None], strict=False) for x in (t, v) if x is not None]
             if not dyn(e, line):
                 return [0]
             if isinstance(e, ast.Name) and depth < 40 and (h := history(e.id, line)):  # t = request.args["t"]
@@ -1758,7 +1755,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     isinstance(c, ast.Constant)
                     and isinstance(c.value, (str, int, float))
                     and not isinstance(c.value, bool)
-                    for c in [node.left] + node.comparators
+                    for c in [node.left, *node.comparators]
                 ):
                     self.add("LOW", "PY-IS-LITERAL", p, ln, "'is' compared with a literal", "Use ==")
                 if any(isinstance(o, (ast.Eq, ast.NotEq)) for o in ops) and any(
@@ -1839,7 +1836,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for fld in ("body", "orelse", "finalbody"):
                 stmts = getattr(node, fld, None)
                 if isinstance(stmts, list):
-                    for a, b in zip(stmts, stmts[1:]):
+                    for a, b in itertools.pairwise(stmts):
                         if isinstance(a, (ast.Return, ast.Raise, ast.Continue, ast.Break)) and isinstance(b, ast.stmt):
                             self.add("LOW", "PY-UNREACHABLE", p, b.lineno, "Unreachable code after return/raise/break")
         for fn in nodes if async_funcs else ():  # x = coro() with x never read again: same bug as a bare coro()
@@ -1864,7 +1861,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                             f"Coroutine {a.value.func.id}() is assigned but never awaited, so it never runs",
                             "await it, or schedule it with asyncio.create_task()",
                         )
-        for scope in [tree] + classes:
+        for scope in [tree, *classes]:
             seen = {}
             for st in scope.body:
                 if not isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1915,10 +1912,10 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         def is_assert(s):  # assert ... / self.assertX(...) / mock.assert_x(...)
             return (
                 isinstance(s, ast.Assert)
-                or isinstance(s, ast.Expr)
+                or (isinstance(s, ast.Expr)
                 and isinstance(s.value, ast.Call)
                 and isinstance(s.value.func, ast.Attribute)
-                and s.value.func.attr.startswith("assert")
+                and s.value.func.attr.startswith("assert"))
             )
 
         for n in nodes:
@@ -1957,11 +1954,11 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     a in ("assertTrue", "assertFalse")
                     and len(args) == 2
                     and (
-                        isinstance(args[1], ast.Constant)
-                        and not isinstance(args[1].value, str)
+                        (isinstance(args[1], ast.Constant)
+                        and not isinstance(args[1].value, str))
                         or isinstance(args[1], (ast.List, ast.Dict, ast.Tuple, ast.Set))
-                        or isinstance(args[1], (ast.Name, ast.Attribute))
-                        and dotted(args[1]).split(".")[-1].isupper()
+                        or (isinstance(args[1], (ast.Name, ast.Attribute))
+                        and dotted(args[1]).split(".")[-1].isupper())
                     )
                 ):
                     self.add(
@@ -2024,7 +2021,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and n.name.startswith("test")
                 and all(
-                    isinstance(s, ast.Pass) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)
+                    isinstance(s, ast.Pass) or (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
                     for s in n.body
                 )
                 and not any(re.search(r"skip|xfail|abstract", ast.unparse(d)) for d in n.decorator_list)
@@ -2057,7 +2054,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for n in nodes
             if isinstance(n, ast.Call)
             and isinstance(n.func, ast.Attribute)
-            and (n.func.attr == "eval" and not n.args or n.func.attr == "train" and (n.keywords or n.args))
+            and ((n.func.attr == "eval" and not n.args) or (n.func.attr == "train" and (n.keywords or n.args)))
         }  # train(False)
         lightning = any(
             isinstance(n, (ast.Import, ast.ImportFrom))
@@ -2103,7 +2100,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
 
         for n in nodes:
             if isinstance(n, ast.Dict):  # opts = {"allow_dangerous_code": True}; create_agent(**opts)
-                for k, v in zip(n.keys, n.values):
+                for k, v in zip(n.keys, n.values, strict=False):
                     if (
                         isinstance(k, ast.Constant)
                         and k.value in ("allow_dangerous_code", "allow_dangerous_deserialization")
@@ -2149,8 +2146,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     "pd.read_pickle",
                     "pandas.read_pickle",
                 )
-                or name in ("np.load", "numpy.load")
-                and const.get("allow_pickle") is True
+                or (name in ("np.load", "numpy.load")
+                and const.get("allow_pickle") is True)
             ):
                 self.add(
                     "MEDIUM",
@@ -2298,8 +2295,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for n in body:  # for event in SSEClient(url) / async for message in websocket
                 if isinstance(n, (ast.For, ast.AsyncFor)) and (
                     REMOTE_STREAM.search(ast.unparse(n.iter))
-                    or isinstance(n, ast.AsyncFor)
-                    and re.fullmatch(r"(?:self\.)?_?(?:ws|websocket)", dotted(n.iter))
+                    or (isinstance(n, ast.AsyncFor)
+                    and re.fullmatch(r"(?:self\.)?_?(?:ws|websocket)", dotted(n.iter)))
                 ):
                     tainted |= {x.id for x in ast.walk(n.target) if isinstance(x, ast.Name)}
             for a in sorted(
@@ -2329,9 +2326,9 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if last == "run"
                     and (
                         raw.split(".")[0] in repls
-                        or isinstance(c.func, ast.Attribute)
+                        or (isinstance(c.func, ast.Attribute)
                         and isinstance(c.func.value, ast.Call)
-                        and dotted(c.func.value.func).split(".")[-1] in PY_REPLS
+                        and dotted(c.func.value.func).split(".")[-1] in PY_REPLS)
                     )
                     else "a shell command"
                     if name in ("os.system", "os.popen") or name.startswith("subprocess.")
@@ -2398,30 +2395,30 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if (
-                        rule == "JS-LOCALHOST"
-                        and dev_config
-                        or rule == "JS-CONSOLE"
-                        and not browser
-                        or rule == "GO-PANIC"
+                        (rule == "JS-LOCALHOST"
+                        and dev_config)
+                        or (rule == "JS-CONSOLE"
+                        and not browser)
+                        or (rule == "GO-PANIC"
                         and re.match(
                             r"(?:main|init|[mM]ust\w*)$", next((f for ln, f in reversed(go_funcs) if ln <= i), "")
-                        )
+                        ))
                     ):
                         # a failed start-up in main()/init() or a Must* helper is not library or service code
                         continue
                     if rule in INJECTION_RULES and (
                         tooling
-                        or rule.endswith("SQLI")
-                        and admin_sql(text[m.start() :])
-                        or rule == "GO-SQLI"
-                        and (go_bound_sql(line[m.start() :]) or go_const_sql(text, m.start(), consts))
+                        or (rule.endswith("SQLI")
+                        and admin_sql(text[m.start() :]))
+                        or (rule == "GO-SQLI"
+                        and (go_bound_sql(line[m.start() :]) or go_const_sql(text, m.start(), consts)))
                     ):
                         continue
                     if (
-                        rule == "JS-XSS-SINK"
-                        and re.search(r"(?i)sanitiz|purify|escapehtml", line[m.end() :])
-                        or rule == "JS-BLANK-REL"
-                        and rel_in_tag(raw, i)
+                        (rule == "JS-XSS-SINK"
+                        and re.search(r"(?i)sanitiz|purify|escapehtml", line[m.end() :]))
+                        or (rule == "JS-BLANK-REL"
+                        and rel_in_tag(raw, i))
                     ):
                         continue
                     if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and sanitized_sink(raw, i, line[m.end() :], clean_vars):
@@ -2543,7 +2540,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     f"{matcher}()",
                 )
             elif not m.group(1) and (
-                "resolves" in mods or "rejects" in mods or playwright and re.fullmatch(PW_ASYNC_MATCHER, matcher)
+                "resolves" in mods or "rejects" in mods or (playwright and re.fullmatch(PW_ASYNC_MATCHER, matcher))
             ):
                 self.add(
                     "MEDIUM",
@@ -2576,9 +2573,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         for m in re.finditer(
             r"catch\s*+(?:\([^)]{0,200}\)\s*+)?\{\s*+\}", src
         ):  # raw: a comment explaining the swallow counts
-            t = None
-            for t in re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600) : m.start()]):
-                pass
+            tries = list(re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600) : m.start()]))
+            t = tries[-1] if tries else None  # the nearest try before this catch
             body = src[max(0, m.start() - 600) + t.end() : m.start()] if t else ""
             if body.count("\n") <= 4 and re.search(
                 r"JSON\.parse|new URL\(|decodeURI(?:Component)?\(|atob\(|(?:local|session)Storage\.", body
@@ -2726,8 +2722,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             # a file that sanitizes or highlights somewhere usually did so here too, through a prop or callback: LOW
             cared = (
                 re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js|\bshiki\b", src)
-                or re.search(r"\bnew\s+MarkdownIt\(", src)
-                and not re.search(r"\bhtml\s*:\s*true", src)
+                or (re.search(r"\bnew\s+MarkdownIt\(", src)
+                and not re.search(r"\bhtml\s*:\s*true", src))
             )
             for m in re.finditer(
                 r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src
@@ -2808,7 +2804,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 checked = names & url_checked
                 if not names or re.fullmatch(r"[\w$.]+\(.*\)", expr, re.S):
                     continue  # a helper that builds the URL: its scheme is decided there
-                if head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
+                if (head and head.group(1)) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
                     continue  # a fixed prefix fixes the scheme; an imported asset or a checked URL is not input
                 self.add(
                     "MEDIUM",
@@ -2822,7 +2818,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         if MARKDOWN_LIB.search(src):
             sink = re.search(r"v-html|\{@html|\.innerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML", src)
             for m in MARKDOWN_RAW.finditer(strs):
-                if re.search(r"(?i)purify|sanitiz", src) or not m.group(1) and not sink:
+                if re.search(r"(?i)purify|sanitiz", src) or (not m.group(1) and not sink):
                     continue
                 self.add(
                     "MEDIUM",
@@ -2858,10 +2854,10 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             before = strs[max(0, m.start() - 800) : m.start()]
             if sink in ("send", "write", "end"):
                 built = (
-                    re.match(r"[`\"']", first)
-                    and re.search(r"\$\{|\+", first)
-                    or lead_input
-                    and re.match(r"[\w.$\[\]]*\s*\+", first[lead.end() :])
+                    (re.match(r"[`\"']", first)
+                    and re.search(r"\$\{|\+", first))
+                    or (lead_input
+                    and re.match(r"[\w.$\[\]]*\s*\+", first[lead.end() :]))
                     or first in names
                     or re.fullmatch(REQ_INPUT + r"(?:\s*\.\s*[\w$]+)+", first)
                 )  # a string field sent bare is HTML too
@@ -2976,9 +2972,9 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     not expr
                     or not go_dynamic(expr, state, consts)
                     or re.match(r"[&*]|map\[|clause\.|func\b|\w+(?:\.\w+)?\{", expr)
-                    or c.group(1) == "Group"
+                    or (c.group(1) == "Group"
                     and recv
-                    and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1))
+                    and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1)))
                 ):
                     continue
                 if go_pieces(expr, consts) and not splice_sev(go_pieces(expr, consts)):
@@ -2986,11 +2982,11 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 names = set(re.findall(r"(?<![\w.\"])[A-Za-z_]\w*", GO_LITERAL.sub(" ", expr)))
                 stringy = re.search(r'"\s*\+|\+\s*"|fmt\.Sprintf\(|\bstring\(', expr) or names & text_vars
                 if (
-                    c.group(1) not in ("Order", "Group")
-                    and not stringy
-                    or c.group(1) in ("Order", "Group")
+                    (c.group(1) not in ("Order", "Group")
+                    and not stringy)
+                    or (c.group(1) in ("Order", "Group")
                     and "(" in expr
-                    and not stringy
+                    and not stringy)
                 ):
                     # db.Where(user), db.Where(cond): a struct, map or builder; db.Order(column()): built in code
                     continue
@@ -3155,9 +3151,9 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                             sh = kw.get("shell")
                             if (
                                 name in ("os.system", "os.popen", "asyncio.create_subprocess_shell")
-                                or name.startswith("subprocess.")
+                                or (name.startswith("subprocess.")
                                 and isinstance(sh, ast.Constant)
-                                and sh.value is True
+                                and sh.value is True)
                             ):
                                 for a in c.args[:1] or [v for k, v in kw.items() if k in ("args", "command", "cmd")]:
                                     read |= py_reads(a)
@@ -3181,7 +3177,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             near = [
                 q for q in wrappers if q.parent == p.parent and q != p and re.search(rf"\b{re.escape(q.stem)}\b", src)
             ]
-            if not here and not near or not (tree := parse(p, src)):
+            if (not here and not near) or not (tree := parse(p, src)):
                 continue
             names = {n: v for (c, n), v in here.items() if c is None}  # how a call here can spell a wrapper
             folder = p.parent.relative_to(self.root).parts
@@ -3190,17 +3186,17 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     continue
                 parts = (n.module or "").split(".") if n.module else []
                 own_pkg = (
-                    n.level == 1
-                    and len(parts) <= 1
-                    or not n.level
+                    (n.level == 1
+                    and len(parts) <= 1)
+                    or (not n.level
                     and parts
-                    and (folder[len(folder) - len(parts) + 1 :] == tuple(parts[:-1]) if len(parts) > 1 else True)
+                    and (folder[len(folder) - len(parts) + 1 :] == tuple(parts[:-1]) if len(parts) > 1 else True))
                 )
                 for q in near if own_pkg else ():
                     for a in n.names:
                         if parts and parts[-1] == q.stem and (None, a.name) in wrappers[q]:
                             names[a.asname or a.name] = wrappers[q][(None, a.name)]
-                        elif a.name == q.stem and (not parts or folder and parts[-1] == folder[-1]):
+                        elif a.name == q.stem and (not parts or (folder and parts[-1] == folder[-1])):
                             names.update(
                                 {f"{a.asname or a.name}.{f}": v for (c, f), v in wrappers[q].items() if c is None}
                             )
@@ -3361,12 +3357,12 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
 
                 def constant(expr, depth=0):
                     return all(
-                        not depth
-                        and last_fixed(n)
-                        or n not in params  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
+                        (not depth
+                        and last_fixed(n))
+                        or (n not in params  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                         and depth < 5
                         and (vs := local.get(n) or top.get(n))  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
-                        and all(constant(v, depth + 1) for v in vs)
+                        and all(constant(v, depth + 1) for v in vs))
                         for n in js_inputs(expr)
                     )
 
@@ -3451,11 +3447,11 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 for m in GO_SIGNATURE.finditer(views(src, "go")[0]):
                     sigs[m.group(1)].add((p.parent.name, m.group(2).split(",")[-1].split()[-1:] == ["error"]))
 
-        @functools.lru_cache(maxsize=None)
+        @functools.cache
         def code_lines(file):
             return views(self.text[self.root / file], "go")[1].splitlines()
 
-        @functools.lru_cache(maxsize=None)
+        @functools.cache
         def imports(file, pkg):
             return re.search(
                 rf'(?m)^\s*(?:import\s+)?(?:{re.escape(pkg)}\s+"|"(?:[^"\n]*/)?{re.escape(pkg)}")',
@@ -3466,8 +3462,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             src, line = self.text[self.root / f.file], code_lines(f.file)[f.line - 1]
             if (
                 GO_NOT_ERROR.search(line)
-                or '"github.com/gin-gonic/gin"' in src
-                and re.search(r",\s*_\s*:?=\s*\w+\.Get\(\s*[\w.\"]+\s*\)\s*$", line)
+                or ('"github.com/gin-gonic/gin"' in src
+                and re.search(r",\s*_\s*:?=\s*\w+\.Get\(\s*[\w.\"]+\s*\)\s*$", line))
             ):
                 return True
             m = re.search(r",\s*_\s*:?=\s*(?:([\w.]+)\.)?(\w+)\(", line)
@@ -3497,13 +3493,13 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if p.suffix == ".py":
                 if (
                     re.search(r"(?:\.add_middleware\(|\bMiddleware\()\s*[\w.]*(?i:auth|jwt|login|api_?key|token)", src)
-                    or "@app.before_request" in src
+                    or ("@app.before_request" in src
                     and any(
                         APP_REJECTS.search(b)
                         for b in re.findall(
                             r"(?m)^[ \t]*@app\.before_request\b((?:\n[^\n]*){1,15})", re.sub(r"#[^\n]*", "", src)
                         )
-                    )
+                    ))
                 ):
                     dirs.append(p.parent)
                 if "include_router" in src:
@@ -3727,8 +3723,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                         )
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and (
                 re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src)
-                or repo_express
-                and RE_EXPRESS.search(src)
+                or (repo_express
+                and RE_EXPRESS.search(src))
             ):
                 code = views(src, "js")[0]
                 has_auth_use = re.search(
@@ -3748,7 +3744,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     any(AUTH_GUARD.search(a) for _, a in split_args(code, code, code.find("(", m.start()) + 1)[1:-1])
                     for _, m in idx
                 )
-                for k, (i, m) in enumerate(idx):
+                for i, m in idx:
                     var, method, path = m.groups()
                     prefix = ""
                     for use_var, use_prefix in express_use.items():
@@ -3877,8 +3873,8 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 )
                 recv, _, verb = name.rpartition(".")
                 if (
-                    verb in ("on", "event")
-                    and re.search(r"(?i)^(?:self\.)?(?:sio|socketio|socket_?io\w*)$", recv)
+                    (verb in ("on", "event")
+                    and re.search(r"(?i)^(?:self\.)?(?:sio|socketio|socket_?io\w*)$", recv))
                     or verb == "websocket"
                 ):
                     if (path or fn.name) in ("connect", "connection"):
@@ -3895,12 +3891,12 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                         )
                     break
                 if (
-                    verb in ("get", "post", "put", "patch", "delete", "route")
-                    and path.startswith("/")
-                    or path == ""
+                    (verb in ("get", "post", "put", "patch", "delete", "route")
+                    and path.startswith("/"))
+                    or (path == ""
                     and verb in ("get", "post")
                     and isinstance(d, ast.Call)
-                    and d.args
+                    and d.args)
                 ):
                     if not PUBLIC_ROUTE.search(path) and not AUTH_EXEMPT.search(fn.name):
                         ok = bool(AUTH_GUARD.search(head))
@@ -4046,7 +4042,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             return
         dirs, mods, signed, _ = self.auth_elsewhere
         some, outside = py_some_auth(self.text[p]), p.stem in mods or any(p.is_relative_to(d) for d in dirs)
-        if file_level_auth(self.text[p]) or outside and not some:
+        if file_level_auth(self.text[p]) or (outside and not some):
             return  # router-, controller-, blueprint- or app-level auth covers every route in the file
         if signed and lines[i - 1][:1].isspace():  # a method: the class or one of its bases injects the user
             cls = next((m for x in reversed(lines[: i - 1]) if (m := re.match(r"class\s+(\w+)\(([^)]*)", x))), None)
@@ -4175,23 +4171,21 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     self.workspace_pkgs.add(name)
         git_tracked = set()
         if (root / ".git").exists():
-            try:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
                 git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
-            except (OSError, subprocess.SubprocessError):
-                pass
         gi = self.text.get(root / ".gitignore")
         for p, src in self.text.budgeted():
             n = p.name
             rel = self.rel(p)
             if (
-                rel.startswith(".github/workflows/")
-                and p.suffix in (".yml", ".yaml")
+                (rel.startswith(".github/workflows/")
+                and p.suffix in (".yml", ".yaml"))
                 or n in ("action.yml", "action.yaml")
             ):
                 self.check_workflow(p, src)  # a composite action's run: steps are workflow scripts too
             elif n.startswith("Jenkinsfile") or n.lower().endswith(".jenkinsfile") or p.suffix == ".groovy":
                 self.check_jenkins(p, src)
-            elif n.endswith(".gitlab-ci.yml") or rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml"):
+            elif n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml")):
                 self.check_gitlab(p, src)
             elif CI_FILE.search(rel):
                 self.ci_curl_pipe(p, src)
@@ -4335,7 +4329,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             return
         for d in deps:
             if isinstance(d, str) and re.fullmatch(r"\s*[A-Za-z0-9][\w.\-]*(?:\[[^\]]*\])?\s*(?:;.*)?", d):
-                m = re.search(r"""["']%s["']""" % re.escape(d), src)
+                m = re.search(rf"""["']{re.escape(d)}["']""", src)
                 self.add(
                     "LOW",
                     "DEP-UNPINNED",
@@ -4344,220 +4338,6 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     f"'{d.strip()}' has no version constraint and no lockfile pins it",
                     "Constrain it and commit a lockfile",
                 )
-
-    def check_dockerfile(self, p, src):
-        if ".devcontainer" in self.rel(p).split("/"):
-            return  # a local dev environment, never deployed
-        has_user = has_health = False
-        stages, last_from, run_line = set(), 0, 0
-        lines = src.splitlines()
-        for i, l in enumerate(lines, 1):
-            s = l.strip()
-            if not s or s.startswith("#"):
-                continue
-            up = s.upper()
-            if up.startswith("FROM "):
-                parts = [x for x in s.split()[1:] if not x.startswith("--")]
-                img = parts[0] if parts else ""
-                last_from, run_line = i, 0
-                if len(parts) >= 3 and parts[1].upper() == "AS":
-                    stages.add(parts[2].lower())
-                if (
-                    img
-                    and img.lower() != "scratch"
-                    and img.lower() not in stages - {parts[2].lower() if len(parts) >= 3 else ""}
-                    and "$" not in img
-                    and "@sha256" not in img
-                    and (":" not in img.split("/")[-1] or img.endswith(":latest"))
-                ):
-                    self.add(
-                        "MEDIUM",
-                        "DOCKER-UNPINNED",
-                        p,
-                        i,
-                        f"Base image '{img}' is unpinned/latest: builds are not reproducible",
-                        "Pin a version tag or digest",
-                    )
-                has_user = bool(NONROOT_BASE.search(img))  # a new stage starts as its base image's user
-            if up.startswith("USER "):
-                has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
-            if up.startswith("HEALTHCHECK"):
-                has_health = True
-            if up.startswith(("CMD", "ENTRYPOINT")):
-                run_line = i
-            if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
-                self.add(
-                    "HIGH",
-                    "DOCKER-CURL-PIPE",
-                    p,
-                    i,
-                    "curl | sh executes unverified remote code at build",
-                    "Download, verify checksum, then run",
-                )
-            if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
-                self.add(
-                    "HIGH",
-                    "DOCKER-SECRET-IN-IMAGE",
-                    p,
-                    i,
-                    "Secret baked into image layers",
-                    "Inject at runtime / use build secrets",
-                )
-            if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
-                self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
-            if "chmod 777" in s or "chmod -R 777" in s:
-                self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
-            if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(
-                ("CMD", "ENTRYPOINT", "RUN")
-            ):
-                self.add(
-                    "MEDIUM",
-                    "DOCKER-DEV-SERVER",
-                    p,
-                    i,
-                    "Dev server/reload mode in a deployable image",
-                    "Use a production server (gunicorn/uvicorn workers, next start)",
-                )
-        if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
-            self.add(
-                "MEDIUM", "DOCKER-ROOT", p, run_line or last_from or 1, "Container runs as root", "Add a non-root USER"
-            )
-        if (
-            not has_health
-            and p.resolve() not in self.compose_health
-            and not re.search(r"(?i)playwright|cypress|test|e2e", p.name)
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-HEALTHCHECK",
-                p,
-                1,
-                "No HEALTHCHECK",
-                "Add HEALTHCHECK so the platform can restart a hung app",
-            )
-        if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
-            self.add(
-                "LOW",
-                "DOCKER-APT-CACHE",
-                p,
-                1,
-                "apt lists not cleaned: bloated image",
-                "rm -rf /var/lib/apt/lists/* in the same RUN",
-            )
-        if re.search(r"pip install", src) and "--no-cache-dir" not in src:
-            self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
-        if not (
-            (p.parent / ".dockerignore").exists()
-            or (self.root / ".dockerignore").exists()
-            or p.with_name(p.name + ".dockerignore").exists()
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-DOCKERIGNORE",
-                p,
-                1,
-                "No .dockerignore: .env/.git/node_modules may leak into the image",
-                "Add .dockerignore",
-            )
-
-    def check_compose(self, p, src):
-        test = self.is_test(p)  # docker-compose.test.yml: a throwaway CI database
-        built = {
-            i
-            for start, block in compose_services(src)
-            if re.search(r"(?m)^[ \t]*build\s*:", block)
-            for i in range(start, start + block.count("\n") + 1)
-        }  # image: there names the local build
-        for i, l in enumerate(src.splitlines(), 1):
-            if re.search(r"privileged:\s*true", l):
-                self.add(
-                    "HIGH",
-                    "COMPOSE-PRIVILEGED",
-                    p,
-                    i,
-                    "Privileged container",
-                    "Drop privileged; add only needed capabilities",
-                )
-            if "/var/run/docker.sock" in l:
-                self.add(
-                    "HIGH",
-                    "COMPOSE-DOCKER-SOCK",
-                    p,
-                    i,
-                    "Docker socket mounted: container escape = host root",
-                    "Avoid or use a socket proxy",
-                )
-            m = re.search(r"image:\s*(\S+)", l)
-            if (
-                m
-                and "$" not in m.group(1)
-                and i not in built
-                and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest"))
-            ):
-                self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
-            if (
-                re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", l)
-                and "${" not in l
-                and not l.strip().startswith("#")
-                and not test
-            ):
-                self.add(
-                    "HIGH",
-                    "COMPOSE-LITERAL-PASSWORD",
-                    p,
-                    i,
-                    "Password hardcoded in compose file",
-                    "Use env_file / secrets",
-                )
-            if re.search(
-                r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", l
-            ):
-                self.add(
-                    "MEDIUM",
-                    "COMPOSE-DB-EXPOSED",
-                    p,
-                    i,
-                    "Database port published on all interfaces",
-                    "Bind 127.0.0.1 or keep it on the internal network",
-                )
-            if re.search(r"network_mode:\s*[\"']?host", l):
-                self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
-        if "restart:" not in src and not test:
-            self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
-        base = next(
-            (
-                t
-                for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
-                if n != p.name and (t := self.text.get(p.parent / n)) is not None
-            ),
-            None,
-        )
-        if (
-            "healthcheck:" not in src and not (base and "healthcheck:" in base) and not test
-        ):  # an override/deploy overlay of a base that has them
-            ctx = {
-                (p.parent / c).resolve()
-                for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)
-            }
-            dirs = {p.parent.resolve()} | ctx
-            if not any(
-                q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
-                for q, t in self.text.budgeted()
-            ):
-                self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
-
-    def compose_health_targets(self):
-        """Dockerfiles that a compose service builds and health-checks."""
-        out = set()
-        for q, t in self.text.budgeted():
-            if not re.match(r"(docker-)?compose.*\.ya?ml$", q.name):
-                continue
-            for _, block in compose_services(t):
-                c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                if c and "healthcheck:" in block:
-                    d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                    out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
-        return out
 
     def check_package_json(self, p, src):
         try:
@@ -4582,7 +4362,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         for sect in ("dependencies", "devDependencies"):
             for k, v in as_dict(pkg.get(sect)).items():
                 if v in ("*", "latest", "") and k not in self.workspace_pkgs:
-                    m = re.search(r'"%s"\s*:\s*"%s"' % (re.escape(k), re.escape(v)), src)
+                    m = re.search(rf'"{re.escape(k)}"\s*:\s*"{re.escape(v)}"', src)
                     self.add(
                         "MEDIUM",
                         "DEP-WILDCARD",
@@ -4788,7 +4568,6 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 )
 
     def check_agent_instructions(self, p, src):
-        rel = self.rel(p)
         self.agent_hidden_text(p, src)
         lined = agent_reading(src)
         src = joined(lined)
@@ -5092,7 +4871,7 @@ class Scanner(InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if not isinstance(s, dict):
                 continue
             args = [str(a) for a in as_list(s.get("args")) if isinstance(a, (str, int, float))]
-            cmd = " ".join([str(s.get("command", ""))] + args).strip()
+            cmd = " ".join([str(s.get("command", "")), *args]).strip()
             res = self.assess_command(cmd) if cmd else None
             if res and "network" not in res[1]:
                 self.add(
@@ -5287,48 +5066,6 @@ RULES = {
     "CFG-DEBUG-TRUE": Rule(
         "HIGH", 489, "DEBUG = True hard-coded in settings.", "Read it from the environment, defaulting to False."
     ),
-    "COMPOSE-DB-EXPOSED": Rule(
-        "MEDIUM",
-        668,
-        "A database port published on all interfaces in a compose file.",
-        "Bind it to 127.0.0.1, or keep it on the internal network.",
-    ),
-    "COMPOSE-DOCKER-SOCK": Rule(
-        "HIGH",
-        250,
-        "The Docker socket mounted into a container: escaping it gives root on the host.",
-        "Remove the mount, or put a restricted socket proxy in front of it.",
-    ),
-    "COMPOSE-HOST-NET": Rule(
-        "MEDIUM",
-        668,
-        "A service on the host network, outside container network isolation.",
-        "Use a bridge network and publish only the ports it needs.",
-    ),
-    "COMPOSE-LITERAL-PASSWORD": Rule(
-        "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
-    ),
-    "COMPOSE-NO-HEALTHCHECK": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a healthcheck.",
-        "Add a healthcheck to each long-running service.",
-    ),
-    "COMPOSE-NO-RESTART": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a restart policy.",
-        "Add restart: unless-stopped (or a policy that fits).",
-    ),
-    "COMPOSE-PRIVILEGED": Rule(
-        "HIGH",
-        250,
-        "A privileged container in a compose file.",
-        "Drop privileged and add only the capabilities it needs.",
-    ),
-    "COMPOSE-UNPINNED": Rule(
-        "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
     "CONTRACT-METHOD-MISMATCH": Rule(
         "MEDIUM",
         None,
@@ -5376,41 +5113,6 @@ RULES = {
     ),
     "DEPLOY-NO-HEALTH-ROUTE": Rule(
         "LOW", None, "A web app with no health or readiness endpoint.", "Add a health route the platform can probe."
-    ),
-    "DOCKER-ADD": Rule(
-        "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
-    ),
-    "DOCKER-APT-CACHE": Rule(
-        "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
-    ),
-    "DOCKER-CHMOD-777": Rule(
-        "MEDIUM", 732, "World-writable permissions set in an image.", "Grant only the permissions the process needs."
-    ),
-    "DOCKER-CURL-PIPE": Rule(
-        "HIGH",
-        494,
-        "A Dockerfile that pipes a downloaded script into a shell at build time.",
-        "Download, verify a checksum, then run.",
-    ),
-    "DOCKER-DEV-SERVER": Rule(
-        "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
-    ),
-    "DOCKER-NO-DOCKERIGNORE": Rule(
-        "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
-    ),
-    "DOCKER-NO-HEALTHCHECK": Rule(
-        "LOW", None, "A Dockerfile with no HEALTHCHECK.", "Add a HEALTHCHECK so the platform can restart a hung app."
-    ),
-    "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
-    "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
-    "DOCKER-SECRET-IN-IMAGE": Rule(
-        "HIGH",
-        798,
-        "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
-        "Inject it at runtime or use build secrets, and rotate it.",
-    ),
-    "DOCKER-UNPINNED": Rule(
-        "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
     ),
     "GO-IGNORED-ERR": Rule(
         "MEDIUM", 391, "A Go error value assigned to _ and never checked.", "Handle or return the error."
@@ -5803,7 +5505,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER
 
 
 def rule_ids():

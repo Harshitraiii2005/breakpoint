@@ -1,0 +1,7 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready"]
+    privileged: false
