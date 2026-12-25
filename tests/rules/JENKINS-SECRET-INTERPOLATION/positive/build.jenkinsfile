@@ -1,0 +1,12 @@
+pipeline {
+  agent any
+  stages {
+    stage('deploy') {
+      steps {
+        withCredentials([string(credentialsId: 'api', variable: 'TOKEN')]) {
+          sh "curl -H 'Authorization: ${TOKEN}' https://example.com"
+        }
+      }
+    }
+  }
+}

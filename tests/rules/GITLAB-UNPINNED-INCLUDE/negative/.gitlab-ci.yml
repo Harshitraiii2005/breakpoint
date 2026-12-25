@@ -1,0 +1,8 @@
+include:
+  - project: shared/ci-templates
+    ref: v1.4.0
+    file: /build.yml
+test:
+  image: python:3.12
+  script:
+    - pytest

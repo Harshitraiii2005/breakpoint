@@ -1,0 +1,6 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsSL -o install.sh https://example.com/install.sh && sha256sum -c install.sh.sha256 && bash install.sh
