@@ -1,0 +1,21 @@
+# CI timing gate, proof run for #33 (tools/gates/ci_timing.py, 5 rounds). Artifact of https://github.com/Harshitraiii2005/breakpoint/actions/runs/51766762303
+## integrity.txt
+commits: runner b6cef970d00789b94837e14c46d65c16ff0e05fb (ci-timing-slow); PR b6cef970d00789b94837e14c46d65c16ff0e05fb; main 5e984c0bdb1ab20c66f0dcfe093ecaca4b7130b3
+runner: GitHub Actions 1000001384, Linux-7.0.0-1021-aws-x86_64-with-glibc2.43, Intel(R) Xeon(R) 6975P-C, 4 CPUs, Python 3.13.18
+run: 2026-12-25 09:59:20 UTC to 2026-12-25 10:40:41 UTC, 5 rounds x 3 variants, rotating order, one job on one runner
+power: CI runner (no battery, lid or sleep); the local runner's power checks don't apply here
+workflow run: https://github.com/Harshitraiii2005/breakpoint/actions/runs/51766762303 (attempt 1)
+## timing.txt
+built    wall: median ratio 1.241 (+24.1% vs main), spread 0.023, ratios [1.226, 1.239, 1.241, 1.246, 1.25]  SLOWER
+built    cpu : median ratio 1.108 (+10.8% vs main), spread 0.009, ratios [1.108, 1.107, 1.107, 1.111, 1.115]  SLOWER
+package  wall: median ratio 1.223 (+22.3% vs main), spread 0.021, ratios [1.216, 1.222, 1.223, 1.226, 1.236]  SLOWER
+package  cpu : median ratio 1.102 (+10.2% vs main), spread 0.013, ratios [1.104, 1.098, 1.101, 1.102, 1.111]  SLOWER
+main     wall: [142.56, 142.13, 141.97, 141.75, 141.32], median 141.97 s
+main     cpu : [313.44, 316.09, 315.37, 315.23, 314.26], median 315.23 s
+built    wall: [174.82, 176.16, 176.23, 176.57, 176.58], median 176.23 s
+built    cpu : [347.15, 349.76, 349.26, 350.34, 350.53], median 349.76 s
+package  wall: [173.33, 173.7, 173.67, 173.72, 174.73], median 173.70 s
+package  cpu : [346.15, 346.98, 347.07, 347.25, 349.03], median 347.07 s
+findings: built and package IDENTICAL to the baseline in all 10 runs
+main findings (reported only): IDENTICAL in every round
+VERDICT: FAIL (slower than 5% or findings differ)

@@ -1,0 +1,21 @@
+# CI timing gate, proof run for #32 (tools/gates/ci_timing.py, 5 rounds). Artifact of https://github.com/Harshitraiii2005/breakpoint/actions/runs/51766721059
+## integrity.txt
+commits: runner 5e984c0bdb1ab20c66f0dcfe093ecaca4b7130b3 (ci-timing); PR 5e984c0bdb1ab20c66f0dcfe093ecaca4b7130b3; main c8e1bfb4ca3c104d445b9e78c54607a9a25ec3c8
+runner: GitHub Actions 1000001369, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, AMD EPYC 7763 64-Core Processor, 4 CPUs, Python 3.13.18
+run: 2026-12-25 09:58:37 UTC to 2026-12-25 10:54:15 UTC, 5 rounds x 3 variants, rotating order, one job on one runner
+power: CI runner (no battery, lid or sleep); the local runner's power checks don't apply here
+workflow run: https://github.com/Harshitraiii2005/breakpoint/actions/runs/51766721059 (attempt 1)
+## timing.txt
+built    wall: median ratio 1.001 (+0.1% vs main), spread 0.005, ratios [1.0, 1.001, 1.004, 1.005, 1.0]  ok
+built    cpu : median ratio 0.999 (-0.1% vs main), spread 0.005, ratios [1.003, 0.998, 0.999, 1.001, 0.999]  ok
+package  wall: median ratio 0.989 (-1.1% vs main), spread 0.007, ratios [0.983, 0.989, 0.989, 0.99, 0.989]  ok
+package  cpu : median ratio 0.993 (-0.7% vs main), spread 0.004, ratios [0.993, 0.991, 0.994, 0.993, 0.995]  ok
+main     wall: [222.16, 221.55, 220.7, 221.23, 221.17], median 221.23 s
+main     cpu : [508.35, 509.51, 508.49, 508.63, 508.35], median 508.49 s
+built    wall: [222.12, 221.73, 221.48, 222.34, 221.07], median 221.73 s
+built    cpu : [509.63, 508.41, 508.19, 509.18, 507.93], median 508.41 s
+package  wall: [218.46, 219.07, 218.34, 219.01, 218.82], median 218.82 s
+package  cpu : [504.95, 504.98, 505.26, 505.31, 505.86], median 505.26 s
+findings: built and package IDENTICAL to the baseline in all 10 runs
+main findings (reported only): IDENTICAL in every round
+VERDICT: PASS
