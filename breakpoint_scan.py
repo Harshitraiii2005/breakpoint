@@ -2988,6 +2988,712 @@ class DepsChecks(ScanBase):
             )
 
 
+# --- breakpoint/rules/docker.py ---
+RULES_DOCKER = {
+    "COMPOSE-DB-EXPOSED": Rule(
+        "MEDIUM",
+        668,
+        "A database port published on all interfaces in a compose file.",
+        "Bind it to 127.0.0.1, or keep it on the internal network.",
+    ),
+    "COMPOSE-DOCKER-SOCK": Rule(
+        "HIGH",
+        250,
+        "The Docker socket mounted into a container: escaping it gives root on the host.",
+        "Remove the mount, or put a restricted socket proxy in front of it.",
+    ),
+    "COMPOSE-HOST-NET": Rule(
+        "MEDIUM",
+        668,
+        "A service on the host network, outside container network isolation.",
+        "Use a bridge network and publish only the ports it needs.",
+    ),
+    "COMPOSE-LITERAL-PASSWORD": Rule(
+        "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
+    ),
+    "COMPOSE-NO-HEALTHCHECK": Rule(
+        "LOW",
+        None,
+        "No service in the compose file has a healthcheck.",
+        "Add a healthcheck to each long-running service.",
+    ),
+    "COMPOSE-NO-RESTART": Rule(
+        "LOW",
+        None,
+        "No service in the compose file has a restart policy.",
+        "Add restart: unless-stopped (or a policy that fits).",
+    ),
+    "COMPOSE-PRIVILEGED": Rule(
+        "HIGH",
+        250,
+        "A privileged container in a compose file.",
+        "Drop privileged and add only the capabilities it needs.",
+    ),
+    "COMPOSE-UNPINNED": Rule(
+        "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "DOCKER-ADD": Rule(
+        "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
+    ),
+    "DOCKER-APT-CACHE": Rule(
+        "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
+    ),
+    "DOCKER-CHMOD-777": Rule(
+        "MEDIUM", 732, "World-writable permissions set in an image.", "Grant only the permissions the process needs."
+    ),
+    "DOCKER-CURL-PIPE": Rule(
+        "HIGH",
+        494,
+        "A Dockerfile that pipes a downloaded script into a shell at build time.",
+        "Download, verify a checksum, then run.",
+    ),
+    "DOCKER-DEV-SERVER": Rule(
+        "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
+    ),
+    "DOCKER-NO-DOCKERIGNORE": Rule(
+        "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
+    ),
+    "DOCKER-NO-HEALTHCHECK": Rule(
+        "LOW", None, "A Dockerfile with no HEALTHCHECK.", "Add a HEALTHCHECK so the platform can restart a hung app."
+    ),
+    "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
+    "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
+    "DOCKER-SECRET-IN-IMAGE": Rule(
+        "HIGH",
+        798,
+        "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
+        "Inject it at runtime or use build secrets, and rotate it.",
+    ),
+    "DOCKER-UNPINNED": Rule(
+        "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+}
+
+NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
+COMPOSE_NAME = re.compile(r"(docker-)?compose.*\.ya?ml$")
+
+
+def unpinned_tag(image: str) -> bool:
+    """No tag on the image's last path segment, or the latest tag."""
+    return ":" not in image.split("/")[-1] or image.endswith(":latest")
+
+
+def base_image(s: str, stages: set[str]) -> tuple[str, bool]:
+    """A FROM line: its image and whether that image is unpinned (not scratch, not an earlier build stage, not
+    templated, no digest). A stage it names (FROM x AS name) joins stages."""
+    parts = [x for x in s.split()[1:] if not x.startswith("--")]
+    img = parts[0] if parts else ""
+    own = parts[2].lower() if len(parts) >= 3 else ""
+    if own and parts[1].upper() == "AS":
+        stages.add(own)
+    pinned = not img or img.lower() == "scratch" or img.lower() in stages - {own} or "$" in img or "@sha256" in img
+    return img, not pinned and unpinned_tag(img)
+
+
+def compose_built_lines(src: str) -> set[int]:
+    """Lines of compose services that build their own image (image: there names the local build)."""
+    return {
+        i
+        for start, block in compose_services(src)
+        if re.search(r"(?m)^[ \t]*build\s*:", block)
+        for i in range(start, start + block.count("\n") + 1)
+    }
+
+
+def compose_unpinned(line: str, i: int, built: set[int]) -> str:
+    """The image a compose line names when it is unpinned (not templated, not a local build), else ''."""
+    m = re.search(r"image:\s*(\S+)", line)
+    if not m or "$" in m.group(1) or i in built:
+        return ""
+    return m.group(1) if unpinned_tag(m.group(1)) else ""
+
+
+class DockerChecks(ScanBase):
+    compose_health: set[Path]  # Dockerfiles a compose service builds and health-checks; check_deploy sets it
+
+    def check_dockerfile(self, p: Path, src: str) -> None:
+        if ".devcontainer" in self.rel(p).split("/"):
+            return  # a local dev environment, never deployed
+        has_user = has_health = False
+        stages: set[str] = set()
+        last_from = run_line = 0
+        for i, line in enumerate(src.splitlines(), 1):
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            up = s.upper()
+            if up.startswith("FROM "):
+                img, unpinned = base_image(s, stages)
+                last_from, run_line = i, 0
+                if unpinned:
+                    self.add(
+                        "MEDIUM",
+                        "DOCKER-UNPINNED",
+                        p,
+                        i,
+                        f"Base image '{img}' is unpinned/latest: builds are not reproducible",
+                        "Pin a version tag or digest",
+                    )
+                has_user = bool(NONROOT_BASE.search(img))  # a new stage starts as its base image's user
+            if up.startswith("USER "):
+                has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
+            has_health = has_health or up.startswith("HEALTHCHECK")
+            if up.startswith(("CMD", "ENTRYPOINT")):
+                run_line = i
+            self.dockerfile_line(p, i, s, up)
+        self.dockerfile_runtime(p, src, has_user, has_health, run_line or last_from or 1)
+        self.dockerfile_hygiene(p, src)
+
+    def dockerfile_line(self, p: Path, i: int, s: str, up: str) -> None:
+        if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
+            self.add(
+                "HIGH",
+                "DOCKER-CURL-PIPE",
+                p,
+                i,
+                "curl | sh executes unverified remote code at build",
+                "Download, verify checksum, then run",
+            )
+        if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
+            self.add(
+                "HIGH",
+                "DOCKER-SECRET-IN-IMAGE",
+                p,
+                i,
+                "Secret baked into image layers",
+                "Inject at runtime / use build secrets",
+            )
+        if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
+            self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
+        if "chmod 777" in s or "chmod -R 777" in s:
+            self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
+        if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(
+            ("CMD", "ENTRYPOINT", "RUN")
+        ):
+            self.add(
+                "MEDIUM",
+                "DOCKER-DEV-SERVER",
+                p,
+                i,
+                "Dev server/reload mode in a deployable image",
+                "Use a production server (gunicorn/uvicorn workers, next start)",
+            )
+
+    def dockerfile_runtime(self, p: Path, src: str, has_user: bool, has_health: bool, line: int) -> None:
+        if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
+            self.add("MEDIUM", "DOCKER-ROOT", p, line, "Container runs as root", "Add a non-root USER")
+        if (
+            not has_health
+            and p.resolve() not in self.compose_health
+            and not re.search(r"(?i)playwright|cypress|test|e2e", p.name)
+        ):
+            self.add(
+                "LOW",
+                "DOCKER-NO-HEALTHCHECK",
+                p,
+                1,
+                "No HEALTHCHECK",
+                "Add HEALTHCHECK so the platform can restart a hung app",
+            )
+
+    def dockerfile_hygiene(self, p: Path, src: str) -> None:
+        if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
+            self.add(
+                "LOW",
+                "DOCKER-APT-CACHE",
+                p,
+                1,
+                "apt lists not cleaned: bloated image",
+                "rm -rf /var/lib/apt/lists/* in the same RUN",
+            )
+        if re.search(r"pip install", src) and "--no-cache-dir" not in src:
+            self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
+        if not (
+            (p.parent / ".dockerignore").exists()
+            or (self.root / ".dockerignore").exists()
+            or p.with_name(p.name + ".dockerignore").exists()
+        ):
+            self.add(
+                "LOW",
+                "DOCKER-NO-DOCKERIGNORE",
+                p,
+                1,
+                "No .dockerignore: .env/.git/node_modules may leak into the image",
+                "Add .dockerignore",
+            )
+
+    def check_compose(self, p: Path, src: str) -> None:
+        test = self.is_test(p)  # docker-compose.test.yml: a throwaway CI database
+        built = compose_built_lines(src)
+        for i, line in enumerate(src.splitlines(), 1):
+            self.compose_line(p, i, line, built, test)
+        if "restart:" not in src and not test:
+            self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
+        base = next(
+            (
+                t
+                for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
+                if n != p.name and (t := self.text.get(p.parent / n)) is not None
+            ),
+            None,
+        )
+        if (
+            "healthcheck:" not in src
+            and not (base and "healthcheck:" in base)  # an override/deploy overlay of a base that has them
+            and not test
+            and not self.dockerfile_health_near(p, src)
+        ):
+            self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
+
+    def compose_line(self, p: Path, i: int, line: str, built: set[int], test: bool) -> None:
+        if re.search(r"privileged:\s*true", line):
+            self.add(
+                "HIGH",
+                "COMPOSE-PRIVILEGED",
+                p,
+                i,
+                "Privileged container",
+                "Drop privileged; add only needed capabilities",
+            )
+        if "/var/run/docker.sock" in line:
+            self.add(
+                "HIGH",
+                "COMPOSE-DOCKER-SOCK",
+                p,
+                i,
+                "Docker socket mounted: container escape = host root",
+                "Avoid or use a socket proxy",
+            )
+        image = compose_unpinned(line, i, built)
+        if image:
+            self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{image}' unpinned/latest", "Pin a version")
+        if (
+            re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", line)
+            and "${" not in line
+            and not line.strip().startswith("#")
+            and not test
+        ):
+            self.add(
+                "HIGH",
+                "COMPOSE-LITERAL-PASSWORD",
+                p,
+                i,
+                "Password hardcoded in compose file",
+                "Use env_file / secrets",
+            )
+        if re.search(
+            r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", line
+        ):
+            self.add(
+                "MEDIUM",
+                "COMPOSE-DB-EXPOSED",
+                p,
+                i,
+                "Database port published on all interfaces",
+                "Bind 127.0.0.1 or keep it on the internal network",
+            )
+        if re.search(r"network_mode:\s*[\"']?host", line):
+            self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
+
+    def dockerfile_health_near(self, p: Path, src: str) -> bool:
+        """A Dockerfile with a HEALTHCHECK next to the compose file or in a directory it builds."""
+        ctx = {
+            (p.parent / c).resolve() for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)
+        }
+        dirs = {p.parent.resolve()} | ctx
+        return any(
+            q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
+            for q, t in self.text.budgeted()
+        )
+
+    def compose_health_targets(self) -> set[Path]:
+        """Dockerfiles that a compose service builds and health-checks."""
+        out = set()
+        for q, t in self.text.budgeted():
+            if not COMPOSE_NAME.match(q.name):
+                continue
+            for _, block in compose_services(t):
+                c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+                if c and "healthcheck:" in block:
+                    d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+                    out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
+        return out
+
+
+# --- breakpoint/rules/infra.py ---
+RULES_INFRA = {
+    "K8S-HOST-NAMESPACE": Rule(
+        "MEDIUM",
+        668,
+        "A pod that shares the node's network, PID or IPC namespace.",
+        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
+    ),
+    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
+    "K8S-PRIVILEGED": Rule(
+        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
+    ),
+    "K8S-RUN-AS-ROOT": Rule(
+        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
+    ),
+    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
+    "K8S-UNPINNED": Rule(
+        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
+    ),
+    "TF-IAM-WILDCARD": Rule(
+        "MEDIUM",
+        269,
+        "An IAM policy allowing every action on every resource.",
+        "List the actions and resources it needs.",
+    ),
+    "TF-IMDSV1": Rule(
+        "LOW",
+        1188,
+        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
+        'Set http_tokens = "required".',
+    ),
+    "TF-OPEN-INGRESS": Rule(
+        "MEDIUM",
+        284,
+        "A security group or firewall rule that admits the whole internet.",
+        "Restrict the CIDR, or reach it through a bastion or VPN.",
+    ),
+    "TF-PUBLIC-BUCKET": Rule(
+        "MEDIUM",
+        732,
+        "A bucket ACL that makes every object readable by anyone.",
+        "Use private ACLs; serve public files through a CDN with an origin identity.",
+    ),
+    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
+    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
+}
+
+K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
+K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
+    (
+        K8S_KEY + r"privileged:\s*(?i:true)\b",
+        "MEDIUM",
+        "K8S-PRIVILEGED",
+        "Privileged container: root on the node if it is compromised",
+        "Drop privileged; add only the capabilities it needs",
+    ),
+    (
+        K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b",
+        "MEDIUM",
+        "K8S-HOST-NAMESPACE",
+        "Pod shares the node's network/PID/IPC namespace",
+        "Remove hostNetwork/hostPID/hostIPC unless this is a node agent",
+    ),
+    (
+        r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock",
+        "MEDIUM",
+        "K8S-RUNTIME-SOCK",
+        "Container runtime socket mounted: container escape = node root",
+        "Avoid it, or use a restricted proxy",
+    ),
+    (
+        K8S_KEY + r"runAsUser:\s*0\b",
+        "MEDIUM",
+        "K8S-RUN-AS-ROOT",
+        "Container runs as UID 0",
+        "runAsNonRoot: true with a non-zero runAsUser",
+    ),
+    (
+        K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b",
+        "LOW",
+        "K8S-PRIV-ESCALATION",
+        "allowPrivilegeEscalation: true lets a process gain more privileges than its parent",
+        "Set allowPrivilegeEscalation: false",
+    ),
+]
+
+ADMIN_PORTS = {
+    22: "SSH",
+    3389: "RDP",
+    3306: "MySQL",
+    5432: "PostgreSQL",
+    1433: "SQL Server",
+    27017: "MongoDB",
+    6379: "Redis",
+    9200: "Elasticsearch",
+    5601: "Kibana",
+    2375: "Docker API",
+}
+OPEN_CIDR = re.compile(
+    r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|::/0)"'
+)
+# Terraform attributes judged one line at a time, in this order: (regex, severity, rule, message, fix); {0} is the
+# regex's first group
+TF_LINE_RULES = (
+    (
+        r'^\s*acl\s*=\s*"public-read(?:-write)?"',
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "Bucket ACL makes every object readable by anyone",
+        "Use private ACLs and serve public files through a CDN with an origin identity",
+    ),
+    (
+        r"^\s*publicly_accessible\s*=\s*true\b",
+        "MEDIUM",
+        "TF-PUBLIC-DB",
+        "Database gets a public endpoint",
+        "publicly_accessible = false",
+    ),
+    (
+        r"^\s*(?:storage_)?encrypted\s*=\s*false\b",
+        "LOW",
+        "TF-UNENCRYPTED",
+        "Storage encryption turned off",
+        "Set it to true (and pick a KMS key)",
+    ),
+    (
+        r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b",
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "S3 public access block turned off ({0} = false): a public ACL or bucket policy now takes effect",
+        "{0} = true",
+    ),
+    (
+        r"^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|"
+        r'^\s*container_access_type\s*=\s*"(?:blob|container)"',
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "Azure storage allows anonymous public reads",
+        'Turn it off; container_access_type = "private"',
+    ),
+    (
+        r'^\s*http_tokens\s*=\s*"optional"',
+        "LOW",
+        "TF-IMDSV1",
+        "Instance metadata v1 allowed: an SSRF in the app can read the instance's cloud credentials",
+        'http_tokens = "required"',
+    ),
+)
+IAM_TOKEN = re.compile(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*')
+IAM_RESOURCE = re.compile(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*')
+
+
+def exposed_ports(ranges: list[str]) -> str:
+    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
+    hit: set[int] = set()
+    for r in ranges:
+        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
+            return "every port"
+        lo, _, hi = r.strip().partition("-")
+        if lo.isdigit() and (hi or lo).isdigit():
+            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
+    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
+
+
+def daemonset(lines: list[str], i: int, line: str) -> bool:
+    """The YAML document starting at line i (1-based; a '---' line or the first line) is a DaemonSet."""
+    doc = itertools.takewhile(lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0 :])
+    return any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
+
+
+def unpinned_k8s_image(line: str) -> str:
+    """The image an `image:` line names when it has no tag or uses latest (not templated, not a digest), else ''."""
+    m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
+    if not m or re.search(r"[{$]", m.group(1)) or "@sha256:" in m.group(1):
+        return ""
+    image = m.group(1)
+    return image if ":" not in image.split("/")[-1] or image.endswith(":latest") else ""
+
+
+def aws_exposed(body: str) -> str:
+    """What an AWS ingress rule opens to the whole internet: 'every port', the admin ports, or '' (not open to the
+    internet, no admin port, or ports from variables)."""
+    if not OPEN_CIDR.search(body):
+        return ""
+    lo, hi = (re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port"))
+    if lo and hi:
+        if int(lo.group(1)) <= 0 and int(hi.group(1)) in (0, -1, 65535):
+            return "every port"
+        return exposed_ports([f"{lo.group(1)}-{hi.group(1)}"])
+    return "every port" if re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body) else ""
+
+
+def gcp_exposed(body: str) -> str:
+    """What the first allow block of a GCP firewall exposing anything opens: 'every port', the admin ports, or ''."""
+    for _, allow in hcl_blocks(body, r"\ballow\s*"):
+        ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
+        exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
+        if exposed:
+            return exposed
+    return ""
+
+
+def iam_tokens(code: str) -> tuple[dict[int, int], list[tuple[re.Match[str], int | None]]]:
+    """One pass over code: the end of each matched {} and [] pair by its start, and each Action key with the start
+    of the innermost '{' open around it (its statement)."""
+    close: dict[int, int] = {}
+    stacks: dict[str, list[int]] = {"{": [], "[": []}
+    keys: list[tuple[re.Match[str], int | None]] = []
+    for m in IAM_TOKEN.finditer(code):
+        c = m.group(0)
+        if c in "{[":
+            stacks[c].append(m.start())
+        elif c in "}]":
+            opened = stacks["{" if c == "}" else "["]
+            if opened:
+                close[opened.pop()] = m.end()
+        else:
+            keys.append((m, stacks["{"][-1] if stacks["{"] else None))
+    return close, keys
+
+
+def iam_wildcard_lines(code: str) -> list[int]:
+    """Lines of each Action key whose Allow statement has both actions and resources "*" (HCL statement {},
+    jsonencode or heredoc JSON)."""
+    close, keys = iam_tokens(code)
+
+    def star_at(i: int) -> bool:  # the value at i is "*", or a list holding "*"
+        return code.startswith('"*"', i) or (code.startswith("[", i) and i in close and '"*"' in code[i : close[i]])
+
+    nl, judged, lines = [m.start() for m in re.finditer("\n", code)], {}, []
+    for m, at in keys:
+        if at is None or at not in close or not star_at(m.end()):
+            continue
+        if at not in judged:  # each statement read once, however many Action keys it holds
+            stmt = code[at : close[at]]
+            judged[at] = any(star_at(at + r.end()) for r in IAM_RESOURCE.finditer(stmt)) and not re.search(
+                r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt
+            )
+        if judged[at]:
+            lines.append(bisect.bisect_left(nl, m.start()) + 1)
+    return lines
+
+
+class InfraChecks(ScanBase):
+    def check_k8s(self, p: Path, src: str) -> None:
+        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
+        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
+        lines, agent = src.splitlines(), False
+        for i, line in enumerate(lines, 1):
+            if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
+                agent = daemonset(lines, i, line)
+            if line.lstrip().startswith("#"):
+                continue
+            for rx, sev, rule, msg, fix in K8S_RULES:
+                if re.search(rx, line):
+                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
+            image = unpinned_k8s_image(line)
+            if image:
+                self.add(
+                    "LOW",
+                    "K8S-UNPINNED",
+                    p,
+                    i,
+                    f"Image '{image}' has no tag or uses latest: a redeploy can pull different code",
+                    "Pin a version tag or digest",
+                )
+
+    def check_terraform(self, p: Path, src: str) -> None:
+        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
+        and databases, storage encryption turned off."""
+        code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
+        self.tf_aws_ingress(p, code)
+        self.tf_gcp_firewall(p, code)
+        self.tf_azure_nsg(p, code)
+        self.tf_lines(p, code)
+        self.tf_gcs_public(p, code)
+        for line in iam_wildcard_lines(code):
+            self.add(
+                "MEDIUM",
+                "TF-IAM-WILDCARD",
+                p,
+                line,
+                "IAM policy allows every action on "
+                "every resource: whoever gets this role or key is admin of the account",
+                "List the actions and resources it needs",
+            )
+
+    def tf_aws_ingress(self, p: Path, code: str) -> None:
+        rules = (
+            hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
+            + [
+                (ln, b)
+                for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
+                if re.search(r'\btype\s*=\s*"ingress"', b)
+            ]
+            + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
+        )
+        for ln, body in rules:
+            exposed = aws_exposed(body)
+            if exposed:
+                self.add(
+                    "MEDIUM",
+                    "TF-OPEN-INGRESS",
+                    p,
+                    ln,
+                    f"Ingress from the whole internet to {exposed}",
+                    "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
+                )
+
+    def tf_gcp_firewall(self, p: Path, code: str) -> None:
+        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
+            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
+                r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
+            ):
+                continue
+            exposed = gcp_exposed(body)
+            if exposed:
+                self.add(
+                    "MEDIUM",
+                    "TF-OPEN-INGRESS",
+                    p,
+                    ln,
+                    f"Firewall allows the whole internet to {exposed}",
+                    "Restrict source_ranges to known ranges, or use IAP / a bastion",
+                )
+
+    def tf_azure_nsg(self, p: Path, code: str) -> None:
+        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
+            code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
+        )
+        for ln, body in nsg:
+            if not (
+                re.search(r'\bdirection\s*=\s*"Inbound"', body)
+                and re.search(r'\baccess\s*=\s*"Allow"', body)
+                and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
+            ):
+                continue
+            one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
+            many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
+            exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
+            if exposed:
+                self.add(
+                    "MEDIUM",
+                    "TF-OPEN-INGRESS",
+                    p,
+                    ln,
+                    f"Network security rule allows the whole internet to {exposed}",
+                    "Restrict source_address_prefix, or use Bastion / a VPN",
+                )
+
+    def tf_lines(self, p: Path, code: str) -> None:
+        for i, line in enumerate(code.splitlines(), 1):
+            for rx, sev, rule, msg, fix in TF_LINE_RULES:
+                m = re.search(rx, line)
+                if m:
+                    self.add(sev, rule, p, i, msg.format(*m.groups()), fix.format(*m.groups()))
+
+    def tf_gcs_public(self, p: Path, code: str) -> None:
+        for ln, body in hcl_blocks(
+            code,
+            r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
+        ):
+            if re.search(r'"all(?:Authenticated)?Users"', body):
+                self.add(
+                    "MEDIUM",
+                    "TF-PUBLIC-BUCKET",
+                    p,
+                    ln,
+                    "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
+                    "the internet (or with any Google account) can read it",
+                    "Grant named principals; serve public files via a CDN",
+                )
+
+
 # --- breakpoint/rules/probe.py ---
 RULES_PROBE = {
     "BREAKPOINT-PROBE-CAPPED": Rule(
@@ -3574,44 +4280,6 @@ ADMIN_SQL = re.compile(
 )
 
 
-K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
-K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
-    (
-        K8S_KEY + r"privileged:\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-PRIVILEGED",
-        "Privileged container: root on the node if it is compromised",
-        "Drop privileged; add only the capabilities it needs",
-    ),
-    (
-        K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-HOST-NAMESPACE",
-        "Pod shares the node's network/PID/IPC namespace",
-        "Remove hostNetwork/hostPID/hostIPC unless this is a node agent",
-    ),
-    (
-        r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock",
-        "MEDIUM",
-        "K8S-RUNTIME-SOCK",
-        "Container runtime socket mounted: container escape = node root",
-        "Avoid it, or use a restricted proxy",
-    ),
-    (
-        K8S_KEY + r"runAsUser:\s*0\b",
-        "MEDIUM",
-        "K8S-RUN-AS-ROOT",
-        "Container runs as UID 0",
-        "runAsNonRoot: true with a non-zero runAsUser",
-    ),
-    (
-        K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b",
-        "LOW",
-        "K8S-PRIV-ESCALATION",
-        "allowPrivilegeEscalation: true lets a process gain more privileges than its parent",
-        "Set allowPrivilegeEscalation: false",
-    ),
-]
 # pseudo-assertions: on a Mock these return a new (truthy) Mock, so they never fail
 MOCK_NOOP = {
     "called_once_with": "assert_called_once_with",
@@ -3669,32 +4337,6 @@ LLM_REPLY = re.compile(
 )
 
 
-ADMIN_PORTS = {
-    22: "SSH",
-    3389: "RDP",
-    3306: "MySQL",
-    5432: "PostgreSQL",
-    1433: "SQL Server",
-    27017: "MongoDB",
-    6379: "Redis",
-    9200: "Elasticsearch",
-    5601: "Kibana",
-    2375: "Docker API",
-}
-
-
-def exposed_ports(ranges):
-    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
-    hit = set()
-    for r in ranges:
-        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
-            return "every port"
-        lo, _, hi = r.strip().partition("-")
-        if lo.isdigit() and (hi or lo).isdigit():
-            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
-    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
-
-
 def admin_sql(seg):
     """The first string literal in seg is an admin/DDL statement (no placeholders possible there)."""
     q = re.search(r"[\"'`]", seg)
@@ -3728,7 +4370,7 @@ def sanitized_sink(raw, i, rhs, clean_vars):
     elsewhere in the file says nothing about this sink (1.0.5 skipped the whole file)."""
     return bool(
         SANITIZER.search("\n".join(raw[max(0, i - 4) : i + 2]))
-        or clean_vars & set(re.findall(r"\w+", "\n".join([rhs] + raw[i : i + 2])))
+        or clean_vars & set(re.findall(r"\w+", "\n".join([rhs, *raw[i : i + 2]])))
     )
 
 
@@ -3912,9 +4554,6 @@ AUTH_EXEMPT = re.compile(
     r"(?i)login|register|signup|signin|token|webhook|health|auth|oauth|callback|public|"
     r"contact|subscribe|logout|ping|status|reset|forgot|recover|verify|invit|new-?password|/setup|onboard|captcha"
 )
-
-
-NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
 
 
 # ---------------------------------------------------------------- AI coding agent files
@@ -4147,9 +4786,7 @@ def unpinned_launch(command, args):
     local."""
     exe = Path(str(command)).name.lower().removesuffix(".cmd").removesuffix(".exe")
     rest = list(args)
-    if exe in ("pnpm", "yarn") and rest[:1] == ["dlx"]:
-        rest = rest[1:]
-    elif exe == "pipx" and rest[:1] == ["run"]:
+    if (exe in ("pnpm", "yarn") and rest[:1] == ["dlx"]) or (exe == "pipx" and rest[:1] == ["run"]):
         rest = rest[1:]
     elif exe not in ("npx", "bunx", "uvx"):
         return None
@@ -4199,7 +4836,7 @@ def scan_one(args):
                 sc.check_js_multiline(p, src)
             if p.suffix == ".go":
                 sc.check_go_multiline(p, src)
-    except (Exception, OverBudget) as e:  # noqa: BLE001 - one pathological file must not abort the whole scan
+    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
         arm(0)
         sc.gave_up(p, e)
     finally:
@@ -4352,7 +4989,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
     # ------------------------------------------------------------ run
     def run_static(self, jobs=1):
         watch()
@@ -4374,7 +5011,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 try:
                     arm(self.settings.file_budget)
                     self.check_secrets(p, s)
-                except (Exception, OverBudget) as e:  # noqa: BLE001
+                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
                     arm(0)
                     self.gave_up(p, e)
                 finally:
@@ -4628,14 +5265,14 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if isinstance(e, ast.Name):
                 if ("built", e.id, line) not in memo:
                     memo["built", e.id, line] = any(
-                        built(v, ln, depth + 1) or aug and dyn(v, ln, depth + 1) for ln, v, aug in history(e.id, line)
+                        built(v, ln, depth + 1) or (aug and dyn(v, ln, depth + 1)) for ln, v, aug in history(e.id, line)
                     )
                 return memo["built", e.id, line]
             if (
                 isinstance(e, ast.JoinedStr)
                 or is_format(e)
-                or isinstance(e, ast.BinOp)
-                and isinstance(e.op, (ast.Add, ast.Mod))
+                or (isinstance(e, ast.BinOp)
+                and isinstance(e.op, (ast.Add, ast.Mod)))
             ):
                 return dyn(e, line, depth)
             return False
@@ -4671,7 +5308,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     memo["parts", e.id, line] = [x for ln, v, _ in h[:40] for x in sql_parts(v, ln, depth + 1)][:80]
                 return memo["parts", e.id, line]
             mod = isinstance(e, ast.BinOp) and isinstance(e.op, ast.Mod)
-            if mod and isinstance(e.left, ast.Constant) or is_format(e):
+            if (mod and isinstance(e.left, ast.Constant)) or is_format(e):
                 args = (
                     [k.value for k in e.keywords] + e.args
                     if not mod
@@ -4690,7 +5327,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if len(vals) == len(text) - 1 and not (not mod and e.keywords)
                     else [max(vals, default=0)] * (len(text) - 1)
                 )
-                return [x for t, v in zip(text, [*each, None]) for x in (t, v) if x is not None]
+                return [x for t, v in zip(text, [*each, None], strict=False) for x in (t, v) if x is not None]
             if not dyn(e, line):
                 return [0]
             if isinstance(e, ast.Name) and depth < 40 and (h := history(e.id, line)):  # t = request.args["t"]
@@ -4934,7 +5571,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     isinstance(c, ast.Constant)
                     and isinstance(c.value, (str, int, float))
                     and not isinstance(c.value, bool)
-                    for c in [node.left] + node.comparators
+                    for c in [node.left, *node.comparators]
                 ):
                     self.add("LOW", "PY-IS-LITERAL", p, ln, "'is' compared with a literal", "Use ==")
                 if any(isinstance(o, (ast.Eq, ast.NotEq)) for o in ops) and any(
@@ -5015,7 +5652,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for fld in ("body", "orelse", "finalbody"):
                 stmts = getattr(node, fld, None)
                 if isinstance(stmts, list):
-                    for a, b in zip(stmts, stmts[1:]):
+                    for a, b in itertools.pairwise(stmts):
                         if isinstance(a, (ast.Return, ast.Raise, ast.Continue, ast.Break)) and isinstance(b, ast.stmt):
                             self.add("LOW", "PY-UNREACHABLE", p, b.lineno, "Unreachable code after return/raise/break")
         for fn in nodes if async_funcs else ():  # x = coro() with x never read again: same bug as a bare coro()
@@ -5040,7 +5677,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                             f"Coroutine {a.value.func.id}() is assigned but never awaited, so it never runs",
                             "await it, or schedule it with asyncio.create_task()",
                         )
-        for scope in [tree] + classes:
+        for scope in [tree, *classes]:
             seen = {}
             for st in scope.body:
                 if not isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -5091,10 +5728,10 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         def is_assert(s):  # assert ... / self.assertX(...) / mock.assert_x(...)
             return (
                 isinstance(s, ast.Assert)
-                or isinstance(s, ast.Expr)
+                or (isinstance(s, ast.Expr)
                 and isinstance(s.value, ast.Call)
                 and isinstance(s.value.func, ast.Attribute)
-                and s.value.func.attr.startswith("assert")
+                and s.value.func.attr.startswith("assert"))
             )
 
         for n in nodes:
@@ -5133,11 +5770,11 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     a in ("assertTrue", "assertFalse")
                     and len(args) == 2
                     and (
-                        isinstance(args[1], ast.Constant)
-                        and not isinstance(args[1].value, str)
+                        (isinstance(args[1], ast.Constant)
+                        and not isinstance(args[1].value, str))
                         or isinstance(args[1], (ast.List, ast.Dict, ast.Tuple, ast.Set))
-                        or isinstance(args[1], (ast.Name, ast.Attribute))
-                        and dotted(args[1]).split(".")[-1].isupper()
+                        or (isinstance(args[1], (ast.Name, ast.Attribute))
+                        and dotted(args[1]).split(".")[-1].isupper())
                     )
                 ):
                     self.add(
@@ -5200,7 +5837,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and n.name.startswith("test")
                 and all(
-                    isinstance(s, ast.Pass) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant)
+                    isinstance(s, ast.Pass) or (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
                     for s in n.body
                 )
                 and not any(re.search(r"skip|xfail|abstract", ast.unparse(d)) for d in n.decorator_list)
@@ -5233,7 +5870,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for n in nodes
             if isinstance(n, ast.Call)
             and isinstance(n.func, ast.Attribute)
-            and (n.func.attr == "eval" and not n.args or n.func.attr == "train" and (n.keywords or n.args))
+            and ((n.func.attr == "eval" and not n.args) or (n.func.attr == "train" and (n.keywords or n.args)))
         }  # train(False)
         lightning = any(
             isinstance(n, (ast.Import, ast.ImportFrom))
@@ -5279,7 +5916,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
 
         for n in nodes:
             if isinstance(n, ast.Dict):  # opts = {"allow_dangerous_code": True}; create_agent(**opts)
-                for k, v in zip(n.keys, n.values):
+                for k, v in zip(n.keys, n.values, strict=False):
                     if (
                         isinstance(k, ast.Constant)
                         and k.value in ("allow_dangerous_code", "allow_dangerous_deserialization")
@@ -5325,8 +5962,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     "pd.read_pickle",
                     "pandas.read_pickle",
                 )
-                or name in ("np.load", "numpy.load")
-                and const.get("allow_pickle") is True
+                or (name in ("np.load", "numpy.load")
+                and const.get("allow_pickle") is True)
             ):
                 self.add(
                     "MEDIUM",
@@ -5474,8 +6111,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             for n in body:  # for event in SSEClient(url) / async for message in websocket
                 if isinstance(n, (ast.For, ast.AsyncFor)) and (
                     REMOTE_STREAM.search(ast.unparse(n.iter))
-                    or isinstance(n, ast.AsyncFor)
-                    and re.fullmatch(r"(?:self\.)?_?(?:ws|websocket)", dotted(n.iter))
+                    or (isinstance(n, ast.AsyncFor)
+                    and re.fullmatch(r"(?:self\.)?_?(?:ws|websocket)", dotted(n.iter)))
                 ):
                     tainted |= {x.id for x in ast.walk(n.target) if isinstance(x, ast.Name)}
             for a in sorted(
@@ -5505,9 +6142,9 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if last == "run"
                     and (
                         raw.split(".")[0] in repls
-                        or isinstance(c.func, ast.Attribute)
+                        or (isinstance(c.func, ast.Attribute)
                         and isinstance(c.func.value, ast.Call)
-                        and dotted(c.func.value.func).split(".")[-1] in PY_REPLS
+                        and dotted(c.func.value.func).split(".")[-1] in PY_REPLS)
                     )
                     else "a shell command"
                     if name in ("os.system", "os.popen") or name.startswith("subprocess.")
@@ -5574,30 +6211,30 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if (
-                        rule == "JS-LOCALHOST"
-                        and dev_config
-                        or rule == "JS-CONSOLE"
-                        and not browser
-                        or rule == "GO-PANIC"
+                        (rule == "JS-LOCALHOST"
+                        and dev_config)
+                        or (rule == "JS-CONSOLE"
+                        and not browser)
+                        or (rule == "GO-PANIC"
                         and re.match(
                             r"(?:main|init|[mM]ust\w*)$", next((f for ln, f in reversed(go_funcs) if ln <= i), "")
-                        )
+                        ))
                     ):
                         # a failed start-up in main()/init() or a Must* helper is not library or service code
                         continue
                     if rule in INJECTION_RULES and (
                         tooling
-                        or rule.endswith("SQLI")
-                        and admin_sql(text[m.start() :])
-                        or rule == "GO-SQLI"
-                        and (go_bound_sql(line[m.start() :]) or go_const_sql(text, m.start(), consts))
+                        or (rule.endswith("SQLI")
+                        and admin_sql(text[m.start() :]))
+                        or (rule == "GO-SQLI"
+                        and (go_bound_sql(line[m.start() :]) or go_const_sql(text, m.start(), consts)))
                     ):
                         continue
                     if (
-                        rule == "JS-XSS-SINK"
-                        and re.search(r"(?i)sanitiz|purify|escapehtml", line[m.end() :])
-                        or rule == "JS-BLANK-REL"
-                        and rel_in_tag(raw, i)
+                        (rule == "JS-XSS-SINK"
+                        and re.search(r"(?i)sanitiz|purify|escapehtml", line[m.end() :]))
+                        or (rule == "JS-BLANK-REL"
+                        and rel_in_tag(raw, i))
                     ):
                         continue
                     if rule in ("JS-XSS-SINK", "JS-XSS-REACT") and sanitized_sink(raw, i, line[m.end() :], clean_vars):
@@ -5719,7 +6356,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     f"{matcher}()",
                 )
             elif not m.group(1) and (
-                "resolves" in mods or "rejects" in mods or playwright and re.fullmatch(PW_ASYNC_MATCHER, matcher)
+                "resolves" in mods or "rejects" in mods or (playwright and re.fullmatch(PW_ASYNC_MATCHER, matcher))
             ):
                 self.add(
                     "MEDIUM",
@@ -5752,9 +6389,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         for m in re.finditer(
             r"catch\s*+(?:\([^)]{0,200}\)\s*+)?\{\s*+\}", src
         ):  # raw: a comment explaining the swallow counts
-            t = None
-            for t in re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600) : m.start()]):
-                pass
+            tries = list(re.finditer(r"\btry\s*\{", src[max(0, m.start() - 600) : m.start()]))
+            t = tries[-1] if tries else None  # the nearest try before this catch
             body = src[max(0, m.start() - 600) + t.end() : m.start()] if t else ""
             if body.count("\n") <= 4 and re.search(
                 r"JSON\.parse|new URL\(|decodeURI(?:Component)?\(|atob\(|(?:local|session)Storage\.", body
@@ -5902,8 +6538,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             # a file that sanitizes or highlights somewhere usually did so here too, through a prop or callback: LOW
             cared = (
                 re.search(r"(?i)dompurify|sanitiz|purify|escapehtml|\bhljs\b|highlight\.js|\bshiki\b", src)
-                or re.search(r"\bnew\s+MarkdownIt\(", src)
-                and not re.search(r"\bhtml\s*:\s*true", src)
+                or (re.search(r"\bnew\s+MarkdownIt\(", src)
+                and not re.search(r"\bhtml\s*:\s*true", src))
             )
             for m in re.finditer(
                 r"""v-html\s*=\s*"([^"]*)"|v-html\s*=\s*'([^']*)'|\{@html\s+((?:[^{}]|\$?\{[^{}]*\})*)\}""", src
@@ -5984,7 +6620,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 checked = names & url_checked
                 if not names or re.fullmatch(r"[\w$.]+\(.*\)", expr, re.S):
                     continue  # a helper that builds the URL: its scheme is decided there
-                if head and head.group(1) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
+                if (head and head.group(1)) or imported or checked or re.search(r"(?i)sanitiz|safe|valid|encode", expr):
                     continue  # a fixed prefix fixes the scheme; an imported asset or a checked URL is not input
                 self.add(
                     "MEDIUM",
@@ -5998,7 +6634,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         if MARKDOWN_LIB.search(src):
             sink = re.search(r"v-html|\{@html|\.innerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML", src)
             for m in MARKDOWN_RAW.finditer(strs):
-                if re.search(r"(?i)purify|sanitiz", src) or not m.group(1) and not sink:
+                if re.search(r"(?i)purify|sanitiz", src) or (not m.group(1) and not sink):
                     continue
                 self.add(
                     "MEDIUM",
@@ -6034,10 +6670,10 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             before = strs[max(0, m.start() - 800) : m.start()]
             if sink in ("send", "write", "end"):
                 built = (
-                    re.match(r"[`\"']", first)
-                    and re.search(r"\$\{|\+", first)
-                    or lead_input
-                    and re.match(r"[\w.$\[\]]*\s*\+", first[lead.end() :])
+                    (re.match(r"[`\"']", first)
+                    and re.search(r"\$\{|\+", first))
+                    or (lead_input
+                    and re.match(r"[\w.$\[\]]*\s*\+", first[lead.end() :]))
                     or first in names
                     or re.fullmatch(REQ_INPUT + r"(?:\s*\.\s*[\w$]+)+", first)
                 )  # a string field sent bare is HTML too
@@ -6152,9 +6788,9 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     not expr
                     or not go_dynamic(expr, state, consts)
                     or re.match(r"[&*]|map\[|clause\.|func\b|\w+(?:\.\w+)?\{", expr)
-                    or c.group(1) == "Group"
+                    or (c.group(1) == "Group"
                     and recv
-                    and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1))
+                    and re.fullmatch(r"(?i)r|g|e|app|api|\w*(?:router|group|engine|echo|mux|server)", recv.group(1)))
                 ):
                     continue
                 if go_pieces(expr, consts) and not splice_sev(go_pieces(expr, consts)):
@@ -6162,11 +6798,11 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 names = set(re.findall(r"(?<![\w.\"])[A-Za-z_]\w*", GO_LITERAL.sub(" ", expr)))
                 stringy = re.search(r'"\s*\+|\+\s*"|fmt\.Sprintf\(|\bstring\(', expr) or names & text_vars
                 if (
-                    c.group(1) not in ("Order", "Group")
-                    and not stringy
-                    or c.group(1) in ("Order", "Group")
+                    (c.group(1) not in ("Order", "Group")
+                    and not stringy)
+                    or (c.group(1) in ("Order", "Group")
                     and "(" in expr
-                    and not stringy
+                    and not stringy)
                 ):
                     # db.Where(user), db.Where(cond): a struct, map or builder; db.Order(column()): built in code
                     continue
@@ -6331,9 +6967,9 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                             sh = kw.get("shell")
                             if (
                                 name in ("os.system", "os.popen", "asyncio.create_subprocess_shell")
-                                or name.startswith("subprocess.")
+                                or (name.startswith("subprocess.")
                                 and isinstance(sh, ast.Constant)
-                                and sh.value is True
+                                and sh.value is True)
                             ):
                                 for a in c.args[:1] or [v for k, v in kw.items() if k in ("args", "command", "cmd")]:
                                     read |= py_reads(a)
@@ -6357,7 +6993,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             near = [
                 q for q in wrappers if q.parent == p.parent and q != p and re.search(rf"\b{re.escape(q.stem)}\b", src)
             ]
-            if not here and not near or not (tree := parse(p, src)):
+            if (not here and not near) or not (tree := parse(p, src)):
                 continue
             names = {n: v for (c, n), v in here.items() if c is None}  # how a call here can spell a wrapper
             folder = p.parent.relative_to(self.root).parts
@@ -6366,17 +7002,17 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     continue
                 parts = (n.module or "").split(".") if n.module else []
                 own_pkg = (
-                    n.level == 1
-                    and len(parts) <= 1
-                    or not n.level
+                    (n.level == 1
+                    and len(parts) <= 1)
+                    or (not n.level
                     and parts
-                    and (folder[len(folder) - len(parts) + 1 :] == tuple(parts[:-1]) if len(parts) > 1 else True)
+                    and (folder[len(folder) - len(parts) + 1 :] == tuple(parts[:-1]) if len(parts) > 1 else True))
                 )
                 for q in near if own_pkg else ():
                     for a in n.names:
                         if parts and parts[-1] == q.stem and (None, a.name) in wrappers[q]:
                             names[a.asname or a.name] = wrappers[q][(None, a.name)]
-                        elif a.name == q.stem and (not parts or folder and parts[-1] == folder[-1]):
+                        elif a.name == q.stem and (not parts or (folder and parts[-1] == folder[-1])):
                             names.update(
                                 {f"{a.asname or a.name}.{f}": v for (c, f), v in wrappers[q].items() if c is None}
                             )
@@ -6537,12 +7173,12 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
 
                 def constant(expr, depth=0):
                     return all(
-                        not depth
-                        and last_fixed(n)
-                        or n not in params  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
+                        (not depth
+                        and last_fixed(n))
+                        or (n not in params  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
                         and depth < 5
                         and (vs := local.get(n) or top.get(n))  # noqa: B023 runs within its loop iteration, see benchmark/evidence/q1_b023_review.md
-                        and all(constant(v, depth + 1) for v in vs)
+                        and all(constant(v, depth + 1) for v in vs))
                         for n in js_inputs(expr)
                     )
 
@@ -6627,11 +7263,11 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 for m in GO_SIGNATURE.finditer(views(src, "go")[0]):
                     sigs[m.group(1)].add((p.parent.name, m.group(2).split(",")[-1].split()[-1:] == ["error"]))
 
-        @functools.lru_cache(maxsize=None)
+        @functools.cache
         def code_lines(file):
             return views(self.text[self.root / file], "go")[1].splitlines()
 
-        @functools.lru_cache(maxsize=None)
+        @functools.cache
         def imports(file, pkg):
             return re.search(
                 rf'(?m)^\s*(?:import\s+)?(?:{re.escape(pkg)}\s+"|"(?:[^"\n]*/)?{re.escape(pkg)}")',
@@ -6642,8 +7278,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             src, line = self.text[self.root / f.file], code_lines(f.file)[f.line - 1]
             if (
                 GO_NOT_ERROR.search(line)
-                or '"github.com/gin-gonic/gin"' in src
-                and re.search(r",\s*_\s*:?=\s*\w+\.Get\(\s*[\w.\"]+\s*\)\s*$", line)
+                or ('"github.com/gin-gonic/gin"' in src
+                and re.search(r",\s*_\s*:?=\s*\w+\.Get\(\s*[\w.\"]+\s*\)\s*$", line))
             ):
                 return True
             m = re.search(r",\s*_\s*:?=\s*(?:([\w.]+)\.)?(\w+)\(", line)
@@ -6673,13 +7309,13 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if p.suffix == ".py":
                 if (
                     re.search(r"(?:\.add_middleware\(|\bMiddleware\()\s*[\w.]*(?i:auth|jwt|login|api_?key|token)", src)
-                    or "@app.before_request" in src
+                    or ("@app.before_request" in src
                     and any(
                         APP_REJECTS.search(b)
                         for b in re.findall(
                             r"(?m)^[ \t]*@app\.before_request\b((?:\n[^\n]*){1,15})", re.sub(r"#[^\n]*", "", src)
                         )
-                    )
+                    ))
                 ):
                     dirs.append(p.parent)
                 if "include_router" in src:
@@ -6903,8 +7539,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                         )
             elif p.suffix in {".js", ".ts", ".mjs", ".cjs"} and (
                 re.search(r"require\(['\"]express['\"]\)|from ['\"]express['\"]", src)
-                or repo_express
-                and RE_EXPRESS.search(src)
+                or (repo_express
+                and RE_EXPRESS.search(src))
             ):
                 code = views(src, "js")[0]
                 has_auth_use = re.search(
@@ -6924,7 +7560,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     any(AUTH_GUARD.search(a) for _, a in split_args(code, code, code.find("(", m.start()) + 1)[1:-1])
                     for _, m in idx
                 )
-                for k, (i, m) in enumerate(idx):
+                for i, m in idx:
                     var, method, path = m.groups()
                     prefix = ""
                     for use_var, use_prefix in express_use.items():
@@ -7053,8 +7689,8 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 )
                 recv, _, verb = name.rpartition(".")
                 if (
-                    verb in ("on", "event")
-                    and re.search(r"(?i)^(?:self\.)?(?:sio|socketio|socket_?io\w*)$", recv)
+                    (verb in ("on", "event")
+                    and re.search(r"(?i)^(?:self\.)?(?:sio|socketio|socket_?io\w*)$", recv))
                     or verb == "websocket"
                 ):
                     if (path or fn.name) in ("connect", "connection"):
@@ -7071,12 +7707,12 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                         )
                     break
                 if (
-                    verb in ("get", "post", "put", "patch", "delete", "route")
-                    and path.startswith("/")
-                    or path == ""
+                    (verb in ("get", "post", "put", "patch", "delete", "route")
+                    and path.startswith("/"))
+                    or (path == ""
                     and verb in ("get", "post")
                     and isinstance(d, ast.Call)
-                    and d.args
+                    and d.args)
                 ):
                     if not PUBLIC_ROUTE.search(path) and not AUTH_EXEMPT.search(fn.name):
                         ok = bool(AUTH_GUARD.search(head))
@@ -7222,7 +7858,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             return
         dirs, mods, signed, _ = self.auth_elsewhere
         some, outside = py_some_auth(self.text[p]), p.stem in mods or any(p.is_relative_to(d) for d in dirs)
-        if file_level_auth(self.text[p]) or outside and not some:
+        if file_level_auth(self.text[p]) or (outside and not some):
             return  # router-, controller-, blueprint- or app-level auth covers every route in the file
         if signed and lines[i - 1][:1].isspace():  # a method: the class or one of its bases injects the user
             cls = next((m for x in reversed(lines[: i - 1]) if (m := re.match(r"class\s+(\w+)\(([^)]*)", x))), None)
@@ -7351,23 +7987,21 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     self.workspace_pkgs.add(name)
         git_tracked = set()
         if (root / ".git").exists():
-            try:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
                 git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
-            except (OSError, subprocess.SubprocessError):
-                pass
         gi = self.text.get(root / ".gitignore")
         for p, src in self.text.budgeted():
             n = p.name
             rel = self.rel(p)
             if (
-                rel.startswith(".github/workflows/")
-                and p.suffix in (".yml", ".yaml")
+                (rel.startswith(".github/workflows/")
+                and p.suffix in (".yml", ".yaml"))
                 or n in ("action.yml", "action.yaml")
             ):
                 self.check_workflow(p, src)  # a composite action's run: steps are workflow scripts too
             elif n.startswith("Jenkinsfile") or n.lower().endswith(".jenkinsfile") or p.suffix == ".groovy":
                 self.check_jenkins(p, src)
-            elif n.endswith(".gitlab-ci.yml") or rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml"):
+            elif n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml")):
                 self.check_gitlab(p, src)
             elif CI_FILE.search(rel):
                 self.ci_curl_pipe(p, src)
@@ -7511,7 +8145,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             return
         for d in deps:
             if isinstance(d, str) and re.fullmatch(r"\s*[A-Za-z0-9][\w.\-]*(?:\[[^\]]*\])?\s*(?:;.*)?", d):
-                m = re.search(r"""["']%s["']""" % re.escape(d), src)
+                m = re.search(rf"""["']{re.escape(d)}["']""", src)
                 self.add(
                     "LOW",
                     "DEP-UNPINNED",
@@ -7520,445 +8154,6 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                     f"'{d.strip()}' has no version constraint and no lockfile pins it",
                     "Constrain it and commit a lockfile",
                 )
-
-    def check_dockerfile(self, p, src):
-        if ".devcontainer" in self.rel(p).split("/"):
-            return  # a local dev environment, never deployed
-        has_user = has_health = False
-        stages, last_from, run_line = set(), 0, 0
-        lines = src.splitlines()
-        for i, l in enumerate(lines, 1):
-            s = l.strip()
-            if not s or s.startswith("#"):
-                continue
-            up = s.upper()
-            if up.startswith("FROM "):
-                parts = [x for x in s.split()[1:] if not x.startswith("--")]
-                img = parts[0] if parts else ""
-                last_from, run_line = i, 0
-                if len(parts) >= 3 and parts[1].upper() == "AS":
-                    stages.add(parts[2].lower())
-                if (
-                    img
-                    and img.lower() != "scratch"
-                    and img.lower() not in stages - {parts[2].lower() if len(parts) >= 3 else ""}
-                    and "$" not in img
-                    and "@sha256" not in img
-                    and (":" not in img.split("/")[-1] or img.endswith(":latest"))
-                ):
-                    self.add(
-                        "MEDIUM",
-                        "DOCKER-UNPINNED",
-                        p,
-                        i,
-                        f"Base image '{img}' is unpinned/latest: builds are not reproducible",
-                        "Pin a version tag or digest",
-                    )
-                has_user = bool(NONROOT_BASE.search(img))  # a new stage starts as its base image's user
-            if up.startswith("USER "):
-                has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
-            if up.startswith("HEALTHCHECK"):
-                has_health = True
-            if up.startswith(("CMD", "ENTRYPOINT")):
-                run_line = i
-            if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
-                self.add(
-                    "HIGH",
-                    "DOCKER-CURL-PIPE",
-                    p,
-                    i,
-                    "curl | sh executes unverified remote code at build",
-                    "Download, verify checksum, then run",
-                )
-            if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
-                self.add(
-                    "HIGH",
-                    "DOCKER-SECRET-IN-IMAGE",
-                    p,
-                    i,
-                    "Secret baked into image layers",
-                    "Inject at runtime / use build secrets",
-                )
-            if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
-                self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
-            if "chmod 777" in s or "chmod -R 777" in s:
-                self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
-            if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(
-                ("CMD", "ENTRYPOINT", "RUN")
-            ):
-                self.add(
-                    "MEDIUM",
-                    "DOCKER-DEV-SERVER",
-                    p,
-                    i,
-                    "Dev server/reload mode in a deployable image",
-                    "Use a production server (gunicorn/uvicorn workers, next start)",
-                )
-        if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
-            self.add(
-                "MEDIUM", "DOCKER-ROOT", p, run_line or last_from or 1, "Container runs as root", "Add a non-root USER"
-            )
-        if (
-            not has_health
-            and p.resolve() not in self.compose_health
-            and not re.search(r"(?i)playwright|cypress|test|e2e", p.name)
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-HEALTHCHECK",
-                p,
-                1,
-                "No HEALTHCHECK",
-                "Add HEALTHCHECK so the platform can restart a hung app",
-            )
-        if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
-            self.add(
-                "LOW",
-                "DOCKER-APT-CACHE",
-                p,
-                1,
-                "apt lists not cleaned: bloated image",
-                "rm -rf /var/lib/apt/lists/* in the same RUN",
-            )
-        if re.search(r"pip install", src) and "--no-cache-dir" not in src:
-            self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
-        if not (
-            (p.parent / ".dockerignore").exists()
-            or (self.root / ".dockerignore").exists()
-            or p.with_name(p.name + ".dockerignore").exists()
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-DOCKERIGNORE",
-                p,
-                1,
-                "No .dockerignore: .env/.git/node_modules may leak into the image",
-                "Add .dockerignore",
-            )
-
-    def check_k8s(self, p, src):
-        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
-        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
-        lines, agent = src.splitlines(), False
-        for i, line in enumerate(lines, 1):
-            if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
-                doc = itertools.takewhile(
-                    lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0 :]
-                )
-                agent = any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
-            if line.lstrip().startswith("#"):
-                continue
-            for rx, sev, rule, msg, fix in K8S_RULES:
-                if re.search(rx, line):
-                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
-            m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
-            if (
-                m
-                and not re.search(r"[{$]", m.group(1))
-                and "@sha256:" not in m.group(1)
-                and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest"))
-            ):
-                self.add(
-                    "LOW",
-                    "K8S-UNPINNED",
-                    p,
-                    i,
-                    f"Image '{m.group(1)}' has no tag or uses latest: a redeploy can pull different code",
-                    "Pin a version tag or digest",
-                )
-
-    def check_terraform(self, p, src):
-        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
-        and databases, storage encryption turned off."""
-        code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
-        rules = (
-            hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
-            + [
-                (ln, b)
-                for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
-                if re.search(r'\btype\s*=\s*"ingress"', b)
-            ]
-            + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
-        )
-        for ln, body in rules:
-            if not re.search(
-                r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|'
-                r'::/0)"',
-                body,
-            ):
-                continue
-            ports = [re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port")]
-            proto = re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body)
-            if (
-                proto
-                and not all(ports)
-                or all(ports)
-                and int(ports[0].group(1)) <= 0
-                and int(ports[1].group(1)) in (0, -1, 65535)
-            ):
-                exposed = "every port"
-            elif all(ports):
-                exposed = exposed_ports([f"{ports[0].group(1)}-{ports[1].group(1)}"])
-            else:
-                continue  # ports from variables: can't tell
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Ingress from the whole internet to {exposed}",
-                    "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
-                )
-        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
-            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
-                r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
-            ):
-                continue
-            for _, allow in hcl_blocks(body, r"\ballow\s*"):
-                ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
-                exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
-                if exposed:
-                    self.add(
-                        "MEDIUM",
-                        "TF-OPEN-INGRESS",
-                        p,
-                        ln,
-                        f"Firewall allows the whole internet to {exposed}",
-                        "Restrict source_ranges to known ranges, or use IAP / a bastion",
-                    )
-                    break
-        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
-            code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
-        )
-        for ln, body in nsg:
-            if (
-                re.search(r'\bdirection\s*=\s*"Inbound"', body)
-                and re.search(r'\baccess\s*=\s*"Allow"', body)
-                and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
-            ):
-                one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
-                many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
-                exposed = exposed_ports(
-                    [one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else []
-                )
-                if exposed:
-                    self.add(
-                        "MEDIUM",
-                        "TF-OPEN-INGRESS",
-                        p,
-                        ln,
-                        f"Network security rule allows the whole internet to {exposed}",
-                        "Restrict source_address_prefix, or use Bastion / a VPN",
-                    )
-        for i, line in enumerate(code.splitlines(), 1):
-            if re.search(r'^\s*acl\s*=\s*"public-read(?:-write)?"', line):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    "Bucket ACL makes every object readable by anyone",
-                    "Use private ACLs and serve public files through a CDN with an origin identity",
-                )
-            if re.search(r"^\s*publicly_accessible\s*=\s*true\b", line):
-                self.add(
-                    "MEDIUM", "TF-PUBLIC-DB", p, i, "Database gets a public endpoint", "publicly_accessible = false"
-                )
-            if re.search(r"^\s*(?:storage_)?encrypted\s*=\s*false\b", line):
-                self.add(
-                    "LOW",
-                    "TF-UNENCRYPTED",
-                    p,
-                    i,
-                    "Storage encryption turned off",
-                    "Set it to true (and pick a KMS key)",
-                )
-            m = re.search(
-                r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b",
-                line,
-            )
-            if m:
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    f"S3 public access block turned off ({m.group(1)} = false): a public "
-                    "ACL or bucket policy now takes effect",
-                    f"{m.group(1)} = true",
-                )
-            if re.search(
-                r"^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|"
-                r'^\s*container_access_type\s*=\s*"(?:blob|container)"',
-                line,
-            ):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    i,
-                    "Azure storage allows anonymous public reads",
-                    'Turn it off; container_access_type = "private"',
-                )
-            if re.search(r'^\s*http_tokens\s*=\s*"optional"', line):
-                self.add(
-                    "LOW",
-                    "TF-IMDSV1",
-                    p,
-                    i,
-                    "Instance metadata v1 allowed: an SSRF in the app can read the instance's cloud credentials",
-                    'http_tokens = "required"',
-                )
-        for ln, body in hcl_blocks(
-            code,
-            r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
-        ):
-            if re.search(r'"all(?:Authenticated)?Users"', body):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    ln,
-                    "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
-                    "the internet (or with any Google account) can read it",
-                    "Grant named principals; serve public files via a CDN",
-                )
-        # IAM: an Allow statement whose actions and resources are both "*" (HCL statement {}, jsonencode or heredoc
-        # JSON)
-        close, stacks, hits = {}, {"{": [], "[": []}, []  # one pass: matched {} and [] pairs, and each Action key
-        for m in re.finditer(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*', code):
-            c = m.group(0)
-            if c in "{[":
-                stacks[c].append(m.start())
-            elif c in "}]":
-                if stacks["{" if c == "}" else "["]:
-                    close[stacks["{" if c == "}" else "["].pop()] = m.end()
-            else:  # the statement is the innermost '{' open around the key
-                hits.append((m, stacks["{"][-1] if stacks["{"] else None))
-
-        def star_at(i):  # the value at i is "*", or a list holding "*"
-            return code.startswith('"*"', i) or code.startswith("[", i) and i in close and '"*"' in code[i : close[i]]
-
-        nl, judged = [m.start() for m in re.finditer("\n", code)], {}
-        for m, at in hits:
-            if at not in close or not star_at(m.end()):
-                continue
-            if at not in judged:  # each statement read once, however many Action keys it holds
-                stmt = code[at : close[at]]
-                judged[at] = any(
-                    star_at(at + r.end())
-                    for r in re.finditer(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*', stmt)
-                ) and not re.search(r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt)
-            if judged[at]:
-                self.add(
-                    "MEDIUM",
-                    "TF-IAM-WILDCARD",
-                    p,
-                    bisect.bisect_left(nl, m.start()) + 1,
-                    "IAM policy allows every action on "
-                    "every resource: whoever gets this role or key is admin of the account",
-                    "List the actions and resources it needs",
-                )
-
-    def check_compose(self, p, src):
-        test = self.is_test(p)  # docker-compose.test.yml: a throwaway CI database
-        built = {
-            i
-            for start, block in compose_services(src)
-            if re.search(r"(?m)^[ \t]*build\s*:", block)
-            for i in range(start, start + block.count("\n") + 1)
-        }  # image: there names the local build
-        for i, l in enumerate(src.splitlines(), 1):
-            if re.search(r"privileged:\s*true", l):
-                self.add(
-                    "HIGH",
-                    "COMPOSE-PRIVILEGED",
-                    p,
-                    i,
-                    "Privileged container",
-                    "Drop privileged; add only needed capabilities",
-                )
-            if "/var/run/docker.sock" in l:
-                self.add(
-                    "HIGH",
-                    "COMPOSE-DOCKER-SOCK",
-                    p,
-                    i,
-                    "Docker socket mounted: container escape = host root",
-                    "Avoid or use a socket proxy",
-                )
-            m = re.search(r"image:\s*(\S+)", l)
-            if (
-                m
-                and "$" not in m.group(1)
-                and i not in built
-                and (":" not in m.group(1).split("/")[-1] or m.group(1).endswith(":latest"))
-            ):
-                self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{m.group(1)}' unpinned/latest", "Pin a version")
-            if (
-                re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", l)
-                and "${" not in l
-                and not l.strip().startswith("#")
-                and not test
-            ):
-                self.add(
-                    "HIGH",
-                    "COMPOSE-LITERAL-PASSWORD",
-                    p,
-                    i,
-                    "Password hardcoded in compose file",
-                    "Use env_file / secrets",
-                )
-            if re.search(
-                r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", l
-            ):
-                self.add(
-                    "MEDIUM",
-                    "COMPOSE-DB-EXPOSED",
-                    p,
-                    i,
-                    "Database port published on all interfaces",
-                    "Bind 127.0.0.1 or keep it on the internal network",
-                )
-            if re.search(r"network_mode:\s*[\"']?host", l):
-                self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
-        if "restart:" not in src and not test:
-            self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
-        base = next(
-            (
-                t
-                for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
-                if n != p.name and (t := self.text.get(p.parent / n)) is not None
-            ),
-            None,
-        )
-        if (
-            "healthcheck:" not in src and not (base and "healthcheck:" in base) and not test
-        ):  # an override/deploy overlay of a base that has them
-            ctx = {
-                (p.parent / c).resolve()
-                for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)
-            }
-            dirs = {p.parent.resolve()} | ctx
-            if not any(
-                q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
-                for q, t in self.text.budgeted()
-            ):
-                self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
-
-    def compose_health_targets(self):
-        """Dockerfiles that a compose service builds and health-checks."""
-        out = set()
-        for q, t in self.text.budgeted():
-            if not re.match(r"(docker-)?compose.*\.ya?ml$", q.name):
-                continue
-            for _, block in compose_services(t):
-                c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                if c and "healthcheck:" in block:
-                    d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                    out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
-        return out
 
     def check_package_json(self, p, src):
         try:
@@ -7983,7 +8178,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
         for sect in ("dependencies", "devDependencies"):
             for k, v in as_dict(pkg.get(sect)).items():
                 if v in ("*", "latest", "") and k not in self.workspace_pkgs:
-                    m = re.search(r'"%s"\s*:\s*"%s"' % (re.escape(k), re.escape(v)), src)
+                    m = re.search(rf'"{re.escape(k)}"\s*:\s*"{re.escape(v)}"', src)
                     self.add(
                         "MEDIUM",
                         "DEP-WILDCARD",
@@ -8189,7 +8384,6 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
                 )
 
     def check_agent_instructions(self, p, src):
-        rel = self.rel(p)
         self.agent_hidden_text(p, src)
         lined = agent_reading(src)
         src = joined(lined)
@@ -8493,7 +8687,7 @@ class Scanner(CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
             if not isinstance(s, dict):
                 continue
             args = [str(a) for a in as_list(s.get("args")) if isinstance(a, (str, int, float))]
-            cmd = " ".join([str(s.get("command", ""))] + args).strip()
+            cmd = " ".join([str(s.get("command", "")), *args]).strip()
             res = self.assess_command(cmd) if cmd else None
             if res and "network" not in res[1]:
                 self.add(
@@ -8688,48 +8882,6 @@ RULES = {
     "CFG-DEBUG-TRUE": Rule(
         "HIGH", 489, "DEBUG = True hard-coded in settings.", "Read it from the environment, defaulting to False."
     ),
-    "COMPOSE-DB-EXPOSED": Rule(
-        "MEDIUM",
-        668,
-        "A database port published on all interfaces in a compose file.",
-        "Bind it to 127.0.0.1, or keep it on the internal network.",
-    ),
-    "COMPOSE-DOCKER-SOCK": Rule(
-        "HIGH",
-        250,
-        "The Docker socket mounted into a container: escaping it gives root on the host.",
-        "Remove the mount, or put a restricted socket proxy in front of it.",
-    ),
-    "COMPOSE-HOST-NET": Rule(
-        "MEDIUM",
-        668,
-        "A service on the host network, outside container network isolation.",
-        "Use a bridge network and publish only the ports it needs.",
-    ),
-    "COMPOSE-LITERAL-PASSWORD": Rule(
-        "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
-    ),
-    "COMPOSE-NO-HEALTHCHECK": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a healthcheck.",
-        "Add a healthcheck to each long-running service.",
-    ),
-    "COMPOSE-NO-RESTART": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a restart policy.",
-        "Add restart: unless-stopped (or a policy that fits).",
-    ),
-    "COMPOSE-PRIVILEGED": Rule(
-        "HIGH",
-        250,
-        "A privileged container in a compose file.",
-        "Drop privileged and add only the capabilities it needs.",
-    ),
-    "COMPOSE-UNPINNED": Rule(
-        "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
     "CONTRACT-METHOD-MISMATCH": Rule(
         "MEDIUM",
         None,
@@ -8777,41 +8929,6 @@ RULES = {
     ),
     "DEPLOY-NO-HEALTH-ROUTE": Rule(
         "LOW", None, "A web app with no health or readiness endpoint.", "Add a health route the platform can probe."
-    ),
-    "DOCKER-ADD": Rule(
-        "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
-    ),
-    "DOCKER-APT-CACHE": Rule(
-        "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
-    ),
-    "DOCKER-CHMOD-777": Rule(
-        "MEDIUM", 732, "World-writable permissions set in an image.", "Grant only the permissions the process needs."
-    ),
-    "DOCKER-CURL-PIPE": Rule(
-        "HIGH",
-        494,
-        "A Dockerfile that pipes a downloaded script into a shell at build time.",
-        "Download, verify a checksum, then run.",
-    ),
-    "DOCKER-DEV-SERVER": Rule(
-        "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
-    ),
-    "DOCKER-NO-DOCKERIGNORE": Rule(
-        "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
-    ),
-    "DOCKER-NO-HEALTHCHECK": Rule(
-        "LOW", None, "A Dockerfile with no HEALTHCHECK.", "Add a HEALTHCHECK so the platform can restart a hung app."
-    ),
-    "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
-    "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
-    "DOCKER-SECRET-IN-IMAGE": Rule(
-        "HIGH",
-        798,
-        "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
-        "Inject it at runtime or use build secrets, and rotate it.",
-    ),
-    "DOCKER-UNPINNED": Rule(
-        "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
     ),
     "GO-IGNORED-ERR": Rule(
         "MEDIUM", 391, "A Go error value assigned to _ and never checked.", "Handle or return the error."
@@ -8979,23 +9096,6 @@ RULES = {
         79,
         "A template directive that renders raw HTML (for example v-html) with a non-constant value.",
         "Sanitize the value, or render it as text.",
-    ),
-    "K8S-HOST-NAMESPACE": Rule(
-        "MEDIUM",
-        668,
-        "A pod that shares the node's network, PID or IPC namespace.",
-        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
-    ),
-    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
-    "K8S-PRIVILEGED": Rule(
-        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
-    ),
-    "K8S-RUN-AS-ROOT": Rule(
-        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
-    ),
-    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
-    "K8S-UNPINNED": Rule(
-        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
     ),
     "ML-FIT-BEFORE-SPLIT": Rule(
         "LOW",
@@ -9210,32 +9310,6 @@ RULES = {
         "An async assertion whose promise nobody awaits; the test ends before it runs.",
         "await expect(...).",
     ),
-    "TF-IAM-WILDCARD": Rule(
-        "MEDIUM",
-        269,
-        "An IAM policy allowing every action on every resource.",
-        "List the actions and resources it needs.",
-    ),
-    "TF-IMDSV1": Rule(
-        "LOW",
-        1188,
-        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
-        'Set http_tokens = "required".',
-    ),
-    "TF-OPEN-INGRESS": Rule(
-        "MEDIUM",
-        284,
-        "A security group or firewall rule that admits the whole internet.",
-        "Restrict the CIDR, or reach it through a bastion or VPN.",
-    ),
-    "TF-PUBLIC-BUCKET": Rule(
-        "MEDIUM",
-        732,
-        "A bucket ACL that makes every object readable by anyone.",
-        "Use private ACLs; serve public files through a CDN with an origin identity.",
-    ),
-    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
-    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
     "TODO": Rule("INFO", 546, "An unfinished-work marker (TODO, FIXME, XXX, HACK).", "Resolve it before release."),
     "TS-ANY": Rule("LOW", None, "The TypeScript any type.", "Type it properly, or use unknown."),
     "TS-IGNORE": Rule(
@@ -9247,7 +9321,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER
 
 
 def rule_ids():
