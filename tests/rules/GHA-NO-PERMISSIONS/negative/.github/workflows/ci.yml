@@ -1,0 +1,8 @@
+on: issue_comment
+permissions:
+  contents: read
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello

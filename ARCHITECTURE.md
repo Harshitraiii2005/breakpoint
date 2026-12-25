@@ -93,5 +93,6 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | `ai_review` | `breakpoint/rules/ai_review.py`: `AiReviewChecks.llm_pass` and `RULES_AI_REVIEW` (the `AI` rule); its request and answer parsing in `breakpoint/engines/ai.py` |
 | `deps` | `breakpoint/rules/deps.py`: `DepsChecks.check_deps` and `RULES_DEPS` (`DEP-VULN`); the OSV cache and advisory reading in `breakpoint/engines/manifests.py` |
 | `probe` | `breakpoint/rules/probe.py`: `ProbeChecks.probe` (`--url`, `--fuzz`) and `RULES_PROBE` (the `DYN-*` rules and `BREAKPOINT-PROBE-CAPPED`) |
-| rule domains | the rest still in `breakpoint/legacy.py` (6,481 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
+| `ci` | `breakpoint/rules/ci.py`: `CiChecks` (`check_workflow`, `check_jenkins`, `check_gitlab`, `ci_curl_pipe`) and `RULES_CI` (the `GHA-*`, `JENKINS-*`, `GITLAB-*` rules and `CI-CURL-PIPE`); called from `check_deploy` in legacy |
+| rule domains | the rest still in `breakpoint/legacy.py` (6,152 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
 | rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD`; for live-probe rules a `server.json` records how the app at `--url` answers |
