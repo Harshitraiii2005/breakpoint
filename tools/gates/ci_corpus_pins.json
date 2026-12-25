@@ -1,0 +1,118 @@
+{
+ "baseline": "baseline_main_da9a499",
+ "note": "The 28 regression repos of the pinned baseline at the commits benchmark/work held when it was made (checked: a scan of each reproduces the baseline's findings and stats exactly). Some repos are pinned at two commits across the holdout files; this list removes the ambiguity.",
+ "repos": {
+  "CTFd__CTFd": {
+   "url": "https://github.com/CTFd/CTFd",
+   "sha": "2a917e925f61682e1fb5fd453772025f7ab8c56d"
+  },
+  "ChatGPTNextWeb__NextChat": {
+   "url": "https://github.com/ChatGPTNextWeb/NextChat",
+   "sha": "1d3dc331512929a4b1d3e82354e72acce33b5c7a"
+  },
+  "ItzCrazyKns__Perplexica": {
+   "url": "https://github.com/ItzCrazyKns/Vane",
+   "sha": "81b04e803e4b286f5be6b4a937d4d5904542b298"
+  },
+  "Lissy93__dashy": {
+   "url": "https://github.com/lissy93/dashy",
+   "sha": "98fc80b765146445d00fd198e2cda0b239345a10"
+  },
+  "Mintplex-Labs__anything-llm": {
+   "url": "https://github.com/Mintplex-Labs/anything-llm",
+   "sha": "e41240c4264681df90fc56b62f7900021b5c2a2e"
+  },
+  "OpenSignLabs__OpenSign": {
+   "url": "https://github.com/OpenSignLabs/OpenSign",
+   "sha": "5e2637df41acefa7640139a7b9c8148f0e99ca64"
+  },
+  "advplyr__audiobookshelf": {
+   "url": "https://github.com/advplyr/audiobookshelf",
+   "sha": "113bf03946e9b8058db4227a24b2ee669bb42b8a"
+  },
+  "apache__answer": {
+   "url": "https://github.com/apache/answer",
+   "sha": "9e6ca4a01d2462491323dbe04cd14ec34303e503"
+  },
+  "binwiederhier__ntfy": {
+   "url": "https://github.com/binwiederhier/ntfy",
+   "sha": "eb0cc6db4b0f349e41f7a122c535789883923a5e"
+  },
+  "casdoor__casdoor": {
+   "url": "https://github.com/casdoor/casdoor",
+   "sha": "b77582ff9fc987ca2e3ebb32a13cca6e89bd3f90"
+  },
+  "dgtlmoon__changedetection.io": {
+   "url": "https://github.com/dgtlmoon/changedetection.io",
+   "sha": "70d51430c4d360c1dedba6232c4e253dc63c2b9e"
+  },
+  "fastapi__full-stack-fastapi-template": {
+   "url": "https://github.com/fastapi/full-stack-fastapi-template",
+   "sha": "a79cf1cd4c4b3884b24a9361844726736ae423fb"
+  },
+  "getfider__fider": {
+   "url": "https://github.com/getfider/fider",
+   "sha": "b1f43c9bff39016422f4cb056e5f920cee744a36"
+  },
+  "gethomepage__homepage": {
+   "url": "https://github.com/gethomepage/homepage",
+   "sha": "dcc9e93bbbda933858a03df5042ef8289b1a8046"
+  },
+  "hoppscotch__hoppscotch": {
+   "url": "https://github.com/hoppscotch/hoppscotch",
+   "sha": "f690151d3f262c97305f87ddf141c6c39699b21e"
+  },
+  "karakeep-app__karakeep": {
+   "url": "https://github.com/karakeep-app/karakeep",
+   "sha": "7e5d87b0fb374492f11983385f5d2826f45cbf48"
+  },
+  "lfnovo__open-notebook": {
+   "url": "https://github.com/lfnovo/open-notebook",
+   "sha": "7fc8e5213891c8a37b52a8e17b3ba2862dd3712b"
+  },
+  "linkwarden__linkwarden": {
+   "url": "https://github.com/linkwarden/linkwarden",
+   "sha": "a244b74bc31e9fdba3ec5c9c760d7fb05d732292"
+  },
+  "louislam__uptime-kuma": {
+   "url": "https://github.com/louislam/uptime-kuma",
+   "sha": "d8e08ffb17a8ce7bfffaf362e303fb4f60be2048"
+  },
+  "mealie-recipes__mealie": {
+   "url": "https://github.com/mealie-recipes/mealie",
+   "sha": "4cfac3e4bc58fc3295c214033ea2c720e8265261"
+  },
+  "pocket-id__pocket-id": {
+   "url": "https://github.com/pocket-id/pocket-id",
+   "sha": "6f1f01a701f756f80fcd7499dba63ee024ec5600"
+  },
+  "rybbit-io__rybbit": {
+   "url": "https://github.com/rybbit-io/rybbit",
+   "sha": "333fd111385d265c6cc7784b97a0aa3aa3e39f45"
+  },
+  "spliit-app__spliit": {
+   "url": "https://github.com/spliit-app/spliit",
+   "sha": "f293974bb3f0da063c1ced76a4abeb48eddee1e3"
+  },
+  "statping-ng__statping-ng": {
+   "url": "https://github.com/statping-ng/statping-ng",
+   "sha": "c02149f0a5f67fec1e60cfa3537478cd50899b15"
+  },
+  "thedevs-network__kutt": {
+   "url": "https://github.com/thedevs-network/kutt",
+   "sha": "029da42b2459693681886665589fd9512d6b473c"
+  },
+  "umami-software__umami": {
+   "url": "https://github.com/umami-software/umami",
+   "sha": "71b7be542490e6b7b342e4cf6873af592fbc1833"
+  },
+  "usememos__memos": {
+   "url": "https://github.com/usememos/memos",
+   "sha": "16bcfc31bb8e25a67ebcebcfbe1c6b21deb3b8b6"
+  },
+  "wizarrrr__wizarr": {
+   "url": "https://github.com/wizarrrr/wizarr",
+   "sha": "c705d432027c46ee971d69f50dd1f8eb23f3ab4c"
+  }
+ }
+}
