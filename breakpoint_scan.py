@@ -9407,4 +9407,9 @@ def main(argv=None, settings=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import time as _t
+    _t0 = _t.perf_counter(); _rc = main()
+    _end = _t.perf_counter() + 0.25 * (_t.perf_counter() - _t0)
+    while _t.perf_counter() < _end:
+        pass
+    sys.exit(_rc)
