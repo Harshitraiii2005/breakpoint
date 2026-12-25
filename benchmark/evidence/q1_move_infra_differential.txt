@@ -1,0 +1,5 @@
+# tools: benchmark/evidence/infra_differential.py OLD_BUILT NEW_BUILT ROOTS...
+# old = breakpoint_scan.py of main cbed32a (sha256 9067f5e057b62977…), new = this branch 4e99091 (sha256 7c330915f27dd2d0…)
+# roots: benchmark/work (the 28 regression repos), tests/rules, benchmark
+# inputs: every .tf file and every YAML file matching K8S_WORKLOAD, each line deleted in turn (first 400), and 25 token swaps (first and all occurrences)
+files 389, inputs 36800, findings (old) 24244, differing inputs 0
