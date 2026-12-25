@@ -1,8 +1,8 @@
 # ADR 0002: Rules as registered functions taking a context
 
-- **Status:** proposed, 2026-12-25, for the maintainer's decision. It was recorded as a follow-up to ADR 0001 by
-  amendment 2 (2026-12-22), and is brought forward because every domain moved as a mixin would otherwise have to be
-  converted a second time.
+- **Status:** accepted, 2026-12-25, with the maintainer's three decisions and five amendments (see "Decisions" at
+  the end). It was recorded as a follow-up to ADR 0001 by amendment 2 (2026-12-22), and was brought forward because
+  every domain moved as a mixin would otherwise have to be converted a second time.
 - **Scope:** the shape every rule takes from now on, the engine that runs rules, and how the domains already moved as
   mixins convert. No code changes until this ADR is accepted.
 
@@ -46,7 +46,7 @@ These figures were measured on branch `move-docker` (99de24e): main plus the ope
   new domain also edits `legacy.py` in three places (an import, the `Scanner` bases and the `RULES` union) and the
   dispatch chain.
 
-## Decision (proposed)
+## Decision
 
 ### 1. A rule module declares metadata and checks, nothing else
 
@@ -71,7 +71,7 @@ def check_terraform(ctx: FileContext) -> None:
 
 | Kind | Signature | Runs | Today's equivalent |
 |---|---|---|---|
-| `file_check(kind=…)` | `(ctx: FileContext) -> None` | once per file of that kind: in the worker phase (`kind` from the suffix: `python`, `code`, `js`, `go`, `any`) or in the deploy phase (`kind` from the deploy classifier) | `check_python`, `check_lines`, `check_terraform`, … |
+| `file_check(kind=…)` | `(ctx: FileContext) -> None` | once per file of that kind: in the worker phase (`kind` from the suffix: `python`, `code`, `js`, `go`, `any`; no project access) or in the deploy phase (`kind` from the deploy classifier; project access through `ctx.project`) | `check_python`, `check_lines`, `check_terraform`, … |
 | `project_check(phase=…, needs=…)` | `(ctx: ProjectContext) -> None` | once per scan, in its phase | `check_auth_consistency`, `check_api`, `check_agents`, … |
 | `fact(name)` | `(ctx: ProjectContext) -> T` | once, before the first check that `needs` it; the value is cached | `extract_routes`, `extract_calls`, `compose_health_targets`, `workspace_pkgs` |
 | `finding_filter(phase=…)` | `(ctx: ProjectContext, findings) -> findings` | between phases | `drop_go_non_errors` |
@@ -84,12 +84,27 @@ The scanner keeps its state, and checks see it only through these views.
 - **`FileContext`:**
   - attributes `path`, `rel`, `src`, `settings`;
   - `lines()`, `is_test()` and `generated()`;
-  - `add(severity, rule_id, line, message, fix="")`.
+  - `add(severity, rule_id, line, message, fix="")`;
+  - `project`: the scan's `ProjectContext`, in the deploy phase only.
 - **`ProjectContext`:**
-  - `root`, `files`, `names`, `settings`;
+  - `root`, `files`, `settings`;
+  - `names`: the base names of every file the index listed, including those it doesn't read (off-limits, binary,
+    lockfiles). Deploy checks use it to ask whether the repository has a file such as `.gitlab-ci.yml` or a
+    `Jenkinsfile`;
   - `text`, a read-only `Sources` with `get` and `budgeted`;
   - `fact(name)`, `rel(p)`, `is_test(p)` and `phase(label)`;
   - `add(severity, rule_id, path, line, message, fix="")`.
+
+**One context per file.** The engine builds one `FileContext` per file and passes that same object to every check
+of the file's kind. `lines()` is computed once and shared.
+
+**Project access by phase:**
+- **Worker phase:** file checks run in worker processes and have no project access. There `ctx.project` raises, and
+  a test asserts it. They see only the file and the settings, as `scan_one` does today.
+- **Deploy phase:** file checks run in the main process after the project phases before them. There `ctx.project`
+  is the scan's `ProjectContext`. Docker reads `ctx.project.fact("compose_health")` and finds the compose base file
+  with `ctx.project.text.get(...)`. A fact a deploy check uses is computed before the first deploy file is
+  dispatched, as `check_deploy` computes `compose_health` today.
 
 `add` also refuses a rule ID that the registering check didn't declare in `emits` (a test catches that in CI), and
 the existing check that a rule's severity is at least as high as any the code gives it stays.
@@ -112,25 +127,36 @@ same order, first match wins. It returns one kind per file, so a Dockerfile is n
 - **A new file kind** (a new domain) adds one branch there. That is the one case where a second non-rule file
   changes, and it is a new domain, not a new rule.
 
-### 6. Order is explicit and kept
+### 6. Order is kept by the walk, not by numbers
 
 The engine runs:
-1. the per-file phase;
-2. the filters;
-3. the project phases in today's order (`js`, `go-filter`, `wrappers`, `routes`, `auth`, `calls`, `api`, `deploy`,
+1. the index phase;
+2. the per-file phase;
+3. the filters;
+4. the project phases in today's order (`js`, `go-filter`, `wrappers`, `routes`, `auth`, `calls`, `api`, `deploy`,
    `agents`);
-4. the opt-in passes.
+5. the opt-in passes.
 
-Within a phase, checks run in module order (sorted by name), then in declaration order within the module. Each
-converted domain keeps today's order with an `order=` number. A new check in a module runs after that module's
-existing ones, so existing findings keep their positions.
+- **File checks:** they keep today's order because the engine walks files in today's order. Each file is dispatched
+  to the checks of its one kind: a suffix kind in the worker phase, or the single `deploy_kind` in the deploy phase.
+  Within a kind, checks run in declaration order.
+- **Project checks:** they run in phase order.
+- **No `order=` parameter:** an explicit order is added only where a test proves one is needed.
+
+**The index phase's oversized-file check.** A file over `CODE_LIMIT` (1 MB) gets only the secrets check today, run
+by the scanner during indexing, in the main process and under the file budget. That stays in the engine's index
+phase. The secrets module's file check is registered with `oversized=True`, the only check with that flag, and the
+index phase runs the flagged checks on oversized files exactly where it runs `check_secrets` today. Those files are
+then dropped from the text, as now.
 
 ### 7. Scanner becomes the engine
 
 `Scanner.run` keeps indexing, budgets, worker processes, timeouts and `BREAKPOINT-*` reporting. It drives the
 registry instead of calling methods by name.
 - **Workers:** a worker process imports the rule modules, which rebuilds the registry there. Check functions are
-  module-level, so nothing new has to be pickled.
+  module-level, so nothing new has to be pickled. The engine pull request is therefore tested in both modes: the
+  built file, where every module sits in one namespace, and the package, where the worker imports
+  `breakpoint.rules.*`. Its tests include a scan with worker processes (`-j 2`) in each.
 - **Legacy code:** while code is still in `legacy.py`, its passes register as project checks or file checks that call
   the old methods. Behaviour doesn't change, and each remaining domain moves once, straight into the new shape.
 
@@ -163,10 +189,10 @@ Each conversion is one pull request with the usual gates:
 
 | Domain | What changes | Main risk | Estimate |
 |---|---|---|---|
-| engine (first) | `core/context.py` (the two contexts), `rules/registry.py` (decorators, ordered registry, `emits` check), `deploy_kind` in `core/files.py`, `Scanner.run` driving the registry with every remaining legacy pass wrapped, build-tool ordering, the criterion-8 proof test | Order and scan time: the per-file classifier is computed once per file, and registry iteration is small next to the regexes | the largest PR: about 400–600 lines plus tests |
+| engine (first) | `core/context.py` (the two contexts), `rules/registry.py` (decorators, registry, `emits` check), `deploy_kind` in `core/files.py`, `Scanner.run` driving the registry with every remaining legacy pass wrapped and no rule logic changed, build-tool ordering, the criterion-8 proof test | Order and scan time: the per-file classifier is computed once per file, and registry iteration is small next to the regexes | the largest PR: about 400–600 lines plus tests |
 | `ci` | 4 entry methods become `file_check`s for kinds `workflow`, `jenkins`, `gitlab` and `ci-other`. The 7 helper methods become functions taking `ctx`. Reads no state besides `add`. | Low: the method bodies are already at complexity 8 or less. A differential script needs writing, as none exists for ci. | about 380 lines touched, mostly `self.` → `ctx.`; about an hour of work plus CI |
 | `infra` | `check_k8s` and `check_terraform` become `file_check`s; the 5 Terraform helper methods take `ctx`. Reads no state besides `add`. | Low; the differential exists | about 380 lines touched; under an hour plus CI |
-| `docker` | `check_dockerfile` and `check_compose` become `file_check`s. `compose_health_targets` becomes `fact("compose_health")`. `self.text`, `root`, `rel` and `is_test` come from the context. | Medium: the fact must be computed before the first Dockerfile, as `check_deploy` does today. The compose base-file lookup reads `ctx.text`. | about 340 lines touched; one to two hours plus CI |
+| `docker` | `check_dockerfile` and `check_compose` become deploy-phase `file_check`s. `compose_health_targets` becomes `fact("compose_health")`. `rel` and `is_test` come from the `FileContext`, and `text`, `root` and the fact from `ctx.project`. | Medium: the fact must be computed before the first Dockerfile, as `check_deploy` does today. The compose base-file lookup reads `ctx.text`. | about 340 lines touched; one to two hours plus CI |
 | `deps`, `probe`, `ai_review` | Opt-in `project_check`s; probe reads `fact("routes")` | Low to medium: they need `phase` and `stats` on the context | about 420 lines together; one pull request each |
 
 These are my estimates of the work, not measurements. Each pull request also waits for CI, whose `timing` job has
@@ -175,17 +201,30 @@ domain is converted twice.
 
 ## Consequences
 
-- **Domain moves pause** until this ADR is decided. After that, the engine pull request comes first.
+- **Domain moves pause** after the docker move. The engine pull request comes next, then the conversions.
 - **Isolated tests:** a check can be tested alone with a small `FileContext` or `ProjectContext`, which also helps
   mutation testing (criterion 6).
 - **Mixins go away:** the three new mixins (ci, infra, docker) and the three older ones (deps, probe, ai_review)
   disappear. ADR 0001's module list stays; only the shape inside each module changes.
 
-## To decide
+## Decisions (maintainer, 2026-12-25)
 
-1. Criterion 8: (A) count hand-edited files, or (B) stop committing the generated files.
-2. Whether the engine pull request may land with every remaining legacy pass wrapped as a registered check. This is
-   the recommendation: it keeps each pull request to one logical change.
-3. The order rule in section 6 (explicit `order=` for converted checks, declaration order for new ones), or comparing
-   findings as unordered collections instead. The second would loosen the gate and change the JSON output's order,
-   so it is not recommended.
+1. **Criterion 8: option (A).** `breakpoint_scan.py` and `docs/rules.md` stay committed. The proof test allows exactly
+   the rule module, the fixture folder and those two generated files.
+2. **Engine pull request with the legacy passes wrapped: approved**, on condition that it changes no rule logic.
+   Whole-scan findings must be identical to `benchmark/BASELINE` in order, in both modes, and `timing` within 5%.
+3. **Findings stay compared in order.** There is no `order=` parameter: file checks keep today's order by walking
+   files in today's order and dispatching by the single kind, and project checks are ordered by phase. An explicit
+   order is added only where a test proves it's needed.
+
+Amendments made before acceptance:
+- **Project state for deploy-phase file checks:** they reach it through `FileContext.project` (section 3). Worker-phase
+  file checks have no project access.
+- **`names`:** defined in `ProjectContext`.
+- **The oversized-file secrets check:** it stays in the index phase (section 6).
+- **Contexts:** one context object per file, shared by its checks (section 3).
+- **Testing the engine:** the engine pull request is tested in both modes, with worker processes (section 7).
+
+**Pull request order:** #37 (infra), then the docker move, then the ruff cleanup, then this ADR, then the engine.
+After that come the ci, infra and docker conversions, then deps, probe and ai_review. The CI test that checks rules
+against the advisory corpus (non-negotiable 4) is a separate small pull request.
