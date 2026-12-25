@@ -166,7 +166,7 @@ A new rule is a new function in an existing rule module (or a new module) plus i
 Nothing else is hand-edited.
 
 Two generated files still change: `docs/rules.md` and `breakpoint_scan.py`. Both are committed today, and CI checks
-that both are current. The maintainer chooses (see "To decide"):
+that both are current. The maintainer chose (A) (see "Decisions"):
 
 - **(A) Count hand-edited files only.** Keep committing both generated files; the proof test asserts that only the
   module, the fixture folder and the two generated files changed.
