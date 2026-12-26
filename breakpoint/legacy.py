@@ -55,6 +55,7 @@ from breakpoint.engines.javascript import (
     js_taint_index,
     js_tainted,
 )
+from breakpoint.engines.prefilter import live_rules
 from breakpoint.engines.python import (
     dotted,
     grow,
@@ -2252,6 +2253,7 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
         elif p.suffix == ".rs":
             rules, lang = rules + RS_C, "rs"
         code_src, strs_src = views(src, lang)
+        rules = live_rules(rules, lambda r: src if r in RAW_RULES else strs_src if r in STR_RULES else code_src)
         raw, code, strs = src.splitlines(), code_src.splitlines(), strs_src.splitlines()
         tooling = bool(TOOLING_DIR.match(self.rel(p)))
         dev_config = ".config." in p.name  # vite/next/webpack config: localhost there is the dev proxy
@@ -2283,10 +2285,8 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if (
-                        (rule == "JS-LOCALHOST"
-                        and dev_config)
-                        or (rule == "JS-CONSOLE"
-                        and not browser)
+                        (rule == "JS-LOCALHOST" and dev_config)
+                        or (rule == "JS-CONSOLE" and not browser)
                         or (rule == "GO-PANIC"
                         and re.match(
                             r"(?:main|init|[mM]ust\w*)$", next((f for ln, f in reversed(go_funcs) if ln <= i), "")
