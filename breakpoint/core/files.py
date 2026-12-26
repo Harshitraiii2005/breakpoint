@@ -124,6 +124,42 @@ CI_FILE = re.compile(
 )
 
 
+COMPOSE_NAME = re.compile(r"(docker-)?compose.*\.ya?ml$")
+ENV_NAME = re.compile(r"\.env(\.(local|production|prod|staging|development))?$")
+YAML = (".yml", ".yaml")
+
+
+def ci_kind(rel: str, n: str, low: str, suffix: str) -> str | None:
+    if (rel.startswith(".github/workflows/") and suffix in YAML) or n in ("action.yml", "action.yaml"):
+        return "workflow"  # a composite action's run: steps are workflow scripts too
+    if n.startswith("Jenkinsfile") or low.endswith(".jenkinsfile") or suffix == ".groovy":
+        return "jenkins"
+    if n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and suffix in YAML):
+        return "gitlab"
+    return "ci-other" if CI_FILE.search(rel) else None
+
+
+def deploy_kind(rel: str, n: str, src: str) -> str | None:
+    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None: the first match wins."""
+    suffix, low = Path(n).suffix, n.lower()
+    kind = ci_kind(rel, n, low, suffix)
+    if kind:
+        return kind
+    if low == "dockerfile" or low.startswith("dockerfile.") or low.endswith(".dockerfile"):
+        return "dockerfile"
+    if COMPOSE_NAME.match(n):
+        return "compose"
+    if suffix == ".tf":
+        return "terraform"
+    if suffix in YAML and K8S_WORKLOAD.search(src):
+        return "k8s"
+    if ENV_NAME.match(n):
+        return "env"
+    if n.startswith("requirements") and n.endswith(".txt"):
+        return "requirements"
+    return {"package.json": "package-json", "pyproject.toml": "pyproject"}.get(n)
+
+
 def ci_config(rel: str, n: str, low: str, yaml: bool) -> bool:
     """CI workflows and actions, Jenkins, GitLab and other CI files."""
     return bool(
@@ -150,7 +186,7 @@ def deploy_config(n: str, low: str, yaml: bool, src: str | None) -> bool:
 
 
 def config_file(rel: str, src: str | None) -> bool:
-    """A file one of the config checks reads whole (the chain in Scanner.check_deploy)."""
+    """A file one of the config checks reads whole (see deploy_kind)."""
     n = rel.rpartition("/")[2]
     low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
     return ci_config(rel, n, low, yaml) or deploy_config(n, low, yaml, src)

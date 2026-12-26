@@ -50,7 +50,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 5523  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 5352  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -4774,6 +4774,109 @@ def test_core_changed_lines_across_unrelated_history():
         git("add", "-A")
         git("commit", "-qm", "unrelated")
         assert breakpoint_scan.changed_lines(Path(d), old) == {"a.py": {2}}
+
+
+def test_engine_registry_and_contexts():
+    """A check reports only the rule IDs it declares, and a worker-phase file check has no project; a check registers
+    only for a known kind or phase, a rule ID only once; deploy_kind is check_deploy's chain, the first match wins."""
+    bs, p = breakpoint_scan, Path("/repo/a.py")
+    sc = bs.Scanner(Path("/repo"))
+    sc.text[p] = "x = 1\n"
+    ctx = bs.FileContext(sc, p, sc.text[p])
+    ctx.emits = frozenset({"TODO"})
+    ctx.add("LOW", "TODO", 1, "m")
+    assert [(f.rule, f.file) for f in sc.findings] == [("TODO", "a.py")]
+    refused = (
+        lambda: ctx.add("LOW", "SECRET", 1, "m"),
+        lambda: ctx.project,
+        lambda: bs.file_check("nope", set()),
+        lambda: bs.project_check("nope", set()),
+        lambda: bs.declare({"TODO": bs.RULES["TODO"]}),
+    )
+    for bad in refused:
+        try:
+            bad()
+        except (bs.Undeclared, RuntimeError, ValueError):
+            continue
+        raise AssertionError("allowed")
+    kinds = {
+        (".github/workflows/docker-compose.yml", ""): "workflow",
+        ("a/action.yaml", ""): "workflow",
+        ("ci/Jenkinsfile", ""): "jenkins",
+        (".gitlab-ci.yml", ""): "gitlab",
+        (".circleci/config.yml", ""): "ci-other",
+        ("svc/Dockerfile.dev", ""): "dockerfile",
+        ("docker-compose.prod.yml", ""): "compose",
+        ("infra/main.tf", ""): "terraform",
+        ("k/app.yaml", "kind: Deployment\n"): "k8s",
+        ("k/app.yaml", "x: 1\n"): None,
+        (".env.local", ""): "env",
+        (".env.test", ""): None,
+        ("requirements-dev.txt", ""): "requirements",
+        ("web/package.json", ""): "package-json",
+        ("pyproject.toml", ""): "pyproject",
+        ("README.md", ""): None,
+    }
+    got = {(rel, src): bs.deploy_kind(rel, rel.rpartition("/")[2], src) for rel, src in kinds}
+    assert got == kinds, {k: v for k, v in got.items() if v != kinds[k]}
+
+
+SAMPLE_RULE = '''"""A sample rule: a line marked sample-mark."""
+
+from breakpoint.core.context import FileContext
+from breakpoint.core.model import Rule
+from breakpoint.rules.registry import declare, file_check
+
+declare({"SAMPLE-MARK": Rule("LOW", None, "A line marked as a sample.", "Remove the mark.")})
+
+
+@file_check("code", {"SAMPLE-MARK"})
+def check_sample_mark(ctx: FileContext) -> None:
+    for i, line in enumerate(ctx.lines(), 1):
+        if "sample-mark" in line:
+            ctx.add("LOW", "SAMPLE-MARK", i, "Sample mark")
+'''
+
+
+def test_adding_a_rule_is_one_module_and_one_fixture():
+    """Scoreboard criterion 8 (ADR 0002). In a copy of the repo, a new rule module and its fixture folder, with the
+    two generated files rebuilt, pass the registry and fixture tests in both modes; git status shows nothing else."""
+    with tempfile.TemporaryDirectory() as d:
+        copy = Path(d)
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=HERE, capture_output=True, text=True, check=True)
+        for rel in filter(None, tracked.stdout.split("\0")):
+            if (HERE / rel).is_file():
+                (copy / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(HERE / rel, copy / rel)
+
+        def git(*args):
+            cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args]
+            return subprocess.run(cmd, cwd=copy, capture_output=True, text=True, check=True).stdout
+
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "copy")
+        (copy / "breakpoint/rules/sample_mark.py").write_text(SAMPLE_RULE)
+        for kind, line in (("positive", "x = 1  # sample-mark\n"), ("negative", "x = 1  # sample mark\n")):
+            (copy / "tests/rules/SAMPLE-MARK" / kind).mkdir(parents=True)
+            (copy / "tests/rules/SAMPLE-MARK" / kind / "a.py").write_text(line)
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "BREAKPOINT_TARGET")}
+        for tool in ("build_single_file.py", "rules_doc.py"):
+            subprocess.run([sys.executable, f"tools/{tool}"], cwd=copy, env=env, check=True)
+        run = "import test_breakpoint as t; t.test_rule_registry(); t.test_rule_fixtures()"
+        for target in ("built", "package"):
+            r = subprocess.run(
+                [sys.executable, "-c", run], cwd=copy, env={**env, "BREAKPOINT_TARGET": target}, capture_output=True
+            )
+            assert r.returncode == 0, (target, r.stderr.decode()[-2000:])
+        status = sorted(git("status", "--porcelain", "--untracked-files=all").splitlines())
+        assert status == [
+            " M breakpoint_scan.py",
+            " M docs/rules.md",
+            "?? breakpoint/rules/sample_mark.py",
+            "?? tests/rules/SAMPLE-MARK/negative/a.py",
+            "?? tests/rules/SAMPLE-MARK/positive/a.py",
+        ], status
 
 
 # Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
