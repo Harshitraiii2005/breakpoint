@@ -1151,16 +1151,13 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
         data = bool(SEED_DATA.search(self.rel(p)))  # made-up users, not credentials for anything
         m = re.search(r"(?m)^[ \t]*#\[cfg\(test\)\][^\S\n]*\n\s*+mod\b", src) if p.suffix == ".rs" else None
         rust_tests = src.count("\n", 0, m.end()) if m else len(src)  # Rust keeps unit tests at the end of the file
-        lines = src.splitlines()
+        lines, patterns = src.splitlines(), live_in(SECRET_RX, src, 1)  # the ones that can match in this file
         for i, line in enumerate(lines, 1):
             test = test or i > rust_tests
             long = len(line) > 600  # minified code or data: provider formats are exact, the generic pattern is noise
-            for label, rx, sev in live_in(SECRET_RX, src, 1):
-                if long and label in (
-                    "Hardcoded credential",
-                    "Possible hardcoded credential",
-                    "Database URL with a password",
-                ):
+            for label, rx, sev in patterns:
+                generic = ("Hardcoded credential", "Possible hardcoded credential", "Database URL with a password")
+                if long and label in generic:
                     continue
                 m = rx.search(line)
                 if not m:
