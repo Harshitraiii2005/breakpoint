@@ -3,6 +3,7 @@ so the engine (rules/engine.py) runs them without a list kept by hand.
 
 - `declare(RULES_X)` adds a module's rule metadata to RULES; an ID declared twice is an error.
 - `@file_check(kind, emits)` runs once per file of that kind; `@project_check(phase, emits)` once per scan.
+- `@fact(name)` computes a scan-wide value once, on first use (`ProjectContext.fact`).
 - A check may report only the rule IDs in its `emits`. LEGACY marks a wrapper around a Scanner method, which reports
   through the scanner itself; a domain's wrappers go when it is converted (rules/legacy_passes.py)."""
 
@@ -10,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from breakpoint.core.context import FACTS
 from breakpoint.core.model import Rule
 
 RULES: dict[str, Rule] = {}
@@ -82,6 +84,18 @@ def project_check(phase: str, emits: set[str] | frozenset[str]) -> Callable[[Fn]
     if phase not in PHASES:
         raise ValueError(f"unknown phase {phase!r}")
     return register(phase, emits)
+
+
+def fact(name: str) -> Callable[[Callable[[Any], Any]], Callable[[Any], Any]]:
+    """Register how to compute a fact about the whole scan; checks read it with ProjectContext.fact(name)."""
+
+    def add(fn: Callable[[Any], Any]) -> Callable[[Any], Any]:
+        if name in FACTS:
+            raise ValueError(f"fact {name!r} registered twice")
+        FACTS[name] = fn
+        return fn
+
+    return add
 
 
 def checks(where: str) -> list[Check]:

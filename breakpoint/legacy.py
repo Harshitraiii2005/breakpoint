@@ -81,11 +81,8 @@ from breakpoint.engines.text import (
 )
 from breakpoint.rules.ai_review import RULES_AI_REVIEW, AiReviewChecks
 from breakpoint.rules.base import LONG_LINES, RULES_BASE
-from breakpoint.rules.ci import RULES_CI, CiChecks
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
-from breakpoint.rules.docker import RULES_DOCKER, DockerChecks
 from breakpoint.rules.engine import Engine, scan_file
-from breakpoint.rules.infra import RULES_INFRA, InfraChecks
 from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
 from breakpoint.rules.registry import declare
 
@@ -1138,7 +1135,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+class Scanner(Engine, ProbeChecks, DepsChecks, AiReviewChecks):
     worker = staticmethod(scan_one)
 
     # ------------------------------------------------------------ secrets
@@ -4048,7 +4045,6 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
     def deploy_setup(self):
         """What the deploy kinds' checks read, for the whole scan (rules/legacy_passes.check_deploy)."""
         root = self.root
-        self.compose_health = self.compose_health_targets()
         self.workspace_pkgs = set()  # names of the packages that live in this repo
         for q, t in self.text.budgeted():
             if q.name == "package.json":
@@ -5334,7 +5330,7 @@ declare({
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER)
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE)
 
 
 def rule_ids():

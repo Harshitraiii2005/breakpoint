@@ -1,5 +1,6 @@
 """What every rule module builds on (ADR 0001): a scan's state, adding a finding, and running a check so one bad
-file is reported instead of aborting the scan. Rule modules subclass ScanBase as mixins; Scanner combines them."""
+file is reported instead of aborting the scan. Domains not yet converted to registered
+functions (ADR 0002) subclass ScanBase as mixins; Scanner combines them."""
 
 import hashlib
 import itertools

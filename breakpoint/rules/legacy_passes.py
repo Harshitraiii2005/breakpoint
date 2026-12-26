@@ -86,6 +86,7 @@ def check_api(ctx: ProjectContext) -> None:
 @project_check("deploy", LEGACY)
 def check_deploy(ctx: ProjectContext) -> None:
     """Each file's deploy-kind checks, between the scan-wide setup and the scan-wide checks."""
+    ctx.fact("compose_health")  # first, as Scanner.deploy_setup computed it before
     ctx.legacy.deploy_setup()
     for p, src in ctx.text.budgeted():
         kind = deploy_kind(ctx.rel(p), p.name, src)
@@ -100,46 +101,6 @@ def check_agents(ctx: ProjectContext) -> None:
 
 
 # ------------------------------------------------------------ deploy kinds
-@file_check("workflow", LEGACY)
-def check_workflow(ctx: FileContext) -> None:
-    ctx.legacy.check_workflow(ctx.path, ctx.src)
-
-
-@file_check("jenkins", LEGACY)
-def check_jenkins(ctx: FileContext) -> None:
-    ctx.legacy.check_jenkins(ctx.path, ctx.src)
-
-
-@file_check("gitlab", LEGACY)
-def check_gitlab(ctx: FileContext) -> None:
-    ctx.legacy.check_gitlab(ctx.path, ctx.src)
-
-
-@file_check("ci-other", LEGACY)
-def ci_curl_pipe(ctx: FileContext) -> None:
-    ctx.legacy.ci_curl_pipe(ctx.path, ctx.src)
-
-
-@file_check("dockerfile", LEGACY)
-def check_dockerfile(ctx: FileContext) -> None:
-    ctx.legacy.check_dockerfile(ctx.path, ctx.src)
-
-
-@file_check("compose", LEGACY)
-def check_compose(ctx: FileContext) -> None:
-    ctx.legacy.check_compose(ctx.path, ctx.src)
-
-
-@file_check("terraform", LEGACY)
-def check_terraform(ctx: FileContext) -> None:
-    ctx.legacy.check_terraform(ctx.path, ctx.src)
-
-
-@file_check("k8s", LEGACY)
-def check_k8s(ctx: FileContext) -> None:
-    ctx.legacy.check_k8s(ctx.path, ctx.src)
-
-
 @file_check("env", {"DEPLOY-ENV-TRACKED", "DEPLOY-ENV-NOT-IGNORED"})
 def check_env_file(ctx: FileContext) -> None:
     gi = ctx.project.text.get(ctx.project.root / ".gitignore")
