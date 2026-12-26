@@ -4860,7 +4860,10 @@ def test_adding_a_rule_is_one_module_and_one_fixture():
         for kind, line in (("positive", "x = 1  # sample-mark\n"), ("negative", "x = 1  # sample mark\n")):
             (copy / "tests/rules/SAMPLE-MARK" / kind).mkdir(parents=True)
             (copy / "tests/rules/SAMPLE-MARK" / kind / "a.py").write_text(line)
-        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "BREAKPOINT_TARGET")}
+        # the copy runs on its own: not under this run's package path, mode, or coverage (whose data would then name
+        # files deleted with the copy, and coverage json fails on them)
+        skip = ("PYTHONPATH", "BREAKPOINT_TARGET", "COVERAGE_PROCESS_START")
+        env = {k: v for k, v in os.environ.items() if k not in skip}
         for tool in ("build_single_file.py", "rules_doc.py"):
             subprocess.run([sys.executable, f"tools/{tool}"], cwd=copy, env=env, check=True)
         run = "import test_breakpoint as t; t.test_rule_registry(); t.test_rule_fixtures()"
