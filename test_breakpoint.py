@@ -1,5 +1,6 @@
 """End-to-end checks for breakpoint. Run: python test_breakpoint.py   (pytest collects it too)."""
 
+import csv
 import json
 import os
 import re
@@ -4472,6 +4473,99 @@ def test_rule_fixtures():
                 else:
                     os.environ[k] = v
             cache.cleanup()
+
+
+# Every committed advisory list (non-negotiable 4: no rule may carry an identifier from a specific advisory). Listed
+# by name, never globbed: a new holdout joins only after it is frozen and scanned, and a holdout*_repos.json that is
+# not listed fails the test.
+ADVISORY_LISTS = (
+    "historical.json",
+    "historical2.json",
+    "historical_pool.json",
+    "historical_results.json",
+    "historical_results.v104.json",
+    "historical_results.v105.json",
+    "historical_results.v108-old-harness.json",
+    "historical_results.v108.json",
+    "historical_results.v110.json",
+    "historical_results.v112.json",
+    "historical_results.v113.json",
+    "historical2_results.v108.json",
+    "historical2_results.v110.json",
+    "historical2_types.csv",
+    "holdout2_repos.json",
+    "holdout3_repos.json",
+    "holdout4_repos.json",
+    "holdout5_repos.json",
+    "labels.csv",
+    "holdout_labels.csv",
+    "holdout2_labels.csv",
+    "holdout3_labels.csv",
+    "holdout4_labels.csv",
+    "newrules110_labels.csv",
+)
+# (breakpoint file, identifier type) -> the written reason it is allowed. Empty: nothing in breakpoint/ matches.
+ADVISORY_EXCEPTIONS: dict[tuple[str, str], str] = {}
+SLUG_TOKEN = re.compile(r"(?<![\w.-])[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?![\w.-])")
+
+
+def advisory_identifiers():
+    """GHSA IDs, CVE IDs, full commit SHAs and owner/repo slugs from every advisory list."""
+    ghsa, cve, sha, slug = set(), set(), set(), set()
+    slug_rx = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+    def walk(x, key=""):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if key.startswith("candidates") and isinstance(v, str) and slug_rx.match(k):
+                    slug.add(k.lower())  # an excluded candidate repo and its reason; holdouts group by stack
+                walk(v, k)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v, key)
+        elif isinstance(x, str) and (key in ("repo", "name") or key.startswith("candidates")) and slug_rx.match(x):
+            slug.add(x.lower())
+
+    for name in ADVISORY_LISTS:
+        text = (HERE / "benchmark" / name).read_text(encoding="utf-8")
+        ghsa |= {m.upper() for m in re.findall(r"(?i)\bGHSA(?:-[0-9a-z]{4}){3}\b", text)}
+        cve |= set(re.findall(r"\bCVE-\d{4}-\d{4,}\b", text))
+        sha |= {m.lower() for m in re.findall(r"\b[0-9a-fA-F]{40}\b", text)}
+        urls = re.findall(r"github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?\b", text)
+        slug |= {f"{o}/{r}".lower() for o, r in urls}
+        if name.endswith(".json"):
+            walk(json.loads(text))
+        else:
+            for row in csv.DictReader(text.splitlines()):
+                slug |= {v.lower() for k, v in row.items() if k and "repo" in k.lower() and v and slug_rx.match(v)}
+    return ghsa, cve, sha, slug
+
+
+def test_rules_carry_no_advisory_identifiers():
+    """No GHSA ID, CVE ID, fix-commit SHA (full, or a prefix of 7+ characters) or owner/repo slug from any committed
+    advisory list appears in breakpoint/. A failure names the breakpoint file, line and identifier type, never the
+    advisory's value."""
+    listed = {f"holdout{n}_repos.json" for n in range(100)} & set(ADVISORY_LISTS)
+    present = {p.name for p in (HERE / "benchmark").glob("holdout*_repos.json")}
+    assert present <= listed, f"not in ADVISORY_LISTS (add once frozen and scanned): {sorted(present - listed)}"
+    ghsa, cve, sha, slug = advisory_identifiers()
+    assert ghsa and cve and sha and slug, "an advisory list lost its identifiers: check the extraction"
+    prefixes = {s[:n] for s in sha for n in range(7, 41)}
+    hits = []
+    for path in sorted((HERE / "breakpoint").rglob("*.py")):
+        rel = str(path.relative_to(HERE))
+        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            found = set()
+            if any(m.upper() in ghsa for m in re.findall(r"(?i)\bGHSA(?:-[0-9a-z]{4}){3}\b", line)):
+                found.add("GHSA ID")
+            if any(m in cve for m in re.findall(r"\bCVE-\d{4}-\d{4,}\b", line)):
+                found.add("CVE ID")
+            if any(m.lower() in prefixes for m in re.findall(r"\b[0-9a-fA-F]{7,40}\b", line)):
+                found.add("commit SHA")
+            if any(m.lower() in slug for m in SLUG_TOKEN.findall(line)):
+                found.add("owner/repo")
+            hits += [f"{rel}:{i}: {kind}" for kind in sorted(found) if (rel, kind) not in ADVISORY_EXCEPTIONS]
+    assert not hits, "advisory identifiers in breakpoint/ (values withheld):\n" + "\n".join(hits)
 
 
 def test_legacy_shrinks():
