@@ -4,3 +4,4 @@ build/
 breakpoint.sarif
 breakpoint.json
 dist/
+mutants/
