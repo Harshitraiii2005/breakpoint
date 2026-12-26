@@ -1155,17 +1155,22 @@ ENV_NAME = re.compile(r"\.env(\.(local|production|prod|staging|development))?$")
 YAML = (".yml", ".yaml")
 
 
-def deploy_kind(rel: str, n: str, src: str) -> str | None:
-    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None."""
-    suffix, low = Path(n).suffix, n.lower()
+def ci_kind(rel: str, n: str, low: str, suffix: str) -> str | None:
     if (rel.startswith(".github/workflows/") and suffix in YAML) or n in ("action.yml", "action.yaml"):
         return "workflow"  # a composite action's run: steps are workflow scripts too
     if n.startswith("Jenkinsfile") or low.endswith(".jenkinsfile") or suffix == ".groovy":
         return "jenkins"
     if n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and suffix in YAML):
         return "gitlab"
-    if CI_FILE.search(rel):
-        return "ci-other"
+    return "ci-other" if CI_FILE.search(rel) else None
+
+
+def deploy_kind(rel: str, n: str, src: str) -> str | None:
+    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None: the first match wins."""
+    suffix, low = Path(n).suffix, n.lower()
+    kind = ci_kind(rel, n, low, suffix)
+    if kind:
+        return kind
     if low == "dockerfile" or low.startswith("dockerfile.") or low.endswith(".dockerfile"):
         return "dockerfile"
     if COMPOSE_NAME.match(n):
@@ -3619,40 +3624,31 @@ class Engine(ScanBase):
                     self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
                 continue
             if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
-                self.text[p] = s
-                try:
-                    arm(self.settings.file_budget)
-                    run_checks(FileContext(self, p, s), [c for c in checks("any") if c.oversized])
-                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
-                    arm(0)
-                    self.gave_up(p, e)
-                finally:
-                    arm(0)
-                del self.text[p]
-                self.lines.pop(p, None)
-                problem = (
-                    f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
-                    f"only the secrets check ran"
-                )
+                problem = self.oversized(p, s)
             if problem:
                 self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
         return other
 
-    def run_static(self, jobs: int = 1) -> None:
-        watch()
-        self.phase("indexing repository")
-        other = self.index()
-        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
-            self.add(
-                "INFO",
-                "BREAKPOINT-SKIPPED",
-                None,
-                0,
-                f"{len(other)} non-source, binary or minified files were not "
-                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
-            )
-        self.stats["files"] = len(self.text)
+    def oversized(self, p: Path, s: str) -> str:
+        """The checks that also run on a file too big for the code checks; returns why the rest didn't."""
+        self.text[p] = s
+        try:
+            arm(self.settings.file_budget)
+            run_checks(FileContext(self, p, s), [c for c in checks("any") if c.oversized])
+        except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
+            arm(0)
+            self.gave_up(p, e)
+        finally:
+            arm(0)
+        del self.text[p]
+        self.lines.pop(p, None)
+        return (
+            f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
+            f"only the secrets check ran"
+        )
 
+    def run_workers(self, jobs: int) -> int:
+        """The file checks on every file, in worker processes when jobs > 1; returns how many files never came back."""
         budgets = self.settings.file_budget, self.settings.pass_budget
         items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
         parallel = jobs > 1 and len(items) >= self.settings.parallel_min
@@ -3669,6 +3665,24 @@ class Engine(ScanBase):
             self.ignored += ignored
             for f in fs:
                 self.push(f)
+        return missing
+
+    def run_static(self, jobs: int = 1) -> None:
+        watch()
+        self.phase("indexing repository")
+        other = self.index()
+        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
+            self.add(
+                "INFO",
+                "BREAKPOINT-SKIPPED",
+                None,
+                0,
+                f"{len(other)} non-source, binary or minified files were not "
+                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
+            )
+        self.stats["files"] = len(self.text)
+
+        missing = self.run_workers(jobs)
         if missing:
             self.end_early(missing)
             return

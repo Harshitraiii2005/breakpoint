@@ -129,17 +129,22 @@ ENV_NAME = re.compile(r"\.env(\.(local|production|prod|staging|development))?$")
 YAML = (".yml", ".yaml")
 
 
-def deploy_kind(rel: str, n: str, src: str) -> str | None:
-    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None."""
-    suffix, low = Path(n).suffix, n.lower()
+def ci_kind(rel: str, n: str, low: str, suffix: str) -> str | None:
     if (rel.startswith(".github/workflows/") and suffix in YAML) or n in ("action.yml", "action.yaml"):
         return "workflow"  # a composite action's run: steps are workflow scripts too
     if n.startswith("Jenkinsfile") or low.endswith(".jenkinsfile") or suffix == ".groovy":
         return "jenkins"
     if n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and suffix in YAML):
         return "gitlab"
-    if CI_FILE.search(rel):
-        return "ci-other"
+    return "ci-other" if CI_FILE.search(rel) else None
+
+
+def deploy_kind(rel: str, n: str, src: str) -> str | None:
+    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None: the first match wins."""
+    suffix, low = Path(n).suffix, n.lower()
+    kind = ci_kind(rel, n, low, suffix)
+    if kind:
+        return kind
     if low == "dockerfile" or low.startswith("dockerfile.") or low.endswith(".dockerfile"):
         return "dockerfile"
     if COMPOSE_NAME.match(n):
