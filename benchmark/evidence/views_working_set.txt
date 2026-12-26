@@ -1,0 +1,39 @@
+views() lookups per scan (-j 1, package, main 370cc5b) replayed through LRU caches of several sizes; counts only, no timing.
+Command: PYTHONPATH=REPO python3 benchmark/evidence/views_working_set.py TARGET [args], one per regression repo and the hostile corpus.
+
+ItzCrazyKns__Perplexica: 1006 calls, 164 distinct (src, lang); maxsize 8: 574 misses, maxsize 64: 572 misses, maxsize 256: 164 misses, maxsize 1024: 164 misses, maxsize 4096: 164 misses; unbounded: 164; unbounded cache holds 1.2 M chars
+ChatGPTNextWeb__NextChat: 1074 calls, 194 distinct (src, lang); maxsize 8: 601 misses, maxsize 64: 601 misses, maxsize 256: 194 misses, maxsize 1024: 194 misses, maxsize 4096: 194 misses; unbounded: 194; unbounded cache holds 2.5 M chars
+Lissy93__dashy: 1610 calls, 310 distinct (src, lang); maxsize 8: 928 misses, maxsize 64: 923 misses, maxsize 256: 847 misses, maxsize 1024: 310 misses, maxsize 4096: 310 misses; unbounded: 310; unbounded cache holds 3.0 M chars
+__pycache__: 0 calls, 0 distinct (src, lang); maxsize 8: 0 misses, maxsize 64: 0 misses, maxsize 256: 0 misses, maxsize 1024: 0 misses, maxsize 4096: 0 misses; unbounded: 0; unbounded cache holds 0.0 M chars
+OpenSignLabs__OpenSign: 2567 calls, 431 distinct (src, lang); maxsize 8: 1491 misses, maxsize 64: 1483 misses, maxsize 256: 1309 misses, maxsize 1024: 431 misses, maxsize 4096: 431 misses; unbounded: 431; unbounded cache holds 5.4 M chars
+CTFd__CTFd: 1860 calls, 732 distinct (src, lang); maxsize 8: 1298 misses, maxsize 64: 1291 misses, maxsize 256: 1052 misses, maxsize 1024: 732 misses, maxsize 4096: 732 misses; unbounded: 732; unbounded cache holds 7.3 M chars
+advplyr__audiobookshelf: 4255 calls, 754 distinct (src, lang); maxsize 8: 2303 misses, maxsize 64: 2244 misses, maxsize 256: 2214 misses, maxsize 1024: 754 misses, maxsize 4096: 754 misses; unbounded: 754; unbounded cache holds 11.3 M chars
+apache__answer: 4881 calls, 888 distinct (src, lang); maxsize 8: 2582 misses, maxsize 64: 2576 misses, maxsize 256: 2352 misses, maxsize 1024: 888 misses, maxsize 4096: 888 misses; unbounded: 888; unbounded cache holds 8.9 M chars
+binwiederhier__ntfy: 1791 calls, 409 distinct (src, lang); maxsize 8: 1035 misses, maxsize 64: 986 misses, maxsize 256: 820 misses, maxsize 1024: 409 misses, maxsize 4096: 409 misses; unbounded: 409; unbounded cache holds 8.0 M chars
+fastapi__full-stack-fastapi-template: 550 calls, 168 distinct (src, lang); maxsize 8: 358 misses, maxsize 64: 355 misses, maxsize 256: 168 misses, maxsize 1024: 168 misses, maxsize 4096: 168 misses; unbounded: 168; unbounded cache holds 0.7 M chars
+getfider__fider: 2934 calls, 626 distinct (src, lang); maxsize 8: 1634 misses, maxsize 64: 1603 misses, maxsize 256: 1279 misses, maxsize 1024: 626 misses, maxsize 4096: 626 misses; unbounded: 626; unbounded cache holds 4.4 M chars
+Mintplex-Labs__anything-llm: 7282 calls, 1301 distinct (src, lang); maxsize 8: 4054 misses, maxsize 64: 4041 misses, maxsize 256: 3969 misses, maxsize 1024: 3612 misses, maxsize 4096: 1301 misses; unbounded: 1301; unbounded cache holds 21.5 M chars
+gethomepage__homepage: 4632 calls, 1156 distinct (src, lang); maxsize 8: 2585 misses, maxsize 64: 2585 misses, maxsize 256: 2585 misses, maxsize 1024: 1294 misses, maxsize 4096: 1156 misses; unbounded: 1156; unbounded cache holds 4.9 M chars
+dgtlmoon__changedetection.io: 1111 calls, 749 distinct (src, lang); maxsize 8: 937 misses, maxsize 64: 922 misses, maxsize 256: 796 misses, maxsize 1024: 749 misses, maxsize 4096: 749 misses; unbounded: 749; unbounded cache holds 5.8 M chars
+lfnovo__open-notebook: 1747 calls, 544 distinct (src, lang); maxsize 8: 1132 misses, maxsize 64: 1129 misses, maxsize 256: 807 misses, maxsize 1024: 544 misses, maxsize 4096: 544 misses; unbounded: 544; unbounded cache holds 5.8 M chars
+linkwarden__linkwarden: 3549 calls, 682 distinct (src, lang); maxsize 8: 2008 misses, maxsize 64: 2008 misses, maxsize 256: 2004 misses, maxsize 1024: 682 misses, maxsize 4096: 682 misses; unbounded: 682; unbounded cache holds 5.4 M chars
+casdoor__casdoor: 8887 calls, 1437 distinct (src, lang); maxsize 8: 4981 misses, maxsize 64: 4979 misses, maxsize 256: 4641 misses, maxsize 1024: 2829 misses, maxsize 4096: 1437 misses; unbounded: 1437; unbounded cache holds 22.5 M chars
+karakeep-app__karakeep: 6483 calls, 1171 distinct (src, lang); maxsize 8: 3709 misses, maxsize 64: 3700 misses, maxsize 256: 3694 misses, maxsize 1024: 2303 misses, maxsize 4096: 1171 misses; unbounded: 1171; unbounded cache holds 11.7 M chars
+hoppscotch__hoppscotch: 9277 calls, 1666 distinct (src, lang); maxsize 8: 5346 misses, maxsize 64: 5329 misses, maxsize 256: 5283 misses, maxsize 1024: 4520 misses, maxsize 4096: 1666 misses; unbounded: 1666; unbounded cache holds 21.4 M chars
+louislam__uptime-kuma: 3780 calls, 719 distinct (src, lang); maxsize 8: 2103 misses, maxsize 64: 2086 misses, maxsize 256: 2072 misses, maxsize 1024: 719 misses, maxsize 4096: 719 misses; unbounded: 719; unbounded cache holds 6.7 M chars
+pocket-id__pocket-id: 5246 calls, 1037 distinct (src, lang); maxsize 8: 3061 misses, maxsize 64: 3050 misses, maxsize 256: 2868 misses, maxsize 1024: 1516 misses, maxsize 4096: 1037 misses; unbounded: 1037; unbounded cache holds 9.3 M chars
+spliit-app__spliit: 1363 calls, 258 distinct (src, lang); maxsize 8: 786 misses, maxsize 64: 784 misses, maxsize 256: 258 misses, maxsize 1024: 258 misses, maxsize 4096: 258 misses; unbounded: 258; unbounded cache holds 1.5 M chars
+thedevs-network__kutt: 398 calls, 61 distinct (src, lang); maxsize 8: 212 misses, maxsize 64: 61 misses, maxsize 256: 61 misses, maxsize 1024: 61 misses, maxsize 4096: 61 misses; unbounded: 61; unbounded cache holds 0.4 M chars
+mealie-recipes__mealie: 4421 calls, 1761 distinct (src, lang); maxsize 8: 3080 misses, maxsize 64: 3059 misses, maxsize 256: 3049 misses, maxsize 1024: 2247 misses, maxsize 4096: 1761 misses; unbounded: 1761; unbounded cache holds 7.6 M chars
+statping-ng__statping-ng: 1438 calls, 288 distinct (src, lang); maxsize 8: 781 misses, maxsize 64: 706 misses, maxsize 256: 652 misses, maxsize 1024: 288 misses, maxsize 4096: 288 misses; unbounded: 288; unbounded cache holds 3.5 M chars
+wizarrrr__wizarr: 703 calls, 605 distinct (src, lang); maxsize 8: 665 misses, maxsize 64: 626 misses, maxsize 256: 605 misses, maxsize 1024: 605 misses, maxsize 4096: 605 misses; unbounded: 605; unbounded cache holds 3.7 M chars
+umami-software__umami: 7633 calls, 1552 distinct (src, lang); maxsize 8: 4358 misses, maxsize 64: 4354 misses, maxsize 256: 4352 misses, maxsize 1024: 3412 misses, maxsize 4096: 1552 misses; unbounded: 1552; unbounded cache holds 11.6 M chars
+usememos__memos: 5526 calls, 1308 distinct (src, lang); maxsize 8: 3181 misses, maxsize 64: 3148 misses, maxsize 256: 3087 misses, maxsize 1024: 2301 misses, maxsize 4096: 1308 misses; unbounded: 1308; unbounded cache holds 20.6 M chars
+rybbit-io__rybbit: 10452 calls, 2028 distinct (src, lang); maxsize 8: 5810 misses, maxsize 64: 5806 misses, maxsize 256: 5799 misses, maxsize 1024: 5584 misses, maxsize 4096: 2028 misses; unbounded: 2028; unbounded cache holds 23.6 M chars
+
+hostile corpus (default and --untrusted):
+hostile_corpus: 4093 calls, 222 distinct (src, lang); maxsize 8: 629 misses, maxsize 64: 558 misses, maxsize 256: 222 misses, maxsize 1024: 222 misses, maxsize 4096: 222 misses; unbounded: 222; unbounded cache holds 20.7 M chars
+
+Totals over the work folder's repos: 106,456 calls; 61,593 misses with maxsize 8; 22,999 distinct; largest scan 23.6 M chars (rybbit).
+Findings with the fix (views-cache): IDENTICAL to baseline_main_da9a499, 32 scans, 182,904 findings, built and package.
+rybbit with the fix: 2028 computations (was 5810 misses), 2028 kept, 23.6 M chars of 64 M budget

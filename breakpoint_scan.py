@@ -874,9 +874,34 @@ TOKEN_RX = {
 }
 
 
-@functools.lru_cache(maxsize=8)  # one file is viewed by many checks; equal strings must also be the same object
+# One file is viewed by many checks, and project checks walk every file in turn, so an LRU smaller than the file count
+# misses on every call (an LRU of 8 missed 61,593 of 106,456 lookups on the regression corpus; 22,999 were distinct).
+# Kept until VIEWS_BUDGET characters, then new files are computed but not kept: under looping access that still hits
+# for the kept share, where an evicting LRU would hit for none. The largest corpus scan needs 23.6 M characters.
+# ponytail: one budget for the whole process (kept files stay until it exits); a per-scan cache if a process
+# ever runs many large scans.
+VIEWS_BUDGET = 64_000_000
+_views_kept: dict[tuple[str, str], tuple[str, str]] = {}
+_views_chars = 0
+
+
 def views(src: str, lang: str) -> tuple[str, str]:
-    """(code, code+strings): src with strings+comments / comments only blanked, line structure intact."""
+    """(code, code+strings): src with strings+comments / comments only blanked, line structure intact. Equal inputs
+    give the same tuple object while it is kept."""
+    global _views_chars
+    key = (src, lang)
+    kept = _views_kept.get(key)
+    if kept is not None:
+        return kept
+    out = _views(src, lang)
+    size = 0 if out[0] is src else 2 * len(src)
+    if _views_chars + size <= VIEWS_BUDGET:
+        _views_kept[key] = out
+        _views_chars += size
+    return out
+
+
+def _views(src: str, lang: str) -> tuple[str, str]:
     rx = TOKEN_RX.get(lang)
     if rx is None:
         return src, src
