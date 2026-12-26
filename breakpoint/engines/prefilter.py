@@ -82,3 +82,9 @@ def live_rules(rules: list[Row], text_of: Callable[[str], str]) -> list[Row]:
     """The rules (pattern first, rule ID third) that can match in the text text_of(rule ID) gives."""
     lowered: dict[int, str] = {}
     return [r for r in rules if may_match(r[0], text_of(r[2]), lowered)]
+
+
+def live_in(rows: Sequence[Row], text: str, at: int) -> list[Row]:
+    """The rows, in order, whose pattern (row[at]) can match in text."""
+    lowered: dict[int, str] = {}
+    return [r for r in rows if may_match(r[at], text, lowered)]

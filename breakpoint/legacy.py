@@ -55,7 +55,7 @@ from breakpoint.engines.javascript import (
     js_taint_index,
     js_tainted,
 )
-from breakpoint.engines.prefilter import live_rules
+from breakpoint.engines.prefilter import live_in, live_rules
 from breakpoint.engines.python import (
     dotted,
     grow,
@@ -1155,7 +1155,7 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
         for i, line in enumerate(lines, 1):
             test = test or i > rust_tests
             long = len(line) > 600  # minified code or data: provider formats are exact, the generic pattern is noise
-            for label, rx, sev in SECRET_RX:
+            for label, rx, sev in live_in(SECRET_RX, src, 1):
                 if long and label in (
                     "Hardcoded credential",
                     "Possible hardcoded credential",
