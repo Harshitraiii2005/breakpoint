@@ -46,3 +46,29 @@ extend-exclude = ["benchmark", "site"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+# Mutation testing (dev only, CI's `mutation` job): mutate breakpoint/core/ only, run the whole suite against the
+# package (BREAKPOINT_TARGET=package) in mutmut's copy of the repo.
+[tool.mutmut]
+source_paths = ["breakpoint/"]
+only_mutate = ["breakpoint/core/*"]
+mutate_only_covered_lines = true
+also_copy = ["breakpoint_scan.py", "tools/", "docs/", "benchmark/", ".github/", ".breakpoint.toml", "README.md",
+             "CHANGELOG.md", "RELEASES_PLANNED.md", "RELEASE_LOG.md", "QUALITY_LOG.md", "CONTRIBUTING.md",
+             "ARCHITECTURE.md", "SECURITY.md", "LICENSE", "requirements-dev.txt", "site/"]
+# Deselected in the mutation run only (the normal test jobs run all of them):
+# - two tests read source text, not behaviour, so mutmut's rewritten copy of core/ fails them before any mutant runs:
+#   the rule registry collects rule-ID-shaped strings (mutated strings look like IDs) and the build check compares
+#   breakpoint_scan.py with the package;
+# - six tests assert absolute time limits, which mutmut's per-call trampolines break (a clean run failed one at 989 ms).
+pytest_add_cli_args = [
+    "-p", "no:cacheprovider",
+    "--deselect", "test_breakpoint.py::test_rule_registry",
+    "--deselect", "test_breakpoint.py::test_single_file_is_built_from_the_package",
+    "--deselect", "test_breakpoint.py::test_stuck_workers_end_the_scan",
+    "--deselect", "test_breakpoint.py::test_new_checks_stay_fast_on_hostile_files",
+    "--deselect", "test_breakpoint.py::test_111_checks_stay_fast_on_hostile_files",
+    "--deselect", "test_breakpoint.py::test_agent_patterns_stay_fast",
+    "--deselect", "test_breakpoint.py::test_113_one_file_cannot_stall_or_abort_the_scan",
+    "--deselect", "test_breakpoint.py::test_113_hostile_text_does_not_stall_a_scan",
+]

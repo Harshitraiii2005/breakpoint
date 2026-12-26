@@ -1,0 +1,37 @@
+name: mutation
+
+# Mutation testing of breakpoint/core/ (mutmut, config in pyproject.toml [tool.mutmut]). Reports only: it fails no PR
+# and isn't a required check. Runs on demand, weekly, and on pull requests that change core/.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+  pull_request:
+    paths: ["breakpoint/core/**", "pyproject.toml", "requirements-mutation.txt", ".github/workflows/mutation.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m venv .mut && .mut/bin/pip install -q -r requirements-mutation.txt
+      - name: mutmut run (core/ only, whole suite against the package)
+        run: .mut/bin/mutmut run --max-children 4
+        env:
+          BREAKPOINT_TARGET: package
+      - if: always()
+        run: PATH="$PWD/.mut/bin:$PATH" .mut/bin/python tools/mutation_report.py mutants | tee -a "$GITHUB_STEP_SUMMARY" mutation.md
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            mutation.md
+            mutants/**/*.meta
