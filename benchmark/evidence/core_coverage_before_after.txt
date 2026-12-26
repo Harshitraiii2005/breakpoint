@@ -1,0 +1,80 @@
+core/ branch coverage, measured like tools/scoreboard.py (package mode, subprocesses and pool workers included), with
+benchmark/evidence/core_coverage.py run by the dev venv's Python. Before: main ba16123. After: core-coverage (4 new tests, no code change).
+
+== before (main ba16123)
+tests ok 98 rc 0; overall 92.41%; core/ 89.11%
+
+breakpoint/core/__init__.py: stmts 0 missed 0; branches 0 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/budget.py: stmts 28 missed 2; branches 8 missed 2
+  missing lines: [34, 35]
+  missing branches: [[24, -19], [31, -28]]
+
+breakpoint/core/config.py: stmts 54 missed 4; branches 26 missed 5
+  missing lines: [21, 33, 41, 55]
+  missing branches: [[20, 21], [32, 33], [40, 41], [43, 50], [54, 55]]
+
+breakpoint/core/files.py: stmts 88 missed 3; branches 22 missed 1
+  missing lines: [226, 228, 229]
+  missing branches: [[225, 226]]
+
+breakpoint/core/git.py: stmts 58 missed 2; branches 22 missed 1
+  missing lines: [82, 83]
+  missing branches: [[106, 87]]
+
+breakpoint/core/model.py: stmts 35 missed 0; branches 2 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/net.py: stmts 25 missed 20; branches 4 missed 4
+  missing lines: [20, 21, 22, 23, 24, 25, 26, 27, 28, 34, 35, 36, 37, 38, 39, 45, 46, 47, 48, 49]
+  missing branches: [[35, 36], [35, 39], [46, 47], [46, 49]]
+
+breakpoint/core/pool.py: stmts 50 missed 2; branches 18 missed 3
+  missing lines: [73, 74]
+  missing branches: [[71, 73], [73, 63], [73, 74]]
+
+breakpoint/core/settings.py: stmts 10 missed 0; branches 0 missed 0
+  missing lines: []
+  missing branches: []
+
+== after (core-coverage)
+tests ok 102 rc 0; overall 93.03%; core/ 97.78%
+
+breakpoint/core/__init__.py: stmts 0 missed 0; branches 0 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/budget.py: stmts 28 missed 2; branches 8 missed 2
+  missing lines: [34, 35]
+  missing branches: [[24, -19], [31, -28]]
+
+breakpoint/core/config.py: stmts 54 missed 0; branches 26 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/files.py: stmts 88 missed 0; branches 22 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/git.py: stmts 58 missed 0; branches 22 missed 1
+  missing lines: []
+  missing branches: [[106, 87]]
+
+breakpoint/core/model.py: stmts 35 missed 0; branches 2 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/net.py: stmts 25 missed 0; branches 4 missed 0
+  missing lines: []
+  missing branches: []
+
+breakpoint/core/pool.py: stmts 50 missed 2; branches 18 missed 3
+  missing lines: [73, 74]
+  missing branches: [[71, 73], [73, 63], [73, 74]]
+
+breakpoint/core/settings.py: stmts 10 missed 0; branches 0 missed 0
+  missing lines: []
+  missing branches: []
