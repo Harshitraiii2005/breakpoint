@@ -12,29 +12,20 @@ import tomllib
 import unicodedata
 import warnings
 from collections import Counter, defaultdict
-from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
-from breakpoint.core.budget import OverBudget, Sources, arm, watch
 from breakpoint.core.files import (
     AGENT_CONFIG,
     AGENT_INSTRUCTIONS,
     CI_FILE,
     CODE_EXT,
-    CODE_LIMIT,
     JS_EXT,
-    K8S_WORKLOAD,
     LINE_LIMIT,
     TS_EXT,
-    config_file,
-    is_agent_file,
-    list_files,
     off_limits,
-    read_source,
 )
 from breakpoint.core.git import git_out, git_tree_holds
 from breakpoint.core.model import RANK, SEVERITIES, Route, Rule
-from breakpoint.core.pool import pool_map
 from breakpoint.core.settings import Settings
 from breakpoint.engines.formats import as_dict, as_list, load_jsonc
 from breakpoint.engines.go import (
@@ -92,8 +83,10 @@ from breakpoint.rules.base import LONG_LINES, RULES_BASE
 from breakpoint.rules.ci import RULES_CI, CiChecks
 from breakpoint.rules.deps import RULES_DEPS, DepsChecks
 from breakpoint.rules.docker import RULES_DOCKER, DockerChecks
+from breakpoint.rules.engine import Engine, scan_file
 from breakpoint.rules.infra import RULES_INFRA, InfraChecks
 from breakpoint.rules.probe import RULES_PROBE, ProbeChecks
+from breakpoint.rules.registry import declare
 
 FAKE_VALUE = re.compile(r"(?i)1234|abcdef|canary|fake|test|dummy|expose|not[-_]?real")  # in a test file, not a real key
 SEED_DATA = re.compile(
@@ -691,10 +684,6 @@ RE_NEST_CTRL = re.compile(
     r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]{0,300}?path\s*:\s*["'`]([^"'`]*)["'`][^}]{0,300}\})?"""
 )
 RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*+(?:["'`]([^"'`]*)["'`]\s*+)?\)""")
-ENV_SECRET = re.compile(
-    r"(?im)^[ \t]*(?:export\s+)?\w{0,60}(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|"
-    r"DATABASE_URL)\w{0,60}\s*=\s*['\"]?[^\s'\"#]"
-)
 SERVER_PATH = re.compile(
     r"(?:^|/)(?:server|pages/api|app/api)/|^backend/|\.server\.\w+$"
 )  # casdoor's web/src/backend/ is a client
@@ -1000,32 +989,7 @@ def unpinned_launch(command, args):
 def scan_one(args):
     """Per-file checks. Module-level so it can run in a worker process."""
     root, p, src, trust, file_budget, pass_budget = args  # budgets only: they cross into worker processes
-    sc = Scanner(root, trust=trust, settings=Settings(file_budget, pass_budget))
-    sc.text[p] = src
-    watch()
-    try:
-        arm(sc.settings.file_budget)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
-            sc.check_secrets(p, src)
-            if not is_agent_file(sc.rel(p)):  # agent files get the stricter AGENT-HIDDEN-TEXT check instead
-                sc.check_hidden_unicode(p, src)
-            if sc.generated(p, src):
-                return sc.findings, sc.ignored
-            if p.suffix == ".py":
-                sc.check_python(p, src)
-            if p.suffix in CODE_EXT:
-                sc.check_lines(p, src)
-            if p.suffix in JS_EXT:
-                sc.check_js_multiline(p, src)
-            if p.suffix == ".go":
-                sc.check_go_multiline(p, src)
-    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
-        arm(0)
-        sc.gave_up(p, e)
-    finally:
-        arm(0)
-    return sc.findings, sc.ignored
+    return scan_file(Scanner(root, trust=trust, settings=Settings(file_budget, pass_budget)), p, src)
 
 
 # ---------------------------------------------------------------- command wrappers: one call level
@@ -1173,84 +1137,8 @@ def py_some_auth(src):
     )
 
 
-class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
-    # ------------------------------------------------------------ run
-    def run_static(self, jobs=1):
-        watch()
-        self.phase("indexing repository")
-        self.files = list_files(self.root, self.exclude, self.trust)
-        self.names = {p.name for p in self.files}
-        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), []
-        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
-        self.files = [p for p in self.files if p not in closed]
-        for p in [*closed, *self.files]:
-            s, problem = (None, closed[p]) if p in closed else read_source(p)
-            if s is not None and len(s) <= CODE_LIMIT:
-                self.text[p] = s
-                if problem:
-                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
-                continue
-            if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
-                self.text[p] = s
-                try:
-                    arm(self.settings.file_budget)
-                    self.check_secrets(p, s)
-                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
-                    arm(0)
-                    self.gave_up(p, e)
-                finally:
-                    arm(0)
-                del self.text[p]
-                self.lines.pop(p, None)
-                problem = (
-                    f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
-                    f"only the secrets check ran"
-                )
-            if problem:
-                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
-        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
-            self.add(
-                "INFO",
-                "BREAKPOINT-SKIPPED",
-                None,
-                0,
-                f"{len(other)} non-source, binary or minified files were not "
-                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
-            )
-        self.stats["files"] = len(self.text)
-
-        budgets = self.settings.file_budget, self.settings.pass_budget
-        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
-        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
-        self.phase(
-            f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
-        )
-        results, missing = None, 0
-        if parallel:
-            try:
-                results, missing = pool_map(scan_one, items, jobs, self.settings.worker_timeout)
-            except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
-                results = None
-        for fs, ignored in results if results is not None else map(scan_one, items):
-            self.ignored += ignored
-            for f in fs:
-                self.push(f)
-        if missing:
-            return self.end_early(missing)
-        self.guarded(self.check_js_unawaited)
-        self.guarded(self.drop_go_non_errors)
-        self.guarded(self.check_cmd_wrappers)
-        self.phase("API surface + frontend/backend contract")
-        self.guarded(self.extract_routes)
-        self.guarded(self.check_auth_consistency)
-        self.guarded(self.extract_calls)
-        self.guarded(self.check_api)
-        self.phase("deployment, config, dependencies")
-        self.guarded(self.check_deploy)
-        self.phase("AI coding agent files (instructions, hooks, MCP, auto-approve)")
-        self.guarded(self.check_agents)
-        self.stats["routes"] = len(self.routes)
-        self.stats["calls"] = len(self.calls)
+class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+    worker = staticmethod(scan_one)
 
     # ------------------------------------------------------------ secrets
     def check_secrets(self, p, src):
@@ -4157,7 +4045,8 @@ class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiRe
                     )
 
     # ------------------------------------------------------------ deployment
-    def check_deploy(self):
+    def deploy_setup(self):
+        """What the deploy kinds' checks read, for the whole scan (rules/legacy_passes.check_deploy)."""
         root = self.root
         self.compose_health = self.compose_health_targets()
         self.workspace_pkgs = set()  # names of the packages that live in this repo
@@ -4169,74 +4058,14 @@ class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiRe
                     name = None
                 if isinstance(name, str):
                     self.workspace_pkgs.add(name)
-        git_tracked = set()
+        self.git_tracked = set()
         if (root / ".git").exists():
             with contextlib.suppress(OSError, subprocess.SubprocessError):
-                git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
+                self.git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
+
+    def deploy_tail(self):
+        root = self.root
         gi = self.text.get(root / ".gitignore")
-        for p, src in self.text.budgeted():
-            n = p.name
-            rel = self.rel(p)
-            if (
-                (rel.startswith(".github/workflows/")
-                and p.suffix in (".yml", ".yaml"))
-                or n in ("action.yml", "action.yaml")
-            ):
-                self.check_workflow(p, src)  # a composite action's run: steps are workflow scripts too
-            elif n.startswith("Jenkinsfile") or n.lower().endswith(".jenkinsfile") or p.suffix == ".groovy":
-                self.check_jenkins(p, src)
-            elif n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml")):
-                self.check_gitlab(p, src)
-            elif CI_FILE.search(rel):
-                self.ci_curl_pipe(p, src)
-            elif n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
-                self.check_dockerfile(p, src)
-            elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
-                self.check_compose(p, src)
-            elif p.suffix == ".tf":
-                self.check_terraform(p, src)
-            elif p.suffix in (".yml", ".yaml") and K8S_WORKLOAD.search(src):
-                self.check_k8s(p, src)
-            elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
-                rel = self.rel(p)
-                if rel in git_tracked:
-                    if ENV_SECRET.search(src):  # only public build URLs: nothing to rotate
-                        self.add(
-                            "CRITICAL",
-                            "DEPLOY-ENV-TRACKED",
-                            p,
-                            1,
-                            f"{rel} is tracked by git: secrets are in history",
-                            "git rm --cached, rotate every secret in it",
-                        )
-                elif gi is None or not re.search(r"(?m)^[ \t]*/?\.env", gi):
-                    self.add(
-                        "HIGH",
-                        "DEPLOY-ENV-NOT-IGNORED",
-                        p,
-                        1,
-                        f"{rel} exists but .gitignore does not exclude .env",
-                        "Add .env* to .gitignore before the first commit",
-                    )
-            elif n.startswith("requirements") and n.endswith(".txt"):
-                for i, line in enumerate(src.splitlines(), 1):
-                    s = line.strip()
-                    if not s or s.startswith(("#", "-")) or "==" in s or " @ " in s or s.startswith("git+"):
-                        continue
-                    self.add(
-                        "LOW",
-                        "DEP-UNPINNED",
-                        p,
-                        i,
-                        f"'{s}' is not pinned to an exact version",
-                        "Pin with == (or use a lockfile) for reproducible deploys",
-                    )
-            elif n == "package.json":
-                self.check_package_json(p, src)
-            elif n == "pyproject.toml" and not {"uv.lock", "poetry.lock", "pdm.lock"} & {
-                q.name for q in self.files if q.parent == p.parent
-            }:
-                self.check_pyproject(p, src)
         if gi is None and (root / ".git").exists():
             self.add("HIGH", "DEPLOY-NO-GITIGNORE", None, 0, "Git repo with no .gitignore")
         if not any(self.is_test(p) for p in self.text):
@@ -4922,7 +4751,7 @@ RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
 
 # Every rule ID this file reports, with its metadata. test_rule_registry keeps it in step with the code:
 # the same IDs as rule_ids(), and a severity at least as high as any the code gives the rule.
-RULES = {
+declare({
     "AGENT-AUTO-APPROVE": Rule(
         "HIGH",
         862,
@@ -5505,7 +5334,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER)
 
 
 def rule_ids():

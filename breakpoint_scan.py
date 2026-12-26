@@ -29,10 +29,12 @@ import difflib
 import fnmatch
 import functools
 import hashlib
+import importlib
 import itertools
 import json
 import multiprocessing
 import os
+import pkgutil
 import re
 import signal
 import stat
@@ -53,7 +55,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import FrameType
-from typing import Any, TypeVar, TypedDict
+from typing import Any, Protocol, TypeVar, TypedDict
 
 
 # --- breakpoint/__init__.py ---
@@ -1003,6 +1005,12 @@ def split_args(code: str, strs: str, i: int) -> list[tuple[int, str]]:
     return out
 
 
+# --- breakpoint/rules/__init__.py ---
+if __package__:
+    for _m in sorted(m.name for m in pkgutil.iter_modules(__path__)):
+        importlib.import_module(f"{__name__}.{_m}")
+
+
 # --- breakpoint/core/files.py ---
 JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
 TS_EXT = {".ts", ".tsx"}
@@ -1117,6 +1125,37 @@ CI_FILE = re.compile(
 )
 
 
+COMPOSE_NAME = re.compile(r"(docker-)?compose.*\.ya?ml$")
+ENV_NAME = re.compile(r"\.env(\.(local|production|prod|staging|development))?$")
+YAML = (".yml", ".yaml")
+
+
+def deploy_kind(rel: str, n: str, src: str) -> str | None:
+    """The deploy-phase kind of a file (rules.registry.DEPLOY_KINDS), or None."""
+    suffix, low = Path(n).suffix, n.lower()
+    if (rel.startswith(".github/workflows/") and suffix in YAML) or n in ("action.yml", "action.yaml"):
+        return "workflow"  # a composite action's run: steps are workflow scripts too
+    if n.startswith("Jenkinsfile") or low.endswith(".jenkinsfile") or suffix == ".groovy":
+        return "jenkins"
+    if n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and suffix in YAML):
+        return "gitlab"
+    if CI_FILE.search(rel):
+        return "ci-other"
+    if low == "dockerfile" or low.startswith("dockerfile.") or low.endswith(".dockerfile"):
+        return "dockerfile"
+    if COMPOSE_NAME.match(n):
+        return "compose"
+    if suffix == ".tf":
+        return "terraform"
+    if suffix in YAML and K8S_WORKLOAD.search(src):
+        return "k8s"
+    if ENV_NAME.match(n):
+        return "env"
+    if n.startswith("requirements") and n.endswith(".txt"):
+        return "requirements"
+    return {"package.json": "package-json", "pyproject.toml": "pyproject"}.get(n)
+
+
 def ci_config(rel: str, n: str, low: str, yaml: bool) -> bool:
     """CI workflows and actions, Jenkins, GitLab and other CI files."""
     return bool(
@@ -1143,7 +1182,7 @@ def deploy_config(n: str, low: str, yaml: bool, src: str | None) -> bool:
 
 
 def config_file(rel: str, src: str | None) -> bool:
-    """A file one of the config checks reads whole (the chain in Scanner.check_deploy)."""
+    """A file one of the config checks reads whole (see deploy_kind)."""
     n = rel.rpartition("/")[2]
     low, yaml = n.lower(), n.endswith((".yml", ".yaml"))
     return ci_config(rel, n, low, yaml) or deploy_config(n, low, yaml, src)
@@ -2132,6 +2171,83 @@ def to_sarif(fs):
     }
 
 
+# --- breakpoint/rules/registry.py ---
+RULES: dict[str, Rule] = {}
+
+# File kinds, in the order the engine runs them on one file. Worker kinds come from the suffix (a .py file is "python"
+# and "code"); "any" runs before the generated-file gate, the others after it. Deploy kinds come from
+# core.files.deploy_kind, at most one per file, inside the deploy phase.
+WORKER_KINDS = ("any", "python", "code", "js", "go")
+DEPLOY_KINDS = (
+    "workflow",
+    "jenkins",
+    "gitlab",
+    "ci-other",
+    "dockerfile",
+    "compose",
+    "terraform",
+    "k8s",
+    "env",
+    "requirements",
+    "package-json",
+    "pyproject",
+)
+# Project phases in run order, with the progress line each one prints first.
+PHASES = {
+    "cross-file": None,
+    "api": "API surface + frontend/backend contract",
+    "deploy": "deployment, config, dependencies",
+    "agents": "AI coding agent files (instructions, hooks, MCP, auto-approve)",
+}
+assert not PHASES.keys() & {*WORKER_KINDS, *DEPLOY_KINDS}, "checks(where) needs kinds and phases apart"
+LEGACY: frozenset[str] = frozenset()
+
+Fn = Callable[[Any], None]
+
+
+@dataclass(frozen=True)
+class Check:
+    fn: Fn
+    where: str  # a file kind or a phase
+    emits: frozenset[str]
+    oversized: bool = False  # also runs, in the index phase, on files too big for the code checks
+
+
+CHECKS: list[Check] = []
+
+
+def declare(rules: dict[str, Rule]) -> dict[str, Rule]:
+    twice = rules.keys() & RULES.keys()
+    if twice:
+        raise ValueError(f"rule IDs declared twice: {sorted(twice)}")
+    RULES.update(rules)
+    return rules
+
+
+def register(where: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
+    def add(fn: Fn) -> Fn:
+        CHECKS.append(Check(fn, where, frozenset(emits), oversized))
+        return fn
+
+    return add
+
+
+def file_check(kind: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
+    if kind not in WORKER_KINDS + DEPLOY_KINDS:
+        raise ValueError(f"unknown file kind {kind!r}")
+    return register(kind, emits, oversized)
+
+
+def project_check(phase: str, emits: set[str] | frozenset[str]) -> Callable[[Fn], Fn]:
+    if phase not in PHASES:
+        raise ValueError(f"unknown phase {phase!r}")
+    return register(phase, emits)
+
+
+def checks(where: str) -> list[Check]:
+    return [c for c in CHECKS if c.where == where]
+
+
 # --- breakpoint/core/config.py ---
 CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
 
@@ -2198,6 +2314,108 @@ def write_baseline(path: str | Path, findings: Iterable[Finding]) -> int:
 
 def load_baseline(path: str | Path) -> Counter[str]:
     return Counter(r["fp"] for r in json.loads(Path(path).read_text(encoding="utf-8"))["findings"])
+
+
+# --- breakpoint/core/context.py ---
+class Scan(Protocol):
+    """The scanner state the contexts read (rules.base.ScanBase has it)."""
+
+    root: Path
+    settings: Settings
+    text: Sources
+    files: list[Path]
+    names: set[str]
+
+    def rel(self, p: Path | str) -> str: ...
+    def is_test(self, p: Path | str) -> bool: ...
+    def generated(self, p: Path, src: str) -> bool: ...
+    def add(self, sev: str, rule: str, path: Path | None, line: int | None, msg: str, fix: str = "") -> None: ...
+
+
+class Undeclared(Exception):
+    """A check reported a rule ID it didn't declare in emits."""
+
+
+def declared(emits: frozenset[str], rule: str) -> str:
+    if rule not in emits:
+        raise Undeclared(f"{rule} is not in this check's emits")
+    return rule
+
+
+class ProjectContext:
+    def __init__(self, scan: Scan) -> None:
+        self._scan = scan
+        self.emits: frozenset[str] = frozenset()  # the running check's, set by the engine
+
+    @property
+    def legacy(self) -> Any:
+        """The Scanner, for the wrappers in rules/legacy_passes.py only; it goes with the last of them."""
+        return self._scan
+
+    @property
+    def root(self) -> Path:
+        return self._scan.root
+
+    @property
+    def files(self) -> list[Path]:
+        """Every listed file, the ones the index didn't read included."""
+        return self._scan.files
+
+    @property
+    def names(self) -> set[str]:
+        return self._scan.names
+
+    @property
+    def settings(self) -> Settings:
+        return self._scan.settings
+
+    @property
+    def text(self) -> Sources:
+        return self._scan.text
+
+    def rel(self, p: Path | str) -> str:
+        return self._scan.rel(p)
+
+    def is_test(self, p: Path | str) -> bool:
+        return self._scan.is_test(p)
+
+    def add(self, sev: str, rule: str, path: Path | None, line: int | None, msg: str, fix: str = "") -> None:
+        self._scan.add(sev, declared(self.emits, rule), path, line, msg, fix)
+
+
+class FileContext:
+    def __init__(self, scan: Scan, path: Path, src: str, project: ProjectContext | None = None) -> None:
+        self._scan, self._project = scan, project
+        self.path, self.src, self.settings = path, src, scan.settings
+        self.emits: frozenset[str] = frozenset()
+
+    @property
+    def legacy(self) -> Any:
+        """The Scanner, for the wrappers in rules/legacy_passes.py only; it goes with the last of them."""
+        return self._scan
+
+    @property
+    def rel(self) -> str:
+        return self._scan.rel(self.path)
+
+    @property
+    def project(self) -> ProjectContext:
+        """The scan's ProjectContext, in the deploy phase only: a worker process holds one file."""
+        if self._project is None:
+            raise RuntimeError("a worker-phase file check has no project access")
+        return self._project
+
+    def lines(self) -> list[str]:
+        return self.src.splitlines()
+
+    def is_test(self) -> bool:
+        return self._scan.is_test(self.path)
+
+    def generated(self) -> bool:
+        return self._scan.generated(self.path, self.src)
+
+    def add(self, sev: str, rule: str, line: int | None, msg: str, fix: str = "") -> None:
+        self._scan.add(sev, declared(self.emits, rule), self.path, line, msg, fix)
 
 
 # --- breakpoint/rules/base.py ---
@@ -2415,7 +2633,7 @@ class ScanBase:
         )
         self.stats["not_analyzed"], self.ended = missing, True
 
-    def guarded(self, check: Callable[[], Out]) -> Out | None:
+    def guarded(self, check: Callable[..., Out], *args: object) -> Out | None:
         """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check
         starts over,
         so the other files are still checked (findings are kept once, however often they are found)."""
@@ -2424,7 +2642,7 @@ class ScanBase:
             for _ in range(20):
                 try:
                     arm(self.settings.pass_budget)
-                    return check()
+                    return check(*args)
                 except (Exception, OverBudget) as e:
                     arm(0)
                     del self.routes[routes:], self.calls[calls:]
@@ -3070,7 +3288,6 @@ RULES_DOCKER = {
 }
 
 NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
-COMPOSE_NAME = re.compile(r"(docker-)?compose.*\.ya?ml$")
 
 
 def unpinned_tag(image: str) -> bool:
@@ -3318,6 +3535,127 @@ class DockerChecks(ScanBase):
                     d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
                     out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
         return out
+
+
+# --- breakpoint/rules/engine.py ---
+Results = tuple[list[Finding], int]
+
+
+def worker_kinds(suffix: str) -> list[str]:
+    """The kinds a file's suffix gives it after the generated-file gate, in run order (WORKER_KINDS)."""
+    hits = ("python", suffix == ".py"), ("code", suffix in CODE_EXT), ("js", suffix in JS_EXT), ("go", suffix == ".go")
+    return [kind for kind, hit in hits if hit]
+
+
+def run_checks(ctx: FileContext, todo: list[Check]) -> None:
+    for c in todo:
+        ctx.emits = c.emits
+        c.fn(ctx)
+
+
+def scan_file(sc: ScanBase, p: Path, src: str) -> Results:
+    """The file checks on one file, in a scanner that holds only it (a worker process's)."""
+    sc.text[p] = src
+    watch()
+    try:
+        arm(sc.settings.file_budget)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
+            ctx = FileContext(sc, p, src)
+            run_checks(ctx, checks("any"))
+            if sc.generated(p, src):
+                return sc.findings, sc.ignored
+            for kind in worker_kinds(p.suffix):
+                run_checks(ctx, checks(kind))
+    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
+        arm(0)
+        sc.gave_up(p, e)
+    finally:
+        arm(0)
+    return sc.findings, sc.ignored
+
+
+class Engine(ScanBase):
+    # the module-level function a worker process runs on (root, path, text, trust, file budget, pass budget)
+    worker: Callable[[tuple[Any, ...]], Results]
+
+    def index(self) -> list[str]:
+        """Read every listed file into self.text; returns the ones left out as data, assets or bundles."""
+        self.files = list_files(self.root, self.exclude, self.trust)
+        self.names = {p.name for p in self.files}
+        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), list[str]()
+        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
+        self.files = [p for p in self.files if p not in closed]
+        for p in [*closed, *self.files]:
+            s, problem = (None, closed[p]) if p in closed else read_source(p)
+            if s is not None and len(s) <= CODE_LIMIT:
+                self.text[p] = s
+                if problem:
+                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
+                continue
+            if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
+                self.text[p] = s
+                try:
+                    arm(self.settings.file_budget)
+                    run_checks(FileContext(self, p, s), [c for c in checks("any") if c.oversized])
+                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
+                    arm(0)
+                    self.gave_up(p, e)
+                finally:
+                    arm(0)
+                del self.text[p]
+                self.lines.pop(p, None)
+                problem = (
+                    f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
+                    f"only the secrets check ran"
+                )
+            if problem:
+                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
+        return other
+
+    def run_static(self, jobs: int = 1) -> None:
+        watch()
+        self.phase("indexing repository")
+        other = self.index()
+        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
+            self.add(
+                "INFO",
+                "BREAKPOINT-SKIPPED",
+                None,
+                0,
+                f"{len(other)} non-source, binary or minified files were not "
+                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
+            )
+        self.stats["files"] = len(self.text)
+
+        budgets = self.settings.file_budget, self.settings.pass_budget
+        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
+        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
+        self.phase(
+            f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
+        )
+        results, missing = None, 0
+        if parallel:
+            try:
+                results, missing = pool_map(self.worker, items, jobs, self.settings.worker_timeout)
+            except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
+                results = None
+        for fs, ignored in results if results is not None else map(self.worker, items):
+            self.ignored += ignored
+            for f in fs:
+                self.push(f)
+        if missing:
+            self.end_early(missing)
+            return
+        project = ProjectContext(self)
+        for phase, label in PHASES.items():
+            if label:
+                self.phase(label)
+            for c in checks(phase):
+                project.emits = c.emits
+                self.guarded(c.fn, project)
+        self.stats["routes"] = len(self.routes)
+        self.stats["calls"] = len(self.calls)
 
 
 # --- breakpoint/rules/infra.py ---
@@ -4507,10 +4845,6 @@ RE_NEST_CTRL = re.compile(
     r"""@Controller\(\s*(?:["'`]([^"'`]*)["'`]|\{[^}]{0,300}?path\s*:\s*["'`]([^"'`]*)["'`][^}]{0,300}\})?"""
 )
 RE_NEST_ROUTE = re.compile(r"""@(Get|Post|Put|Patch|Delete|All)\(\s*+(?:["'`]([^"'`]*)["'`]\s*+)?\)""")
-ENV_SECRET = re.compile(
-    r"(?im)^[ \t]*(?:export\s+)?\w{0,60}(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|"
-    r"DATABASE_URL)\w{0,60}\s*=\s*['\"]?[^\s'\"#]"
-)
 SERVER_PATH = re.compile(
     r"(?:^|/)(?:server|pages/api|app/api)/|^backend/|\.server\.\w+$"
 )  # casdoor's web/src/backend/ is a client
@@ -4816,32 +5150,7 @@ def unpinned_launch(command, args):
 def scan_one(args):
     """Per-file checks. Module-level so it can run in a worker process."""
     root, p, src, trust, file_budget, pass_budget = args  # budgets only: they cross into worker processes
-    sc = Scanner(root, trust=trust, settings=Settings(file_budget, pass_budget))
-    sc.text[p] = src
-    watch()
-    try:
-        arm(sc.settings.file_budget)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
-            sc.check_secrets(p, src)
-            if not is_agent_file(sc.rel(p)):  # agent files get the stricter AGENT-HIDDEN-TEXT check instead
-                sc.check_hidden_unicode(p, src)
-            if sc.generated(p, src):
-                return sc.findings, sc.ignored
-            if p.suffix == ".py":
-                sc.check_python(p, src)
-            if p.suffix in CODE_EXT:
-                sc.check_lines(p, src)
-            if p.suffix in JS_EXT:
-                sc.check_js_multiline(p, src)
-            if p.suffix == ".go":
-                sc.check_go_multiline(p, src)
-    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
-        arm(0)
-        sc.gave_up(p, e)
-    finally:
-        arm(0)
-    return sc.findings, sc.ignored
+    return scan_file(Scanner(root, trust=trust, settings=Settings(file_budget, pass_budget)), p, src)
 
 
 # ---------------------------------------------------------------- command wrappers: one call level
@@ -4989,84 +5298,8 @@ def py_some_auth(src):
     )
 
 
-class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
-    # ------------------------------------------------------------ run
-    def run_static(self, jobs=1):
-        watch()
-        self.phase("indexing repository")
-        self.files = list_files(self.root, self.exclude, self.trust)
-        self.names = {p.name for p in self.files}
-        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), []
-        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
-        self.files = [p for p in self.files if p not in closed]
-        for p in [*closed, *self.files]:
-            s, problem = (None, closed[p]) if p in closed else read_source(p)
-            if s is not None and len(s) <= CODE_LIMIT:
-                self.text[p] = s
-                if problem:
-                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
-                continue
-            if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
-                self.text[p] = s
-                try:
-                    arm(self.settings.file_budget)
-                    self.check_secrets(p, s)
-                except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
-                    arm(0)
-                    self.gave_up(p, e)
-                finally:
-                    arm(0)
-                del self.text[p]
-                self.lines.pop(p, None)
-                problem = (
-                    f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
-                    f"only the secrets check ran"
-                )
-            if problem:
-                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
-        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
-            self.add(
-                "INFO",
-                "BREAKPOINT-SKIPPED",
-                None,
-                0,
-                f"{len(other)} non-source, binary or minified files were not "
-                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
-            )
-        self.stats["files"] = len(self.text)
-
-        budgets = self.settings.file_budget, self.settings.pass_budget
-        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
-        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
-        self.phase(
-            f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
-        )
-        results, missing = None, 0
-        if parallel:
-            try:
-                results, missing = pool_map(scan_one, items, jobs, self.settings.worker_timeout)
-            except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
-                results = None
-        for fs, ignored in results if results is not None else map(scan_one, items):
-            self.ignored += ignored
-            for f in fs:
-                self.push(f)
-        if missing:
-            return self.end_early(missing)
-        self.guarded(self.check_js_unawaited)
-        self.guarded(self.drop_go_non_errors)
-        self.guarded(self.check_cmd_wrappers)
-        self.phase("API surface + frontend/backend contract")
-        self.guarded(self.extract_routes)
-        self.guarded(self.check_auth_consistency)
-        self.guarded(self.extract_calls)
-        self.guarded(self.check_api)
-        self.phase("deployment, config, dependencies")
-        self.guarded(self.check_deploy)
-        self.phase("AI coding agent files (instructions, hooks, MCP, auto-approve)")
-        self.guarded(self.check_agents)
-        self.stats["routes"] = len(self.routes)
-        self.stats["calls"] = len(self.calls)
+class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+    worker = staticmethod(scan_one)
 
     # ------------------------------------------------------------ secrets
     def check_secrets(self, p, src):
@@ -7973,7 +8206,8 @@ class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiRe
                     )
 
     # ------------------------------------------------------------ deployment
-    def check_deploy(self):
+    def deploy_setup(self):
+        """What the deploy kinds' checks read, for the whole scan (rules/legacy_passes.check_deploy)."""
         root = self.root
         self.compose_health = self.compose_health_targets()
         self.workspace_pkgs = set()  # names of the packages that live in this repo
@@ -7985,74 +8219,14 @@ class Scanner(DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiRe
                     name = None
                 if isinstance(name, str):
                     self.workspace_pkgs.add(name)
-        git_tracked = set()
+        self.git_tracked = set()
         if (root / ".git").exists():
             with contextlib.suppress(OSError, subprocess.SubprocessError):
-                git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
+                self.git_tracked = set(git_out(root, "ls-files", "-z").split("\0")) if git_tree_holds(root) else set()
+
+    def deploy_tail(self):
+        root = self.root
         gi = self.text.get(root / ".gitignore")
-        for p, src in self.text.budgeted():
-            n = p.name
-            rel = self.rel(p)
-            if (
-                (rel.startswith(".github/workflows/")
-                and p.suffix in (".yml", ".yaml"))
-                or n in ("action.yml", "action.yaml")
-            ):
-                self.check_workflow(p, src)  # a composite action's run: steps are workflow scripts too
-            elif n.startswith("Jenkinsfile") or n.lower().endswith(".jenkinsfile") or p.suffix == ".groovy":
-                self.check_jenkins(p, src)
-            elif n.endswith(".gitlab-ci.yml") or (rel.startswith(".gitlab/") and p.suffix in (".yml", ".yaml")):
-                self.check_gitlab(p, src)
-            elif CI_FILE.search(rel):
-                self.ci_curl_pipe(p, src)
-            elif n.lower() == "dockerfile" or n.lower().startswith("dockerfile.") or n.lower().endswith(".dockerfile"):
-                self.check_dockerfile(p, src)
-            elif re.match(r"(docker-)?compose.*\.ya?ml$", n):
-                self.check_compose(p, src)
-            elif p.suffix == ".tf":
-                self.check_terraform(p, src)
-            elif p.suffix in (".yml", ".yaml") and K8S_WORKLOAD.search(src):
-                self.check_k8s(p, src)
-            elif re.match(r"\.env(\.(local|production|prod|staging|development))?$", n):
-                rel = self.rel(p)
-                if rel in git_tracked:
-                    if ENV_SECRET.search(src):  # only public build URLs: nothing to rotate
-                        self.add(
-                            "CRITICAL",
-                            "DEPLOY-ENV-TRACKED",
-                            p,
-                            1,
-                            f"{rel} is tracked by git: secrets are in history",
-                            "git rm --cached, rotate every secret in it",
-                        )
-                elif gi is None or not re.search(r"(?m)^[ \t]*/?\.env", gi):
-                    self.add(
-                        "HIGH",
-                        "DEPLOY-ENV-NOT-IGNORED",
-                        p,
-                        1,
-                        f"{rel} exists but .gitignore does not exclude .env",
-                        "Add .env* to .gitignore before the first commit",
-                    )
-            elif n.startswith("requirements") and n.endswith(".txt"):
-                for i, line in enumerate(src.splitlines(), 1):
-                    s = line.strip()
-                    if not s or s.startswith(("#", "-")) or "==" in s or " @ " in s or s.startswith("git+"):
-                        continue
-                    self.add(
-                        "LOW",
-                        "DEP-UNPINNED",
-                        p,
-                        i,
-                        f"'{s}' is not pinned to an exact version",
-                        "Pin with == (or use a lockfile) for reproducible deploys",
-                    )
-            elif n == "package.json":
-                self.check_package_json(p, src)
-            elif n == "pyproject.toml" and not {"uv.lock", "poetry.lock", "pdm.lock"} & {
-                q.name for q in self.files if q.parent == p.parent
-            }:
-                self.check_pyproject(p, src)
         if gi is None and (root / ".git").exists():
             self.add("HIGH", "DEPLOY-NO-GITIGNORE", None, 0, "Git repo with no .gitignore")
         if not any(self.is_test(p) for p in self.text):
@@ -8738,7 +8912,7 @@ RULE_ID = re.compile(r'"([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+|SECRET|TODO|AI)"')
 
 # Every rule ID this file reports, with its metadata. test_rule_registry keeps it in step with the code:
 # the same IDs as rule_ids(), and a severity at least as high as any the code gives the rule.
-RULES = {
+declare({
     "AGENT-AUTO-APPROVE": Rule(
         "HIGH",
         862,
@@ -9321,7 +9495,7 @@ RULES = {
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER)
 
 
 def rule_ids():
@@ -9337,6 +9511,186 @@ def rule_ids():
 
 
 # ---------------------------------------------------------------- output
+
+
+# --- breakpoint/rules/legacy_passes.py ---
+ENV_SECRET = re.compile(
+    r"(?im)^[ \t]*(?:export\s+)?\w{0,60}(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DSN|"
+    r"DATABASE_URL)\w{0,60}\s*=\s*['\"]?[^\s'\"#]"
+)
+
+
+# ------------------------------------------------------------ every file, in a worker
+@file_check("any", LEGACY, oversized=True)
+def check_secrets(ctx: FileContext) -> None:
+    ctx.legacy.check_secrets(ctx.path, ctx.src)
+
+
+@file_check("any", LEGACY)
+def check_hidden_unicode(ctx: FileContext) -> None:
+    if not is_agent_file(ctx.rel):  # agent files get the stricter AGENT-HIDDEN-TEXT check instead
+        ctx.legacy.check_hidden_unicode(ctx.path, ctx.src)
+
+
+@file_check("python", LEGACY)
+def check_python(ctx: FileContext) -> None:
+    ctx.legacy.check_python(ctx.path, ctx.src)
+
+
+@file_check("code", LEGACY)
+def check_lines(ctx: FileContext) -> None:
+    ctx.legacy.check_lines(ctx.path, ctx.src)
+
+
+@file_check("js", LEGACY)
+def check_js_multiline(ctx: FileContext) -> None:
+    ctx.legacy.check_js_multiline(ctx.path, ctx.src)
+
+
+@file_check("go", LEGACY)
+def check_go_multiline(ctx: FileContext) -> None:
+    ctx.legacy.check_go_multiline(ctx.path, ctx.src)
+
+
+# ------------------------------------------------------------ project phases
+@project_check("cross-file", LEGACY)
+def check_js_unawaited(ctx: ProjectContext) -> None:
+    ctx.legacy.check_js_unawaited()
+
+
+@project_check("cross-file", LEGACY)
+def drop_go_non_errors(ctx: ProjectContext) -> None:
+    ctx.legacy.drop_go_non_errors()
+
+
+@project_check("cross-file", LEGACY)
+def check_cmd_wrappers(ctx: ProjectContext) -> None:
+    ctx.legacy.check_cmd_wrappers()
+
+
+@project_check("api", LEGACY)
+def extract_routes(ctx: ProjectContext) -> None:
+    ctx.legacy.extract_routes()
+
+
+@project_check("api", LEGACY)
+def check_auth_consistency(ctx: ProjectContext) -> None:
+    ctx.legacy.check_auth_consistency()
+
+
+@project_check("api", LEGACY)
+def extract_calls(ctx: ProjectContext) -> None:
+    ctx.legacy.extract_calls()
+
+
+@project_check("api", LEGACY)
+def check_api(ctx: ProjectContext) -> None:
+    ctx.legacy.check_api()
+
+
+@project_check("deploy", LEGACY)
+def check_deploy(ctx: ProjectContext) -> None:
+    """Each file's deploy-kind checks, between the scan-wide setup and the scan-wide checks."""
+    ctx.legacy.deploy_setup()
+    for p, src in ctx.text.budgeted():
+        kind = deploy_kind(ctx.rel(p), p.name, src)
+        if kind:
+            run_checks(FileContext(ctx.legacy, p, src, ctx), checks(kind))
+    ctx.legacy.deploy_tail()
+
+
+@project_check("agents", LEGACY)
+def check_agents(ctx: ProjectContext) -> None:
+    ctx.legacy.check_agents()
+
+
+# ------------------------------------------------------------ deploy kinds
+@file_check("workflow", LEGACY)
+def check_workflow(ctx: FileContext) -> None:
+    ctx.legacy.check_workflow(ctx.path, ctx.src)
+
+
+@file_check("jenkins", LEGACY)
+def check_jenkins(ctx: FileContext) -> None:
+    ctx.legacy.check_jenkins(ctx.path, ctx.src)
+
+
+@file_check("gitlab", LEGACY)
+def check_gitlab(ctx: FileContext) -> None:
+    ctx.legacy.check_gitlab(ctx.path, ctx.src)
+
+
+@file_check("ci-other", LEGACY)
+def ci_curl_pipe(ctx: FileContext) -> None:
+    ctx.legacy.ci_curl_pipe(ctx.path, ctx.src)
+
+
+@file_check("dockerfile", LEGACY)
+def check_dockerfile(ctx: FileContext) -> None:
+    ctx.legacy.check_dockerfile(ctx.path, ctx.src)
+
+
+@file_check("compose", LEGACY)
+def check_compose(ctx: FileContext) -> None:
+    ctx.legacy.check_compose(ctx.path, ctx.src)
+
+
+@file_check("terraform", LEGACY)
+def check_terraform(ctx: FileContext) -> None:
+    ctx.legacy.check_terraform(ctx.path, ctx.src)
+
+
+@file_check("k8s", LEGACY)
+def check_k8s(ctx: FileContext) -> None:
+    ctx.legacy.check_k8s(ctx.path, ctx.src)
+
+
+@file_check("env", {"DEPLOY-ENV-TRACKED", "DEPLOY-ENV-NOT-IGNORED"})
+def check_env_file(ctx: FileContext) -> None:
+    gi = ctx.project.text.get(ctx.project.root / ".gitignore")
+    if ctx.rel in ctx.legacy.git_tracked:
+        if ENV_SECRET.search(ctx.src):  # only public build URLs: nothing to rotate
+            ctx.add(
+                "CRITICAL",
+                "DEPLOY-ENV-TRACKED",
+                1,
+                f"{ctx.rel} is tracked by git: secrets are in history",
+                "git rm --cached, rotate every secret in it",
+            )
+    elif gi is None or not re.search(r"(?m)^[ \t]*/?\.env", gi):
+        ctx.add(
+            "HIGH",
+            "DEPLOY-ENV-NOT-IGNORED",
+            1,
+            f"{ctx.rel} exists but .gitignore does not exclude .env",
+            "Add .env* to .gitignore before the first commit",
+        )
+
+
+@file_check("requirements", {"DEP-UNPINNED"})
+def check_requirements(ctx: FileContext) -> None:
+    for i, line in enumerate(ctx.lines(), 1):
+        s = line.strip()
+        if not s or s.startswith(("#", "-")) or "==" in s or " @ " in s or s.startswith("git+"):
+            continue
+        ctx.add(
+            "LOW",
+            "DEP-UNPINNED",
+            i,
+            f"'{s}' is not pinned to an exact version",
+            "Pin with == (or use a lockfile) for reproducible deploys",
+        )
+
+
+@file_check("package-json", LEGACY)
+def check_package_json(ctx: FileContext) -> None:
+    ctx.legacy.check_package_json(ctx.path, ctx.src)
+
+
+@file_check("pyproject", LEGACY)
+def check_pyproject(ctx: FileContext) -> None:
+    if not {"uv.lock", "poetry.lock", "pdm.lock"} & {q.name for q in ctx.project.files if q.parent == ctx.path.parent}:
+        ctx.legacy.check_pyproject(ctx.path, ctx.src)
 
 
 # --- breakpoint/cli.py ---

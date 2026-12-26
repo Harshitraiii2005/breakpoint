@@ -229,7 +229,7 @@ class ScanBase:
         )
         self.stats["not_analyzed"], self.ended = missing, True
 
-    def guarded(self, check: Callable[[], Out]) -> Out | None:
+    def guarded(self, check: Callable[..., Out], *args: object) -> Out | None:
         """Run a check that reads many files. A file it crashes or stalls on is reported and left out, and the check
         starts over,
         so the other files are still checked (findings are kept once, however often they are found)."""
@@ -238,7 +238,7 @@ class ScanBase:
             for _ in range(20):
                 try:
                     arm(self.settings.pass_budget)
-                    return check()
+                    return check(*args)
                 except (Exception, OverBudget) as e:
                     arm(0)
                     del self.routes[routes:], self.calls[calls:]

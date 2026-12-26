@@ -4,6 +4,7 @@ host-level access, unpinned images, literal passwords, exposed databases, restar
 import re
 from pathlib import Path
 
+from breakpoint.core.files import COMPOSE_NAME
 from breakpoint.core.model import Rule
 from breakpoint.engines.formats import compose_services
 from breakpoint.rules.base import ScanBase
@@ -89,7 +90,6 @@ RULES_DOCKER = {
 }
 
 NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
-COMPOSE_NAME = re.compile(r"(docker-)?compose.*\.ya?ml$")
 
 
 def unpinned_tag(image: str) -> bool:
