@@ -58,9 +58,9 @@ also_copy = ["breakpoint_scan.py", "tools/", "docs/", "benchmark/", ".github/", 
              "ARCHITECTURE.md", "SECURITY.md", "LICENSE", "requirements-dev.txt", "site/"]
 # Deselected in the mutation run only (the normal test jobs run all of them):
 # - three tests read source text or the checkout, not behaviour, so mutmut's rewritten copy of core/ fails them
-#   before any mutant runs: the rule registry collects rule-ID-shaped strings (mutated strings look like IDs) and the build check compares
-#   breakpoint_scan.py with the package; and the criterion-8 test copies the repo's git-tracked files, which mutmut's
-#   copy (mutants/, git-ignored) has none of;
+#   before any mutant runs: the rule registry collects rule-ID-shaped strings (mutated strings look like IDs), the
+#   build check compares breakpoint_scan.py with the package, and the criterion-8 test copies the repo's git-tracked
+#   files, which mutmut's copy (mutants/, git-ignored) has none of;
 # - six tests assert absolute time limits, which mutmut's per-call trampolines break (a clean run failed one at 989 ms).
 pytest_add_cli_args = [
     "-p", "no:cacheprovider",
