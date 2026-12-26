@@ -35,6 +35,11 @@ def main():
           if scored else f"no scored mutants ({len(codes)} mutants)")
     if other:
         print("\nNot scored, by mutmut exit code: " + ", ".join(f"{c}: {n}" for c, n in other.most_common()))
+    worst(survived)
+
+
+def worst(survived):
+    """The 10 functions with the most survivors, each with its first survivor's diff."""
     by_fn = Counter(k.rsplit("__mutmut_", 1)[0] for k in survived)
     print("\n### Functions with the most surviving mutants\n")
     for fn, n in by_fn.most_common(10):
