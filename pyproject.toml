@@ -57,14 +57,16 @@ also_copy = ["breakpoint_scan.py", "tools/", "docs/", "benchmark/", ".github/", 
              "CHANGELOG.md", "RELEASES_PLANNED.md", "RELEASE_LOG.md", "QUALITY_LOG.md", "CONTRIBUTING.md",
              "ARCHITECTURE.md", "SECURITY.md", "LICENSE", "requirements-dev.txt", "site/"]
 # Deselected in the mutation run only (the normal test jobs run all of them):
-# - two tests read source text, not behaviour, so mutmut's rewritten copy of core/ fails them before any mutant runs:
-#   the rule registry collects rule-ID-shaped strings (mutated strings look like IDs) and the build check compares
-#   breakpoint_scan.py with the package;
+# - three tests read source text or the checkout, not behaviour, so mutmut's rewritten copy of core/ fails them
+#   before any mutant runs: the rule registry collects rule-ID-shaped strings (mutated strings look like IDs), the
+#   build check compares breakpoint_scan.py with the package, and the criterion-8 test copies the repo's git-tracked
+#   files, which mutmut's copy (mutants/, git-ignored) has none of;
 # - six tests assert absolute time limits, which mutmut's per-call trampolines break (a clean run failed one at 989 ms).
 pytest_add_cli_args = [
     "-p", "no:cacheprovider",
     "--deselect", "test_breakpoint.py::test_rule_registry",
     "--deselect", "test_breakpoint.py::test_single_file_is_built_from_the_package",
+    "--deselect", "test_breakpoint.py::test_adding_a_rule_is_one_module_and_one_fixture",
     "--deselect", "test_breakpoint.py::test_stuck_workers_end_the_scan",
     "--deselect", "test_breakpoint.py::test_new_checks_stay_fast_on_hostile_files",
     "--deselect", "test_breakpoint.py::test_111_checks_stay_fast_on_hostile_files",
