@@ -95,7 +95,7 @@ def coverage():
             pth.unlink()
         tool("coverage", "combine", f"--rcfile={rc}", "-q")
         report = json.loads(tool("coverage", "json", f"--rcfile={rc}", "-o", "-").stdout)
-    ok = t.stdout.count("\nok ") + t.stdout.startswith("ok ")
+    passed = {line[3:].strip() for line in t.stdout.splitlines() if line.startswith("ok ")}
     total = report["totals"]["percent_covered"]
     core = [f["summary"] for name, f in report["files"].items() if "/core/" in name.replace("\\", "/")]
     core_pct = None
@@ -103,7 +103,7 @@ def coverage():
         hit = sum(s["covered_lines"] + s["covered_branches"] for s in core)
         all_ = sum(s["num_statements"] + s["num_branches"] for s in core)
         core_pct = 100 * hit / all_ if all_ else 100.0
-    return t.returncode, ok, total, core_pct
+    return t.returncode, passed, total, core_pct
 
 
 def rule_fixtures():
@@ -192,7 +192,7 @@ def row_ruff(n_ruff):
 
 
 def row_coverage():
-    rc, ok, total, core = coverage()
+    rc, passed, total, core = coverage()
     core_text = "doesn't exist yet" if core is None else f"{core:.1f}%"
     run_text = "" if rc == 0 else f" (test run exit {rc})"
     return (
@@ -200,7 +200,7 @@ def row_coverage():
         "≥ 90% overall, ≥ 95% core/",
         f"{total:.1f}% overall; core/ {core_text}{run_text}",
         total >= 90 and core is not None and core >= 95,
-    ), ok
+    ), passed
 
 
 def row_mutation():
@@ -213,13 +213,15 @@ def row_fixtures():
     return "Rules with positive and negative fixtures", "100%", f"{n_fixtured} of {n_rules}", n_fixtured == n_rules > 0
 
 
-def row_add_rule():
-    return (
-        "Adding a rule touches ≤ 2 files",
-        "proven via CONTRIBUTING.md",
-        "proved by hand with a sample rule; not done yet",
-        False,
-    )
+ADD_RULE_TEST = "test_adding_a_rule_is_one_module_and_one_fixture"
+
+
+def row_add_rule(passed):
+    """Met when the criterion-8 test passed in this run (ADR 0002, decision A): in a copy of the repo, one rule module
+    and one fixture folder, plus the two generated files, are all a new rule changes."""
+    ok = ADD_RULE_TEST in passed
+    how = "passed in this run" if ok else "did not pass in this run"
+    return "Adding a rule touches ≤ 2 files", "proven via CONTRIBUTING.md", f"`{ADD_RULE_TEST}` {how}", ok
 
 
 def row_ci(runs):
@@ -262,7 +264,7 @@ def main():
     fns, over15, over25 = complexity(files)
     n_mypy, mypy_codes = mypy_errors(typed)
     n_ruff, ruff_codes = ruff(files)
-    coverage_row, ok = row_coverage()
+    coverage_row, passed = row_coverage()
     runs = ci_times()
     rows = [
         row_size(files),
@@ -272,20 +274,18 @@ def main():
         coverage_row,
         row_mutation(),
         row_fixtures(),
-        row_add_rule(),
+        row_add_rule(passed),
         row_ci(runs),
         row_docs(),
     ]
     print(f"## Maintainability scoreboard: {sum(r[3] for r in rows)}/10\n")
-    print(f"Commit {commit}, `breakpoint_scan.py` sha256 {sha}. Tools: {versions}. Tests under coverage: {ok} ok.\n")
+    print(f"Commit {commit}, `breakpoint_scan.py` sha256 {sha}. Tools: {versions}.", end=" ")
+    print(f"Tests under coverage: {len(passed)} ok.\n")
     print("| # | Criterion | Target | Measured | Met |\n|---|---|---|---|---|")
     for i, (name, target, measured, met) in enumerate(rows, 1):
         print(f"| {i} | {name} | {target} | {measured} | {'**yes**' if met else 'no'} |")
     details(fns, mypy_codes, ruff_codes, runs)
-    print(
-        "\nCriterion 8 is proved by a sample-rule PR; criterion 6 needs rules/ and engines/. "
-        "Score: one point per criterion met."
-    )
+    print("\nCriterion 6 needs rules/ and engines/. Score: one point per criterion met.")
 
 
 if __name__ == "__main__":
