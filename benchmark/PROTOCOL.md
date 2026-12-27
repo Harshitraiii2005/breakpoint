@@ -297,3 +297,13 @@ Written and committed on 2026-12-17, before any holdout-5 candidate was checked 
 - **The rule decided in advance** is triggered for `JS-XSS-SINK` (0 of 9 right at MEDIUM and above). Not for SQL (1 labelled) or `API-NO-AUTH` (4 labelled).
 - **Disclosure:** 9 TPs are withheld in `holdout5_labels.csv`, not reported to the maintainers yet.
 - **Holdout 5 is used up.**
+
+## Lane 1 and holdout 6
+
+Written and committed on 2026-12-27, before any holdout-6 candidate was checked and before any lane-1 rule change (`SECRET` in dev, QA and seed files; vendored files; test files). The two lane-1 changes merged so far (#50, #52) are speed only: their findings are identical to `baseline_main_da9a499` in every CI run.
+
+- **Repos:** 8, two per web stack, chosen by `holdout6_select.py` with holdout 2's rule and seed 42. The candidates are holdout 5's unpicked passers plus the new names in the script, which were written before any of them was checked.
+- **Planted bugs:** the same 14 mutators as holdout 5, up to 20 each, drawn and committed before any lane-1 rule change.
+- **No scan before the freeze,** and no holdout-6 code is read until then.
+- **Measurement, done once, at the release candidate,** `main` at `0f0e4ec` (before lane 1) against the frozen candidate, static scans. Pools A and B as for holdout 5, version hidden, seed 42.
+- **Decided in advance:** each lane-1 rule change keeps every labelled TP in the dev sets, and is judged here. CRITICAL and HIGH precision must not drop, and planted-bug recall per mutator is reported. A real finding that the candidate drops or lowers is listed.
