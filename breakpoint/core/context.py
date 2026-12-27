@@ -1,6 +1,7 @@
 """What a registered check sees of a scan (ADR 0002): a FileContext per file, a ProjectContext per scan. Both are views
 of the scanner, which keeps the state."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -23,6 +24,9 @@ class Scan(Protocol):
     def add(self, sev: str, rule: str, path: Path | None, line: int | None, msg: str, fix: str = "") -> None: ...
 
 
+FACTS: dict[str, Callable[["ProjectContext"], Any]] = {}  # name -> how to compute it (rules.registry.fact)
+
+
 class Undeclared(Exception):
     """A check reported a rule ID it didn't declare in emits."""
 
@@ -37,6 +41,13 @@ class ProjectContext:
     def __init__(self, scan: Scan) -> None:
         self._scan = scan
         self.emits: frozenset[str] = frozenset()  # the running check's, set by the engine
+        self._facts: dict[str, Any] = {}
+
+    def fact(self, name: str) -> Any:
+        """A registered fact about the whole scan, computed the first time a check asks for it."""
+        if name not in self._facts:
+            self._facts[name] = FACTS[name](self)
+        return self._facts[name]
 
     @property
     def legacy(self) -> Any:

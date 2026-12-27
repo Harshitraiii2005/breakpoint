@@ -2280,83 +2280,6 @@ def to_sarif(fs):
     }
 
 
-# --- breakpoint/rules/registry.py ---
-RULES: dict[str, Rule] = {}
-
-# File kinds, in the order the engine runs them on one file. Worker kinds come from the suffix (a .py file is "python"
-# and "code"); "any" runs before the generated-file gate, the others after it. Deploy kinds come from
-# core.files.deploy_kind, at most one per file, inside the deploy phase.
-WORKER_KINDS = ("any", "python", "code", "js", "go")
-DEPLOY_KINDS = (
-    "workflow",
-    "jenkins",
-    "gitlab",
-    "ci-other",
-    "dockerfile",
-    "compose",
-    "terraform",
-    "k8s",
-    "env",
-    "requirements",
-    "package-json",
-    "pyproject",
-)
-# Project phases in run order, with the progress line each one prints first.
-PHASES = {
-    "cross-file": None,
-    "api": "API surface + frontend/backend contract",
-    "deploy": "deployment, config, dependencies",
-    "agents": "AI coding agent files (instructions, hooks, MCP, auto-approve)",
-}
-assert not PHASES.keys() & {*WORKER_KINDS, *DEPLOY_KINDS}, "checks(where) needs kinds and phases apart"
-LEGACY: frozenset[str] = frozenset()
-
-Fn = Callable[[Any], None]
-
-
-@dataclass(frozen=True)
-class Check:
-    fn: Fn
-    where: str  # a file kind or a phase
-    emits: frozenset[str]
-    oversized: bool = False  # also runs, in the index phase, on files too big for the code checks
-
-
-CHECKS: list[Check] = []
-
-
-def declare(rules: dict[str, Rule]) -> dict[str, Rule]:
-    twice = rules.keys() & RULES.keys()
-    if twice:
-        raise ValueError(f"rule IDs declared twice: {sorted(twice)}")
-    RULES.update(rules)
-    return rules
-
-
-def register(where: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
-    def add(fn: Fn) -> Fn:
-        CHECKS.append(Check(fn, where, frozenset(emits), oversized))
-        return fn
-
-    return add
-
-
-def file_check(kind: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
-    if kind not in WORKER_KINDS + DEPLOY_KINDS:
-        raise ValueError(f"unknown file kind {kind!r}")
-    return register(kind, emits, oversized)
-
-
-def project_check(phase: str, emits: set[str] | frozenset[str]) -> Callable[[Fn], Fn]:
-    if phase not in PHASES:
-        raise ValueError(f"unknown phase {phase!r}")
-    return register(phase, emits)
-
-
-def checks(where: str) -> list[Check]:
-    return [c for c in CHECKS if c.where == where]
-
-
 # --- breakpoint/core/config.py ---
 CONFIG_KEYS = {"exclude", "disable", "severity", "fail_on", "min_severity", "baseline"}
 
@@ -2441,6 +2364,9 @@ class Scan(Protocol):
     def add(self, sev: str, rule: str, path: Path | None, line: int | None, msg: str, fix: str = "") -> None: ...
 
 
+FACTS: dict[str, Callable[["ProjectContext"], Any]] = {}  # name -> how to compute it (rules.registry.fact)
+
+
 class Undeclared(Exception):
     """A check reported a rule ID it didn't declare in emits."""
 
@@ -2455,6 +2381,13 @@ class ProjectContext:
     def __init__(self, scan: Scan) -> None:
         self._scan = scan
         self.emits: frozenset[str] = frozenset()  # the running check's, set by the engine
+        self._facts: dict[str, Any] = {}
+
+    def fact(self, name: str) -> Any:
+        """A registered fact about the whole scan, computed the first time a check asks for it."""
+        if name not in self._facts:
+            self._facts[name] = FACTS[name](self)
+        return self._facts[name]
 
     @property
     def legacy(self) -> Any:
@@ -2823,378 +2756,6 @@ class AiReviewChecks(ScanBase):
                     self.add(sev, "AI", p, line, msg, fix)
 
 
-# --- breakpoint/rules/ci.py ---
-RULES_CI = {
-    "CI-CURL-PIPE": Rule(
-        "LOW",
-        494,
-        "A CI step that pipes a downloaded script into a shell, with the job's secrets in its environment.",
-        "Download, verify a pinned checksum, then run; or use a pinned action.",
-    ),
-    "GHA-NO-PERMISSIONS": Rule(
-        "LOW",
-        250,
-        "A workflow handling outside input with the default token permissions.",
-        "Add a top-level permissions: block (for example contents: read).",
-    ),
-    "GHA-PR-TARGET-CHECKOUT": Rule(
-        "MEDIUM",
-        829,
-        "A privileged workflow (pull_request_target or workflow_run) that checks out the pull request's code.",
-        "Use pull_request, or never build or run the checked-out code.",
-    ),
-    "GHA-SCRIPT-INJECTION": Rule(
-        "MEDIUM",
-        78,
-        "A GitHub expression with attacker-controlled text pasted into a run: script.",
-        "Pass it through env: and use the shell variable.",
-    ),
-    "GHA-UNPINNED-ACTION": Rule(
-        "LOW",
-        829,
-        "A third-party action pinned to a tag or branch its owner can move.",
-        "Pin each action to a full commit SHA, with the tag in a comment.",
-    ),
-    "GHA-UNSECURE-COMMANDS": Rule(
-        "MEDIUM",
-        77,
-        "ACTIONS_ALLOW_UNSECURE_COMMANDS re-enables set-env and add-path from log output.",
-        "Remove it; write to $GITHUB_ENV and $GITHUB_PATH instead.",
-    ),
-    "GITLAB-DEBUG-TRACE": Rule(
-        "MEDIUM",
-        532,
-        "GitLab CI debug tracing, which writes every variable, masked secrets included, to the log.",
-        "Remove it; debug in a fork or a protected job.",
-    ),
-    "GITLAB-UNPINNED-IMAGE": Rule(
-        "LOW", 829, "A GitLab CI job image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-    "GITLAB-UNPINNED-INCLUDE": Rule(
-        "LOW", 829, "A GitLab CI include from another project's default branch.", "Add ref: with a tag or commit SHA."
-    ),
-    "JENKINS-SCRIPT-INJECTION": Rule(
-        "MEDIUM",
-        78,
-        "A Groovy-interpolated value pasted into a Jenkins sh step.",
-        "Use a single-quoted script and read the value from the environment.",
-    ),
-    "JENKINS-SECRET-INTERPOLATION": Rule(
-        "MEDIUM",
-        214,
-        "A Jenkins credential interpolated by Groovy into a shell command, where it can leak.",
-        "Single-quote the script so the shell reads the credential from the environment.",
-    ),
-}
-
-# workflow values an outside contributor writes: in run:/script: they are pasted into the script before it runs
-GHA_UNTRUSTED = re.compile(
-    r"\$\{\{\s*(?:github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.ref|head\.label)|"
-    r"comment\.body|"
-    r"review\.body|review_comment\.body|discussion\.(?:title|body)|pages\.[^}]{0,200}\.page_name|"
-    r"(?:commits\.[^}]{0,200}|head_commit)\.(?:message|author\.(?:email|name))|workflow_run\.(?:head_branch|"
-    r"display_title|"
-    r"head_commit\.message))|github\.head_ref|toJSON\(\s*github\.event(?:\.(?:issue|pull_request|comment|review|"
-    r"review_comment|discussion|head_commit|commits|workflow_run))?\s*\))\s*\}\}"
-)
-GHA_HEAD_CHECKOUT = re.compile(
-    r"\bref:\s*['\"]?\$\{\{\s*(?:github\.event\.pull_request\.head\.(?:sha|ref)|github\.head_ref|"
-    r"github\.event\.workflow_run\.head_(?:sha|branch))\s*\}\}|refs/pull/\$\{\{[^}]*\}\}/(?:merge|head)"
-)
-GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
-GHA_PRIVILEGED = {"pull_request_target", "workflow_run"}
-CURL_PIPE = re.compile(
-    r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+\S+\s+)?(?:ba|z|da)?sh\b|"
-    r"\b(?:ba|z)?sh\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*(?:curl|wget)\b"
-)
-# a Groovy shell step whose script is a double-quoted GString: sh "...", sh("""..."""), sh(script: "...", returnStdout:
-# true)
-JENKINS_STEP = re.compile(
-    r"\b(?:sh|bat|powershell|pwsh)\s*(?:\(\s*(?:(?!script\b)\w+\s*:\s*(?:true|false|\d+|'[^'\n]*')\s*,\s*)*"
-    r"(?:script\s*:\s*)?)?(\"\"\"|\")"
-)
-# values a pull request's author or a build's parameters set (Jenkins docs, "String interpolation")
-JENKINS_UNTRUSTED = re.compile(r"^(?:params\.\w+|(?:env\.)?CHANGE_(?:TITLE|BRANCH|AUTHOR\w*|FORK|URL))\b")
-JENKINS_CRED_VAR = re.compile(
-    r"\b(?:usernameVariable|passwordVariable|variable|keyFileVariable|passphraseVariable|tokenVariable)"
-    r"\s*:\s*['\"](\w+)['\"]"
-)
-
-
-def uncommented(lines: list[str]) -> str:
-    """The text with every comment line blanked, so line numbers stay."""
-    return "\n".join("" if ln.lstrip().startswith("#") else ln for ln in lines)
-
-
-def listed(names: list[str]) -> str:
-    return f"{', '.join(names[:5])}{' ...' if len(names) > 5 else ''}"
-
-
-def run_block_end(lines: list[str], i: int, indent: int, value: str) -> int:
-    """The line after a run:/script: key at i: past the more-indented lines of a block scalar."""
-    j = i + 1
-    if re.fullmatch(r"[|>][-+0-9]*\s*", value):
-        while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > indent):
-            j += 1
-    return j
-
-
-def jenkins_text(src: str) -> str:
-    """The pipeline with comments that start a line blanked ('/*' is a glob in sh), so lines keep their numbers."""
-    parts, k = [], 0
-    for m in re.finditer(r"(?m)^[ \t]*/\*", src):
-        if m.start() < k:
-            continue
-        e = src.find("*/", m.end())
-        if e < 0:
-            break
-        parts += [src[k : m.start()], "\n" * src.count("\n", m.start(), e)]
-        k = e + 2
-    return re.sub(r"(?m)^[ \t]*//.*$", "", "".join(parts) + src[k:])
-
-
-def jenkins_creds(text: str) -> set[str]:
-    """Variables a credentials binding fills: withCredentials(...Variable: 'X'), environment { X = credentials() }."""
-    creds = set(JENKINS_CRED_VAR.findall(text))
-    for m in re.finditer(r"(?m)^[ \t]*(\w+)\s*=\s*credentials\(", text):
-        creds |= {m.group(1), m.group(1) + "_USR", m.group(1) + "_PSW"}
-    return creds
-
-
-def gstring_end(text: str, q: str, i: int) -> int:
-    """Where the GString opened by q just before i ends, or -1."""
-    if q == '"""':
-        return text.find('"""', i)
-    return next((k for k in range(i, min(len(text), i + 5000)) if text[k] in '"\n' and text[k - 1] != "\\"), -1)
-
-
-def unpinned_image(name: str) -> bool:
-    return (
-        not re.search(r"[{$]", name)
-        and "@sha256:" not in name
-        and (":" not in name.split("/")[-1] or name.endswith(":latest"))
-    )
-
-
-class CiChecks(ScanBase):
-    def check_workflow(self, p: Path, src: str) -> None:
-        """GitHub Actions (1.0.7, MEDIUM or lower): untrusted event text in a script, pull_request_target running the
-        PR's code, third-party actions not pinned to a commit, and untrusted triggers with default token
-        permissions."""
-        lines = src.splitlines()
-        yaml_text = uncommented(lines)
-        on = re.search(r"(?ms)^['\"]?on['\"]?:(.*?)(?=^\S)", yaml_text + "\nend:")
-        triggers = set(GHA_UNTRUSTED_TRIGGER.findall(on.group(0))) if on else set()
-        self.gha_script_injection(p, lines)
-        if triggers & GHA_PRIVILEGED:
-            self.gha_pr_checkout(p, lines, triggers)
-        self.gha_unpinned(p, lines)
-        self.gha_token(p, yaml_text, triggers)
-        self.ci_curl_pipe(p, yaml_text)
-
-    def gha_script_injection(self, p: Path, lines: list[str]) -> None:
-        i = 0
-        while i < len(lines):
-            key = re.match(r"^(\s*)(-\s+)?(?:run|script):\s*(.*)$", lines[i])
-            if not key:
-                i += 1
-                continue
-            j = run_block_end(lines, i, len(key.group(1)) + len(key.group(2) or ""), key.group(3))
-            for k in range(i, j):
-                m = GHA_UNTRUSTED.search(lines[k])
-                if m:
-                    self.add(
-                        "MEDIUM",
-                        "GHA-SCRIPT-INJECTION",
-                        p,
-                        k + 1,
-                        f"{m.group(0)} is written by whoever opens the "
-                        "issue/PR and is pasted into the script before it runs: command injection",
-                        'Pass it through env: (TITLE: ${{ ... }}) and use "$TITLE" in the script',
-                    )
-            i = j
-
-    def gha_pr_checkout(self, p: Path, lines: list[str], triggers: set[str]) -> None:
-        for k, line in enumerate(lines):
-            if not line.lstrip().startswith("#") and GHA_HEAD_CHECKOUT.search(line):
-                self.add(
-                    "MEDIUM",
-                    "GHA-PR-TARGET-CHECKOUT",
-                    p,
-                    k + 1,
-                    "Checks out the pull request's code in a "
-                    f"{'/'.join(sorted(triggers & GHA_PRIVILEGED))} workflow, which has "
-                    "the repository's secrets and a write token",
-                    "Use pull_request, or never build/run the checked-out code",
-                )
-
-    def gha_unpinned(self, p: Path, lines: list[str]) -> None:
-        loose = [
-            (k, m.group(1))
-            for k, line in enumerate(lines)
-            for m in [re.match(r"^\s*(?:-\s+)?uses:\s*['\"]?(([\w.-]+)/[\w./-]+@([\w./-]+))", line)]
-            if m and m.group(2) not in ("actions", "github") and not re.fullmatch(r"[0-9a-f]{40}", m.group(3))
-        ]
-        if loose:  # one finding per workflow: it is one decision (pin by SHA), not one bug per step
-            names = sorted({a for _, a in loose})
-            self.add(
-                "LOW",
-                "GHA-UNPINNED-ACTION",
-                p,
-                loose[0][0] + 1,
-                f"{len(names)} third-party action(s) use a tag or branch their owner can move: {listed(names)}",
-                "Pin each to its full commit SHA (with the tag in a comment)",
-            )
-
-    def gha_token(self, p: Path, yaml_text: str, triggers: set[str]) -> None:
-        if triggers and not re.search(r"(?m)^[ \t]*permissions:", yaml_text):
-            self.add(
-                "LOW",
-                "GHA-NO-PERMISSIONS",
-                p,
-                1,
-                f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
-                "default token permissions, which can be write-all",
-                "Add permissions: (e.g. contents: read) at the top",
-            )
-        m = re.search(r"(?m)^[ \t]*ACTIONS_ALLOW_UNSECURE_COMMANDS\s*:\s*['\"]?true", yaml_text)
-        if m:
-            self.add(
-                "MEDIUM",
-                "GHA-UNSECURE-COMMANDS",
-                p,
-                yaml_text.count("\n", 0, m.start()) + 1,
-                "ACTIONS_ALLOW_UNSECURE_COMMANDS "
-                "re-enables set-env/add-path: any log line a step prints (from a PR title, a dependency) can set "
-                "PATH or "
-                "env vars for later steps",
-                "Remove it; write to $GITHUB_ENV / $GITHUB_PATH instead",
-            )
-
-    def ci_curl_pipe(self, p: Path, text: str) -> None:
-        """A CI script that pipes a download straight into a shell: one LOW per file, like unpinned actions."""
-        hits = [
-            i
-            for i, line in enumerate(text.splitlines(), 1)
-            if not line.lstrip().startswith(("#", "//")) and CURL_PIPE.search(line)
-        ]
-        if hits:
-            self.add(
-                "LOW",
-                "CI-CURL-PIPE",
-                p,
-                hits[0],
-                f"{len(hits)} place(s) pipe a downloaded script straight into a shell, "
-                "with the job's secrets in its environment: whoever controls that URL runs code in your CI",
-                "Download, check a pinned checksum, then run; or use a pinned action/image",
-            )
-
-    def check_jenkins(self, p: Path, src: str) -> None:
-        """Jenkins pipelines (1.0.7, MEDIUM or lower). Groovy fills in "${...}" before the shell sees the script, so a
-        build parameter or a pull request's title becomes part of the command, and a credential lands in the process
-        list and can slip past log masking (Jenkins docs, "String interpolation")."""
-        text = jenkins_text(src)
-        nl = [m.start() for m in re.finditer("\n", text)]
-        creds = jenkins_creds(text)
-        for m in JENKINS_STEP.finditer(text):
-            i = m.end()
-            end = gstring_end(text, m.group(1), i)
-            body = text[i : end if end > 0 else len(text)]
-            for v in re.finditer(r"(?<!\\)\$(?:\{([^}]*)\}|([A-Za-z_]\w*(?:\.\w+)?))", body):
-                self.jenkins_value(
-                    p, (v.group(1) or v.group(2)).strip(), bisect.bisect_left(nl, i + v.start()) + 1, creds
-                )
-        self.ci_curl_pipe(p, text)
-
-    def jenkins_value(self, p: Path, expr: str, line: int, creds: set[str]) -> None:
-        if JENKINS_UNTRUSTED.match(expr):
-            self.add(
-                "MEDIUM",
-                "JENKINS-SCRIPT-INJECTION",
-                p,
-                line,
-                f"${{{expr}}} is pasted into the shell script by "
-                "Groovy before it runs: whoever sets it (a build parameter, a pull request) can run commands",
-                "Use a single-quoted script and read it from the environment: sh 'echo \"$VALUE\"'",
-            )
-        elif re.sub(r"^env\.", "", expr) in creds:
-            self.add(
-                "MEDIUM",
-                "JENKINS-SECRET-INTERPOLATION",
-                p,
-                line,
-                f"The credential ${{{expr}}} is interpolated by "
-                "Groovy into the command line: it shows in process listings and can escape log masking",
-                "Single-quote the script so the shell reads it from the environment: sh 'curl -u \"$USER:$PASS\" ...'",
-            )
-
-    def check_gitlab(self, p: Path, src: str) -> None:
-        """GitLab CI (1.0.7, MEDIUM or lower): debug tracing that prints every variable, includes fetched from a URL
-        or another project's moving branch, and images with no tag."""
-        text = uncommented(src.splitlines())
-        m = re.search(r"(?m)^[ \t]*CI_DEBUG_(?:TRACE|SERVICES)\s*:\s*['\"]?true", text)
-        if m:
-            self.add(
-                "MEDIUM",
-                "GITLAB-DEBUG-TRACE",
-                p,
-                text.count("\n", 0, m.start()) + 1,
-                "Debug tracing writes every CI variable, masked secrets included, into the job log",
-                "Remove it; debug in a fork or a protected job",
-            )
-        self.gitlab_includes(p, text)
-        self.gitlab_images(p, text)
-        self.ci_curl_pipe(p, text)
-
-    def gitlab_includes(self, p: Path, text: str) -> None:
-        inc = re.search(r"(?ms)^include:(.*?)(?=^\S|\Z)", text)
-        if not inc:
-            return
-        block, line = inc.group(0), text.count("\n", 0, inc.start()) + 1
-        cuts = [0] + [m.start() for m in re.finditer(r"(?m)^[ \t]*-[ \t]+", block)] + [len(block)]
-        for a, b in itertools.pairwise(cuts):
-            item, where = block[a:b], line
-            line += item.count("\n")
-            if re.search(r"https?://", item):
-                self.add(
-                    "LOW",
-                    "GITLAB-UNPINNED-INCLUDE",
-                    p,
-                    where,
-                    "Pipeline YAML is fetched from a URL on every run: "
-                    "whoever controls it controls your jobs and their secrets",
-                    "Vendor the file, or include it from a project at a pinned ref",
-                )
-            elif re.search(r"\bproject:", item) and not re.search(r"\bref:", item):
-                self.add(
-                    "LOW",
-                    "GITLAB-UNPINNED-INCLUDE",
-                    p,
-                    where,
-                    "Included from another project's default branch: a push there changes this pipeline",
-                    "Add ref: with a tag or commit SHA",
-                )
-
-    def gitlab_images(self, p: Path, text: str) -> None:
-        loose = [
-            (text.count("\n", 0, m.start(1)) + 1, m.group(1))
-            for m in re.finditer(  # image: x, or image:\n  name: x
-                r"(?m)^[ \t]*image:[ \t]*(?:\n[ \t]+name:[ \t]*)?['\"]?([^\s'\"#]+)", text
-            )
-            if unpinned_image(m.group(1))
-        ]
-        if loose:
-            names = sorted({x for _, x in loose})
-            self.add(
-                "LOW",
-                "GITLAB-UNPINNED-IMAGE",
-                p,
-                loose[0][0],
-                f"{len(names)} job image(s) have no tag or use latest: {listed(names)}",
-                "Pin a version tag or digest",
-            )
-
-
 # --- breakpoint/rules/deps.py ---
 RULES_DEPS = {
     "DEP-VULN": Rule(
@@ -3313,841 +2874,6 @@ class DepsChecks(ScanBase):
                 f"{name} {ver} ({eco}) has known vulnerabilities: {', '.join(ids[:4])}{more}",
                 dep_fix(name, ver, ids, info),
             )
-
-
-# --- breakpoint/rules/docker.py ---
-RULES_DOCKER = {
-    "COMPOSE-DB-EXPOSED": Rule(
-        "MEDIUM",
-        668,
-        "A database port published on all interfaces in a compose file.",
-        "Bind it to 127.0.0.1, or keep it on the internal network.",
-    ),
-    "COMPOSE-DOCKER-SOCK": Rule(
-        "HIGH",
-        250,
-        "The Docker socket mounted into a container: escaping it gives root on the host.",
-        "Remove the mount, or put a restricted socket proxy in front of it.",
-    ),
-    "COMPOSE-HOST-NET": Rule(
-        "MEDIUM",
-        668,
-        "A service on the host network, outside container network isolation.",
-        "Use a bridge network and publish only the ports it needs.",
-    ),
-    "COMPOSE-LITERAL-PASSWORD": Rule(
-        "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
-    ),
-    "COMPOSE-NO-HEALTHCHECK": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a healthcheck.",
-        "Add a healthcheck to each long-running service.",
-    ),
-    "COMPOSE-NO-RESTART": Rule(
-        "LOW",
-        None,
-        "No service in the compose file has a restart policy.",
-        "Add restart: unless-stopped (or a policy that fits).",
-    ),
-    "COMPOSE-PRIVILEGED": Rule(
-        "HIGH",
-        250,
-        "A privileged container in a compose file.",
-        "Drop privileged and add only the capabilities it needs.",
-    ),
-    "COMPOSE-UNPINNED": Rule(
-        "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-    "DOCKER-ADD": Rule(
-        "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
-    ),
-    "DOCKER-APT-CACHE": Rule(
-        "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
-    ),
-    "DOCKER-CHMOD-777": Rule(
-        "MEDIUM", 732, "World-writable permissions set in an image.", "Grant only the permissions the process needs."
-    ),
-    "DOCKER-CURL-PIPE": Rule(
-        "HIGH",
-        494,
-        "A Dockerfile that pipes a downloaded script into a shell at build time.",
-        "Download, verify a checksum, then run.",
-    ),
-    "DOCKER-DEV-SERVER": Rule(
-        "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
-    ),
-    "DOCKER-NO-DOCKERIGNORE": Rule(
-        "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
-    ),
-    "DOCKER-NO-HEALTHCHECK": Rule(
-        "LOW", None, "A Dockerfile with no HEALTHCHECK.", "Add a HEALTHCHECK so the platform can restart a hung app."
-    ),
-    "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
-    "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
-    "DOCKER-SECRET-IN-IMAGE": Rule(
-        "HIGH",
-        798,
-        "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
-        "Inject it at runtime or use build secrets, and rotate it.",
-    ),
-    "DOCKER-UNPINNED": Rule(
-        "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-}
-
-NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
-
-
-def unpinned_tag(image: str) -> bool:
-    """No tag on the image's last path segment, or the latest tag."""
-    return ":" not in image.split("/")[-1] or image.endswith(":latest")
-
-
-def base_image(s: str, stages: set[str]) -> tuple[str, bool]:
-    """A FROM line: its image and whether that image is unpinned (not scratch, not an earlier build stage, not
-    templated, no digest). A stage it names (FROM x AS name) joins stages."""
-    parts = [x for x in s.split()[1:] if not x.startswith("--")]
-    img = parts[0] if parts else ""
-    own = parts[2].lower() if len(parts) >= 3 else ""
-    if own and parts[1].upper() == "AS":
-        stages.add(own)
-    pinned = not img or img.lower() == "scratch" or img.lower() in stages - {own} or "$" in img or "@sha256" in img
-    return img, not pinned and unpinned_tag(img)
-
-
-def compose_built_lines(src: str) -> set[int]:
-    """Lines of compose services that build their own image (image: there names the local build)."""
-    return {
-        i
-        for start, block in compose_services(src)
-        if re.search(r"(?m)^[ \t]*build\s*:", block)
-        for i in range(start, start + block.count("\n") + 1)
-    }
-
-
-def compose_unpinned(line: str, i: int, built: set[int]) -> str:
-    """The image a compose line names when it is unpinned (not templated, not a local build), else ''."""
-    m = re.search(r"image:\s*(\S+)", line)
-    if not m or "$" in m.group(1) or i in built:
-        return ""
-    return m.group(1) if unpinned_tag(m.group(1)) else ""
-
-
-class DockerChecks(ScanBase):
-    compose_health: set[Path]  # Dockerfiles a compose service builds and health-checks; check_deploy sets it
-
-    def check_dockerfile(self, p: Path, src: str) -> None:
-        if ".devcontainer" in self.rel(p).split("/"):
-            return  # a local dev environment, never deployed
-        has_user = has_health = False
-        stages: set[str] = set()
-        last_from = run_line = 0
-        for i, line in enumerate(src.splitlines(), 1):
-            s = line.strip()
-            if not s or s.startswith("#"):
-                continue
-            up = s.upper()
-            if up.startswith("FROM "):
-                img, unpinned = base_image(s, stages)
-                last_from, run_line = i, 0
-                if unpinned:
-                    self.add(
-                        "MEDIUM",
-                        "DOCKER-UNPINNED",
-                        p,
-                        i,
-                        f"Base image '{img}' is unpinned/latest: builds are not reproducible",
-                        "Pin a version tag or digest",
-                    )
-                has_user = bool(NONROOT_BASE.search(img))  # a new stage starts as its base image's user
-            if up.startswith("USER "):
-                has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
-            has_health = has_health or up.startswith("HEALTHCHECK")
-            if up.startswith(("CMD", "ENTRYPOINT")):
-                run_line = i
-            self.dockerfile_line(p, i, s, up)
-        self.dockerfile_runtime(p, src, has_user, has_health, run_line or last_from or 1)
-        self.dockerfile_hygiene(p, src)
-
-    def dockerfile_line(self, p: Path, i: int, s: str, up: str) -> None:
-        if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
-            self.add(
-                "HIGH",
-                "DOCKER-CURL-PIPE",
-                p,
-                i,
-                "curl | sh executes unverified remote code at build",
-                "Download, verify checksum, then run",
-            )
-        if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
-            self.add(
-                "HIGH",
-                "DOCKER-SECRET-IN-IMAGE",
-                p,
-                i,
-                "Secret baked into image layers",
-                "Inject at runtime / use build secrets",
-            )
-        if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
-            self.add("LOW", "DOCKER-ADD", p, i, "ADD used where COPY is enough", "Use COPY")
-        if "chmod 777" in s or "chmod -R 777" in s:
-            self.add("MEDIUM", "DOCKER-CHMOD-777", p, i, "World-writable permissions", "Grant minimal permissions")
-        if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(
-            ("CMD", "ENTRYPOINT", "RUN")
-        ):
-            self.add(
-                "MEDIUM",
-                "DOCKER-DEV-SERVER",
-                p,
-                i,
-                "Dev server/reload mode in a deployable image",
-                "Use a production server (gunicorn/uvicorn workers, next start)",
-            )
-
-    def dockerfile_runtime(self, p: Path, src: str, has_user: bool, has_health: bool, line: int) -> None:
-        if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
-            self.add("MEDIUM", "DOCKER-ROOT", p, line, "Container runs as root", "Add a non-root USER")
-        if (
-            not has_health
-            and p.resolve() not in self.compose_health
-            and not re.search(r"(?i)playwright|cypress|test|e2e", p.name)
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-HEALTHCHECK",
-                p,
-                1,
-                "No HEALTHCHECK",
-                "Add HEALTHCHECK so the platform can restart a hung app",
-            )
-
-    def dockerfile_hygiene(self, p: Path, src: str) -> None:
-        if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
-            self.add(
-                "LOW",
-                "DOCKER-APT-CACHE",
-                p,
-                1,
-                "apt lists not cleaned: bloated image",
-                "rm -rf /var/lib/apt/lists/* in the same RUN",
-            )
-        if re.search(r"pip install", src) and "--no-cache-dir" not in src:
-            self.add("LOW", "DOCKER-PIP-CACHE", p, 1, "pip cache kept in image", "pip install --no-cache-dir")
-        if not (
-            (p.parent / ".dockerignore").exists()
-            or (self.root / ".dockerignore").exists()
-            or p.with_name(p.name + ".dockerignore").exists()
-        ):
-            self.add(
-                "LOW",
-                "DOCKER-NO-DOCKERIGNORE",
-                p,
-                1,
-                "No .dockerignore: .env/.git/node_modules may leak into the image",
-                "Add .dockerignore",
-            )
-
-    def check_compose(self, p: Path, src: str) -> None:
-        test = self.is_test(p)  # docker-compose.test.yml: a throwaway CI database
-        built = compose_built_lines(src)
-        for i, line in enumerate(src.splitlines(), 1):
-            self.compose_line(p, i, line, built, test)
-        if "restart:" not in src and not test:
-            self.add("LOW", "COMPOSE-NO-RESTART", p, 1, "No restart policy on any service")
-        base = next(
-            (
-                t
-                for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
-                if n != p.name and (t := self.text.get(p.parent / n)) is not None
-            ),
-            None,
-        )
-        if (
-            "healthcheck:" not in src
-            and not (base and "healthcheck:" in base)  # an override/deploy overlay of a base that has them
-            and not test
-            and not self.dockerfile_health_near(p, src)
-        ):
-            self.add("LOW", "COMPOSE-NO-HEALTHCHECK", p, 1, "No healthcheck on any service")
-
-    def compose_line(self, p: Path, i: int, line: str, built: set[int], test: bool) -> None:
-        if re.search(r"privileged:\s*true", line):
-            self.add(
-                "HIGH",
-                "COMPOSE-PRIVILEGED",
-                p,
-                i,
-                "Privileged container",
-                "Drop privileged; add only needed capabilities",
-            )
-        if "/var/run/docker.sock" in line:
-            self.add(
-                "HIGH",
-                "COMPOSE-DOCKER-SOCK",
-                p,
-                i,
-                "Docker socket mounted: container escape = host root",
-                "Avoid or use a socket proxy",
-            )
-        image = compose_unpinned(line, i, built)
-        if image:
-            self.add("MEDIUM", "COMPOSE-UNPINNED", p, i, f"Image '{image}' unpinned/latest", "Pin a version")
-        if (
-            re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", line)
-            and "${" not in line
-            and not line.strip().startswith("#")
-            and not test
-        ):
-            self.add(
-                "HIGH",
-                "COMPOSE-LITERAL-PASSWORD",
-                p,
-                i,
-                "Password hardcoded in compose file",
-                "Use env_file / secrets",
-            )
-        if re.search(
-            r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", line
-        ):
-            self.add(
-                "MEDIUM",
-                "COMPOSE-DB-EXPOSED",
-                p,
-                i,
-                "Database port published on all interfaces",
-                "Bind 127.0.0.1 or keep it on the internal network",
-            )
-        if re.search(r"network_mode:\s*[\"']?host", line):
-            self.add("MEDIUM", "COMPOSE-HOST-NET", p, i, "Host networking removes isolation")
-
-    def dockerfile_health_near(self, p: Path, src: str) -> bool:
-        """A Dockerfile with a HEALTHCHECK next to the compose file or in a directory it builds."""
-        ctx = {
-            (p.parent / c).resolve() for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)
-        }
-        dirs = {p.parent.resolve()} | ctx
-        return any(
-            q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
-            for q, t in self.text.budgeted()
-        )
-
-    def compose_health_targets(self) -> set[Path]:
-        """Dockerfiles that a compose service builds and health-checks."""
-        out = set()
-        for q, t in self.text.budgeted():
-            if not COMPOSE_NAME.match(q.name):
-                continue
-            for _, block in compose_services(t):
-                c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                if c and "healthcheck:" in block:
-                    d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
-                    out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
-        return out
-
-
-# --- breakpoint/rules/engine.py ---
-Results = tuple[list[Finding], int]
-
-
-def worker_kinds(suffix: str) -> list[str]:
-    """The kinds a file's suffix gives it after the generated-file gate, in run order (WORKER_KINDS)."""
-    hits = ("python", suffix == ".py"), ("code", suffix in CODE_EXT), ("js", suffix in JS_EXT), ("go", suffix == ".go")
-    return [kind for kind, hit in hits if hit]
-
-
-def run_checks(ctx: FileContext, todo: list[Check]) -> None:
-    for c in todo:
-        ctx.emits = c.emits
-        c.fn(ctx)
-
-
-def scan_file(sc: ScanBase, p: Path, src: str) -> Results:
-    """The file checks on one file, in a scanner that holds only it (a worker process's)."""
-    sc.text[p] = src
-    watch()
-    try:
-        arm(sc.settings.file_budget)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
-            ctx = FileContext(sc, p, src)
-            run_checks(ctx, checks("any"))
-            if sc.generated(p, src):
-                return sc.findings, sc.ignored
-            for kind in worker_kinds(p.suffix):
-                run_checks(ctx, checks(kind))
-    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
-        arm(0)
-        sc.gave_up(p, e)
-    finally:
-        arm(0)
-    return sc.findings, sc.ignored
-
-
-class Engine(ScanBase):
-    # the module-level function a worker process runs on (root, path, text, trust, file budget, pass budget)
-    worker: Callable[[tuple[Any, ...]], Results]
-
-    def index(self) -> list[str]:
-        """Read every listed file into self.text; returns the ones left out as data, assets or bundles."""
-        self.files = list_files(self.root, self.exclude, self.trust)
-        self.names = {p.name for p in self.files}
-        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), list[str]()
-        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
-        self.files = [p for p in self.files if p not in closed]
-        for p in [*closed, *self.files]:
-            s, problem = (None, closed[p]) if p in closed else read_source(p)
-            if s is not None and len(s) <= CODE_LIMIT:
-                self.text[p] = s
-                if problem:
-                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
-                continue
-            if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
-                problem = self.oversized(p, s)
-            if problem:
-                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
-        return other
-
-    def oversized(self, p: Path, s: str) -> str:
-        """The checks that also run on a file too big for the code checks; returns why the rest didn't."""
-        self.text[p] = s
-        try:
-            arm(self.settings.file_budget)
-            run_checks(FileContext(self, p, s), [c for c in checks("any") if c.oversized])
-        except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
-            arm(0)
-            self.gave_up(p, e)
-        finally:
-            arm(0)
-        del self.text[p]
-        self.lines.pop(p, None)
-        return (
-            f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
-            f"only the secrets check ran"
-        )
-
-    def run_workers(self, jobs: int) -> int:
-        """The file checks on every file, in worker processes when jobs > 1; returns how many files never came back."""
-        budgets = self.settings.file_budget, self.settings.pass_budget
-        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
-        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
-        self.phase(
-            f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
-        )
-        results, missing = None, 0
-        if parallel:
-            try:
-                results, missing = pool_map(self.worker, items, jobs, self.settings.worker_timeout)
-            except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
-                results = None
-        for fs, ignored in results if results is not None else map(self.worker, items):
-            self.ignored += ignored
-            for f in fs:
-                self.push(f)
-        return missing
-
-    def run_static(self, jobs: int = 1) -> None:
-        watch()
-        self.phase("indexing repository")
-        other = self.index()
-        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
-            self.add(
-                "INFO",
-                "BREAKPOINT-SKIPPED",
-                None,
-                0,
-                f"{len(other)} non-source, binary or minified files were not "
-                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
-            )
-        self.stats["files"] = len(self.text)
-
-        missing = self.run_workers(jobs)
-        if missing:
-            self.end_early(missing)
-            return
-        project = ProjectContext(self)
-        for phase, label in PHASES.items():
-            if label:
-                self.phase(label)
-            for c in checks(phase):
-                project.emits = c.emits
-                self.guarded(c.fn, project)
-        self.stats["routes"] = len(self.routes)
-        self.stats["calls"] = len(self.calls)
-
-
-# --- breakpoint/rules/infra.py ---
-RULES_INFRA = {
-    "K8S-HOST-NAMESPACE": Rule(
-        "MEDIUM",
-        668,
-        "A pod that shares the node's network, PID or IPC namespace.",
-        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
-    ),
-    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
-    "K8S-PRIVILEGED": Rule(
-        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
-    ),
-    "K8S-RUN-AS-ROOT": Rule(
-        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
-    ),
-    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
-    "K8S-UNPINNED": Rule(
-        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-    "TF-IAM-WILDCARD": Rule(
-        "MEDIUM",
-        269,
-        "An IAM policy allowing every action on every resource.",
-        "List the actions and resources it needs.",
-    ),
-    "TF-IMDSV1": Rule(
-        "LOW",
-        1188,
-        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
-        'Set http_tokens = "required".',
-    ),
-    "TF-OPEN-INGRESS": Rule(
-        "MEDIUM",
-        284,
-        "A security group or firewall rule that admits the whole internet.",
-        "Restrict the CIDR, or reach it through a bastion or VPN.",
-    ),
-    "TF-PUBLIC-BUCKET": Rule(
-        "MEDIUM",
-        732,
-        "A bucket ACL that makes every object readable by anyone.",
-        "Use private ACLs; serve public files through a CDN with an origin identity.",
-    ),
-    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
-    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
-}
-
-K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
-K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
-    (
-        K8S_KEY + r"privileged:\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-PRIVILEGED",
-        "Privileged container: root on the node if it is compromised",
-        "Drop privileged; add only the capabilities it needs",
-    ),
-    (
-        K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b",
-        "MEDIUM",
-        "K8S-HOST-NAMESPACE",
-        "Pod shares the node's network/PID/IPC namespace",
-        "Remove hostNetwork/hostPID/hostIPC unless this is a node agent",
-    ),
-    (
-        r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock",
-        "MEDIUM",
-        "K8S-RUNTIME-SOCK",
-        "Container runtime socket mounted: container escape = node root",
-        "Avoid it, or use a restricted proxy",
-    ),
-    (
-        K8S_KEY + r"runAsUser:\s*0\b",
-        "MEDIUM",
-        "K8S-RUN-AS-ROOT",
-        "Container runs as UID 0",
-        "runAsNonRoot: true with a non-zero runAsUser",
-    ),
-    (
-        K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b",
-        "LOW",
-        "K8S-PRIV-ESCALATION",
-        "allowPrivilegeEscalation: true lets a process gain more privileges than its parent",
-        "Set allowPrivilegeEscalation: false",
-    ),
-]
-
-ADMIN_PORTS = {
-    22: "SSH",
-    3389: "RDP",
-    3306: "MySQL",
-    5432: "PostgreSQL",
-    1433: "SQL Server",
-    27017: "MongoDB",
-    6379: "Redis",
-    9200: "Elasticsearch",
-    5601: "Kibana",
-    2375: "Docker API",
-}
-OPEN_CIDR = re.compile(
-    r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|::/0)"'
-)
-# Terraform attributes judged one line at a time, in this order: (regex, severity, rule, message, fix); {0} is the
-# regex's first group
-TF_LINE_RULES = (
-    (
-        r'^\s*acl\s*=\s*"public-read(?:-write)?"',
-        "MEDIUM",
-        "TF-PUBLIC-BUCKET",
-        "Bucket ACL makes every object readable by anyone",
-        "Use private ACLs and serve public files through a CDN with an origin identity",
-    ),
-    (
-        r"^\s*publicly_accessible\s*=\s*true\b",
-        "MEDIUM",
-        "TF-PUBLIC-DB",
-        "Database gets a public endpoint",
-        "publicly_accessible = false",
-    ),
-    (
-        r"^\s*(?:storage_)?encrypted\s*=\s*false\b",
-        "LOW",
-        "TF-UNENCRYPTED",
-        "Storage encryption turned off",
-        "Set it to true (and pick a KMS key)",
-    ),
-    (
-        r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b",
-        "MEDIUM",
-        "TF-PUBLIC-BUCKET",
-        "S3 public access block turned off ({0} = false): a public ACL or bucket policy now takes effect",
-        "{0} = true",
-    ),
-    (
-        r"^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|"
-        r'^\s*container_access_type\s*=\s*"(?:blob|container)"',
-        "MEDIUM",
-        "TF-PUBLIC-BUCKET",
-        "Azure storage allows anonymous public reads",
-        'Turn it off; container_access_type = "private"',
-    ),
-    (
-        r'^\s*http_tokens\s*=\s*"optional"',
-        "LOW",
-        "TF-IMDSV1",
-        "Instance metadata v1 allowed: an SSRF in the app can read the instance's cloud credentials",
-        'http_tokens = "required"',
-    ),
-)
-IAM_TOKEN = re.compile(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*')
-IAM_RESOURCE = re.compile(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*')
-
-
-def exposed_ports(ranges: list[str]) -> str:
-    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
-    hit: set[int] = set()
-    for r in ranges:
-        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
-            return "every port"
-        lo, _, hi = r.strip().partition("-")
-        if lo.isdigit() and (hi or lo).isdigit():
-            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
-    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
-
-
-def daemonset(lines: list[str], i: int, line: str) -> bool:
-    """The YAML document starting at line i (1-based; a '---' line or the first line) is a DaemonSet."""
-    doc = itertools.takewhile(lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0 :])
-    return any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
-
-
-def unpinned_k8s_image(line: str) -> str:
-    """The image an `image:` line names when it has no tag or uses latest (not templated, not a digest), else ''."""
-    m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
-    if not m or re.search(r"[{$]", m.group(1)) or "@sha256:" in m.group(1):
-        return ""
-    image = m.group(1)
-    return image if ":" not in image.split("/")[-1] or image.endswith(":latest") else ""
-
-
-def aws_exposed(body: str) -> str:
-    """What an AWS ingress rule opens to the whole internet: 'every port', the admin ports, or '' (not open to the
-    internet, no admin port, or ports from variables)."""
-    if not OPEN_CIDR.search(body):
-        return ""
-    lo, hi = (re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port"))
-    if lo and hi:
-        if int(lo.group(1)) <= 0 and int(hi.group(1)) in (0, -1, 65535):
-            return "every port"
-        return exposed_ports([f"{lo.group(1)}-{hi.group(1)}"])
-    return "every port" if re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body) else ""
-
-
-def gcp_exposed(body: str) -> str:
-    """What the first allow block of a GCP firewall exposing anything opens: 'every port', the admin ports, or ''."""
-    for _, allow in hcl_blocks(body, r"\ballow\s*"):
-        ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
-        exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
-        if exposed:
-            return exposed
-    return ""
-
-
-def iam_tokens(code: str) -> tuple[dict[int, int], list[tuple[re.Match[str], int | None]]]:
-    """One pass over code: the end of each matched {} and [] pair by its start, and each Action key with the start
-    of the innermost '{' open around it (its statement)."""
-    close: dict[int, int] = {}
-    stacks: dict[str, list[int]] = {"{": [], "[": []}
-    keys: list[tuple[re.Match[str], int | None]] = []
-    for m in IAM_TOKEN.finditer(code):
-        c = m.group(0)
-        if c in "{[":
-            stacks[c].append(m.start())
-        elif c in "}]":
-            opened = stacks["{" if c == "}" else "["]
-            if opened:
-                close[opened.pop()] = m.end()
-        else:
-            keys.append((m, stacks["{"][-1] if stacks["{"] else None))
-    return close, keys
-
-
-def iam_wildcard_lines(code: str) -> list[int]:
-    """Lines of each Action key whose Allow statement has both actions and resources "*" (HCL statement {},
-    jsonencode or heredoc JSON)."""
-    close, keys = iam_tokens(code)
-
-    def star_at(i: int) -> bool:  # the value at i is "*", or a list holding "*"
-        return code.startswith('"*"', i) or (code.startswith("[", i) and i in close and '"*"' in code[i : close[i]])
-
-    nl, judged, lines = [m.start() for m in re.finditer("\n", code)], {}, []
-    for m, at in keys:
-        if at is None or at not in close or not star_at(m.end()):
-            continue
-        if at not in judged:  # each statement read once, however many Action keys it holds
-            stmt = code[at : close[at]]
-            judged[at] = any(star_at(at + r.end()) for r in IAM_RESOURCE.finditer(stmt)) and not re.search(
-                r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt
-            )
-        if judged[at]:
-            lines.append(bisect.bisect_left(nl, m.start()) + 1)
-    return lines
-
-
-class InfraChecks(ScanBase):
-    def check_k8s(self, p: Path, src: str) -> None:
-        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
-        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
-        lines, agent = src.splitlines(), False
-        for i, line in enumerate(lines, 1):
-            if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
-                agent = daemonset(lines, i, line)
-            if line.lstrip().startswith("#"):
-                continue
-            for rx, sev, rule, msg, fix in K8S_RULES:
-                if re.search(rx, line):
-                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
-            image = unpinned_k8s_image(line)
-            if image:
-                self.add(
-                    "LOW",
-                    "K8S-UNPINNED",
-                    p,
-                    i,
-                    f"Image '{image}' has no tag or uses latest: a redeploy can pull different code",
-                    "Pin a version tag or digest",
-                )
-
-    def check_terraform(self, p: Path, src: str) -> None:
-        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
-        and databases, storage encryption turned off."""
-        code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
-        self.tf_aws_ingress(p, code)
-        self.tf_gcp_firewall(p, code)
-        self.tf_azure_nsg(p, code)
-        self.tf_lines(p, code)
-        self.tf_gcs_public(p, code)
-        for line in iam_wildcard_lines(code):
-            self.add(
-                "MEDIUM",
-                "TF-IAM-WILDCARD",
-                p,
-                line,
-                "IAM policy allows every action on "
-                "every resource: whoever gets this role or key is admin of the account",
-                "List the actions and resources it needs",
-            )
-
-    def tf_aws_ingress(self, p: Path, code: str) -> None:
-        rules = (
-            hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
-            + [
-                (ln, b)
-                for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
-                if re.search(r'\btype\s*=\s*"ingress"', b)
-            ]
-            + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
-        )
-        for ln, body in rules:
-            exposed = aws_exposed(body)
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Ingress from the whole internet to {exposed}",
-                    "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
-                )
-
-    def tf_gcp_firewall(self, p: Path, code: str) -> None:
-        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
-            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
-                r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
-            ):
-                continue
-            exposed = gcp_exposed(body)
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Firewall allows the whole internet to {exposed}",
-                    "Restrict source_ranges to known ranges, or use IAP / a bastion",
-                )
-
-    def tf_azure_nsg(self, p: Path, code: str) -> None:
-        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
-            code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
-        )
-        for ln, body in nsg:
-            if not (
-                re.search(r'\bdirection\s*=\s*"Inbound"', body)
-                and re.search(r'\baccess\s*=\s*"Allow"', body)
-                and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
-            ):
-                continue
-            one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
-            many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
-            exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Network security rule allows the whole internet to {exposed}",
-                    "Restrict source_address_prefix, or use Bastion / a VPN",
-                )
-
-    def tf_lines(self, p: Path, code: str) -> None:
-        for i, line in enumerate(code.splitlines(), 1):
-            for rx, sev, rule, msg, fix in TF_LINE_RULES:
-                m = re.search(rx, line)
-                if m:
-                    self.add(sev, rule, p, i, msg.format(*m.groups()), fix.format(*m.groups()))
-
-    def tf_gcs_public(self, p: Path, code: str) -> None:
-        for ln, body in hcl_blocks(
-            code,
-            r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
-        ):
-            if re.search(r'"all(?:Authenticated)?Users"', body):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    ln,
-                    "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
-                    "the internet (or with any Google account) can read it",
-                    "Grant named principals; serve public files via a CDN",
-                )
 
 
 # --- breakpoint/rules/probe.py ---
@@ -4364,6 +3090,1382 @@ class ProbeChecks(ScanBase):
                 )
             if st is not None and re.search(r"Traceback \(most recent|SQLSTATE", b):
                 self.add("HIGH", "DYN-ERROR-LEAK", None, 0, f"{label} leaks internals on {tag}")
+
+
+# --- breakpoint/rules/registry.py ---
+RULES: dict[str, Rule] = {}
+
+# File kinds, in the order the engine runs them on one file. Worker kinds come from the suffix (a .py file is "python"
+# and "code"); "any" runs before the generated-file gate, the others after it. Deploy kinds come from
+# core.files.deploy_kind, at most one per file, inside the deploy phase.
+WORKER_KINDS = ("any", "python", "code", "js", "go")
+DEPLOY_KINDS = (
+    "workflow",
+    "jenkins",
+    "gitlab",
+    "ci-other",
+    "dockerfile",
+    "compose",
+    "terraform",
+    "k8s",
+    "env",
+    "requirements",
+    "package-json",
+    "pyproject",
+)
+# Project phases in run order, with the progress line each one prints first.
+PHASES = {
+    "cross-file": None,
+    "api": "API surface + frontend/backend contract",
+    "deploy": "deployment, config, dependencies",
+    "agents": "AI coding agent files (instructions, hooks, MCP, auto-approve)",
+}
+assert not PHASES.keys() & {*WORKER_KINDS, *DEPLOY_KINDS}, "checks(where) needs kinds and phases apart"
+LEGACY: frozenset[str] = frozenset()
+
+Fn = Callable[[Any], None]
+
+
+@dataclass(frozen=True)
+class Check:
+    fn: Fn
+    where: str  # a file kind or a phase
+    emits: frozenset[str]
+    oversized: bool = False  # also runs, in the index phase, on files too big for the code checks
+
+
+CHECKS: list[Check] = []
+
+
+def declare(rules: dict[str, Rule]) -> dict[str, Rule]:
+    twice = rules.keys() & RULES.keys()
+    if twice:
+        raise ValueError(f"rule IDs declared twice: {sorted(twice)}")
+    RULES.update(rules)
+    return rules
+
+
+def register(where: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
+    def add(fn: Fn) -> Fn:
+        CHECKS.append(Check(fn, where, frozenset(emits), oversized))
+        return fn
+
+    return add
+
+
+def file_check(kind: str, emits: set[str] | frozenset[str], oversized: bool = False) -> Callable[[Fn], Fn]:
+    if kind not in WORKER_KINDS + DEPLOY_KINDS:
+        raise ValueError(f"unknown file kind {kind!r}")
+    return register(kind, emits, oversized)
+
+
+def project_check(phase: str, emits: set[str] | frozenset[str]) -> Callable[[Fn], Fn]:
+    if phase not in PHASES:
+        raise ValueError(f"unknown phase {phase!r}")
+    return register(phase, emits)
+
+
+def fact(name: str) -> Callable[[Callable[[Any], Any]], Callable[[Any], Any]]:
+    """Register how to compute a fact about the whole scan; checks read it with ProjectContext.fact(name)."""
+
+    def add(fn: Callable[[Any], Any]) -> Callable[[Any], Any]:
+        if name in FACTS:
+            raise ValueError(f"fact {name!r} registered twice")
+        FACTS[name] = fn
+        return fn
+
+    return add
+
+
+def checks(where: str) -> list[Check]:
+    return [c for c in CHECKS if c.where == where]
+
+
+# --- breakpoint/rules/ci.py ---
+RULES_CI = declare(
+    {
+        "CI-CURL-PIPE": Rule(
+            "LOW",
+            494,
+            "A CI step that pipes a downloaded script into a shell, with the job's secrets in its environment.",
+            "Download, verify a pinned checksum, then run; or use a pinned action.",
+        ),
+        "GHA-NO-PERMISSIONS": Rule(
+            "LOW",
+            250,
+            "A workflow handling outside input with the default token permissions.",
+            "Add a top-level permissions: block (for example contents: read).",
+        ),
+        "GHA-PR-TARGET-CHECKOUT": Rule(
+            "MEDIUM",
+            829,
+            "A privileged workflow (pull_request_target or workflow_run) that checks out the pull request's code.",
+            "Use pull_request, or never build or run the checked-out code.",
+        ),
+        "GHA-SCRIPT-INJECTION": Rule(
+            "MEDIUM",
+            78,
+            "A GitHub expression with attacker-controlled text pasted into a run: script.",
+            "Pass it through env: and use the shell variable.",
+        ),
+        "GHA-UNPINNED-ACTION": Rule(
+            "LOW",
+            829,
+            "A third-party action pinned to a tag or branch its owner can move.",
+            "Pin each action to a full commit SHA, with the tag in a comment.",
+        ),
+        "GHA-UNSECURE-COMMANDS": Rule(
+            "MEDIUM",
+            77,
+            "ACTIONS_ALLOW_UNSECURE_COMMANDS re-enables set-env and add-path from log output.",
+            "Remove it; write to $GITHUB_ENV and $GITHUB_PATH instead.",
+        ),
+        "GITLAB-DEBUG-TRACE": Rule(
+            "MEDIUM",
+            532,
+            "GitLab CI debug tracing, which writes every variable, masked secrets included, to the log.",
+            "Remove it; debug in a fork or a protected job.",
+        ),
+        "GITLAB-UNPINNED-IMAGE": Rule(
+            "LOW", 829, "A GitLab CI job image with no tag or the latest tag.", "Pin a version tag or a digest."
+        ),
+        "GITLAB-UNPINNED-INCLUDE": Rule(
+            "LOW",
+            829,
+            "A GitLab CI include from another project's default branch.",
+            "Add ref: with a tag or commit SHA.",
+        ),
+        "JENKINS-SCRIPT-INJECTION": Rule(
+            "MEDIUM",
+            78,
+            "A Groovy-interpolated value pasted into a Jenkins sh step.",
+            "Use a single-quoted script and read the value from the environment.",
+        ),
+        "JENKINS-SECRET-INTERPOLATION": Rule(
+            "MEDIUM",
+            214,
+            "A Jenkins credential interpolated by Groovy into a shell command, where it can leak.",
+            "Single-quote the script so the shell reads the credential from the environment.",
+        ),
+    }
+)
+
+# workflow values an outside contributor writes: in run:/script: they are pasted into the script before it runs
+GHA_UNTRUSTED = re.compile(
+    r"\$\{\{\s*(?:github\.event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.ref|head\.label)|"
+    r"comment\.body|"
+    r"review\.body|review_comment\.body|discussion\.(?:title|body)|pages\.[^}]{0,200}\.page_name|"
+    r"(?:commits\.[^}]{0,200}|head_commit)\.(?:message|author\.(?:email|name))|workflow_run\.(?:head_branch|"
+    r"display_title|"
+    r"head_commit\.message))|github\.head_ref|toJSON\(\s*github\.event(?:\.(?:issue|pull_request|comment|review|"
+    r"review_comment|discussion|head_commit|commits|workflow_run))?\s*\))\s*\}\}"
+)
+GHA_HEAD_CHECKOUT = re.compile(
+    r"\bref:\s*['\"]?\$\{\{\s*(?:github\.event\.pull_request\.head\.(?:sha|ref)|github\.head_ref|"
+    r"github\.event\.workflow_run\.head_(?:sha|branch))\s*\}\}|refs/pull/\$\{\{[^}]*\}\}/(?:merge|head)"
+)
+GHA_UNTRUSTED_TRIGGER = re.compile(r"\b(pull_request_target|workflow_run|issue_comment|issues|discussion_comment)\b")
+GHA_PRIVILEGED = {"pull_request_target", "workflow_run"}
+CURL_PIPE = re.compile(
+    r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+\S+\s+)?(?:ba|z|da)?sh\b|"
+    r"\b(?:ba|z)?sh\s+(?:-c\s+)?[\"']?(?:<\(|\$\()\s*(?:curl|wget)\b"
+)
+# a Groovy shell step whose script is a double-quoted GString: sh "...", sh("""..."""), sh(script: "...", returnStdout:
+# true)
+JENKINS_STEP = re.compile(
+    r"\b(?:sh|bat|powershell|pwsh)\s*(?:\(\s*(?:(?!script\b)\w+\s*:\s*(?:true|false|\d+|'[^'\n]*')\s*,\s*)*"
+    r"(?:script\s*:\s*)?)?(\"\"\"|\")"
+)
+# values a pull request's author or a build's parameters set (Jenkins docs, "String interpolation")
+JENKINS_UNTRUSTED = re.compile(r"^(?:params\.\w+|(?:env\.)?CHANGE_(?:TITLE|BRANCH|AUTHOR\w*|FORK|URL))\b")
+JENKINS_CRED_VAR = re.compile(
+    r"\b(?:usernameVariable|passwordVariable|variable|keyFileVariable|passphraseVariable|tokenVariable)"
+    r"\s*:\s*['\"](\w+)['\"]"
+)
+
+
+def uncommented(lines: list[str]) -> str:
+    """The text with every comment line blanked, so line numbers stay."""
+    return "\n".join("" if ln.lstrip().startswith("#") else ln for ln in lines)
+
+
+def listed(names: list[str]) -> str:
+    return f"{', '.join(names[:5])}{' ...' if len(names) > 5 else ''}"
+
+
+def run_block_end(lines: list[str], i: int, indent: int, value: str) -> int:
+    """The line after a run:/script: key at i: past the more-indented lines of a block scalar."""
+    j = i + 1
+    if re.fullmatch(r"[|>][-+0-9]*\s*", value):
+        while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > indent):
+            j += 1
+    return j
+
+
+def jenkins_text(src: str) -> str:
+    """The pipeline with comments that start a line blanked ('/*' is a glob in sh), so lines keep their numbers."""
+    parts, k = [], 0
+    for m in re.finditer(r"(?m)^[ \t]*/\*", src):
+        if m.start() < k:
+            continue
+        e = src.find("*/", m.end())
+        if e < 0:
+            break
+        parts += [src[k : m.start()], "\n" * src.count("\n", m.start(), e)]
+        k = e + 2
+    return re.sub(r"(?m)^[ \t]*//.*$", "", "".join(parts) + src[k:])
+
+
+def jenkins_creds(text: str) -> set[str]:
+    """Variables a credentials binding fills: withCredentials(...Variable: 'X'), environment { X = credentials() }."""
+    creds = set(JENKINS_CRED_VAR.findall(text))
+    for m in re.finditer(r"(?m)^[ \t]*(\w+)\s*=\s*credentials\(", text):
+        creds |= {m.group(1), m.group(1) + "_USR", m.group(1) + "_PSW"}
+    return creds
+
+
+def gstring_end(text: str, q: str, i: int) -> int:
+    """Where the GString opened by q just before i ends, or -1."""
+    if q == '"""':
+        return text.find('"""', i)
+    return next((k for k in range(i, min(len(text), i + 5000)) if text[k] in '"\n' and text[k - 1] != "\\"), -1)
+
+
+def unpinned_image(name: str) -> bool:
+    return (
+        not re.search(r"[{$]", name)
+        and "@sha256:" not in name
+        and (":" not in name.split("/")[-1] or name.endswith(":latest"))
+    )
+
+
+@file_check(
+    "workflow",
+    {
+        "CI-CURL-PIPE",
+        "GHA-NO-PERMISSIONS",
+        "GHA-PR-TARGET-CHECKOUT",
+        "GHA-SCRIPT-INJECTION",
+        "GHA-UNPINNED-ACTION",
+        "GHA-UNSECURE-COMMANDS",
+    },
+)
+def check_workflow(ctx: FileContext) -> None:
+    """GitHub Actions (1.0.7, MEDIUM or lower): untrusted event text in a script, pull_request_target running the
+    PR's code, third-party actions not pinned to a commit, and untrusted triggers with default token
+    permissions."""
+    src = ctx.src
+    lines = src.splitlines()
+    yaml_text = uncommented(lines)
+    on = re.search(r"(?ms)^['\"]?on['\"]?:(.*?)(?=^\S)", yaml_text + "\nend:")
+    triggers = set(GHA_UNTRUSTED_TRIGGER.findall(on.group(0))) if on else set()
+    gha_script_injection(ctx, lines)
+    if triggers & GHA_PRIVILEGED:
+        gha_pr_checkout(ctx, lines, triggers)
+    gha_unpinned(ctx, lines)
+    gha_token(ctx, yaml_text, triggers)
+    curl_pipe(ctx, yaml_text)
+
+
+def gha_script_injection(ctx: FileContext, lines: list[str]) -> None:
+    i = 0
+    while i < len(lines):
+        key = re.match(r"^(\s*)(-\s+)?(?:run|script):\s*(.*)$", lines[i])
+        if not key:
+            i += 1
+            continue
+        j = run_block_end(lines, i, len(key.group(1)) + len(key.group(2) or ""), key.group(3))
+        for k in range(i, j):
+            m = GHA_UNTRUSTED.search(lines[k])
+            if m:
+                ctx.add(
+                    "MEDIUM",
+                    "GHA-SCRIPT-INJECTION",
+                    k + 1,
+                    f"{m.group(0)} is written by whoever opens the "
+                    "issue/PR and is pasted into the script before it runs: command injection",
+                    'Pass it through env: (TITLE: ${{ ... }}) and use "$TITLE" in the script',
+                )
+        i = j
+
+
+def gha_pr_checkout(ctx: FileContext, lines: list[str], triggers: set[str]) -> None:
+    for k, line in enumerate(lines):
+        if not line.lstrip().startswith("#") and GHA_HEAD_CHECKOUT.search(line):
+            ctx.add(
+                "MEDIUM",
+                "GHA-PR-TARGET-CHECKOUT",
+                k + 1,
+                "Checks out the pull request's code in a "
+                f"{'/'.join(sorted(triggers & GHA_PRIVILEGED))} workflow, which has "
+                "the repository's secrets and a write token",
+                "Use pull_request, or never build/run the checked-out code",
+            )
+
+
+def gha_unpinned(ctx: FileContext, lines: list[str]) -> None:
+    loose = [
+        (k, m.group(1))
+        for k, line in enumerate(lines)
+        for m in [re.match(r"^\s*(?:-\s+)?uses:\s*['\"]?(([\w.-]+)/[\w./-]+@([\w./-]+))", line)]
+        if m and m.group(2) not in ("actions", "github") and not re.fullmatch(r"[0-9a-f]{40}", m.group(3))
+    ]
+    if loose:  # one finding per workflow: it is one decision (pin by SHA), not one bug per step
+        names = sorted({a for _, a in loose})
+        ctx.add(
+            "LOW",
+            "GHA-UNPINNED-ACTION",
+            loose[0][0] + 1,
+            f"{len(names)} third-party action(s) use a tag or branch their owner can move: {listed(names)}",
+            "Pin each to its full commit SHA (with the tag in a comment)",
+        )
+
+
+def gha_token(ctx: FileContext, yaml_text: str, triggers: set[str]) -> None:
+    if triggers and not re.search(r"(?m)^[ \t]*permissions:", yaml_text):
+        ctx.add(
+            "LOW",
+            "GHA-NO-PERMISSIONS",
+            1,
+            f"Runs on {', '.join(sorted(triggers))} (outside input) with the "
+            "default token permissions, which can be write-all",
+            "Add permissions: (e.g. contents: read) at the top",
+        )
+    m = re.search(r"(?m)^[ \t]*ACTIONS_ALLOW_UNSECURE_COMMANDS\s*:\s*['\"]?true", yaml_text)
+    if m:
+        ctx.add(
+            "MEDIUM",
+            "GHA-UNSECURE-COMMANDS",
+            yaml_text.count("\n", 0, m.start()) + 1,
+            "ACTIONS_ALLOW_UNSECURE_COMMANDS "
+            "re-enables set-env/add-path: any log line a step prints (from a PR title, a dependency) can set "
+            "PATH or "
+            "env vars for later steps",
+            "Remove it; write to $GITHUB_ENV / $GITHUB_PATH instead",
+        )
+
+
+@file_check("ci-other", {"CI-CURL-PIPE"})
+def ci_curl_pipe(ctx: FileContext) -> None:
+    curl_pipe(ctx, ctx.src)
+
+
+def curl_pipe(ctx: FileContext, text: str) -> None:
+    """A CI script that pipes a download straight into a shell: one LOW per file, like unpinned actions."""
+    hits = [
+        i
+        for i, line in enumerate(text.splitlines(), 1)
+        if not line.lstrip().startswith(("#", "//")) and CURL_PIPE.search(line)
+    ]
+    if hits:
+        ctx.add(
+            "LOW",
+            "CI-CURL-PIPE",
+            hits[0],
+            f"{len(hits)} place(s) pipe a downloaded script straight into a shell, "
+            "with the job's secrets in its environment: whoever controls that URL runs code in your CI",
+            "Download, check a pinned checksum, then run; or use a pinned action/image",
+        )
+
+
+@file_check("jenkins", {"CI-CURL-PIPE", "JENKINS-SCRIPT-INJECTION", "JENKINS-SECRET-INTERPOLATION"})
+def check_jenkins(ctx: FileContext) -> None:
+    """Jenkins pipelines (1.0.7, MEDIUM or lower). Groovy fills in "${...}" before the shell sees the script, so a
+    build parameter or a pull request's title becomes part of the command, and a credential lands in the process
+    list and can slip past log masking (Jenkins docs, "String interpolation")."""
+    src = ctx.src
+    text = jenkins_text(src)
+    nl = [m.start() for m in re.finditer("\n", text)]
+    creds = jenkins_creds(text)
+    for m in JENKINS_STEP.finditer(text):
+        i = m.end()
+        end = gstring_end(text, m.group(1), i)
+        body = text[i : end if end > 0 else len(text)]
+        for v in re.finditer(r"(?<!\\)\$(?:\{([^}]*)\}|([A-Za-z_]\w*(?:\.\w+)?))", body):
+            jenkins_value(ctx, (v.group(1) or v.group(2)).strip(), bisect.bisect_left(nl, i + v.start()) + 1, creds)
+    curl_pipe(ctx, text)
+
+
+def jenkins_value(ctx: FileContext, expr: str, line: int, creds: set[str]) -> None:
+    if JENKINS_UNTRUSTED.match(expr):
+        ctx.add(
+            "MEDIUM",
+            "JENKINS-SCRIPT-INJECTION",
+            line,
+            f"${{{expr}}} is pasted into the shell script by "
+            "Groovy before it runs: whoever sets it (a build parameter, a pull request) can run commands",
+            "Use a single-quoted script and read it from the environment: sh 'echo \"$VALUE\"'",
+        )
+    elif re.sub(r"^env\.", "", expr) in creds:
+        ctx.add(
+            "MEDIUM",
+            "JENKINS-SECRET-INTERPOLATION",
+            line,
+            f"The credential ${{{expr}}} is interpolated by "
+            "Groovy into the command line: it shows in process listings and can escape log masking",
+            "Single-quote the script so the shell reads it from the environment: sh 'curl -u \"$USER:$PASS\" ...'",
+        )
+
+
+@file_check("gitlab", {"CI-CURL-PIPE", "GITLAB-DEBUG-TRACE", "GITLAB-UNPINNED-IMAGE", "GITLAB-UNPINNED-INCLUDE"})
+def check_gitlab(ctx: FileContext) -> None:
+    """GitLab CI (1.0.7, MEDIUM or lower): debug tracing that prints every variable, includes fetched from a URL
+    or another project's moving branch, and images with no tag."""
+    src = ctx.src
+    text = uncommented(src.splitlines())
+    m = re.search(r"(?m)^[ \t]*CI_DEBUG_(?:TRACE|SERVICES)\s*:\s*['\"]?true", text)
+    if m:
+        ctx.add(
+            "MEDIUM",
+            "GITLAB-DEBUG-TRACE",
+            text.count("\n", 0, m.start()) + 1,
+            "Debug tracing writes every CI variable, masked secrets included, into the job log",
+            "Remove it; debug in a fork or a protected job",
+        )
+    gitlab_includes(ctx, text)
+    gitlab_images(ctx, text)
+    curl_pipe(ctx, text)
+
+
+def gitlab_includes(ctx: FileContext, text: str) -> None:
+    inc = re.search(r"(?ms)^include:(.*?)(?=^\S|\Z)", text)
+    if not inc:
+        return
+    block, line = inc.group(0), text.count("\n", 0, inc.start()) + 1
+    cuts = [0] + [m.start() for m in re.finditer(r"(?m)^[ \t]*-[ \t]+", block)] + [len(block)]
+    for a, b in itertools.pairwise(cuts):
+        item, where = block[a:b], line
+        line += item.count("\n")
+        if re.search(r"https?://", item):
+            ctx.add(
+                "LOW",
+                "GITLAB-UNPINNED-INCLUDE",
+                where,
+                "Pipeline YAML is fetched from a URL on every run: "
+                "whoever controls it controls your jobs and their secrets",
+                "Vendor the file, or include it from a project at a pinned ref",
+            )
+        elif re.search(r"\bproject:", item) and not re.search(r"\bref:", item):
+            ctx.add(
+                "LOW",
+                "GITLAB-UNPINNED-INCLUDE",
+                where,
+                "Included from another project's default branch: a push there changes this pipeline",
+                "Add ref: with a tag or commit SHA",
+            )
+
+
+def gitlab_images(ctx: FileContext, text: str) -> None:
+    loose = [
+        (text.count("\n", 0, m.start(1)) + 1, m.group(1))
+        for m in re.finditer(  # image: x, or image:\n  name: x
+            r"(?m)^[ \t]*image:[ \t]*(?:\n[ \t]+name:[ \t]*)?['\"]?([^\s'\"#]+)", text
+        )
+        if unpinned_image(m.group(1))
+    ]
+    if loose:
+        names = sorted({x for _, x in loose})
+        ctx.add(
+            "LOW",
+            "GITLAB-UNPINNED-IMAGE",
+            loose[0][0],
+            f"{len(names)} job image(s) have no tag or use latest: {listed(names)}",
+            "Pin a version tag or digest",
+        )
+
+
+# --- breakpoint/rules/docker.py ---
+RULES_DOCKER = declare(
+    {
+        "COMPOSE-DB-EXPOSED": Rule(
+            "MEDIUM",
+            668,
+            "A database port published on all interfaces in a compose file.",
+            "Bind it to 127.0.0.1, or keep it on the internal network.",
+        ),
+        "COMPOSE-DOCKER-SOCK": Rule(
+            "HIGH",
+            250,
+            "The Docker socket mounted into a container: escaping it gives root on the host.",
+            "Remove the mount, or put a restricted socket proxy in front of it.",
+        ),
+        "COMPOSE-HOST-NET": Rule(
+            "MEDIUM",
+            668,
+            "A service on the host network, outside container network isolation.",
+            "Use a bridge network and publish only the ports it needs.",
+        ),
+        "COMPOSE-LITERAL-PASSWORD": Rule(
+            "HIGH", 798, "A password written into a compose file.", "Use env_file or secrets, and rotate the password."
+        ),
+        "COMPOSE-NO-HEALTHCHECK": Rule(
+            "LOW",
+            None,
+            "No service in the compose file has a healthcheck.",
+            "Add a healthcheck to each long-running service.",
+        ),
+        "COMPOSE-NO-RESTART": Rule(
+            "LOW",
+            None,
+            "No service in the compose file has a restart policy.",
+            "Add restart: unless-stopped (or a policy that fits).",
+        ),
+        "COMPOSE-PRIVILEGED": Rule(
+            "HIGH",
+            250,
+            "A privileged container in a compose file.",
+            "Drop privileged and add only the capabilities it needs.",
+        ),
+        "COMPOSE-UNPINNED": Rule(
+            "MEDIUM", 829, "A compose image with no tag or the latest tag.", "Pin a version tag or a digest."
+        ),
+        "DOCKER-ADD": Rule(
+            "LOW", None, "ADD used where COPY is enough.", "Use COPY; keep ADD for archives you mean to extract."
+        ),
+        "DOCKER-APT-CACHE": Rule(
+            "LOW", None, "apt package lists left in the image.", "rm -rf /var/lib/apt/lists/* in the same RUN."
+        ),
+        "DOCKER-CHMOD-777": Rule(
+            "MEDIUM",
+            732,
+            "World-writable permissions set in an image.",
+            "Grant only the permissions the process needs.",
+        ),
+        "DOCKER-CURL-PIPE": Rule(
+            "HIGH",
+            494,
+            "A Dockerfile that pipes a downloaded script into a shell at build time.",
+            "Download, verify a checksum, then run.",
+        ),
+        "DOCKER-DEV-SERVER": Rule(
+            "MEDIUM", 489, "A development server or reload mode in a deployable image.", "Use a production server."
+        ),
+        "DOCKER-NO-DOCKERIGNORE": Rule(
+            "LOW", 538, "No .dockerignore: .env, .git and dependencies can end up in the image.", "Add a .dockerignore."
+        ),
+        "DOCKER-NO-HEALTHCHECK": Rule(
+            "LOW",
+            None,
+            "A Dockerfile with no HEALTHCHECK.",
+            "Add a HEALTHCHECK so the platform can restart a hung app.",
+        ),
+        "DOCKER-PIP-CACHE": Rule("LOW", None, "pip's download cache kept in the image.", "pip install --no-cache-dir."),
+        "DOCKER-ROOT": Rule("MEDIUM", 250, "A container that runs as root.", "Add a non-root USER."),
+        "DOCKER-SECRET-IN-IMAGE": Rule(
+            "HIGH",
+            798,
+            "A secret-named ENV or ARG given a literal value, which stays in the image layers.",
+            "Inject it at runtime or use build secrets, and rotate it.",
+        ),
+        "DOCKER-UNPINNED": Rule(
+            "MEDIUM", 829, "A base image with no tag or the latest tag.", "Pin a version tag or a digest."
+        ),
+    }
+)
+
+NONROOT_BASE = re.compile(r"(?i)nonroot|unprivileged|^cgr\.dev/")  # distroless :nonroot, *-unprivileged, Chainguard
+
+
+def unpinned_tag(image: str) -> bool:
+    """No tag on the image's last path segment, or the latest tag."""
+    return ":" not in image.split("/")[-1] or image.endswith(":latest")
+
+
+def base_image(s: str, stages: set[str]) -> tuple[str, bool]:
+    """A FROM line: its image and whether that image is unpinned (not scratch, not an earlier build stage, not
+    templated, no digest). A stage it names (FROM x AS name) joins stages."""
+    parts = [x for x in s.split()[1:] if not x.startswith("--")]
+    img = parts[0] if parts else ""
+    own = parts[2].lower() if len(parts) >= 3 else ""
+    if own and parts[1].upper() == "AS":
+        stages.add(own)
+    pinned = not img or img.lower() == "scratch" or img.lower() in stages - {own} or "$" in img or "@sha256" in img
+    return img, not pinned and unpinned_tag(img)
+
+
+def compose_built_lines(src: str) -> set[int]:
+    """Lines of compose services that build their own image (image: there names the local build)."""
+    return {
+        i
+        for start, block in compose_services(src)
+        if re.search(r"(?m)^[ \t]*build\s*:", block)
+        for i in range(start, start + block.count("\n") + 1)
+    }
+
+
+def compose_unpinned(line: str, i: int, built: set[int]) -> str:
+    """The image a compose line names when it is unpinned (not templated, not a local build), else ''."""
+    m = re.search(r"image:\s*(\S+)", line)
+    if not m or "$" in m.group(1) or i in built:
+        return ""
+    return m.group(1) if unpinned_tag(m.group(1)) else ""
+
+
+@file_check(
+    "dockerfile",
+    {
+        "DOCKER-ADD",
+        "DOCKER-APT-CACHE",
+        "DOCKER-CHMOD-777",
+        "DOCKER-CURL-PIPE",
+        "DOCKER-DEV-SERVER",
+        "DOCKER-NO-DOCKERIGNORE",
+        "DOCKER-NO-HEALTHCHECK",
+        "DOCKER-PIP-CACHE",
+        "DOCKER-ROOT",
+        "DOCKER-SECRET-IN-IMAGE",
+        "DOCKER-UNPINNED",
+    },
+)
+def check_dockerfile(ctx: FileContext) -> None:
+    src = ctx.src
+    if ".devcontainer" in ctx.rel.split("/"):
+        return  # a local dev environment, never deployed
+    has_user = has_health = False
+    stages: set[str] = set()
+    last_from = run_line = 0
+    for i, line in enumerate(src.splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        up = s.upper()
+        if up.startswith("FROM "):
+            img, unpinned = base_image(s, stages)
+            last_from, run_line = i, 0
+            if unpinned:
+                ctx.add(
+                    "MEDIUM",
+                    "DOCKER-UNPINNED",
+                    i,
+                    f"Base image '{img}' is unpinned/latest: builds are not reproducible",
+                    "Pin a version tag or digest",
+                )
+            has_user = bool(NONROOT_BASE.search(img))  # a new stage starts as its base image's user
+        if up.startswith("USER "):
+            has_user = s.split()[1].split(":")[0].lower() not in ("root", "0")
+        has_health = has_health or up.startswith("HEALTHCHECK")
+        if up.startswith(("CMD", "ENTRYPOINT")):
+            run_line = i
+        dockerfile_line(ctx, i, s, up)
+    dockerfile_runtime(ctx, src, has_user, has_health, run_line or last_from or 1)
+    dockerfile_hygiene(ctx, src)
+
+
+def dockerfile_line(ctx: FileContext, i: int, s: str, up: str) -> None:
+    if re.search(r"curl[^|]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash)", s):
+        ctx.add(
+            "HIGH",
+            "DOCKER-CURL-PIPE",
+            i,
+            "curl | sh executes unverified remote code at build",
+            "Download, verify checksum, then run",
+        )
+    if re.match(r"(?i)(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*[=\s]\s*[^$\s]+", s):
+        ctx.add(
+            "HIGH",
+            "DOCKER-SECRET-IN-IMAGE",
+            i,
+            "Secret baked into image layers",
+            "Inject at runtime / use build secrets",
+        )
+    if up.startswith("ADD ") and not re.search(r"https?://|\.tar|\.tgz|\.gz", s):
+        ctx.add("LOW", "DOCKER-ADD", i, "ADD used where COPY is enough", "Use COPY")
+    if "chmod 777" in s or "chmod -R 777" in s:
+        ctx.add("MEDIUM", "DOCKER-CHMOD-777", i, "World-writable permissions", "Grant minimal permissions")
+    if re.search(r"--reload|npm run dev|next dev|flask run.{0,200}--debug|nodemon", s) and up.startswith(
+        ("CMD", "ENTRYPOINT", "RUN")
+    ):
+        ctx.add(
+            "MEDIUM",
+            "DOCKER-DEV-SERVER",
+            i,
+            "Dev server/reload mode in a deployable image",
+            "Use a production server (gunicorn/uvicorn workers, next start)",
+        )
+
+
+def dockerfile_runtime(ctx: FileContext, src: str, has_user: bool, has_health: bool, line: int) -> None:
+    p = ctx.path
+    if not has_user and not re.search(r"\b(?:su-exec|gosu|setpriv|runuser)\b|chroot\s+--userspec", src):
+        ctx.add("MEDIUM", "DOCKER-ROOT", line, "Container runs as root", "Add a non-root USER")
+    if (
+        not has_health
+        and p.resolve() not in ctx.project.fact("compose_health")
+        and not re.search(r"(?i)playwright|cypress|test|e2e", p.name)
+    ):
+        ctx.add(
+            "LOW",
+            "DOCKER-NO-HEALTHCHECK",
+            1,
+            "No HEALTHCHECK",
+            "Add HEALTHCHECK so the platform can restart a hung app",
+        )
+
+
+def dockerfile_hygiene(ctx: FileContext, src: str) -> None:
+    p = ctx.path
+    if re.search(r"apt-get install", src) and "/var/lib/apt/lists" not in src:
+        ctx.add(
+            "LOW",
+            "DOCKER-APT-CACHE",
+            1,
+            "apt lists not cleaned: bloated image",
+            "rm -rf /var/lib/apt/lists/* in the same RUN",
+        )
+    if re.search(r"pip install", src) and "--no-cache-dir" not in src:
+        ctx.add("LOW", "DOCKER-PIP-CACHE", 1, "pip cache kept in image", "pip install --no-cache-dir")
+    if not (
+        (p.parent / ".dockerignore").exists()
+        or (ctx.project.root / ".dockerignore").exists()
+        or p.with_name(p.name + ".dockerignore").exists()
+    ):
+        ctx.add(
+            "LOW",
+            "DOCKER-NO-DOCKERIGNORE",
+            1,
+            "No .dockerignore: .env/.git/node_modules may leak into the image",
+            "Add .dockerignore",
+        )
+
+
+@file_check(
+    "compose",
+    {
+        "COMPOSE-DB-EXPOSED",
+        "COMPOSE-DOCKER-SOCK",
+        "COMPOSE-HOST-NET",
+        "COMPOSE-LITERAL-PASSWORD",
+        "COMPOSE-NO-HEALTHCHECK",
+        "COMPOSE-NO-RESTART",
+        "COMPOSE-PRIVILEGED",
+        "COMPOSE-UNPINNED",
+    },
+)
+def check_compose(ctx: FileContext) -> None:
+    p, src = ctx.path, ctx.src
+    test = ctx.is_test()  # docker-compose.test.yml: a throwaway CI database
+    built = compose_built_lines(src)
+    for i, line in enumerate(src.splitlines(), 1):
+        compose_line(ctx, i, line, built, test)
+    if "restart:" not in src and not test:
+        ctx.add("LOW", "COMPOSE-NO-RESTART", 1, "No restart policy on any service")
+    base = next(
+        (
+            t
+            for n in ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
+            if n != p.name and (t := ctx.project.text.get(p.parent / n)) is not None
+        ),
+        None,
+    )
+    if (
+        "healthcheck:" not in src
+        and not (base and "healthcheck:" in base)  # an override/deploy overlay of a base that has them
+        and not test
+        and not dockerfile_health_near(ctx, src)
+    ):
+        ctx.add("LOW", "COMPOSE-NO-HEALTHCHECK", 1, "No healthcheck on any service")
+
+
+def compose_line(ctx: FileContext, i: int, line: str, built: set[int], test: bool) -> None:
+    if re.search(r"privileged:\s*true", line):
+        ctx.add(
+            "HIGH",
+            "COMPOSE-PRIVILEGED",
+            i,
+            "Privileged container",
+            "Drop privileged; add only needed capabilities",
+        )
+    if "/var/run/docker.sock" in line:
+        ctx.add(
+            "HIGH",
+            "COMPOSE-DOCKER-SOCK",
+            i,
+            "Docker socket mounted: container escape = host root",
+            "Avoid or use a socket proxy",
+        )
+    image = compose_unpinned(line, i, built)
+    if image:
+        ctx.add("MEDIUM", "COMPOSE-UNPINNED", i, f"Image '{image}' unpinned/latest", "Pin a version")
+    if (
+        re.search(r"(?i)\b\w{0,60}PASSWORD\w{0,60}\s*[:=]\s*[^$\s{]+", line)
+        and "${" not in line
+        and not line.strip().startswith("#")
+        and not test
+    ):
+        ctx.add(
+            "HIGH",
+            "COMPOSE-LITERAL-PASSWORD",
+            i,
+            "Password hardcoded in compose file",
+            "Use env_file / secrets",
+        )
+    if re.search(
+        r"""-\s*["']?(?!127\.0\.0\.1)(?:\d+\.\d+\.\d+\.\d+:)?\d+:(?:5432|3306|27017|6379|9200|5672)\b""", line
+    ):
+        ctx.add(
+            "MEDIUM",
+            "COMPOSE-DB-EXPOSED",
+            i,
+            "Database port published on all interfaces",
+            "Bind 127.0.0.1 or keep it on the internal network",
+        )
+    if re.search(r"network_mode:\s*[\"']?host", line):
+        ctx.add("MEDIUM", "COMPOSE-HOST-NET", i, "Host networking removes isolation")
+
+
+def dockerfile_health_near(ctx: FileContext, src: str) -> bool:
+    """A Dockerfile with a HEALTHCHECK next to the compose file or in a directory it builds."""
+    p = ctx.path
+    built = {(p.parent / c).resolve() for c in re.findall(r"(?m)^[ \t]*(?:build|context):[ \t]*['\"]?([.\w/-]+)", src)}
+    dirs = {p.parent.resolve()} | built
+    return any(
+        q.name.startswith("Dockerfile") and "HEALTHCHECK" in t and q.parent.resolve() in dirs
+        for q, t in ctx.project.text.budgeted()
+    )
+
+
+@fact("compose_health")
+def compose_health(ctx: ProjectContext) -> set[Path]:
+    """Dockerfiles that a compose service builds and health-checks."""
+    out = set()
+    for q, t in ctx.text.budgeted():
+        if not COMPOSE_NAME.match(q.name):
+            continue
+        for _, block in compose_services(t):
+            c = re.search(r"(?m)^[ \t]*(?:build|context)[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+            if c and "healthcheck:" in block:
+                d = re.search(r"(?m)^[ \t]*dockerfile[ \t]*:[ \t]*['\"]?([.\w/-]+)", block)
+                out.add((q.parent / c.group(1) / (d.group(1) if d else "Dockerfile")).resolve())
+    return out
+
+
+# --- breakpoint/rules/engine.py ---
+Results = tuple[list[Finding], int]
+
+
+def worker_kinds(suffix: str) -> list[str]:
+    """The kinds a file's suffix gives it after the generated-file gate, in run order (WORKER_KINDS)."""
+    hits = ("python", suffix == ".py"), ("code", suffix in CODE_EXT), ("js", suffix in JS_EXT), ("go", suffix == ".go")
+    return [kind for kind, hit in hits if hit]
+
+
+def run_checks(ctx: FileContext, todo: list[Check]) -> None:
+    for c in todo:
+        ctx.emits = c.emits
+        c.fn(ctx)
+
+
+def scan_file(sc: ScanBase, p: Path, src: str) -> Results:
+    """The file checks on one file, in a scanner that holds only it (a worker process's)."""
+    sc.text[p] = src
+    watch()
+    try:
+        arm(sc.settings.file_budget)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # SyntaxWarnings from ast.parse of the scanned code
+            ctx = FileContext(sc, p, src)
+            run_checks(ctx, checks("any"))
+            if sc.generated(p, src):
+                return sc.findings, sc.ignored
+            for kind in worker_kinds(p.suffix):
+                run_checks(ctx, checks(kind))
+    except (Exception, OverBudget) as e:  # one pathological file must not abort the whole scan
+        arm(0)
+        sc.gave_up(p, e)
+    finally:
+        arm(0)
+    return sc.findings, sc.ignored
+
+
+class Engine(ScanBase):
+    # the module-level function a worker process runs on (root, path, text, trust, file budget, pass budget)
+    worker: Callable[[tuple[Any, ...]], Results]
+
+    def index(self) -> list[str]:
+        """Read every listed file into self.text; returns the ones left out as data, assets or bundles."""
+        self.files = list_files(self.root, self.exclude, self.trust)
+        self.names = {p.name for p in self.files}
+        self.text, other = Sources(self.settings.file_budget, self.settings.pass_budget), list[str]()
+        closed = {p: why for p in self.files if (why := off_limits(self.root, p))}
+        self.files = [p for p in self.files if p not in closed]
+        for p in [*closed, *self.files]:
+            s, problem = (None, closed[p]) if p in closed else read_source(p)
+            if s is not None and len(s) <= CODE_LIMIT:
+                self.text[p] = s
+                if problem:
+                    self.add("INFO", "BREAKPOINT-ENCODING", p, 0, f"File {problem}")
+                continue
+            if s is not None:  # too big for code checks; a committed key in a bundle or dump still counts
+                problem = self.oversized(p, s)
+            if problem:
+                self.skipped(p, problem, other, p in closed, config_file(self.rel(p), s))
+        return other
+
+    def oversized(self, p: Path, s: str) -> str:
+        """The checks that also run on a file too big for the code checks; returns why the rest didn't."""
+        self.text[p] = s
+        try:
+            arm(self.settings.file_budget)
+            run_checks(FileContext(self, p, s), [c for c in checks("any") if c.oversized])
+        except (Exception, OverBudget) as e:  # one oversized file must not abort the whole scan
+            arm(0)
+            self.gave_up(p, e)
+        finally:
+            arm(0)
+        del self.text[p]
+        self.lines.pop(p, None)
+        return (
+            f"is {len(s) / 1e6:.1f} MB, over the {CODE_LIMIT // 10**6} MB limit for code checks; "
+            f"only the secrets check ran"
+        )
+
+    def run_workers(self, jobs: int) -> int:
+        """The file checks on every file, in worker processes when jobs > 1; returns how many files never came back."""
+        budgets = self.settings.file_budget, self.settings.pass_budget
+        items = [(self.root, p, s, self.trust, *budgets) for p, s in self.text.budgeted()]
+        parallel = jobs > 1 and len(items) >= self.settings.parallel_min
+        self.phase(
+            f"secrets + code analysis ({len(items)} files, {jobs if parallel else 1} process{'es' if parallel else ''})"
+        )
+        results, missing = None, 0
+        if parallel:
+            try:
+                results, missing = pool_map(self.worker, items, jobs, self.settings.worker_timeout)
+            except (OSError, BrokenProcessPool):  # sandboxed CI without multiprocessing: fall back to serial
+                results = None
+        for fs, ignored in results if results is not None else map(self.worker, items):
+            self.ignored += ignored
+            for f in fs:
+                self.push(f)
+        return missing
+
+    def run_static(self, jobs: int = 1) -> None:
+        watch()
+        self.phase("indexing repository")
+        other = self.index()
+        if other:  # data, assets, minified bundles: one summary, not one finding per image or archive
+            self.add(
+                "INFO",
+                "BREAKPOINT-SKIPPED",
+                None,
+                0,
+                f"{len(other)} non-source, binary or minified files were not "
+                f"fully scanned: {', '.join(other[:5])}{', ...' if len(other) > 5 else ''}",
+            )
+        self.stats["files"] = len(self.text)
+
+        missing = self.run_workers(jobs)
+        if missing:
+            self.end_early(missing)
+            return
+        project = ProjectContext(self)
+        for phase, label in PHASES.items():
+            if label:
+                self.phase(label)
+            for c in checks(phase):
+                project.emits = c.emits
+                self.guarded(c.fn, project)
+        self.stats["routes"] = len(self.routes)
+        self.stats["calls"] = len(self.calls)
+
+
+# --- breakpoint/rules/infra.py ---
+RULES_INFRA = declare(
+    {
+        "K8S-HOST-NAMESPACE": Rule(
+            "MEDIUM",
+            668,
+            "A pod that shares the node's network, PID or IPC namespace.",
+            "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
+        ),
+        "K8S-PRIV-ESCALATION": Rule(
+            "LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."
+        ),
+        "K8S-PRIVILEGED": Rule(
+            "MEDIUM",
+            250,
+            "A privileged Kubernetes container.",
+            "Drop privileged and add only the capabilities it needs.",
+        ),
+        "K8S-RUN-AS-ROOT": Rule(
+            "MEDIUM",
+            250,
+            "A Kubernetes container that runs as UID 0.",
+            "Set runAsNonRoot: true with a non-zero runAsUser.",
+        ),
+        "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
+        "K8S-UNPINNED": Rule(
+            "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
+        ),
+        "TF-IAM-WILDCARD": Rule(
+            "MEDIUM",
+            269,
+            "An IAM policy allowing every action on every resource.",
+            "List the actions and resources it needs.",
+        ),
+        "TF-IMDSV1": Rule(
+            "LOW",
+            1188,
+            "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
+            'Set http_tokens = "required".',
+        ),
+        "TF-OPEN-INGRESS": Rule(
+            "MEDIUM",
+            284,
+            "A security group or firewall rule that admits the whole internet.",
+            "Restrict the CIDR, or reach it through a bastion or VPN.",
+        ),
+        "TF-PUBLIC-BUCKET": Rule(
+            "MEDIUM",
+            732,
+            "A bucket ACL that makes every object readable by anyone.",
+            "Use private ACLs; serve public files through a CDN with an origin identity.",
+        ),
+        "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
+        "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
+    }
+)
+
+K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
+K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
+    (
+        K8S_KEY + r"privileged:\s*(?i:true)\b",
+        "MEDIUM",
+        "K8S-PRIVILEGED",
+        "Privileged container: root on the node if it is compromised",
+        "Drop privileged; add only the capabilities it needs",
+    ),
+    (
+        K8S_KEY + r"host(?:Network|PID|IPC):\s*(?i:true)\b",
+        "MEDIUM",
+        "K8S-HOST-NAMESPACE",
+        "Pod shares the node's network/PID/IPC namespace",
+        "Remove hostNetwork/hostPID/hostIPC unless this is a node agent",
+    ),
+    (
+        r"^\s*(?:-\s+)?path:\s*['\"]?/(?:var/)?run/(?:docker|containerd/containerd)\.sock",
+        "MEDIUM",
+        "K8S-RUNTIME-SOCK",
+        "Container runtime socket mounted: container escape = node root",
+        "Avoid it, or use a restricted proxy",
+    ),
+    (
+        K8S_KEY + r"runAsUser:\s*0\b",
+        "MEDIUM",
+        "K8S-RUN-AS-ROOT",
+        "Container runs as UID 0",
+        "runAsNonRoot: true with a non-zero runAsUser",
+    ),
+    (
+        K8S_KEY + r"allowPrivilegeEscalation:\s*(?i:true)\b",
+        "LOW",
+        "K8S-PRIV-ESCALATION",
+        "allowPrivilegeEscalation: true lets a process gain more privileges than its parent",
+        "Set allowPrivilegeEscalation: false",
+    ),
+]
+
+ADMIN_PORTS = {
+    22: "SSH",
+    3389: "RDP",
+    3306: "MySQL",
+    5432: "PostgreSQL",
+    1433: "SQL Server",
+    27017: "MongoDB",
+    6379: "Redis",
+    9200: "Elasticsearch",
+    5601: "Kibana",
+    2375: "Docker API",
+}
+OPEN_CIDR = re.compile(
+    r'(?:cidr_blocks|cidr_ipv4|cidr_ipv6|ipv6_cidr_blocks)\s*=\s*(?:\[[^\]]{0,800})?"(?:0\.0\.0\.0/0|::/0)"'
+)
+# Terraform attributes judged one line at a time, in this order: (regex, severity, rule, message, fix); {0} is the
+# regex's first group
+TF_LINE_RULES = (
+    (
+        r'^\s*acl\s*=\s*"public-read(?:-write)?"',
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "Bucket ACL makes every object readable by anyone",
+        "Use private ACLs and serve public files through a CDN with an origin identity",
+    ),
+    (
+        r"^\s*publicly_accessible\s*=\s*true\b",
+        "MEDIUM",
+        "TF-PUBLIC-DB",
+        "Database gets a public endpoint",
+        "publicly_accessible = false",
+    ),
+    (
+        r"^\s*(?:storage_)?encrypted\s*=\s*false\b",
+        "LOW",
+        "TF-UNENCRYPTED",
+        "Storage encryption turned off",
+        "Set it to true (and pick a KMS key)",
+    ),
+    (
+        r"^\s*(block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets)\s*=\s*false\b",
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "S3 public access block turned off ({0} = false): a public ACL or bucket policy now takes effect",
+        "{0} = true",
+    ),
+    (
+        r"^\s*(?:allow_blob_public_access|allow_nested_items_to_be_public)\s*=\s*true\b|"
+        r'^\s*container_access_type\s*=\s*"(?:blob|container)"',
+        "MEDIUM",
+        "TF-PUBLIC-BUCKET",
+        "Azure storage allows anonymous public reads",
+        'Turn it off; container_access_type = "private"',
+    ),
+    (
+        r'^\s*http_tokens\s*=\s*"optional"',
+        "LOW",
+        "TF-IMDSV1",
+        "Instance metadata v1 allowed: an SSRF in the app can read the instance's cloud credentials",
+        'http_tokens = "required"',
+    ),
+)
+IAM_TOKEN = re.compile(r'[{}\[\]]|(?<![A-Za-z])(?:"Action"|Action|actions)\s*[:=]\s*')
+IAM_RESOURCE = re.compile(r'(?<![A-Za-z])(?:"Resource"|Resource|resources)\s*[:=]\s*')
+
+
+def exposed_ports(ranges: list[str]) -> str:
+    """'every port', the admin/database ports inside port specs like "22", "20-30", "*", or "" for none of them."""
+    hit: set[int] = set()
+    for r in ranges:
+        if r.strip() in ("*", "0-65535", "1-65535", "-1", "all"):
+            return "every port"
+        lo, _, hi = r.strip().partition("-")
+        if lo.isdigit() and (hi or lo).isdigit():
+            hit |= {q for q in ADMIN_PORTS if int(lo) <= q <= int(hi or lo)}
+    return ", ".join(f"{ADMIN_PORTS[q]} ({q})" for q in sorted(hit))
+
+
+def daemonset(lines: list[str], i: int, line: str) -> bool:
+    """The YAML document starting at line i (1-based; a '---' line or the first line) is a DaemonSet."""
+    doc = itertools.takewhile(lambda x: not x.startswith("---"), lines[i if line.startswith("---") else 0 :])
+    return any(re.match(r"kind:\s*['\"]?DaemonSet\b", x) for x in doc)
+
+
+def unpinned_k8s_image(line: str) -> str:
+    """The image an `image:` line names when it has no tag or uses latest (not templated, not a digest), else ''."""
+    m = re.match(r"^\s*(?:-\s+)?image:\s*['\"]?([^\s'\"#]+)", line)
+    if not m or re.search(r"[{$]", m.group(1)) or "@sha256:" in m.group(1):
+        return ""
+    image = m.group(1)
+    return image if ":" not in image.split("/")[-1] or image.endswith(":latest") else ""
+
+
+def aws_exposed(body: str) -> str:
+    """What an AWS ingress rule opens to the whole internet: 'every port', the admin ports, or '' (not open to the
+    internet, no admin port, or ports from variables)."""
+    if not OPEN_CIDR.search(body):
+        return ""
+    lo, hi = (re.search(rf"\b{k}\s*=\s*(-?\d+)\b", body) for k in ("from_port", "to_port"))
+    if lo and hi:
+        if int(lo.group(1)) <= 0 and int(hi.group(1)) in (0, -1, 65535):
+            return "every port"
+        return exposed_ports([f"{lo.group(1)}-{hi.group(1)}"])
+    return "every port" if re.search(r'\b(?:ip_)?protocol\s*=\s*"?(-1|all)"?', body) else ""
+
+
+def gcp_exposed(body: str) -> str:
+    """What the first allow block of a GCP firewall exposing anything opens: 'every port', the admin ports, or ''."""
+    for _, allow in hcl_blocks(body, r"\ballow\s*"):
+        ports = re.search(r"\bports\s*=\s*\[([^\]]{0,800})\]", allow)
+        exposed = exposed_ports(re.findall(r'"([^"]+)"', ports.group(1))) if ports else "every port"
+        if exposed:
+            return exposed
+    return ""
+
+
+def iam_tokens(code: str) -> tuple[dict[int, int], list[tuple[re.Match[str], int | None]]]:
+    """One pass over code: the end of each matched {} and [] pair by its start, and each Action key with the start
+    of the innermost '{' open around it (its statement)."""
+    close: dict[int, int] = {}
+    stacks: dict[str, list[int]] = {"{": [], "[": []}
+    keys: list[tuple[re.Match[str], int | None]] = []
+    for m in IAM_TOKEN.finditer(code):
+        c = m.group(0)
+        if c in "{[":
+            stacks[c].append(m.start())
+        elif c in "}]":
+            opened = stacks["{" if c == "}" else "["]
+            if opened:
+                close[opened.pop()] = m.end()
+        else:
+            keys.append((m, stacks["{"][-1] if stacks["{"] else None))
+    return close, keys
+
+
+def iam_wildcard_lines(code: str) -> list[int]:
+    """Lines of each Action key whose Allow statement has both actions and resources "*" (HCL statement {},
+    jsonencode or heredoc JSON)."""
+    close, keys = iam_tokens(code)
+
+    def star_at(i: int) -> bool:  # the value at i is "*", or a list holding "*"
+        return code.startswith('"*"', i) or (code.startswith("[", i) and i in close and '"*"' in code[i : close[i]])
+
+    nl, judged, lines = [m.start() for m in re.finditer("\n", code)], {}, []
+    for m, at in keys:
+        if at is None or at not in close or not star_at(m.end()):
+            continue
+        if at not in judged:  # each statement read once, however many Action keys it holds
+            stmt = code[at : close[at]]
+            judged[at] = any(star_at(at + r.end()) for r in IAM_RESOURCE.finditer(stmt)) and not re.search(
+                r'(?i)"?effect"?\s*[:=]\s*"Deny"', stmt
+            )
+        if judged[at]:
+            lines.append(bisect.bisect_left(nl, m.start()) + 1)
+    return lines
+
+
+@file_check(
+    "k8s",
+    {
+        "K8S-HOST-NAMESPACE",
+        "K8S-PRIV-ESCALATION",
+        "K8S-PRIVILEGED",
+        "K8S-RUN-AS-ROOT",
+        "K8S-RUNTIME-SOCK",
+        "K8S-UNPINNED",
+    },
+)
+def check_k8s(ctx: FileContext) -> None:
+    """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
+    agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
+    src = ctx.src
+    lines, agent = src.splitlines(), False
+    for i, line in enumerate(lines, 1):
+        if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
+            agent = daemonset(lines, i, line)
+        if line.lstrip().startswith("#"):
+            continue
+        for rx, sev, rule, msg, fix in K8S_RULES:
+            if re.search(rx, line):
+                ctx.add("LOW" if agent else sev, rule, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
+        image = unpinned_k8s_image(line)
+        if image:
+            ctx.add(
+                "LOW",
+                "K8S-UNPINNED",
+                i,
+                f"Image '{image}' has no tag or uses latest: a redeploy can pull different code",
+                "Pin a version tag or digest",
+            )
+
+
+@file_check(
+    "terraform",
+    {"TF-IAM-WILDCARD", "TF-IMDSV1", "TF-OPEN-INGRESS", "TF-PUBLIC-BUCKET", "TF-PUBLIC-DB", "TF-UNENCRYPTED"},
+)
+def check_terraform(ctx: FileContext) -> None:
+    """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
+    and databases, storage encryption turned off."""
+    src = ctx.src
+    code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
+    tf_aws_ingress(ctx, code)
+    tf_gcp_firewall(ctx, code)
+    tf_azure_nsg(ctx, code)
+    tf_lines(ctx, code)
+    tf_gcs_public(ctx, code)
+    for line in iam_wildcard_lines(code):
+        ctx.add(
+            "MEDIUM",
+            "TF-IAM-WILDCARD",
+            line,
+            "IAM policy allows every action on every resource: whoever gets this role or key is admin of the account",
+            "List the actions and resources it needs",
+        )
+
+
+def tf_aws_ingress(ctx: FileContext, code: str) -> None:
+    rules = (
+        hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
+        + [
+            (ln, b)
+            for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
+            if re.search(r'\btype\s*=\s*"ingress"', b)
+        ]
+        + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
+    )
+    for ln, body in rules:
+        exposed = aws_exposed(body)
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Ingress from the whole internet to {exposed}",
+                "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
+            )
+
+
+def tf_gcp_firewall(ctx: FileContext, code: str) -> None:
+    for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
+        if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
+            r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
+        ):
+            continue
+        exposed = gcp_exposed(body)
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Firewall allows the whole internet to {exposed}",
+                "Restrict source_ranges to known ranges, or use IAP / a bastion",
+            )
+
+
+def tf_azure_nsg(ctx: FileContext, code: str) -> None:
+    nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
+        code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
+    )
+    for ln, body in nsg:
+        if not (
+            re.search(r'\bdirection\s*=\s*"Inbound"', body)
+            and re.search(r'\baccess\s*=\s*"Allow"', body)
+            and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
+        ):
+            continue
+        one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
+        many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
+        exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Network security rule allows the whole internet to {exposed}",
+                "Restrict source_address_prefix, or use Bastion / a VPN",
+            )
+
+
+def tf_lines(ctx: FileContext, code: str) -> None:
+    for i, line in enumerate(code.splitlines(), 1):
+        for rx, sev, rule, msg, fix in TF_LINE_RULES:
+            m = re.search(rx, line)
+            if m:
+                ctx.add(sev, rule, i, msg.format(*m.groups()), fix.format(*m.groups()))
+
+
+def tf_gcs_public(ctx: FileContext, code: str) -> None:
+    for ln, body in hcl_blocks(
+        code,
+        r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
+    ):
+        if re.search(r'"all(?:Authenticated)?Users"', body):
+            ctx.add(
+                "MEDIUM",
+                "TF-PUBLIC-BUCKET",
+                ln,
+                "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
+                "the internet (or with any Google account) can read it",
+                "Grant named principals; serve public files via a CDN",
+            )
 
 
 # --- breakpoint/legacy.py ---
@@ -5416,7 +5518,7 @@ def py_some_auth(src):
     )
 
 
-class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChecks, AiReviewChecks):
+class Scanner(Engine, ProbeChecks, DepsChecks, AiReviewChecks):
     worker = staticmethod(scan_one)
 
     # ------------------------------------------------------------ secrets
@@ -8323,7 +8425,6 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
     def deploy_setup(self):
         """What the deploy kinds' checks read, for the whole scan (rules/legacy_passes.check_deploy)."""
         root = self.root
-        self.compose_health = self.compose_health_targets()
         self.workspace_pkgs = set()  # names of the packages that live in this repo
         for q, t in self.text.budgeted():
             if q.name == "package.json":
@@ -9609,7 +9710,7 @@ declare({
         "A socket event handler that never checks the user or session.",
         "Look up the authenticated user for the connection and check it.",
     ),
-} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE | RULES_CI | RULES_INFRA | RULES_DOCKER)
+} | RULES_BASE | RULES_AI_REVIEW | RULES_DEPS | RULES_PROBE)
 
 
 def rule_ids():
@@ -9705,6 +9806,7 @@ def check_api(ctx: ProjectContext) -> None:
 @project_check("deploy", LEGACY)
 def check_deploy(ctx: ProjectContext) -> None:
     """Each file's deploy-kind checks, between the scan-wide setup and the scan-wide checks."""
+    ctx.fact("compose_health")  # first, as Scanner.deploy_setup computed it before
     ctx.legacy.deploy_setup()
     for p, src in ctx.text.budgeted():
         kind = deploy_kind(ctx.rel(p), p.name, src)
@@ -9719,46 +9821,6 @@ def check_agents(ctx: ProjectContext) -> None:
 
 
 # ------------------------------------------------------------ deploy kinds
-@file_check("workflow", LEGACY)
-def check_workflow(ctx: FileContext) -> None:
-    ctx.legacy.check_workflow(ctx.path, ctx.src)
-
-
-@file_check("jenkins", LEGACY)
-def check_jenkins(ctx: FileContext) -> None:
-    ctx.legacy.check_jenkins(ctx.path, ctx.src)
-
-
-@file_check("gitlab", LEGACY)
-def check_gitlab(ctx: FileContext) -> None:
-    ctx.legacy.check_gitlab(ctx.path, ctx.src)
-
-
-@file_check("ci-other", LEGACY)
-def ci_curl_pipe(ctx: FileContext) -> None:
-    ctx.legacy.ci_curl_pipe(ctx.path, ctx.src)
-
-
-@file_check("dockerfile", LEGACY)
-def check_dockerfile(ctx: FileContext) -> None:
-    ctx.legacy.check_dockerfile(ctx.path, ctx.src)
-
-
-@file_check("compose", LEGACY)
-def check_compose(ctx: FileContext) -> None:
-    ctx.legacy.check_compose(ctx.path, ctx.src)
-
-
-@file_check("terraform", LEGACY)
-def check_terraform(ctx: FileContext) -> None:
-    ctx.legacy.check_terraform(ctx.path, ctx.src)
-
-
-@file_check("k8s", LEGACY)
-def check_k8s(ctx: FileContext) -> None:
-    ctx.legacy.check_k8s(ctx.path, ctx.src)
-
-
 @file_check("env", {"DEPLOY-ENV-TRACKED", "DEPLOY-ENV-NOT-IGNORED"})
 def check_env_file(ctx: FileContext) -> None:
     gi = ctx.project.text.get(ctx.project.root / ".gitignore")

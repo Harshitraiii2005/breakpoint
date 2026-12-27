@@ -50,7 +50,7 @@ else:
     import breakpoint_scan
 
     CLI = [sys.executable, str(HERE / "breakpoint_scan.py"), "scan"]
-LEGACY_CEILING = 5352  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
+LEGACY_CEILING = 5345  # breakpoint/legacy.py may only shrink: every move PR lowers this to the new size (ADR 0001)
 FAKE_AWS_KEY = "AKIA" + "Q" * 16  # built at runtime so this file holds no key-shaped literal
 # Every token-shaped test value is built the same way (e.g. "xox" + "b-..."): a literal one makes GitHub push protection
 # reject the push, as one in 3ce6793 did.
@@ -3832,7 +3832,6 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
         n: getattr(S, n)
         for n in (
             "check_lines",
-            "check_dockerfile",
             "check_agent_config",
             "check_go_multiline",
             "check_api",
@@ -3850,6 +3849,19 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
             return real[name](self, *a)
 
         return check
+
+    checks = breakpoint_scan.CHECKS  # check_dockerfile is a registered function (ADR 0002): swap its entry
+    at = next(i for i, c in enumerate(checks) if c.fn.__name__ == "check_dockerfile")
+    docker = checks[at]
+
+    def docker_trap(ctx):
+        p = ctx.path
+        if p.parent.name == "stuck":
+            while True:
+                re.search(r"(a|a)+$", "a" * 24 + "b")  # stuck inside one regex call
+        if p.parent.name == "bad":
+            raise RuntimeError("boom")
+        docker.fn(ctx)
 
     with tempfile.TemporaryDirectory() as d:
         make_repo(
@@ -3876,17 +3888,14 @@ def test_113_one_file_cannot_stall_or_abort_the_scan():
                 trap("check_agent_config", ".claude", "raise"),
                 trap("check_api", "", "spin"),
             )
-            S.check_dockerfile = lambda self, p, src: (
-                trap("check_dockerfile", "stuck", "spin")(self, p, src)
-                if p.parent.name == "stuck"
-                else trap("check_dockerfile", "bad", "raise")(self, p, src)
-            )
+            checks[at] = type(docker)(docker_trap, docker.where, docker.emits, docker.oversized)
             sc, t = S(Path(d), settings=breakpoint_scan.Settings(file_budget=0.3, pass_budget=0.6)), time.process_time()
             sc.run_static()
             spent = time.process_time() - t
         finally:
             for n, f in real.items():
                 setattr(S, n, f)
+            checks[at] = docker
         got = {(f.rule, f.file) for f in sc.findings}
         want = {
             ("BREAKPOINT-TIMEOUT", "slow.js"),

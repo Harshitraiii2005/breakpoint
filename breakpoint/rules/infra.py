@@ -4,57 +4,67 @@ and Terraform for AWS, GCP and Azure."""
 import bisect
 import itertools
 import re
-from pathlib import Path
 
+from breakpoint.core.context import FileContext
 from breakpoint.core.model import Rule
 from breakpoint.engines.formats import hcl_blocks
-from breakpoint.rules.base import ScanBase
+from breakpoint.rules.registry import declare, file_check
 
-RULES_INFRA = {
-    "K8S-HOST-NAMESPACE": Rule(
-        "MEDIUM",
-        668,
-        "A pod that shares the node's network, PID or IPC namespace.",
-        "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
-    ),
-    "K8S-PRIV-ESCALATION": Rule("LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."),
-    "K8S-PRIVILEGED": Rule(
-        "MEDIUM", 250, "A privileged Kubernetes container.", "Drop privileged and add only the capabilities it needs."
-    ),
-    "K8S-RUN-AS-ROOT": Rule(
-        "MEDIUM", 250, "A Kubernetes container that runs as UID 0.", "Set runAsNonRoot: true with a non-zero runAsUser."
-    ),
-    "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
-    "K8S-UNPINNED": Rule(
-        "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
-    ),
-    "TF-IAM-WILDCARD": Rule(
-        "MEDIUM",
-        269,
-        "An IAM policy allowing every action on every resource.",
-        "List the actions and resources it needs.",
-    ),
-    "TF-IMDSV1": Rule(
-        "LOW",
-        1188,
-        "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
-        'Set http_tokens = "required".',
-    ),
-    "TF-OPEN-INGRESS": Rule(
-        "MEDIUM",
-        284,
-        "A security group or firewall rule that admits the whole internet.",
-        "Restrict the CIDR, or reach it through a bastion or VPN.",
-    ),
-    "TF-PUBLIC-BUCKET": Rule(
-        "MEDIUM",
-        732,
-        "A bucket ACL that makes every object readable by anyone.",
-        "Use private ACLs; serve public files through a CDN with an origin identity.",
-    ),
-    "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
-    "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
-}
+RULES_INFRA = declare(
+    {
+        "K8S-HOST-NAMESPACE": Rule(
+            "MEDIUM",
+            668,
+            "A pod that shares the node's network, PID or IPC namespace.",
+            "Remove hostNetwork, hostPID and hostIPC unless it is a node agent.",
+        ),
+        "K8S-PRIV-ESCALATION": Rule(
+            "LOW", 269, "allowPrivilegeEscalation: true.", "Set allowPrivilegeEscalation: false."
+        ),
+        "K8S-PRIVILEGED": Rule(
+            "MEDIUM",
+            250,
+            "A privileged Kubernetes container.",
+            "Drop privileged and add only the capabilities it needs.",
+        ),
+        "K8S-RUN-AS-ROOT": Rule(
+            "MEDIUM",
+            250,
+            "A Kubernetes container that runs as UID 0.",
+            "Set runAsNonRoot: true with a non-zero runAsUser.",
+        ),
+        "K8S-RUNTIME-SOCK": Rule("MEDIUM", 250, "A container runtime socket mounted into a pod.", "Remove the mount."),
+        "K8S-UNPINNED": Rule(
+            "LOW", 829, "A Kubernetes image with no tag or the latest tag.", "Pin a version tag or a digest."
+        ),
+        "TF-IAM-WILDCARD": Rule(
+            "MEDIUM",
+            269,
+            "An IAM policy allowing every action on every resource.",
+            "List the actions and resources it needs.",
+        ),
+        "TF-IMDSV1": Rule(
+            "LOW",
+            1188,
+            "Instance metadata v1 allowed, so an SSRF can read the instance's cloud credentials.",
+            'Set http_tokens = "required".',
+        ),
+        "TF-OPEN-INGRESS": Rule(
+            "MEDIUM",
+            284,
+            "A security group or firewall rule that admits the whole internet.",
+            "Restrict the CIDR, or reach it through a bastion or VPN.",
+        ),
+        "TF-PUBLIC-BUCKET": Rule(
+            "MEDIUM",
+            732,
+            "A bucket ACL that makes every object readable by anyone.",
+            "Use private ACLs; serve public files through a CDN with an origin identity.",
+        ),
+        "TF-PUBLIC-DB": Rule("MEDIUM", 668, "A database with a public endpoint.", "Set publicly_accessible = false."),
+        "TF-UNENCRYPTED": Rule("LOW", 311, "Storage encryption turned off.", "Turn encryption on, with a KMS key."),
+    }
+)
 
 K8S_KEY = r"(?:^\s*|[{,]\s*)"  # a key in block style, or inside a flow mapping {privileged: true}
 K8S_RULES = [  # 1.0.7, MEDIUM or lower until measured; the compose equivalents are HIGH
@@ -252,132 +262,147 @@ def iam_wildcard_lines(code: str) -> list[int]:
     return lines
 
 
-class InfraChecks(ScanBase):
-    def check_k8s(self, p: Path, src: str) -> None:
-        """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
-        agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
-        lines, agent = src.splitlines(), False
-        for i, line in enumerate(lines, 1):
-            if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
-                agent = daemonset(lines, i, line)
-            if line.lstrip().startswith("#"):
-                continue
-            for rx, sev, rule, msg, fix in K8S_RULES:
-                if re.search(rx, line):
-                    self.add("LOW" if agent else sev, rule, p, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
-            image = unpinned_k8s_image(line)
-            if image:
-                self.add(
-                    "LOW",
-                    "K8S-UNPINNED",
-                    p,
-                    i,
-                    f"Image '{image}' has no tag or uses latest: a redeploy can pull different code",
-                    "Pin a version tag or digest",
-                )
-
-    def check_terraform(self, p: Path, src: str) -> None:
-        """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
-        and databases, storage encryption turned off."""
-        code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
-        self.tf_aws_ingress(p, code)
-        self.tf_gcp_firewall(p, code)
-        self.tf_azure_nsg(p, code)
-        self.tf_lines(p, code)
-        self.tf_gcs_public(p, code)
-        for line in iam_wildcard_lines(code):
-            self.add(
-                "MEDIUM",
-                "TF-IAM-WILDCARD",
-                p,
-                line,
-                "IAM policy allows every action on "
-                "every resource: whoever gets this role or key is admin of the account",
-                "List the actions and resources it needs",
+@file_check(
+    "k8s",
+    {
+        "K8S-HOST-NAMESPACE",
+        "K8S-PRIV-ESCALATION",
+        "K8S-PRIVILEGED",
+        "K8S-RUN-AS-ROOT",
+        "K8S-RUNTIME-SOCK",
+        "K8S-UNPINNED",
+    },
+)
+def check_k8s(ctx: FileContext) -> None:
+    """Kubernetes workloads (and Helm templates of them): the compose checks, for pod specs. A DaemonSet is a node
+    agent (log shipper, monitoring, CNI), which needs host access by design: its findings are LOW."""
+    src = ctx.src
+    lines, agent = src.splitlines(), False
+    for i, line in enumerate(lines, 1):
+        if i == 1 or line.startswith("---"):  # a new YAML document: find its kind
+            agent = daemonset(lines, i, line)
+        if line.lstrip().startswith("#"):
+            continue
+        for rx, sev, rule, msg, fix in K8S_RULES:
+            if re.search(rx, line):
+                ctx.add("LOW" if agent else sev, rule, i, msg + (" (in a DaemonSet)" if agent else ""), fix)
+        image = unpinned_k8s_image(line)
+        if image:
+            ctx.add(
+                "LOW",
+                "K8S-UNPINNED",
+                i,
+                f"Image '{image}' has no tag or uses latest: a redeploy can pull different code",
+                "Pin a version tag or digest",
             )
 
-    def tf_aws_ingress(self, p: Path, code: str) -> None:
-        rules = (
-            hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
-            + [
-                (ln, b)
-                for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
-                if re.search(r'\btype\s*=\s*"ingress"', b)
-            ]
-            + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
+
+@file_check(
+    "terraform",
+    {"TF-IAM-WILDCARD", "TF-IMDSV1", "TF-OPEN-INGRESS", "TF-PUBLIC-BUCKET", "TF-PUBLIC-DB", "TF-UNENCRYPTED"},
+)
+def check_terraform(ctx: FileContext) -> None:
+    """Terraform (1.0.7, MEDIUM or lower until measured): admin/database ports open to the internet, public buckets
+    and databases, storage encryption turned off."""
+    src = ctx.src
+    code = re.sub(r"(?m)(?:#|//).*$", "", src)  # comments; a '#' inside a string is rare in these attributes
+    tf_aws_ingress(ctx, code)
+    tf_gcp_firewall(ctx, code)
+    tf_azure_nsg(ctx, code)
+    tf_lines(ctx, code)
+    tf_gcs_public(ctx, code)
+    for line in iam_wildcard_lines(code):
+        ctx.add(
+            "MEDIUM",
+            "TF-IAM-WILDCARD",
+            line,
+            "IAM policy allows every action on every resource: whoever gets this role or key is admin of the account",
+            "List the actions and resources it needs",
         )
-        for ln, body in rules:
-            exposed = aws_exposed(body)
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Ingress from the whole internet to {exposed}",
-                    "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
-                )
 
-    def tf_gcp_firewall(self, p: Path, code: str) -> None:
-        for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
-            if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
-                r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
-            ):
-                continue
-            exposed = gcp_exposed(body)
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Firewall allows the whole internet to {exposed}",
-                    "Restrict source_ranges to known ranges, or use IAP / a bastion",
-                )
 
-    def tf_azure_nsg(self, p: Path, code: str) -> None:
-        nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
-            code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
-        )
-        for ln, body in nsg:
-            if not (
-                re.search(r'\bdirection\s*=\s*"Inbound"', body)
-                and re.search(r'\baccess\s*=\s*"Allow"', body)
-                and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
-            ):
-                continue
-            one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
-            many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
-            exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
-            if exposed:
-                self.add(
-                    "MEDIUM",
-                    "TF-OPEN-INGRESS",
-                    p,
-                    ln,
-                    f"Network security rule allows the whole internet to {exposed}",
-                    "Restrict source_address_prefix, or use Bastion / a VPN",
-                )
+def tf_aws_ingress(ctx: FileContext, code: str) -> None:
+    rules = (
+        hcl_blocks(code, r"(?m)^[ \t]*ingress\s*")
+        + [
+            (ln, b)
+            for ln, b in hcl_blocks(code, r'resource\s+"aws_security_group_rule"\s+"[^"]*"\s*')
+            if re.search(r'\btype\s*=\s*"ingress"', b)
+        ]
+        + hcl_blocks(code, r'resource\s+"aws_vpc_security_group_ingress_rule"\s+"[^"]*"\s*')
+    )
+    for ln, body in rules:
+        exposed = aws_exposed(body)
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Ingress from the whole internet to {exposed}",
+                "Restrict the CIDR to known ranges, or reach it through a bastion/VPN",
+            )
 
-    def tf_lines(self, p: Path, code: str) -> None:
-        for i, line in enumerate(code.splitlines(), 1):
-            for rx, sev, rule, msg, fix in TF_LINE_RULES:
-                m = re.search(rx, line)
-                if m:
-                    self.add(sev, rule, p, i, msg.format(*m.groups()), fix.format(*m.groups()))
 
-    def tf_gcs_public(self, p: Path, code: str) -> None:
-        for ln, body in hcl_blocks(
-            code,
-            r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
+def tf_gcp_firewall(ctx: FileContext, code: str) -> None:
+    for ln, body in hcl_blocks(code, r'resource\s+"google_compute_firewall"\s+"[^"]*"\s*'):
+        if re.search(r'\bdirection\s*=\s*"EGRESS"', body) or not re.search(
+            r'source_ranges\s*=\s*\[[^\]]{0,1000}"0\.0\.0\.0/0"', body
         ):
-            if re.search(r'"all(?:Authenticated)?Users"', body):
-                self.add(
-                    "MEDIUM",
-                    "TF-PUBLIC-BUCKET",
-                    p,
-                    ln,
-                    "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
-                    "the internet (or with any Google account) can read it",
-                    "Grant named principals; serve public files via a CDN",
-                )
+            continue
+        exposed = gcp_exposed(body)
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Firewall allows the whole internet to {exposed}",
+                "Restrict source_ranges to known ranges, or use IAP / a bastion",
+            )
+
+
+def tf_azure_nsg(ctx: FileContext, code: str) -> None:
+    nsg = hcl_blocks(code, r"(?m)^[ \t]*security_rule\s*") + hcl_blocks(
+        code, r'resource\s+"azurerm_network_security_rule"\s+"[^"]*"\s*'
+    )
+    for ln, body in nsg:
+        if not (
+            re.search(r'\bdirection\s*=\s*"Inbound"', body)
+            and re.search(r'\baccess\s*=\s*"Allow"', body)
+            and re.search(r'\bsource_address_prefix\s*=\s*"(?:\*|0\.0\.0\.0/0|Internet|Any)"', body)
+        ):
+            continue
+        one = re.search(r'\bdestination_port_range\s*=\s*"([^"]+)"', body)
+        many = re.search(r"\bdestination_port_ranges\s*=\s*\[([^\]]{0,1000})\]", body)
+        exposed = exposed_ports([one.group(1)] if one else re.findall(r'"([^"]+)"', many.group(1)) if many else [])
+        if exposed:
+            ctx.add(
+                "MEDIUM",
+                "TF-OPEN-INGRESS",
+                ln,
+                f"Network security rule allows the whole internet to {exposed}",
+                "Restrict source_address_prefix, or use Bastion / a VPN",
+            )
+
+
+def tf_lines(ctx: FileContext, code: str) -> None:
+    for i, line in enumerate(code.splitlines(), 1):
+        for rx, sev, rule, msg, fix in TF_LINE_RULES:
+            m = re.search(rx, line)
+            if m:
+                ctx.add(sev, rule, i, msg.format(*m.groups()), fix.format(*m.groups()))
+
+
+def tf_gcs_public(ctx: FileContext, code: str) -> None:
+    for ln, body in hcl_blocks(
+        code,
+        r'resource\s+"google_storage_(?:bucket|default_object|object)_(?:iam_\w+|access_control)"\s+"[^"]*"\s*',
+    ):
+        if re.search(r'"all(?:Authenticated)?Users"', body):
+            ctx.add(
+                "MEDIUM",
+                "TF-PUBLIC-BUCKET",
+                ln,
+                "Bucket access granted to allUsers/allAuthenticatedUsers: anyone on "
+                "the internet (or with any Google account) can read it",
+                "Grant named principals; serve public files via a CDN",
+            )

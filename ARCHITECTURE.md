@@ -69,8 +69,9 @@ flowchart BT
 Every rule has one entry in the registry: ID, highest severity, CWE, description and fix. `docs/rules.md` is
 generated from it, and `test_rule_registry` keeps the registry, the code and the doc in step. After the split, each
 rule module registers its own rules (metadata and checks), and `RULES` is assembled from the modules. Rule checks are
-mixin methods on `Scanner` for now; [ADR 0002](docs/adr/0002-rule-functions.md) (proposed) turns them into functions
-taking a context object.
+becoming registered functions taking a context object ([ADR 0002](docs/adr/0002-rule-functions.md), accepted):
+`ci`, `infra` and `docker` are converted; the rest are still mixin methods on `Scanner`, run through
+`rules/legacy_passes.py`.
 
 ## Compatibility
 
@@ -89,12 +90,12 @@ Locked by `test_compatibility_contract` and the wheel check in CI (ADR 0001):
 | core | moved: `breakpoint/core/` — `model` (severities, styles, `Finding`, `Route`, `Rule`, `plain`), `settings` (`Settings`: budgets and the HTTP function, injected instead of module globals), `budget`, `git`, `files`, `config` (config, `--diff` filter, baseline), `net`; `mypy --strict` clean |
 | engines | moved: `breakpoint/engines/` — `text` (blanking, brackets, arguments), `python` (ast helpers), `go`, `javascript` (text-level analysis), `formats` (JSONC, HCL, compose), `manifests` (lockfiles), `routes`; imports only core; `mypy --strict` clean |
 | worker pool | `breakpoint/core/pool.py`: `pool_map`, per-file work in processes with a no-progress limit (`Settings.worker_timeout`); a stalled pool ends the scan with `BREAKPOINT-TIMEOUT` |
-| rules base | `breakpoint/rules/base.py`: `ScanBase` (a scan's state, `add`, `push`, `rel`, `gave_up`, `guarded`) and `is_test`; typed for `mypy --strict`. Rule modules subclass it as mixins; `Scanner` combines them |
+| rules base | `breakpoint/rules/base.py`: `ScanBase` (a scan's state, `add`, `push`, `rel`, `gave_up`, `guarded`) and `is_test`; typed for `mypy --strict`. Domains not yet converted subclass it as mixins; `Scanner` combines them |
 | `ai_review` | `breakpoint/rules/ai_review.py`: `AiReviewChecks.llm_pass` and `RULES_AI_REVIEW` (the `AI` rule); its request and answer parsing in `breakpoint/engines/ai.py` |
 | `deps` | `breakpoint/rules/deps.py`: `DepsChecks.check_deps` and `RULES_DEPS` (`DEP-VULN`); the OSV cache and advisory reading in `breakpoint/engines/manifests.py` |
 | `probe` | `breakpoint/rules/probe.py`: `ProbeChecks.probe` (`--url`, `--fuzz`) and `RULES_PROBE` (the `DYN-*` rules and `BREAKPOINT-PROBE-CAPPED`) |
-| `ci` | `breakpoint/rules/ci.py`: `CiChecks` (`check_workflow`, `check_jenkins`, `check_gitlab`, `ci_curl_pipe`) and `RULES_CI` (the `GHA-*`, `JENKINS-*`, `GITLAB-*` rules and `CI-CURL-PIPE`); called from `check_deploy` in legacy |
-| `infra` | `breakpoint/rules/infra.py`: `InfraChecks` (`check_k8s`, `check_terraform`) and `RULES_INFRA` (the `K8S-*` and `TF-*` rules); called from `check_deploy` in legacy |
-| `docker` | `breakpoint/rules/docker.py`: `DockerChecks` (`check_dockerfile`, `check_compose`, `compose_health_targets`) and `RULES_DOCKER` (the `DOCKER-*` and `COMPOSE-*` rules); called from `check_deploy` in legacy |
+| `ci` | `breakpoint/rules/ci.py`: registered file checks (ADR 0002) `check_workflow`, `check_jenkins`, `check_gitlab`, `ci_curl_pipe` for the deploy kinds `workflow`, `jenkins`, `gitlab`, `ci-other`, and `RULES_CI` (the `GHA-*`, `JENKINS-*`, `GITLAB-*` rules and `CI-CURL-PIPE`) |
+| `infra` | `breakpoint/rules/infra.py`: registered file checks `check_k8s`, `check_terraform` (kinds `k8s`, `terraform`) and `RULES_INFRA` (the `K8S-*` and `TF-*` rules) |
+| `docker` | `breakpoint/rules/docker.py`: registered file checks `check_dockerfile`, `check_compose` (kinds `dockerfile`, `compose`), the fact `compose_health`, and `RULES_DOCKER` (the `DOCKER-*` and `COMPOSE-*` rules) |
 | rule domains | the rest still in `breakpoint/legacy.py` (5,528 lines; `test_legacy_shrinks` holds the ceiling). `RULES` there is its own table merged with each moved domain's `RULES_<DOMAIN>` |
 | rule fixtures | `tests/rules/<RULE>/{positive,negative}/`, run by `test_rule_fixtures`; a `base/` + `head/` pair is scanned with `--diff HEAD`; for live-probe rules a `server.json` records how the app at `--url` answers |
