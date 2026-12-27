@@ -19,7 +19,10 @@ NEW = {
                "babybuddy/babybuddy", "TandoorRecipes/recipes"],
     "Go": ["usememos/memos", "filebrowser/filebrowser", "henrygd/beszel", "AlistGo/alist", "glanceapp/glance"],
     "Express": ["advplyr/audiobookshelf", "Yooooomi/your_spotify", "docmost/docmost", "wanderer-org/wanderer"],
-    "Next.js": ["linkwarden/linkwarden", "umami-software/umami", "elie222/inbox-zero", "documenso/documenso"],
+    "Next.js": ["linkwarden/linkwarden", "umami-software/umami", "elie222/inbox-zero", "documenso/documenso",
+                # added after the first check left one Next.js passer (midday-ai/midday); written before being checked
+                "ChatGPTNextWeb/NextChat", "openpanel-dev/openpanel", "langfuse/langfuse", "unkeyed/unkey",
+                "teableio/teable", "Kiranism/next-shadcn-dashboard-starter"],
 }
 
 
