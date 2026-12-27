@@ -89,26 +89,47 @@ each checkout, and leave every tree it measures untouched until it finishes.
 - **Records:** `OUT/integrity.txt` starts with the runner, pull request and main commits.
 - **Dry run:** `GATES_DRY_RUN=1` stops after writing that `commits:` line.
 
-## Adding a rule today
+## Adding a rule
 
-The rules are being moved out of `breakpoint/legacy.py` into one module per domain (ADR 0001). Moved so far: `ai_review`,
-`deps`, `probe` and `ci` (more are in open pull requests). `ARCHITECTURE.md` has the current list.
+Rules are registered functions (ADR 0002). A new rule is one module in `breakpoint/rules/` and one fixture folder;
+nothing else is edited by hand. `rules/__init__.py` imports every module there, so there is no list to update.
 
-**A rule in a domain that has its own module**, for example `breakpoint/rules/ci.py`:
+1. Create `breakpoint/rules/<name>.py`. Declare the rule's metadata and register the check:
 
-1. Add its metadata to that module's `RULES_<DOMAIN>` table: severity, CWE (or `None`), a one-line description and
-   the fix. The ID must be new; `RULES` in `legacy.py` merges every domain's table.
-2. Add the check to the domain's `<Domain>Checks` class, in the method that already reads the files it needs, and
-   report with `self.add(severity, rule_id, path, line, message, fix)`. Keep each function at complexity 15 or less.
-3. Add `tests/rules/<RULE-ID>/positive/` and `negative/` (see below).
-4. Run `python tools/rules_doc.py` and `python tools/build_single_file.py`. Commit the regenerated `docs/rules.md` and
-   `breakpoint_scan.py` along with your change.
+   ```python
+   from breakpoint.core.context import FileContext
+   from breakpoint.core.model import Rule
+   from breakpoint.rules.registry import declare, file_check
 
-**A rule in a domain still in `breakpoint/legacy.py`:** the same steps, with the metadata in `legacy.py`'s own
-`RULES` table and the check in its `Scanner` method.
+   declare({"EXAMPLE-RULE": Rule("LOW", None, "One-line description.", "The fix.")})
 
-So a rule touches two hand-edited places (its domain module and its fixture folder) plus two generated files.
-Scoreboard criterion 8 asks for nothing else to change; ADR 0002 is the plan to get there.
+
+   @file_check("code", {"EXAMPLE-RULE"})
+   def check_example(ctx: FileContext) -> None:
+       for i, line in enumerate(ctx.lines(), 1):
+           if "pattern" in line:
+               ctx.add("LOW", "EXAMPLE-RULE", i, "What is wrong here")
+   ```
+
+   - `@file_check(kind, emits)` runs once per file of that kind. Worker kinds: `any`, `python`, `code`, `js`, `go`.
+     Deploy kinds: `workflow`, `jenkins`, `gitlab`, `ci-other`, `dockerfile`, `compose`, `terraform`, `k8s`, `env`,
+     `requirements`, `package-json`, `pyproject` (`rules/registry.py`).
+   - `@project_check(phase, emits)` runs once per scan, in phase `cross-file`, `api`, `deploy` or `agents`, with a
+     `ProjectContext`.
+   - `ctx.add` refuses a rule ID that isn't in `emits`. A worker-phase check sees only its file: `ctx.project` raises.
+   - The ID must be new (`declare` refuses one declared twice). Keep each function at complexity 15 or less, and
+     type it: `mypy --strict` covers `breakpoint/rules/`.
+2. Add `tests/rules/<RULE-ID>/positive/` and `negative/` (see below).
+3. Run `python tools/build_single_file.py` and `python tools/rules_doc.py`, and commit the regenerated
+   `breakpoint_scan.py` and `docs/rules.md` with your change.
+
+So a rule touches two hand-edited places (its module and its fixture folder) plus two generated files.
+`test_adding_a_rule_is_one_module_and_one_fixture` proves it on every run: in a copy of the repo it does exactly these
+steps with a sample rule, runs the registry and fixture tests in both modes, and checks that `git status` shows those
+paths only. Scoreboard criterion 8 is met when that test passes.
+
+Many existing rules are still `Scanner` methods, reached through wrappers in `breakpoint/rules/legacy_passes.py`; a
+change to one of those goes in its method until its domain is converted.
 
 **What a rule has to meet before it merges:**
 - **General pattern:** it describes a general pattern. It names no project, path, function or string taken from a

@@ -55,6 +55,7 @@ from breakpoint.engines.javascript import (
     js_taint_index,
     js_tainted,
 )
+from breakpoint.engines.prefilter import live_in, live_rules
 from breakpoint.engines.python import (
     dotted,
     grow,
@@ -1150,16 +1151,13 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
         data = bool(SEED_DATA.search(self.rel(p)))  # made-up users, not credentials for anything
         m = re.search(r"(?m)^[ \t]*#\[cfg\(test\)\][^\S\n]*\n\s*+mod\b", src) if p.suffix == ".rs" else None
         rust_tests = src.count("\n", 0, m.end()) if m else len(src)  # Rust keeps unit tests at the end of the file
-        lines = src.splitlines()
+        lines, patterns = src.splitlines(), live_in(SECRET_RX, src, 1)  # the ones that can match in this file
         for i, line in enumerate(lines, 1):
             test = test or i > rust_tests
             long = len(line) > 600  # minified code or data: provider formats are exact, the generic pattern is noise
-            for label, rx, sev in SECRET_RX:
-                if long and label in (
-                    "Hardcoded credential",
-                    "Possible hardcoded credential",
-                    "Database URL with a password",
-                ):
+            for label, rx, sev in patterns:
+                generic = ("Hardcoded credential", "Possible hardcoded credential", "Database URL with a password")
+                if long and label in generic:
                     continue
                 m = rx.search(line)
                 if not m:
@@ -2252,6 +2250,7 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
         elif p.suffix == ".rs":
             rules, lang = rules + RS_C, "rs"
         code_src, strs_src = views(src, lang)
+        rules = live_rules(rules, lambda r: src if r in RAW_RULES else strs_src if r in STR_RULES else code_src)
         raw, code, strs = src.splitlines(), code_src.splitlines(), strs_src.splitlines()
         tooling = bool(TOOLING_DIR.match(self.rel(p)))
         dev_config = ".config." in p.name  # vite/next/webpack config: localhost there is the dev proxy
@@ -2283,10 +2282,8 @@ class Scanner(Engine, DockerChecks, InfraChecks, CiChecks, ProbeChecks, DepsChec
                     if skip and (skip.search(line) if not skip.pattern.startswith("^(?!") else skip.match(line)):
                         continue
                     if (
-                        (rule == "JS-LOCALHOST"
-                        and dev_config)
-                        or (rule == "JS-CONSOLE"
-                        and not browser)
+                        (rule == "JS-LOCALHOST" and dev_config)
+                        or (rule == "JS-CONSOLE" and not browser)
                         or (rule == "GO-PANIC"
                         and re.match(
                             r"(?:main|init|[mM]ust\w*)$", next((f for ln, f in reversed(go_funcs) if ln <= i), "")

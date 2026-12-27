@@ -4882,6 +4882,37 @@ def test_adding_a_rule_is_one_module_and_one_fixture():
         ], status
 
 
+def test_line_rule_gate_never_drops_a_rule_that_matches():
+    """check_lines and check_secrets run a pattern on a file only when a literal it requires is in the text
+    (engines/prefilter).
+    The literals read from a pattern are right, and on every line of every rule fixture and every line rule, a rule
+    that matches the line passes the gate."""
+    bs = breakpoint_scan
+    cases = {
+        r"ghp_[A-Za-z0-9]{36}": ({"ghp_"}, False),
+        r"(?i)passw(?:or)?d\s*=": ({"passw"}, True),
+        r"\b(?:eval|run)\(": ({"eval", "run"}, False),
+        r"(?:foo)?barbaz": ({"barbaz"}, False),
+        r"[a-z]+\d": None,
+        r"(?i:secret)": None,
+        r"x(?:ab)*y": ({"x"}, False),
+    }
+    got = {p: (n and (set(n[0]), n[1])) for p, n in ((p, bs.needs(re.compile(p))) for p in cases)}
+    assert got == cases, got
+    assert bs.may_match(re.compile(r"(?i)token"), "TOKEN = 1", {})
+    assert bs.may_match(re.compile(r"(?i)token"), "t\u00f6ken TOK", {})  # non-ASCII text: no gate for (?i)
+    assert not bs.may_match(re.compile(r"ghp_\w+"), "x = 1\ny = 2", {})
+    rules = bs.ANY_C + bs.JS_C + bs.GO_C + bs.RS_C + bs.TS_C
+    files = [f for f in (HERE / "tests" / "rules").rglob("*") if f.is_file()]
+    lines = {ln for f in files for ln in f.read_text("utf-8", "replace").splitlines()}
+    assert len(lines) > 500
+    for rx in [r[0] for r in rules] + [r[1] for r in bs.SECRET_RX]:  # check_lines' and check_secrets' patterns
+        for ln in lines:
+            if rx.search(ln):
+                assert bs.may_match(rx, ln, {}), (rx.pattern, ln)
+    assert bs.live_in(bs.SECRET_RX, "x = 1", 1) == []
+
+
 # Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
 # race shows up on the pull request, not on main. test_flake_list_is_complete keeps this list in step with the tests.
 FLAKE_PRONE = (
