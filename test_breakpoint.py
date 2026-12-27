@@ -4892,7 +4892,8 @@ def test_adding_a_rule_is_one_module_and_one_fixture():
 
 
 def test_line_rule_gate_never_drops_a_rule_that_matches():
-    """check_lines runs a rule on a file only when a literal its pattern requires is in the text (engines/prefilter).
+    """check_lines and check_secrets run a pattern on a file only when a literal it requires is in the text
+    (engines/prefilter).
     The literals read from a pattern are right, and on every line of every rule fixture and every line rule, a rule
     that matches the line passes the gate."""
     bs = breakpoint_scan
@@ -4914,10 +4915,11 @@ def test_line_rule_gate_never_drops_a_rule_that_matches():
     files = [f for f in (HERE / "tests" / "rules").rglob("*") if f.is_file()]
     lines = {ln for f in files for ln in f.read_text("utf-8", "replace").splitlines()}
     assert len(lines) > 500
-    for rx, *_ in rules:
+    for rx in [r[0] for r in rules] + [r[1] for r in bs.SECRET_RX]:  # check_lines' and check_secrets' patterns
         for ln in lines:
             if rx.search(ln):
                 assert bs.may_match(rx, ln, {}), (rx.pattern, ln)
+    assert bs.live_in(bs.SECRET_RX, "x = 1", 1) == []
 
 
 # Tests that use processes, threads, signals or time limits: CI's flake job runs each of them 20 times per Python, so a
